@@ -79,6 +79,14 @@ const ICONS = {
   watch: '<circle cx="12" cy="12" r="5"/><path d="M12 10v2l1.5 1M9 7.5 9.5 3h5l.5 4.5M9 16.5 9.5 21h5l.5-4.5"/>',
   all: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   locate: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/>',
+  nav: '<path d="M20 4 4 11l7 2 2 7z"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>',
   type: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
@@ -150,12 +158,34 @@ function seedState() {
 let S;
 try { S = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { S = null; }
 if (!S || !S.listings) S = seedState();
+S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, showPhone: true, ...(S.settings || {}) };
+S.account = { phone: null, email: null, ...(S.account || {}) };
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
   catch { toast('تعذّر الحفظ: مساحة التخزين ممتلئة (قلّل الصور)'); }
 }
 
-const ui = { tab: 'home', cat: 'all', profileTab: 'listings', assistant: [], draft: null, scroll: {}, seg: {}, animate: true };
+const ui = { tab: 'home', cat: 'all', profileTab: 'listings', assistant: [], draft: null, scroll: {}, seg: {}, animate: true, msgQ: '', msgF: 'all' };
+
+/* ───────── المظهر: ليلي / نهاري / تلقائي ───────── */
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(animate = false) {
+  const mode = S.settings.theme;
+  const resolved = mode === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : mode;
+  const root = document.documentElement;
+  if (animate) { root.classList.add('theme-fade'); setTimeout(() => root.classList.remove('theme-fade'), 500); }
+  root.dataset.theme = resolved;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'light' ? '#f3f3ef' : '#0a0a0b');
+}
+function setTheme(mode) {
+  if (S.settings.theme === mode) return;
+  S.settings.theme = mode; save(); haptic(8);
+  applyTheme(true);
+  $$('.set-row.theme .seg button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
+  layoutSegs(baseEl());
+}
+darkMQ.addEventListener?.('change', () => { if (S.settings.theme === 'auto') applyTheme(true); });
+applyTheme();
 
 const active = () => S.listings.filter(l => l.status === 'active');
 const findL = id => S.listings.find(l => l.id === +id);
@@ -400,7 +430,7 @@ function setTab(tab) {
   updateChrome();
   const idx = TABS.indexOf(tab);
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
-  $('.tab-ink').style.transform = `translateX(${-idx * 100}%)`;
+  inkTo(idx);
   renderTab(true);
   baseEl().scrollTop = ui.scroll[tab] || 0;
   onBaseScroll();
@@ -419,17 +449,122 @@ function renderTab(enter = false) {
   ui.animate = false;
 }
 
-/* large-title collapse + hide tabbar on scroll down */
-let lastY = 0;
+/* large-title collapse (الشريط السفلي ثابت ما يختفي مع السكرول) */
 function onBaseScroll() {
-  const scr = baseEl(), y = scr.scrollTop;
-  scr.classList.toggle('scrolled', y > 40);
-  if (!stack.length && ui.tab !== 'assistant') {
-    const d = y - lastY;
-    if (y > 120 && d > 6 && !ui.barHidden) { ui.barHidden = true; updateChrome(); }
-    else if ((d < -6 || y < 60) && ui.barHidden) { ui.barHidden = false; updateChrome(); }
-  }
-  lastY = y;
+  baseEl().classList.toggle('scrolled', baseEl().scrollTop > 40);
+}
+
+/* ───────── فقاعة الشريط السفلي السائلة (spring + تمدد حسب السرعة + سحب بالإصبع) ───────── */
+const ink = { x: null, v: 0, target: 0, raf: 0, drag: false, press: 0, pressT: 0 };
+const tabEls = () => $$('.tabbar .tab');
+function tabPos(idx) { const t = tabEls()[idx]; return { x: t.offsetLeft, w: t.offsetWidth }; }
+function paintInk() {
+  const el = $('.tab-ink');
+  const sp = Math.min(Math.abs(ink.v) / 2600, 0.32);           // تمدد أثناء الحركة
+  const pr = 1 + ink.press * 0.1;                               // تكبير عند الضغط
+  el.style.transform = `translateX(${ink.x.toFixed(2)}px) scale(${((1 + sp) * pr).toFixed(3)}, ${((1 - sp * 0.45) * pr).toFixed(3)})`;
+}
+function runInk() {
+  if (ink.raf) return;
+  let last = performance.now();
+  const step = now => {
+    const dt = Math.min(32, now - last) / 1000; last = now;
+    const k = ink.drag ? 900 : 420, c = ink.drag ? 48 : 30;   // نابض: ارتداد خفيف عند الوقوف
+    ink.v += (k * (ink.target - ink.x) - c * ink.v) * dt;
+    ink.x += ink.v * dt;
+    ink.press += ((ink.pressT) - ink.press) * Math.min(1, dt * 14);
+    paintInk();
+    if (!ink.drag && Math.abs(ink.target - ink.x) < 0.3 && Math.abs(ink.v) < 4 && Math.abs(ink.press - ink.pressT) < 0.01) {
+      ink.x = ink.target; ink.v = 0; ink.press = ink.pressT; paintInk(); ink.raf = 0; return;
+    }
+    ink.raf = requestAnimationFrame(step);
+  };
+  ink.raf = requestAnimationFrame(step);
+}
+function inkTo(idx, instant = false) {
+  const p = tabPos(idx);
+  $('.tab-ink').style.width = p.w + 'px';
+  ink.target = p.x;
+  if (instant || ink.x == null || matchMedia('(prefers-reduced-motion: reduce)').matches) { ink.x = p.x; ink.v = 0; paintInk(); return; }
+  runInk();
+}
+function enableTabDrag() {
+  const bar = $('.tabbar');
+  let down = null, moved = false, suppress = false;
+  const nearest = x => { let best = 0, bd = 1e9; tabEls().forEach((t, i) => { const d = Math.abs(t.offsetLeft + t.offsetWidth / 2 - x); if (d < bd) { bd = d; best = i; } }); return best; };
+  const localX = e => e.clientX - bar.getBoundingClientRect().left;
+  bar.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    down = { x: e.clientX, id: e.pointerId }; moved = false;
+    bar.setPointerCapture(e.pointerId);
+    ink.pressT = 1; ink.drag = true;
+    const w = tabPos(0).w;
+    ink.target = clamp(localX(e) - w / 2, 4, bar.clientWidth - w - 4);
+    runInk();
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!down) return;
+    if (!moved && Math.abs(e.clientX - down.x) > 6) moved = true;
+    const w = tabPos(0).w;
+    ink.target = clamp(localX(e) - w / 2, 4, bar.clientWidth - w - 4);
+    const n = nearest(ink.target + w / 2);
+    tabEls().forEach((t, i) => t.classList.toggle('hover', i === n && moved));
+  });
+  const end = e => {
+    if (!down) return;
+    down = null; ink.drag = false; ink.pressT = 0;
+    tabEls().forEach(t => t.classList.remove('hover'));
+    const w = tabPos(0).w;
+    const idx = nearest(ink.target + w / 2);
+    if (e.type === 'pointercancel') { inkTo(TABS.indexOf(ui.tab)); return; }
+    suppress = true; setTimeout(() => { suppress = false; }, 60);
+    if (TABS[idx] === ui.tab && !moved) { inkTo(idx); setTab(TABS[idx]); return; }
+    if (TABS[idx] === ui.tab) { inkTo(idx); return; }
+    setTab(TABS[idx]);
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+  // الضغطة تتعالج من pointerup — نمنع click المكرر (لكن نخلي تفعيل الكيبورد)
+  bar.addEventListener('click', e => { if (suppress || e.detail > 0) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
+/* ───────── سحب أفقي بالماوس لكل القوائم الأفقية (الأقسام، الصور، الكاروسيل) ───────── */
+let dragJustMoved = false;
+function enableDragScroll() {
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = e.target.closest('.chips, .hs, .track');
+    if (!el || el.scrollWidth <= el.clientWidth + 2 || e.target.closest('input, textarea, select')) return;
+    const x0 = e.clientX, s0 = el.scrollLeft;
+    let lastX = x0, lastT = performance.now(), v = 0, moved = false;
+    const move = ev => {
+      const dx = ev.clientX - x0;
+      if (!moved) { if (Math.abs(dx) < 5) return; moved = true; el.style.scrollSnapType = 'none'; el.style.scrollBehavior = 'auto'; el.classList.add('grabbing'); }
+      el.scrollLeft = s0 - dx;
+      const now = performance.now();
+      if (now - lastT > 0) { v = 0.7 * ((ev.clientX - lastX) / (now - lastT)) + 0.3 * v; }
+      lastX = ev.clientX; lastT = now;
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!moved) return;
+      dragJustMoved = true; setTimeout(() => { dragJustMoved = false; }, 80);
+      el.classList.remove('grabbing');
+      if (performance.now() - lastT > 90) v = 0;
+      el.style.scrollSnapType = ''; el.style.scrollBehavior = '';
+      // زخم + ارتكاز على أقرب عنصر
+      const item = el.firstElementChild?.offsetWidth || 120;
+      const fling = clamp(-v * 300, -item * 3, item * 3);
+      el.scrollBy({ left: Math.abs(fling) < 2 ? (v > 0 ? -1 : 1) : fling, behavior: 'smooth' });
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  });
+  document.addEventListener('click', e => { if (dragJustMoved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('dragstart', e => { if (e.target.closest?.('.chips, .hs, .track')) e.preventDefault(); });
 }
 
 /* pull-to-refresh (touch) */
@@ -940,23 +1075,56 @@ function openVoice(mode) {
 /* =========================================================
    4) الرسائل
    ========================================================= */
+const MSG_FILTERS = [
+  ['all', 'الكل', () => true],
+  ['unread', 'غير مقروءة', c => c.unread > 0],
+  ['selling', 'أبيع', c => findL(c.listingId)?.mine],
+  ['buying', 'أشتري', c => !findL(c.listingId)?.mine],
+  ['offers', 'فيها سوم', c => c.messages.some(m => /سوم|أسوم/.test(m.text))],
+];
+function convoMatches(c, q) {
+  if (!q) return true;
+  const l = findL(c.listingId);
+  const hay = norm([c.with, l?.title, ...c.messages.map(m => m.text)].join(' '));
+  return norm(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+}
+const hl = (text, q) => {
+  const t = esc(text); if (!q.trim()) return t;
+  const words = q.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return t.replace(new RegExp(`(${words.join('|')})`, 'g'), '<mark>$1</mark>');
+};
+function renderConvoList(anim = false) {
+  const box = $('#cvList'); if (!box) return;
+  const q = ui.msgQ, f = MSG_FILTERS.find(x => x[0] === ui.msgF)[2];
+  const list = S.convos.filter(c => f(c) && convoMatches(c, q)).sort((a, b) => (b.messages.at(-1)?.t || 0) - (a.messages.at(-1)?.t || 0));
+  box.className = anim ? 'stagger' : '';
+  box.innerHTML = list.length ? list.map((c, i) => {
+    const l = findL(c.listingId), last = c.messages.at(-1);
+    const hit = q.trim() ? (c.messages.slice().reverse().find(m => norm(m.text).includes(norm(q.trim()))) || last) : last;
+    return `<button class="convo" data-action="open-chat" data-id="${c.id}" style="--i:${i}">
+      ${avaHTML(c.with, '', i === 0)}
+      <div class="convo-b">
+        <div class="convo-top"><b>${hl(c.with, q)}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
+        <div class="convo-item">${l ? hl(l.title, q) : ''}${l?.mine ? ' · <span style="color:var(--lime-t)">إعلانك</span>' : ''}</div>
+        <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + hl(hit.text, q) : 'ابدأ المحادثة'}</div>
+      </div>${c.unread ? `<span class="unread">${c.unread}</span>` : ''}</button>`;
+  }).join('') : S.convos.length
+    ? `<div class="empty"><div class="e">🔎</div>ما لقينا محادثات مطابقة${q ? ` لـ «${esc(q)}»` : ''}.</div>`
+    : '<div class="empty"><div class="e">💬</div>ما عندك محادثات للحين.<br>افتح أي إعلان واضغط «محادثة».</div>';
+}
 function renderMessages() {
-  const list = S.convos.slice().sort((a, b) => (b.messages.at(-1)?.t || 0) - (a.messages.at(-1)?.t || 0));
+  const counts = Object.fromEntries(MSG_FILTERS.map(([k, , fn]) => [k, S.convos.filter(fn).length]));
   baseEl().innerHTML = `
     ${appbarHTML('الرسائل')}
-    <div class="big-title" style="margin-bottom:8px"><h1>الرسائل</h1><p>محادثاتك مع البائعين والمشترين</p></div>
-    <div class="${ui.animate ? 'stagger' : ''}">
-    ${list.length ? list.map((c, i) => {
-      const l = findL(c.listingId), last = c.messages.at(-1);
-      return `<button class="convo" data-action="open-chat" data-id="${c.id}" style="--i:${i}">
-        ${avaHTML(c.with, '', i === 0)}
-        <div class="convo-b">
-          <div class="convo-top"><b>${esc(c.with)}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
-          <div class="convo-item">${l ? esc(l.title) : ''}</div>
-          <div class="convo-last">${last ? (last.from === 'me' ? 'أنت: ' : '') + esc(last.text) : 'ابدأ المحادثة'}</div>
-        </div>${c.unread ? `<span class="unread">${c.unread}</span>` : ''}</button>`;
-    }).join('') : '<div class="empty"><div class="e">💬</div>ما عندك محادثات للحين.<br>افتح أي إعلان واضغط «محادثة».</div>'}
-    </div>`;
+    <div class="big-title" style="margin-bottom:12px"><h1>الرسائل</h1><p>محادثاتك مع البائعين والمشترين</p></div>
+    <div class="msg-tools">
+      <label class="search">${icon('search', 'sm')}<input id="msgQ" type="search" value="${esc(ui.msgQ)}" placeholder="ابحث بالاسم أو الإعلان أو نص الرسالة" autocomplete="off" enterkeyhint="search"></label>
+      <div class="chips">${MSG_FILTERS.map(([k, name]) => `<button class="chip ${ui.msgF === k ? 'on' : ''}" data-action="msg-f" data-v="${k}">${name}${counts[k] && k !== 'all' ? ` <span class="n">${counts[k]}</span>` : ''}</button>`).join('')}</div>
+    </div>
+    <div id="cvList"></div>`;
+  renderConvoList(ui.animate);
+  const qi = $('#msgQ');
+  qi.addEventListener('input', () => { ui.msgQ = qi.value; renderConvoList(); });
 }
 function startChat(listingId, withName) {
   const l = findL(listingId);
@@ -994,7 +1162,7 @@ OVR.chat = {
       <div class="ohead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         ${avaHTML(c.with, 'sm', true)}
-        <h2 style="font-size:16px">${esc(c.with)}<br><span style="font-size:11.5px;color:var(--lime);font-weight:500">متصل الآن</span></h2>
+        <h2 style="font-size:16px">${esc(c.with)}<br><span style="font-size:11.5px;color:var(--lime-t);font-weight:500">متصل الآن</span></h2>
         ${l && !l.mine ? `<a class="ibtn" href="tel:${l.seller.phone}" aria-label="اتصال">${icon('phone', 'sm')}</a>` : ''}
       </div>
       ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : ''}
@@ -1063,7 +1231,7 @@ function renderProfile() {
     ${appbarHTML('حسابي')}
     <div class="big-title"><h1>حسابي</h1></div>
     <div class="pcard">
-      <div class="p-top">${avaHTML(USER.name)}<div><h2>${USER.name}</h2><p>⭐ ${USER.rating} · عضو منذ ${USER.since} · حي ${S.hood}</p></div></div>
+      <div class="p-top">${avaHTML(USER.name)}<div style="flex:1;min-width:0"><h2>${USER.name}</h2><p>⭐ ${USER.rating} · عضو منذ ${USER.since} · حي ${S.hood}</p></div><button class="ibtn" data-action="go-settings" aria-label="الإعدادات">${icon('gear', 'sm')}</button></div>
       <div class="stats">
         <div class="stat"><b>${act.length}</b><span>إعلانات نشطة</span></div>
         <div class="stat"><b>${sold.length}</b><span>تم البيع</span></div>
@@ -1072,7 +1240,35 @@ function renderProfile() {
     </div>
     <div class="ptabs">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
+    ${settingsHTML()}
     <button class="reset" data-action="reset">إعادة ضبط البيانات التجريبية</button>`;
+}
+function settingsHTML() {
+  const st = S.settings, ac = S.account;
+  const sw = (k, label, sub, ic) => `<div class="set-row"><span class="si g">${icon(ic, 'sm')}</span><span class="sb"><b>${label}</b><span>${sub}</span></span>
+    <button class="switch ${st[k] ? 'on' : ''}" role="switch" aria-checked="${!!st[k]}" aria-label="${label}" data-action="set-toggle" data-k="${k}"></button></div>`;
+  const linkRow = (k, ic, label, val, act) => `<button class="set-row" data-action="${act}"><span class="si">${icon(ic, 'sm')}</span>
+    <span class="sb"><b>${label}</b><span dir="${val ? 'ltr' : 'rtl'}" style="text-align:right">${val ? esc(k === 'phone' ? val.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3') : val) : 'غير مربوط — اربطه لحماية حسابك'}</span></span>
+    <span class="st ${val ? 'ok' : ''}">${val ? '✓ مربوط' : 'ربط'}</span><span class="chev">${icon('chevL', 'xs')}</span></button>`;
+  return `<div id="settings">
+    <div class="set-group"><h4>الحساب</h4><div class="set-card">
+      ${linkRow('phone', 'phone', 'رقم الجوال', ac.phone, 'link-phone')}
+      ${linkRow('email', 'mail', 'البريد الإلكتروني', ac.email, 'link-email')}
+    </div></div>
+    <div class="set-group"><h4>المظهر</h4><div class="set-card">
+      <div class="set-row theme"><span class="si g">${icon('moon', 'sm')}</span><span class="sb"><b>مظهر التطبيق</b><span>ليلي، نهاري، أو حسب إعدادات جهازك</span></span>
+        ${segHTML('theme', [['dark', '🌙 ليلي'], ['light', '☀️ نهاري'], ['auto', '⚙️ تلقائي']], st.theme, 'theme')}</div>
+    </div></div>
+    <div class="set-group"><h4>الإشعارات</h4><div class="set-card">
+      ${sw('radarAlerts', 'تنبيهات رادار الطلب', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك', 'target')}
+      ${sw('msgAlerts', 'الرسائل الجديدة', 'رسائل البائعين والمشترين والسوم', 'chat')}
+      ${sw('dealAlerts', 'أسعار اللقطة القريبة', 'عروض أقل من سعر السوق حولك', 'bell')}
+    </div></div>
+    <div class="set-group"><h4>الخصوصية</h4><div class="set-card">
+      ${sw('showPhone', 'إظهار رقمي في إعلاناتي', 'يقدر المشتري يتصل أو يراسلك واتساب', 'shield')}
+      <div class="set-row"><span class="si g">${icon('globe', 'sm')}</span><span class="sb"><b>اللغة</b><span>العربية</span></span></div>
+    </div></div>
+  </div>`;
 }
 function mineHTML(l) {
   const conf = isConfirmed(l);
@@ -1131,49 +1327,25 @@ OVR.details = {
         </div>
         <div class="d-body">
           <h1 class="d-title">${esc(l.title)}</h1>
-          <div class="d-price num">${fmt(l.price)} <small>ر.س</small></div>
-          <div class="d-tags">
+          <div class="d-top">
+            <div class="d-price num">${fmt(l.price)} <small>ر.س</small></div>
             <span class="pill ${b.cls}">${b.ico} ${b.text}</span>
-            ${isConfirmed(l) ? '<span class="pill ok">متوفر ومؤكد اليوم ✓</span>' : ''}
-            ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
-            <span class="pill">${l.priceType === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي'}</span>
-            <span class="pill">${l.condition}</span>
           </div>
-          <div class="d-meta">
+          <div class="d-sub">
             <span>${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b></span>
             <span>${icon('clock', 'xs')} ${timeAgo(l.postedAt)}</span>
-            <span>${icon('eye', 'xs')} ${l.views}</span>
+            <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
+            ${isConfirmed(l) ? '<span class="pill ok">متوفر اليوم ✓</span>' : ''}
+            ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
-          <div class="seller">${avaHTML(l.seller.name, '', true)}
+          <div class="seller slim">${avaHTML(l.seller.name, '', true)}
             <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''}</b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>
-            <span class="verified">${icon('badge', 'xs')} بائع موثق</span>
+            <span class="verified">${icon('badge', 'xs')} موثق</span>
           </div>
           <div id="dContact">${contactBtns}</div>
 
-          <div class="box">
-            <div class="box-h"><h4>📊 مؤشر السعر العادل</h4><span class="pill ${b.cls}">${b.text}</span></div>
-            ${fairHTML(l.market, l.price).replace('نطاق السعر العادل المقترح', 'النطاق العادل لهذه السلعة')}
-          </div>
-
-          <div class="box">
-            <div class="box-h"><h4>التفاصيل</h4></div>
-            <div class="info">
-              <div><span>الفئة</span><b>${c.name}</b></div>
-              <div><span>الحالة</span><b>${l.condition}</b></div>
-              <div><span>الحي</span><b>${l.hood}، الرياض</b></div>
-              <div><span>المسافة</span><b class="num">${kmTxt(l)} كم</b></div>
-            </div>
-            <p class="desc">${esc(l.desc)}</p>
-            <button class="btn block outline" style="margin-top:12px;height:44px" data-action="nearby" data-focus="${l.id}">${icon('map', 'sm')} عرض على الخريطة</button>
-          </div>
-
-          <div class="box">
-            <div class="box-h"><h4>التعليقات (${l.comments.length})</h4></div>
-            <div id="cmts">${shown.map(cm => `<div class="cmt">${avaHTML(cm.by, 'xs')}<div class="cmt-b"><b>${esc(cm.by)}</b><span>${timeAgo(cm.t)}</span><p>${esc(cm.text)}</p></div></div>`).join('') || '<p class="hint">كن أول من يعلّق 👋</p>'}</div>
-            ${l.comments.length > 2 && !o.allComments ? `<button class="link" style="margin-top:6px;display:flex;align-items:center;gap:4px" data-action="all-comments">عرض جميع التعليقات ${icon('chevL', 'xs')}</button>` : ''}
-            <form class="cmt-form" data-form="comment" data-id="${l.id}"><input name="c" placeholder="اكتب تعليقاً…" autocomplete="off"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
-          </div>
-
+          <div class="d-tabs">${segHTML('dtab-' + l.id, [['info', 'التفاصيل'], ['cmts', `التعليقات <span class="num">${l.comments.length}</span>`], ['price', 'السعر العادل']], o.tab || 'info', 'd-tab')}</div>
+          <div id="dPanel">${this.panel(o, l)}</div>
           ${similar.length ? `<div class="sec" style="padding:20px 0 10px"><h2>إعلانات مشابهة قريبة</h2></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
           <div style="height:80px"></div>
         </div>
@@ -1185,9 +1357,47 @@ OVR.details = {
       </div></div>`}`;
     this.bind(o, st);
   },
+  panel(o, l) {
+    const t = o.tab || 'info', c = catById(l.cat), b = priceBadge(l);
+    if (t === 'cmts') {
+      const shown = o.allComments ? l.comments : l.comments.slice(0, 3);
+      return `<div class="d-panel">
+        <form class="cmt-form" style="margin:0 0 12px" data-form="comment" data-id="${l.id}"><input name="c" placeholder="اكتب تعليقاً أو سؤالاً للبائع…" autocomplete="off"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
+        <div id="cmts">${shown.map(cm => `<div class="cmt">${avaHTML(cm.by, 'xs')}<div class="cmt-b"><b>${esc(cm.by)}</b><span>${timeAgo(cm.t)}</span><p>${esc(cm.text)}</p></div></div>`).join('') || '<p class="hint">كن أول من يعلّق 👋</p>'}</div>
+        ${l.comments.length > 3 && !o.allComments ? `<button class="link" style="margin-top:6px;display:flex;align-items:center;gap:4px" data-action="all-comments">عرض جميع التعليقات (${l.comments.length}) ${icon('chevL', 'xs')}</button>` : ''}
+      </div>`;
+    }
+    if (t === 'price') {
+      return `<div class="d-panel box" style="margin-top:0">
+        <div class="box-h"><h4>📊 مؤشر السعر العادل</h4><span class="pill ${b.cls}">${b.text}</span></div>
+        ${fairHTML(l.market, l.price).replace('نطاق السعر العادل المقترح', 'النطاق العادل لهذه السلعة')}
+      </div>`;
+    }
+    return `<div class="d-panel">
+      <p class="desc">${esc(l.desc)}</p>
+      <div class="info">
+        <div><span>الفئة</span><b>${c.name}</b></div>
+        <div><span>الحالة</span><b>${l.condition}</b></div>
+        <div><span>التسعير</span><b>${l.priceType === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي'}</b></div>
+        <div><span>الحي</span><b>${l.hood}، الرياض</b></div>
+      </div>
+      <button class="btn block outline" style="height:44px" data-action="nearby" data-focus="${l.id}">${icon('map', 'sm')} عرض على الخريطة · <span class="num">${kmTxt(l)} كم</span></button>
+    </div>`;
+  },
+  setTab(o, t) {
+    if ((o.tab || 'info') === t) return;
+    o.tab = t; haptic(5);
+    $$('.d-tabs .seg button', o.el).forEach(btn => btn.classList.toggle('on', btn.dataset.v === t));
+    layoutSegs(o.el);
+    const p = $('#dPanel', o.el);
+    p.style.minHeight = p.offsetHeight + 'px';
+    p.innerHTML = this.panel(o, findL(o.data.id));
+    requestAnimationFrame(() => { p.style.minHeight = ''; });
+  },
   bind(o, st) {
     const sc = $('#dScroll', o.el), head = $('#dHead', o.el), gal = $('#dGal', o.el), cta = $('#dCta', o.el), contact = $('#dContact', o.el);
     sc.scrollTop = st;
+    layoutSegs(o.el);
     const onScroll = () => {
       const y = sc.scrollTop;
       head.classList.toggle('solid', y > gal.offsetHeight - 40);
@@ -1269,7 +1479,7 @@ OVR.search = {
       const res = applyFilters(f).slice(0, 6);
       box.innerHTML = `<div class="sec"><h2 style="font-size:15px">اقتراحات</h2><span class="c">${applyFilters(f).length} نتيجة</span></div>
         <div class="s-list">${res.map(l => `<button class="s-item" data-action="open" data-id="${l.id}">${icon('search', 'sm')}<span class="sb">${esc(l.title)}<small class="num">${fmt(l.price)} ر.س · ${l.hood}</small></span><span class="chev">${icon('chevL', 'sm')}</span></button>`).join('') || `<div class="empty" style="padding:20px">ما فيه نتائج مطابقة</div>`}
-        <button class="s-item" data-action="results" data-q="${esc(q)}"><span class="lime">${icon('search', 'sm')}</span><span class="sb" style="color:var(--lime);font-weight:600">عرض كل النتائج لـ «${esc(q)}»</span></button></div>`;
+        <button class="s-item" data-action="results" data-q="${esc(q)}"><span class="lime">${icon('search', 'sm')}</span><span class="sb" style="color:var(--lime-t);font-weight:600">عرض كل النتائج لـ «${esc(q)}»</span></button></div>`;
       return;
     }
     box.innerHTML = `
@@ -1363,18 +1573,22 @@ OVR.map = {
       <div class="map-screen">
         <div class="map-el" id="map-${d.uid = d.uid || uid()}" dir="ltr"></div>
         <div class="ohead float solid" style="z-index:550"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2 style="opacity:1">الخريطة</h2></div>
-        <div class="map-top">
-          <div class="row1"><span>نطاق البحث${d.f?.q ? ` · «${esc(d.f.q)}»` : ''}</span><b class="num" id="mVal"></b></div>
-          <input class="slider" id="mRange" type="range" min="${RMIN}" max="${RMAX}" step="0.5" value="${d.radius}" aria-label="نطاق البحث بالكيلومتر">
-          <div class="ticks">${[2, 5, 10].map(r => `<button data-action="map-snap" data-v="${r}"><span data-r="${r}">${r} كم</span></button>`).join('')}<span id="mCount"></span></div>
+        <div class="map-float">
+          <div class="map-top">
+            <div class="row1"><span>نطاق البحث${d.f?.q ? ` · «${esc(d.f.q)}»` : ''}</span><b class="num" id="mVal"></b></div>
+            <input class="slider" id="mRange" type="range" min="${RMIN}" max="${RMAX}" step="0.5" value="${d.radius}" aria-label="نطاق البحث بالكيلومتر">
+            <div class="ticks">${[2, 5, 10].map(r => `<button data-action="map-snap" data-v="${r}"><span data-r="${r}">${r} كم</span></button>`).join('')}<span id="mCount"></span></div>
+          </div>
+          <div class="chips map-cats" id="mCats"></div>
         </div>
         <div class="near-sheet" id="mSheet">
+          <button class="locate" data-action="map-locate" aria-label="موقعي الحالي">${icon('locate', 'sm')}</button>
           <div class="grip" data-action="map-sheet"></div>
           <div class="sec"><h2>عروض قريبة</h2><button class="more" data-action="map-all">عرض الكل</button></div>
           <div class="hs" id="mCar"></div>
         </div>
-        <button class="locate" data-action="map-locate" aria-label="موقعي" style="bottom:calc(250px + var(--safe-b))">${icon('locate', 'sm')}</button>
       </div>`;
+    this.renderCats(o);
     const range = $('#mRange', o.el);
     range.addEventListener('input', () => { d.radius = +range.value; this.update(o, false); });
     range.addEventListener('change', () => { this.fit(o); haptic(6); });
@@ -1404,14 +1618,25 @@ OVR.map = {
       setTimeout(() => { if (o.map) { map.invalidateSize(); this.fit(o, false); } }, 520);
     } catch { o.map = null; }
   },
-  fit(o, anim = true) { if (o.map) o.map.flyToBounds(o.circle.getBounds(), { paddingTopLeft: [20, 180], paddingBottomRight: [20, 240], duration: anim ? 0.6 : 0.01 }); },
-  filtered(o) { return (o.data.f ? applyFilters({ ...o.data.f, radius: 0 }) : active()).filter(l => dist(l) <= o.data.radius).sort((a, b) => dist(a) - dist(b)); },
+  fit(o, anim = true) { if (o.map) o.map.flyToBounds(o.circle.getBounds(), { paddingTopLeft: [20, 230], paddingBottomRight: [20, 240], duration: anim ? 0.6 : 0.01 }); },
+  base(o) { return (o.data.f ? applyFilters({ ...o.data.f, radius: 0, cat: null }) : active()).filter(l => dist(l) <= o.data.radius); },
+  filtered(o) {
+    const cat = o.data.cat !== undefined ? o.data.cat : (o.data.f?.cat || null);
+    return this.base(o).filter(l => !cat || l.cat === cat).sort((a, b) => dist(a) - dist(b));
+  },
+  renderCats(o) {
+    const el = $('#mCats', o.el); if (!el) return;
+    const cur = o.data.cat !== undefined ? o.data.cat : (o.data.f?.cat || null);
+    const base = this.base(o);
+    el.innerHTML = [['all', 'الكل', 'grid', base.length], ...CATS.map(c => [c.id, c.name, CAT_ICON[c.id], base.filter(l => l.cat === c.id).length])]
+      .map(([id, name, ic, n]) => `<button class="chip ${(cur || 'all') === id ? 'on' : ''}" data-action="map-cat" data-v="${id}">${icon(ic, 'xs')} ${name} <span class="n">${n}</span></button>`).join('');
+  },
   update(o, refit) {
     const d = o.data, res = this.filtered(o);
     const range = $('#mRange', o.el);
     range.style.setProperty('--p', ((d.radius - RMIN) / (RMAX - RMIN) * 100) + '%');
     $('#mVal', o.el).textContent = `${d.radius} كم`;
-    $('#mCount', o.el).innerHTML = `<span style="color:var(--lime)">${res.length}</span> إعلان`;
+    $('#mCount', o.el).innerHTML = `<span style="color:var(--lime-t)">${res.length}</span> إعلان`;
     $$('.ticks [data-r]', o.el).forEach(s => s.classList.toggle('on', +s.dataset.r === d.radius));
     const key = res.map(l => l.id).join(',');
     if (key !== o.lastKey) {
@@ -1427,6 +1652,7 @@ OVR.map = {
         });
       } else this.fake(o, res);
     }
+    this.renderCats(o);
     if (o.map) { o.circle.setRadius(d.radius * 1000); if (refit) this.fit(o, false); }
     else this.fake(o, res);
     if (d.focus) { const id = d.focus; d.focus = null; setTimeout(() => this.select(o, id, true), 700); }
@@ -1449,6 +1675,76 @@ OVR.map = {
   },
   refresh(o) { o.lastKey = null; this.update(o, false); },
 };
+
+/* ───────── المشاركة ───────── */
+const listingUrl = l => `${location.origin}${location.pathname}#l/${l.id}`;
+function openShareSheet(id) {
+  const l = findL(id); if (!l) return;
+  const url = listingUrl(l), msg = `${l.title} — ${fmt(l.price)} ر.س على تطبيق سوق`;
+  const u = encodeURIComponent(url), m = encodeURIComponent(msg), mu = encodeURIComponent(`${msg}\n${url}`);
+  const apps = [
+    ['واتساب', '#25d366', icon('wa'), `https://wa.me/?text=${mu}`],
+    ['تيليجرام', '#2aabee', icon('send', 'flip'), `https://t.me/share/url?url=${u}&text=${m}`],
+    ['X', '#111', '<b style="font-family:Inter;font-size:22px">𝕏</b>', `https://twitter.com/intent/tweet?text=${m}&url=${u}`],
+    ['رسالة', '#34c759', icon('chat'), `sms:?&body=${mu}`],
+    ['البريد', '#0a84ff', icon('mail'), `mailto:?subject=${encodeURIComponent(l.title)}&body=${mu}`],
+  ];
+  openSheet(`<h3>مشاركة الإعلان</h3>
+    <div class="share-prev">${mediaHTML(l)}<div><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س</span></div></div>
+    <div class="share-grid">
+      ${apps.map(([n, bg, ic, href]) => `<a href="${href}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${ic}</span>${n}</a>`).join('')}
+      ${navigator.share ? `<button data-action="share-native" data-id="${l.id}"><span class="si" style="background:var(--card2);color:var(--text)">${icon('share')}</span>المزيد</button>` : ''}
+      <button data-action="share-copy" data-id="${l.id}"><span class="si" style="background:var(--lime);color:var(--lime-ink)">${icon('link')}</span>نسخ الرابط</button>
+    </div>
+    <div class="copy-row"><input value="${esc(url)}" readonly aria-label="رابط الإعلان"><button class="btn sm lime" data-action="share-copy" data-id="${l.id}">نسخ</button></div>`);
+}
+
+/* ───────── ربط الجوال والإيميل (تحقق برمز — تجريبي محلياً) ───────── */
+function openLinkSheet(kind) {
+  const isPhone = kind === 'phone', cur = S.account[kind];
+  openSheet(`<h3>${isPhone ? '📱 ربط رقم الجوال' : '✉️ ربط البريد الإلكتروني'}</h3>
+    <p class="sub">${isPhone ? 'نستخدمه للتواصل مع المشترين واسترجاع حسابك' : 'نرسل لك عليه الإشعارات المهمة وإيصالات البيع'}</p>
+    <form data-form="link-start" data-k="${kind}" id="linkForm">
+      ${isPhone ? `<div class="phone-in field"><span class="cc">+966</span><input class="input" name="v" type="tel" inputmode="numeric" placeholder="5X XXX XXXX" maxlength="11" required value="${esc(cur ? cur.replace(/^\+966/, '') : '')}" autocomplete="tel-national"></div>`
+        : `<div class="field"><input class="input" name="v" type="email" dir="ltr" placeholder="name@example.com" required value="${esc(cur || '')}" autocomplete="email"></div>`}
+      <button class="btn lime block">إرسال رمز التحقق</button>
+      ${cur ? `<button type="button" class="btn block" style="margin-top:8px" data-action="unlink" data-k="${kind}">فك الربط</button>` : ''}
+    </form>`, { onMount: sh => setTimeout(() => $('input[name=v]', sh)?.focus(), 350) });
+}
+function linkStart(kind, raw) {
+  let v = String(raw || '').trim();
+  if (kind === 'phone') {
+    v = v.replace(/[^\d]/g, '').replace(/^(966|0)/, '');
+    if (!/^5\d{8}$/.test(v)) return toast('رقم الجوال لازم يبدأ بـ 5 ويتكون من 9 أرقام');
+    v = '+966' + v;
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return toast('اكتب بريد إلكتروني صحيح');
+  const sh = $('.sheet');
+  $('#linkForm', sh).outerHTML = `<form data-form="link-verify" data-k="${kind}" data-v="${esc(v)}">
+      <p class="hint-s">أرسلنا رمز من 4 أرقام إلى <b dir="ltr">${esc(kind === 'phone' ? v.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3') : v)}</b><br><small>(نسخة تجريبية: اكتب أي 4 أرقام)</small></p>
+      <div class="otp">${[0, 1, 2, 3].map(i => `<input name="d${i}" inputmode="numeric" maxlength="1" aria-label="الرقم ${i + 1}" autocomplete="${i ? 'off' : 'one-time-code'}">`).join('')}</div>
+      <button class="btn lime block">تأكيد</button>
+    </form>`;
+  const ins = $$('.otp input', sh);
+  ins.forEach((inp, i) => {
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(-1);
+      if (inp.value && ins[i + 1]) ins[i + 1].focus();
+      if (ins.every(x => x.value)) inp.form.requestSubmit();
+    });
+    inp.addEventListener('keydown', e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
+    inp.addEventListener('paste', e => { const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4); if (t.length === 4) { e.preventDefault(); ins.forEach((x, k) => { x.value = t[k]; }); inp.form.requestSubmit(); } });
+  });
+  setTimeout(() => ins[0].focus(), 50);
+  haptic(8);
+}
+function linkVerify(f) {
+  const code = $$('.otp input', f).map(i => i.value).join('');
+  if (!/^\d{4}$/.test(code)) return toast('اكتب الرمز كامل');
+  S.account[f.dataset.k] = f.dataset.v; save(); haptic(16);
+  closeSheet();
+  renderProfile(); layoutSegs(baseEl());
+  toast(f.dataset.k === 'phone' ? '✅ تم ربط رقم الجوال بحسابك' : '✅ تم ربط البريد الإلكتروني بحسابك');
+}
 
 /* ───────── Sheets: الحي + الإشعارات ───────── */
 function openHoodPicker() {
@@ -1504,8 +1800,17 @@ const ACTIONS = {
     push('map', { f: d.q ? filtersFromQuery(d.q) : null, focus, radius: r });
   },
   'map-snap': d => { const o = curOv('map'); if (!o) return; o.data.radius = +d.v; $('#mRange', o.el).value = d.v; OVR.map.update(o, false); OVR.map.fit(o); haptic(6); },
-  'map-sheet': () => { const o = curOv('map'); $('#mSheet', o.el).classList.toggle('collapsed'); const c = $('#mSheet', o.el).classList.contains('collapsed'); $('.locate', o.el).style.bottom = c ? 'calc(80px + var(--safe-b))' : 'calc(250px + var(--safe-b))'; },
-  'map-locate': () => { const o = curOv('map'); OVR.map.fit(o); haptic(6); },
+  'map-sheet': () => { const o = curOv('map'); $('#mSheet', o.el).classList.toggle('collapsed'); haptic(5); },
+  'map-locate': (d, el) => {
+    const o = curOv('map'); if (!o) return;
+    const c = here(); haptic(8);
+    // الضغطة الأولى: يرجعك لموقعك (زي قوقل ماب) — الثانية: يعرض نطاق البحث كامل
+    if (el.classList.contains('on')) { el.classList.remove('on'); OVR.map.fit(o); return; }
+    el.classList.add('on');
+    if (o.map) o.map.flyTo([c.lat, c.lng], 15, { duration: 0.8 });
+    const me = $('.me-pin', o.el); if (me) { me.classList.remove('ping'); me.offsetWidth; me.classList.add('ping'); }
+    toast(`📍 موقعك: حي ${S.hood}`);
+  },
   'map-all': () => { const o = curOv('map'); const f = o.data.f ? { ...o.data.f } : filtersFromQuery(''); f.radius = [2, 5, 10].find(x => x >= o.data.radius) || 0; f.sort = 'near'; push('results', { f, view: 'list' }); },
   pin: d => { const o = curOv('map'); if (o) OVR.map.select(o, +d.id, true); },
   'r-view': d => {
@@ -1534,11 +1839,25 @@ const ACTIONS = {
   'quick-msg': d => { const o = curOv('chat'); if (o) OVR.chat.send(o, d.text); },
   offer: d => openOfferSheet(+d.id),
   'all-comments': () => { const o = curOv('details'); o.allComments = true; OVR.details.render(o); },
-  share: d => {
-    const l = findL(d.id), text = `${l.title} — ${fmt(l.price)} ر.س على تطبيق سوق`;
-    if (navigator.share) navigator.share({ title: 'Souq', text }).catch(() => { });
-    else navigator.clipboard?.writeText(text).then(() => toast('تم نسخ تفاصيل الإعلان 📋'), () => toast(text));
+  share: d => openShareSheet(+d.id),
+  'share-native': d => {
+    const l = findL(d.id);
+    navigator.share?.({ title: l.title, text: `${l.title} — ${fmt(l.price)} ر.س`, url: listingUrl(l) }).catch(() => { });
   },
+  'share-copy': (d, el) => {
+    const url = listingUrl(findL(d.id));
+    const done = () => { haptic(10); el.innerHTML = `${icon('check', 'sm')} تم النسخ`; toast('🔗 تم نسخ رابط الإعلان'); setTimeout(() => { el.innerHTML = 'نسخ'; }, 1800); };
+    (navigator.clipboard?.writeText(url) || Promise.reject()).then(done, () => { const i = $('.copy-row input'); i?.select(); document.execCommand?.('copy'); done(); });
+  },
+  'd-tab': d => { const o = curOv('details'); if (o) OVR.details.setTab(o, d.v); },
+  'map-cat': d => { const o = curOv('map'); if (!o) return; o.data.cat = d.v === 'all' ? null : d.v; OVR.map.update(o, false); OVR.map.renderCats(o); haptic(5); },
+  'msg-f': d => { if (ui.msgF === d.v) return; ui.msgF = d.v; haptic(5); renderConvoList(true); $$('.msg-tools .chip').forEach(c => c.classList.toggle('on', c.dataset.v === d.v)); },
+  theme: d => setTheme(d.v),
+  'set-toggle': (d, el) => { S.settings[d.k] = !S.settings[d.k]; save(); el.classList.toggle('on', S.settings[d.k]); el.setAttribute('aria-checked', S.settings[d.k]); haptic(8); },
+  'link-phone': () => openLinkSheet('phone'),
+  'link-email': () => openLinkSheet('email'),
+  'unlink': d => { S.account[d.k] = null; save(); closeSheet(); renderProfile(); layoutSegs(baseEl()); toast(d.k === 'phone' ? 'تم فك ربط الجوال' : 'تم فك ربط الإيميل'); },
+  'go-settings': () => { const s = $('#settings'); s && baseEl().scrollTo({ top: s.offsetTop - 70, behavior: 'smooth' }); },
   confirm: d => { const l = findL(d.id); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تم تأكيد التوفر اليوم'); },
   sold: d => { const l = findL(d.id); l.status = 'sold'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
   relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
@@ -1604,6 +1923,8 @@ document.addEventListener('submit', e => {
     case 'radar': saveRadar(fd); break;
     case 'offer': submitOffer(+f.dataset.id, +fd.get('v')); break;
     case 'field': applyField(f.dataset.f, fd.get('v'), { min: fd.get('min') }); break;
+    case 'link-start': linkStart(f.dataset.k, fd.get('v')); break;
+    case 'link-verify': linkVerify(f); break;
     case 'comment': {
       const txt = fd.get('c').trim(); if (!txt) break;
       const l = findL(f.dataset.id); l.comments.unshift({ by: USER.name, text: txt, t: Date.now() }); save(); haptic(8);
@@ -1618,5 +1939,13 @@ document.addEventListener('submit', e => {
 $$('.tabbar .ti').forEach(s => { s.innerHTML = icon(s.dataset.icon); });
 baseEl().addEventListener('scroll', onBaseScroll, { passive: true });
 enablePullToRefresh();
-window.addEventListener('resize', () => layoutSegs());
+enableTabDrag();
+enableDragScroll();
+window.addEventListener('resize', () => { layoutSegs(); inkTo(TABS.indexOf(ui.tab), true); });
 renderTab(true);
+inkTo(0, true);
+document.fonts?.ready.then(() => inkTo(TABS.indexOf(ui.tab), true));
+// رابط إعلان مباشر (#l/ID) من زر المشاركة
+function openFromHash() { const m = location.hash.match(/^#l\/(\d+)$/); if (m && findL(m[1])) { push('details', { id: +m[1] }); history.replaceState(null, '', location.pathname + location.search); } }
+openFromHash();
+window.addEventListener('hashchange', openFromHash);
