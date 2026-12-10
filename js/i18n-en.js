@@ -302,7 +302,7 @@
     [/\btoyota\b/g, 'تويوتا'], [/\bhyundai\b/g, 'هيونداي'], [/\bkia\b/g, 'كيا'], [/\bcars?\b|\bvehicles?\b/g, 'سياره'],
     [/\bapple watch\b/g, 'ابل واتش'], [/\brolex\b/g, 'رولكس'], [/\bomega\b/g, 'اوميغا'], [/\bcasio\b/g, 'كاسيو'], [/\bseiko\b/g, 'سيكو'], [/\bwatch(es)?\b/g, 'ساعه'],
     [/\b(sofas?|couch(es)?)\b/g, 'كنب'], [/\b(dining )?tables?\b/g, 'طاوله'], [/\bbed(room)?s?\b/g, 'سرير'], [/\bdesks?\b/g, 'مكتب'], [/\bchairs?\b/g, 'كرسي'],
-    [/\bwardrobes?\b/g, 'دولاب'], [/\bfurniture\b/g, 'اثاث'], [/\bseats?\b/g, 'مقاعد'],
+    [/\bwardrobes?\b/g, 'دولاب'], [/\bseating\b/g, 'جلسه'], [/\bfurniture\b/g, 'اثاث'], [/\bseats?\b/g, 'مقاعد'],
     [/\b(gr[ae]y)\b/g, 'رمادي'], [/\bblack\b/g, 'اسود'], [/\bwhite\b/g, 'ابيض'],
     [/\b(under|below|less than|max(imum)?|up to|at most|no more than|cheaper than)\b/g, 'تحت'], [/\b(my )?budget( is)?\b/g, 'ميزانيتي'],
     [/\b(around|about|approx(imately)?|roughly)\b/g, 'بحدود'], [/\bfor\b(?=\s*\d)/g, 'ب'], [/\b(sar|riyals?|sr)\b/g, 'ريال'],
@@ -342,4 +342,55 @@
 (() => {
   EN_DICT.set('🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة', '🔥 Steal price! It gets the “Steal price” badge and sells fast');
   EN_RULES.push([/^⚠️ أعلى من السوق بـ (\d+)% — ننصح بـ ([\d,]+) أو أقل$/, m => `⚠️ ${m[1]}% above market — we suggest ${m[2]} or less`]);
+})();
+/* ── v2.4: مزايا حراج ومستعمل ── */
+(() => {
+  const D = o => Object.entries(o).forEach(([k, v]) => EN_DICT.set(k, v));
+  const R = (re, fn) => EN_RULES.push([re, fn]);
+  ['عمر:Omar', 'منيرة:Munira', 'راكان:Rakan', 'أبو فيصل:Abu Faisal', 'نواف:Nawaf', 'شهد:Shahad'].forEach(p => { const [a, e] = p.split(':'); EN_NOUNS.set(a, e); });
+  EN_DICT.set('ش', 'S');
+  D({
+    'طلبات المشترين': 'Buyer requests', '+ أضف طلبك': '+ Add request', 'عندي واحد': 'I have one', 'مطلوب': 'Wanted',
+    'آيفون 14 برو': 'iPhone 14 Pro', 'كنب': 'Sofa', 'تويوتا كامري': 'Toyota Camry', 'ساعة أبل واتش': 'Apple Watch', 'سامسونج جالكسي': 'Samsung Galaxy',
+    'التصنيف': 'Category path', 'متابعة': 'Follow', 'تتابعه': 'Following', 'متابعين': 'Followers', 'أتابعهم': 'Following', 'بلاغ': 'Report',
+    'السعة': 'Storage', 'البطارية': 'Battery', 'سعر الشراء': 'Original price', 'سنة الصنع': 'Year', 'سنة الشراء': 'Purchased', 'الممشى': 'Mileage',
+    'الحوادث': 'Accidents', 'بدون حوادث': 'No accidents', 'صدمة بسيطة مصلحة': 'Minor dent, repaired',
+    'نصائح للأمان': 'Safety tips', 'عاين السلعة وقابل البائع في مكان عام': 'Inspect the item and meet the seller in a public place',
+    'لا تحوّل عربون أو أي مبلغ قبل المعاينة': 'Don’t send a deposit or any money before inspecting',
+    'لا تشارك رمز التحقق أو بياناتك البنكية مع أحد': 'Never share verification codes or bank details',
+    'الإبلاغ عن الإعلان': 'Report this listing', 'تم الإبلاغ عن الإعلان': 'Listing reported', 'الإبلاغ عن البائع': 'Report this seller',
+    'تحديث الإعلان — يرجع لأول القائمة': 'Bump listing — back to the top', 'التحديث القادم بعد ساعة': 'Next bump in 1 hour',
+    '⬆️ تم تحديث إعلانك — صار في أول القائمة': '⬆️ Listing bumped — it’s at the top now',
+    'إعلانات البائع': 'Seller’s listings', 'التقييمات': 'Reviews', '⭐ قيّم البائع': '⭐ Rate seller', 'ما عنده إعلانات حالياً': 'No listings right now',
+    'بائع محترم والسلعة مثل الوصف بالضبط 👌': 'Respectful seller, item exactly as described 👌', 'تعامل راقي وسريع بالرد، أنصح فيه': 'Classy and quick to reply — recommended',
+    'السلعة ممتازة، بس تأخر شوي بالموعد': 'Great item, just a bit late to the meetup', 'صادق وأمين، الله يوفقه': 'Honest and trustworthy',
+    'المعاينة كانت سهلة والسعر مناسب': 'Easy inspection and a fair price', 'كل شي تمام، والتغليف ممتاز': 'All good, great packaging',
+    'تقييمك يساعد المشترين يتعاملون بثقة': 'Your rating helps buyers deal with confidence', 'كيف كان التعامل؟ (اختياري)': 'How was the deal? (optional)',
+    'إرسال التقييم': 'Submit rating', 'اختر عدد النجوم': 'Pick a star rating', '⭐ شكراً، تم نشر تقييمك': '⭐ Thanks, your review is live',
+    'سيء': 'Poor', 'مقبول': 'Okay', 'ممتاز جداً 👌': 'Excellent 👌',
+    'بلاغك سري، والبائع ما يعرف مين بلّغ': 'Reports are confidential — the seller won’t know who reported',
+    'احتيال أو نصب': 'Fraud or scam', 'طلب تحويل مقدم، رابط مشبوه، أو بيانات مزيفة': 'Asks for prepayment, suspicious link, or fake details',
+    'سلعة ممنوعة': 'Prohibited item', 'سلعة مخالفة للأنظمة أو سياسة السوق': 'Violates regulations or marketplace policy',
+    'معلومات غير صحيحة': 'Incorrect information', 'السعر أو الصور أو الوصف ما يطابق السلعة': 'Price, photos or description don’t match',
+    'إعلان مكرر': 'Duplicate listing', 'نفس الإعلان منشور أكثر من مرة': 'Same listing posted more than once',
+    'السلعة مباعة': 'Already sold', 'البائع ما زال يعرضها وهي مباعة': 'Still listed although it’s sold', 'سبب آخر': 'Other reason',
+    'تفاصيل إضافية (اختياري)': 'More details (optional)', 'إرسال البلاغ': 'Send report', 'اختر سبب البلاغ': 'Pick a reason',
+    '🛡️ شكراً، استلمنا بلاغك وبنراجعه خلال 24 ساعة': '🛡️ Thanks, we got your report and will review it within 24 hours',
+    'استلمنا بلاغك مسبقاً — فريقنا يراجعه 🙏': 'You already reported this — our team is reviewing it 🙏',
+    'ما تتابع أحد للحين.': 'You’re not following anyone yet.', 'اضغط «متابعة» في صفحة أي بائع.': 'Tap “Follow” on any seller’s page.',
+    'سعر الشراء الأصلي (اختياري)': 'Original purchase price (optional)', 'سعر الشراء الأصلي': 'Original purchase price',
+    '💡 يظهر للمشتري كم يوفّر مقارنة بسعر الشراء — يرفع ثقته بالسعر': '💡 Shows buyers how much they save vs. the original price — builds trust',
+  });
+  R(/^وفّر (\d+)%$/, m => `Save ${m[1]}%`);
+  R(/^(\d+) ألف كم$/, m => `${m[1]}k km`);
+  R(/^(\d+) جيجا$/, m => `${m[1]} GB`);
+  R(/^\((\d+) تقييم\)$/, m => `(${m[1]} reviews)`);
+  R(/^(\d+) إعلان نشط$/, m => `${m[1]} active ${m[1] === '1' ? 'listing' : 'listings'}`);
+  R(/^(مشترٍ|مشترية) في حي (.+)$/, m => `Buyer in ${noun(m[2])}`);
+  R(/^قيّم (.+)$/, m => `Rate ${noun(m[1])}`);
+  R(/^التحديث القادم بعد (\d+) ساعة$/, m => `Next bump in ${m[1]} hours`);
+  R(/^🔔 تتابع (.+) — بنبلغك أول ما ينزل إعلان جديد$/, m => `🔔 Following ${noun(m[1])} — we’ll notify you of new listings`);
+  R(/^ألغيت متابعة (.+)$/, m => `Unfollowed ${noun(m[1])}`);
+  R(/^📝 جهّزنا مسودة «(.+)» — كمّل السعر والصور وانشر$/, m => `📝 Draft “${tr(m[1])}” is ready — add price & photos, then publish`);
+  const tr = s => lookupDeep(s) ?? enWords(s);
 })();

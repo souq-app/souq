@@ -84,6 +84,8 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  up: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
@@ -166,6 +168,7 @@ if (!S || !S.listings) S = seedState();
 S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, ...(S.settings || {}) };
 S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
+migrateV4(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -348,7 +351,7 @@ function enableSheetDrag(sheet) {
    Navigation stack — push/pop with parallax + swipe-back
    ========================================================= */
 const stack = [];
-const OVR = {};
+const OVR = { seller: OVR_SELLER };
 const baseEl = () => $('#screen');
 const topEl = () => stack.length ? stack.at(-1).el : baseEl();
 
@@ -630,14 +633,15 @@ function renderHome() {
       <button class="mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon("mic", "sm")}</button>
     </div>
     <div class="chips">
-      <button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${icon('all')} الكل</button>
-      ${CATS.map(c => `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-action="cat" data-cat="${c.id}">${icon(CAT_ICON[c.id])} ${c.name}</button>`).join('')}
+      <button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${icon('all')} الكل <span class="cnt num">${active().length}</span></button>
+      ${CATS.map(c => `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-action="cat" data-cat="${c.id}">${icon(CAT_ICON[c.id])} ${c.name} <span class="cnt num">${active().filter(l => l.cat === c.id).length}</span></button>`).join('')}
     </div>
     <button class="near" data-action="nearby">
       <span class="near-ico">${icon('map', 'sm')}</span>
       <span><b>الخريطة الحية</b><span>${near5} إعلان خلال 5 كم من حي ${S.hood}</span></span>
       <span class="go">${icon('chevL', 'sm')}</span>
     </button>
+    ${ui.cat === 'all' ? wantedHTML() : ''}
     <div class="sec"><h2>${ui.cat === 'all' ? (sortKey === 'new' ? 'أحدث الإعلانات' : 'الإعلانات') : catById(ui.cat).name}</h2><span class="c">${list.length} إعلان</span></div>
     <div class="view-bar">
       <button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
@@ -864,6 +868,7 @@ function renderAdd() {
       ${row('cat', 'tag', 'الفئة', d.cat ? catById(d.cat).name : '')}
       ${row('price', 'money', 'السعر المقترح', d.price ? `${fmt(d.price)} ر.س` : '', 'price-v num')}
       <div id="fairBox"></div>
+      ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('ptype', 'hand', 'طريقة التسعير', d.priceType === 'negotiable' ? `على السوم${d.minOffer ? ` · أقل سوم ${fmt(d.minOffer)} ر.س` : ''}` : 'سعر نهائي')}
       ${row('hood', 'pin', 'الحي', `حي ${d.hood}، الرياض`)}
       ${row('cond', 'badge', 'حالة السلعة', d.condition || '')}
@@ -903,11 +908,12 @@ function updateFairBox(box = $('#fairBox')) {
 function openFieldEditor(f) {
   const d = ui.draft;
   const opts = (items, cur, act) => items.map(([v, t, sub]) => `<button class="opt ${cur === v ? 'on' : ''}" data-action="${act}" data-v="${esc(v)}"><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span>${cur === v ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('');
-  const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'الفئة', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة' };
+  const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'الفئة', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة', orig: 'سعر الشراء الأصلي' };
   let body = '';
   if (f === 'title') body = `<form data-form="field" data-f="title"><input class="input" name="v" value="${esc(d.title)}" placeholder="عنوان احترافي واضح" autofocus><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'desc') body = `<form data-form="field" data-f="desc"><textarea class="input" name="v" rows="4" placeholder="تفاصيل تهم المشتري…">${esc(d.desc)}</textarea><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'price') body = `<form data-form="field" data-f="price"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.price}" placeholder="0" id="fPrice"><span>ر.س</span></div><div id="fFair" style="margin-top:10px"></div><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
+  if (f === 'orig') body = `<form data-form="field" data-f="orig"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.origPrice || ''}" placeholder="0"><span>ر.س</span></div><p class="hint">💡 يظهر للمشتري كم يوفّر مقارنة بسعر الشراء — يرفع ثقته بالسعر</p><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'cat') body = opts(CATS.map(c => [c.id, `${c.emoji} ${c.name}`]), d.cat, 'set-field');
   if (f === 'hood') body = opts(Object.keys(HOODS).map(h => [h, `حي ${h}`, 'الرياض']), d.hood, 'set-field');
   if (f === 'cond') body = opts(CONDITIONS.map(c => [c, c]), d.condition, 'set-field');
@@ -935,6 +941,7 @@ function openFieldEditor(f) {
 function applyField(f, v, extra = {}) {
   const d = ui.draft;
   if (f === 'price') d.price = v === '' ? '' : +v;
+  else if (f === 'orig') d.origPrice = +v > 0 ? +v : '';
   else if (f === 'cond') d.condition = v;
   else if (f === 'ptype') { d.priceType = v; if (v === 'negotiable') d.minOffer = +extra.min || Math.round((d.price || 0) * 0.92 / 50) * 50; }
   else d[f] = v;
@@ -1005,7 +1012,7 @@ function publish() {
     lat: c.lat + (Math.random() - 0.5) * 0.02, lng: c.lng + (Math.random() - 0.5) * 0.02,
     condition: d.condition, emoji, showPhone: d.showPhone !== false, seller: { name: USER.name, phone: USER.phone, rating: USER.rating },
     mine: true, status: 'active', photos: d.photos.slice(), confirmed: todayStr(), postedAt: Date.now(), views: 0,
-    desc: d.desc?.trim() || d.title, comments: [],
+    desc: d.desc?.trim() || d.title, comments: [], origPrice: +d.origPrice > d.price ? +d.origPrice : null,
   };
   S.listings.unshift(l);
   const matches = S.buyerRadars.filter(r => radarMatch(r, l));
@@ -1256,6 +1263,8 @@ function renderProfile() {
           <div class="radar-b" data-action="radar-view" data-id="${r.id}"><b>${esc(r.item)}</b><span class="num">حتى ${fmt(r.maxPrice)} ر.س · ${r.hood}</span><span class="match">${n ? `${n} إعلان مطابق الحين ←` : 'يراقب الإعلانات الجديدة…'}</span></div>
           <button class="del" data-action="radar-del" data-id="${r.id}" aria-label="حذف">${icon('trash', 'sm')}</button></div>`;
       }).join('') : '<div class="empty"><div class="e">🎯</div>ما عندك طلبات رادار.</div>');
+  } else if (t === 'following') {
+    body = followingHTML();
   } else {
     body = favs.length ? `<div class="grid">${favs.map((l, i) => cardHTML(l, i)).join('')}</div>` : '<div class="empty"><div class="e">🤍</div>ما عندك مفضلة للحين.<br>اضغط القلب على أي إعلان.</div>';
   }
@@ -1274,7 +1283,7 @@ function renderProfile() {
       ${accountRow('phone')}
       ${accountRow('email')}
     </div></div>
-    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة']], t, 'ptab')}</div>
+    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
     ${settingsHTML()}
     <button class="reset" data-action="reset">إعادة ضبط البيانات التجريبية</button>`;
@@ -1315,7 +1324,7 @@ function mineHTML(l) {
     </div>
     ${l.status === 'active' ? `<div class="mine-actions">
       <button class="btn ok ${conf ? 'done' : ''}" data-action="confirm" data-id="${l.id}">${conf ? 'مؤكد اليوم ✓' : 'تأكيد التوفر اليوم ✓'}</button>
-      <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div>`
+      <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div><div class="mine-bump">${bumpHTML(l)}</div>`
       : `<div class="mine-actions" style="grid-template-columns:1fr"><button class="btn" data-action="relist" data-id="${l.id}">↺ إعادة نشر</button></div>`}
   </div>`;
 }
@@ -1348,6 +1357,7 @@ OVR.details = {
           <button class="btn ok ${isConfirmed(l) ? 'done' : ''}" data-action="confirm" data-id="${l.id}">${isConfirmed(l) ? 'مؤكد اليوم ✓' : 'تأكيد التوفر اليوم ✓'}</button>
           <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div>`
         : `<button class="btn block" data-action="relist" data-id="${l.id}">↺ إعادة نشر الإعلان</button>`}
+        ${bumpHTML(l)}
         <div class="set-row inline"><span class="si g">${icon(showPhone ? 'phone' : 'eyeOff', 'sm')}</span><span class="sb"><b>إظهار رقمي في هذا الإعلان</b><span>${showPhone ? 'المشتري يقدر يتصل ويراسلك واتساب' : 'التواصل بالمحادثة داخل التطبيق فقط'}</span></span>
           <button class="switch ${showPhone ? 'on' : ''}" role="switch" aria-checked="${showPhone}" aria-label="إظهار رقمي" data-action="l-phone" data-id="${l.id}"></button></div>
       </div>` : '';
@@ -1368,6 +1378,7 @@ OVR.details = {
           <span class="count-badge num">${photos[0] ? `${icon('zoom', 'xs')} ` : ''}${slideIdx + 1}/${photos.length}</span>
         </div>
         <div class="d-body">
+          ${tagsHTML(l)}
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
             <div class="d-price num">${fmt(l.price)} <small>ر.س</small>${l.priceType === 'negotiable' ? '<em>قابل للسوم</em>' : ''}</div>
@@ -1380,8 +1391,8 @@ OVR.details = {
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
 
-          <div class="seller slim">${avaHTML(l.seller.name, '', true)}
-            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>
+          <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
+            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>${l.mine ? '' : followBtnHTML(l.seller.name)}
           </div>
           ${!l.mine && !showPhone ? `<p class="d-note">${icon('eyeOff', 'xs')} البائع يفضّل التواصل بالمحادثة داخل التطبيق</p>` : ''}
           ${ownerBox}
@@ -1395,6 +1406,8 @@ OVR.details = {
             <h3>المعلومات</h3>
             <div class="specs">
               ${spec('الحالة', esc(l.condition))}
+              ${extraSpecs(l).map(([k, v]) => spec(k, esc(v))).join('')}
+              ${origPriceSpec(l)}
               ${spec('الفئة', c.name)}
               ${spec('التسعير', l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي')}
               ${spec('السعر العادل', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
@@ -1409,6 +1422,7 @@ OVR.details = {
             <form class="cmt-form" data-form="comment" data-id="${l.id}"><input name="c" placeholder="اكتب تعليق أو سؤال…" autocomplete="off"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
           </div>
 
+          ${safetyHTML(l)}
           ${similar.length ? `<div class="d-sec" style="padding-bottom:0"><h3>إعلانات مشابهة قريبة</h3></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
           <div style="height:${l.mine ? 40 : 110}px"></div>
         </div>
@@ -2020,6 +2034,7 @@ function openNotifs() {
    ========================================================= */
 const curOv = type => { const o = stack.at(-1); return o?.type === type ? o : null; };
 const ACTIONS = {
+  ...EXTRA_ACTIONS,
   tab: d => setTab(d.tab),
   open: d => { closeSheet(true); push('details', { id: +d.id }); },
   back: () => pop(),
@@ -2162,7 +2177,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    localStorage.removeItem(STORE_KEY); S = seedState(); ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 
@@ -2181,6 +2196,7 @@ document.addEventListener('submit', e => {
   if (!f) return;
   e.preventDefault();
   const fd = new FormData(f);
+  if (EXTRA_FORMS[f.dataset.form]) return EXTRA_FORMS[f.dataset.form](f);
   switch (f.dataset.form) {
     case 'search': { const q = fd.get('q').trim(); if (q) { addRecent(q); push('results', { f: filtersFromQuery(q) }); } break; }
     case 'assistant': { const inp = f.querySelector('input'); assistantSend(inp.value); inp.value = ''; break; }
