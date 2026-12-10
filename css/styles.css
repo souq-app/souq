@@ -924,3 +924,116 @@ html[data-theme="light"] .map-cats .chip { box-shadow: 0 6px 16px rgba(0, 0, 0, 
 html[data-theme="light"] .near-sheet .locate { box-shadow: 0 8px 22px rgba(0, 0, 0, .15); }
 html[data-theme="light"] .switch::after { box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
 .frow .fb b.empty { padding: 0; text-align: start; font-size: 15px; line-height: inherit; }
+
+/* =========================================================
+   v2.2 — الفلترة، خيارات العرض، صفحة إعلان أنظف، عارض الصور
+   ========================================================= */
+
+/* ── زر الفلترة في شريط البحث ── */
+.search .fbtn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--text2); flex: none; transition: background .2s, transform .2s var(--spring); }
+.search .fbtn:active { transform: scale(.88); background: var(--card2); }
+.ibtn.fbadge { position: relative; }
+.ibtn.fbadge[data-n]:not([data-n=""])::after { content: attr(data-n); position: absolute; top: -3px; left: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--lime); color: var(--lime-ink); font: 700 11px/18px Inter, var(--font); text-align: center; }
+
+/* ── لوحة الفلترة ── */
+.f-grp { margin-bottom: 16px; }
+.f-grp h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: var(--text2); }
+.f-price { display: flex; align-items: center; gap: 10px; }
+.f-price .input { flex: 1; min-width: 0; text-align: center; }
+.f-price span { color: var(--muted); }
+.f-actions { position: sticky; bottom: 0; display: flex; gap: 10px; padding: 12px 0 4px; background: linear-gradient(transparent, var(--sheet) 30%); }
+.f-actions .btn { height: 50px; }
+.btn.grow { flex: 1; }
+
+/* ── الرئيسية: خيارات العرض ── */
+.view-bar { display: flex; align-items: center; gap: 8px; padding: 0 18px 14px; }
+.view-bar .views { margin-inline-start: auto; }
+.grid.big { grid-template-columns: 1fr; gap: 16px; }
+.grid.big .card .media { aspect-ratio: 1 / .72; }
+.grid.big .card h3 { font-size: 16px; white-space: normal; }
+.grid.big .card .price { font-size: 19px; }
+
+/* ── اختيار الحي ── */
+.search.hood-q { margin: 0 0 10px; height: 48px; }
+.opt.gps { border-style: dashed; border-color: var(--lime-t); }
+.opt.gps b { color: var(--lime-t); }
+#hoodList { max-height: 46vh; overflow-y: auto; margin: 0 -2px; padding: 0 2px; }
+.opt.soon { opacity: .6; }
+
+/* ── معرض الصور: أسهم + تكبير ── */
+.gallery .slide { cursor: zoom-in; }
+.g-nav {
+  position: absolute; top: 50%; z-index: 2; width: 36px; height: 36px; margin-top: -18px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  background: rgba(0, 0, 0, .32); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .18);
+  transition: opacity .25s, transform .2s var(--spring);
+}
+.g-nav.prev { right: 10px; } .g-nav.next { left: 10px; }
+.g-nav:active { transform: scale(.88); }
+.g-nav.off { opacity: 0; pointer-events: none; }
+.count-badge { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── صفحة الإعلان (أبسط) ── */
+.d-price em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--amber); margin-inline-start: 8px; vertical-align: middle; }
+.d-sub .ok-dot { color: var(--lime-t); font-weight: 600; }
+.verified-i { display: inline-grid; vertical-align: -2px; color: var(--lime-t); }
+.seller.slim { margin-top: 0; }
+.d-note { display: flex; align-items: center; gap: 6px; margin: 10px 2px 0; font-size: 12.5px; color: var(--muted); }
+.d-sec { padding: 20px 0 0; margin-top: 20px; border-top: 1px solid var(--line); }
+.d-sec h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.d-sec h3 .c { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--card2); padding: 1px 8px; border-radius: 999px; }
+.d-sec .desc { margin: 0; font-size: 14.5px; line-height: 1.85; color: var(--text2); white-space: pre-line; }
+.specs { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--card); }
+.spec { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-top: 1px solid var(--line); font-size: 14px; text-align: start; color: var(--text); }
+.spec:first-child { border-top: 0; }
+.spec span { color: var(--muted); }
+.spec b { font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+.spec.link-row b { color: var(--lime-t); }
+.d-sec .cmt { padding: 10px 0; }
+.more-c { display: flex; align-items: center; gap: 4px; margin: 4px 0 2px; }
+.d-sec.owner .mine-actions { margin-top: 0; }
+.set-row.inline { border: 1px solid var(--line); border-radius: var(--r); margin-top: 10px; background: var(--card); }
+.d-bar {
+  position: absolute; z-index: 15; left: 0; right: 0; bottom: 0;
+  padding: 10px 14px calc(12px + var(--safe-b));
+  background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--line);
+  animation: barUp .5s .15s var(--ease) both;
+}
+@keyframes barUp { from { transform: translateY(100%); } }
+.d-bar .inner { display: flex; gap: 8px; }
+.d-bar .btn { height: 50px; font-size: 14.5px; }
+.d-bar .btn.ic { width: 50px; padding: 0; flex: none; }
+
+/* ── حسابي ── */
+.set-group h4 .need { font-size: 11px; font-weight: 700; color: var(--lime-ink); background: var(--lime); padding: 1px 8px; border-radius: 999px; margin-inline-start: 6px; }
+.set-row .st.add { background: var(--lime); color: var(--lime-ink); }
+.set-foot { margin: 10px 22px 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.p-top .ibtn { flex: none; }
+
+/* ── عارض الصور بملء الشاشة ── */
+.lightbox {
+  position: absolute; inset: 0; z-index: 95; background: #000; display: flex; flex-direction: column;
+  opacity: 0; transform: scale(.96); transition: opacity .3s ease, transform .35s var(--ease);
+}
+.lightbox.in { opacity: 1; transform: none; }
+.lightbox.pulling { transition: none; opacity: calc(1 - var(--pull) / 500px * 1); }
+.lightbox.pulling .lb-track { transform: translateY(var(--pull)); }
+.lb-top { position: absolute; z-index: 3; top: calc(var(--safe-t) + 8px); left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; color: #fff; }
+.lb-top .ibtn { background: rgba(255, 255, 255, .12); color: #fff; border-color: transparent; }
+.lb-count { font-size: 14px; font-weight: 600; }
+.lb-track { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-track.zoomed { overflow: hidden; touch-action: none; cursor: grab; }
+.lb-slide { flex: none; width: 100%; height: 100%; scroll-snap-align: center; display: grid; place-items: center; overflow: hidden; }
+.lb-slide img { max-width: 100%; max-height: 100%; object-fit: contain; -webkit-user-select: none; user-select: none; will-change: transform; }
+.lb-nav { position: absolute; z-index: 3; top: 50%; margin-top: -22px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255, 255, 255, .14); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: opacity .25s; }
+.lb-nav.prev { right: 12px; } .lb-nav.next { left: 12px; }
+.lb-nav.off { opacity: 0; pointer-events: none; }
+.lb-thumbs { position: absolute; z-index: 3; bottom: calc(var(--safe-b) + 34px); left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.lb-thumbs button { width: 48px; height: 48px; border-radius: 10px; overflow: hidden; opacity: .5; border: 2px solid transparent; transition: opacity .2s, border-color .2s; }
+.lb-thumbs button.on { opacity: 1; border-color: var(--lime); }
+.lb-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.lb-hint { position: absolute; bottom: calc(var(--safe-b) + 8px); left: 0; right: 0; margin: 0; text-align: center; font-size: 11.5px; color: rgba(255, 255, 255, .5); }
+.count-badge, .dots { color: #fff; }

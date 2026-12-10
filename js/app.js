@@ -96,6 +96,10 @@ const ICONS = {
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6.5 7S5 17.5 4 15l-1.2-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>',
   badge: '<path d="M12 3l2.4 1.8 3-.2.8 2.9 2.5 1.6-1.1 2.9 1.1 2.9-2.5 1.6-.8 2.9-3-.2L12 21l-2.4-1.8-3 .2-.8-2.9-2.5-1.6 1.1-2.9-1.1-2.9 2.5-1.6.8-2.9 3 .2z"/><path d="m9 12 2 2 4-4"/>',
   sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  photo: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  zoom: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  eyeOff: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.5 9.5 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const CAT_ICON = { phones: 'mobile', cars: 'car', furniture: 'sofa', watches: 'watch' };
@@ -158,8 +162,10 @@ function seedState() {
 let S;
 try { S = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { S = null; }
 if (!S || !S.listings) S = seedState();
-S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, showPhone: true, ...(S.settings || {}) };
+S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, ...(S.settings || {}) };
 S.account = { phone: null, email: null, ...(S.account || {}) };
+if (S.account.name) USER.name = S.account.name;
+if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
   catch { toast('تعذّر الحفظ: مساحة التخزين ممتلئة (قلّل الصور)'); }
@@ -533,7 +539,7 @@ let dragJustMoved = false;
 function enableDragScroll() {
   document.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const el = e.target.closest('.chips, .hs, .track');
+    const el = e.target.closest('.chips, .hs, .track, .lb-track:not(.zoomed)');
     if (!el || el.scrollWidth <= el.clientWidth + 2 || e.target.closest('input, textarea, select')) return;
     const x0 = e.clientX, s0 = el.scrollLeft;
     let lastX = x0, lastT = performance.now(), v = 0, moved = false;
@@ -606,7 +612,9 @@ function appbarHTML(title) {
 }
 
 function renderHome() {
-  const list = active().filter(l => ui.cat === 'all' || l.cat === ui.cat).sort((a, b) => b.postedAt - a.postedAt);
+  const st = S.settings, sortKey = SORTS[st.homeSort] ? st.homeSort : 'new';
+  const list = active().filter(l => ui.cat === 'all' || l.cat === ui.cat)
+    .filter(l => !st.homeConfirmed || isConfirmed(l)).sort(SORTS[sortKey][1]);
   const near5 = active().filter(l => dist(l) <= 5).length;
   baseEl().innerHTML = `
     <div class="ptr" id="ptr">${icon('refresh', 'sm')}</div>
@@ -617,7 +625,8 @@ function renderHome() {
     </div>
     <div class="search fake" data-action="open-search" role="button" tabindex="0">
       ${icon('search', 'sm')}<span class="sph">ابحث أو اسأل المساعد</span>
-      <button class="mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon('mic', 'sm')}</button>
+      <button class="fbtn" data-action="filters" aria-label="فلترة">${icon("sliders", "sm")}</button>
+      <button class="mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon("mic", "sm")}</button>
     </div>
     <div class="chips">
       <button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${icon('all')} الكل</button>
@@ -628,8 +637,27 @@ function renderHome() {
       <span><b>الخريطة الحية</b><span>${near5} إعلان خلال 5 كم من حي ${S.hood}</span></span>
       <span class="go">${icon('chevL', 'sm')}</span>
     </button>
-    <div class="sec"><h2>${ui.cat === 'all' ? 'أحدث الإعلانات' : catById(ui.cat).name}</h2><span class="c">${list.length} إعلان</span></div>
-    <div class="grid ${ui.animate ? 'stagger' : ''}" id="homeGrid">${list.map((l, i) => cardHTML(l, i)).join('') || '<div class="empty">ما فيه إعلانات هنا حالياً</div>'}</div>`;
+    <div class="sec"><h2>${ui.cat === 'all' ? (sortKey === 'new' ? 'أحدث الإعلانات' : 'الإعلانات') : catById(ui.cat).name}</h2><span class="c">${list.length} إعلان</span></div>
+    <div class="view-bar">
+      <button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
+      <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} متوفر اليوم</button>
+      <div class="views">
+        ${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة'], ['big', 'photo', 'صور كبيرة']].map(([v, ic, lb]) => `<button class="${(st.homeView || 'grid') === v ? 'on' : ''}" data-action="home-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'xs')}</button>`).join('')}
+      </div>
+    </div>
+    <div class="${homeListClass()} ${ui.animate ? 'stagger' : ''}" id="homeGrid">${list.map((l, i) => homeItemHTML(l, i)).join('') || '<div class="empty" style="grid-column:1/-1">ما فيه إعلانات هنا حالياً</div>'}</div>`;
+}
+const homeListClass = () => ({ list: 'rows', big: 'grid big' })[S.settings.homeView] || 'grid';
+const homeItemHTML = (l, i) => S.settings.homeView === 'list' ? rowHTML(l, i) : cardHTML(l, i);
+function refreshHomeList() {
+  const y = baseEl().scrollTop;
+  ui.animate = true; renderHome(); ui.animate = false; baseEl().scrollTop = y;
+}
+function openHomeSort() {
+  const cur = SORTS[S.settings.homeSort] ? S.settings.homeSort : 'new';
+  const desc = { deal: 'الأرخص مقارنة بسعر السوق أولاً', near: 'الأقرب لحي ' + S.hood, cheap: 'من الأقل سعراً للأعلى', new: 'آخر الإعلانات المنشورة' };
+  openSheet(`<h3>ترتيب الإعلانات</h3><p class="sub">اختر كيف تبي تشوف الإعلانات في الرئيسية</p>
+    ${Object.entries(SORTS).map(([k, [name]]) => `<button class="opt ${cur === k ? 'on' : ''}" data-action="home-sort-set" data-v="${k}"><span class="e">${{ deal: '🔥', near: '📍', cheap: '💰', new: '🆕' }[k]}</span><span><b>${name}</b><span>${desc[k]}</span></span>${cur === k ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')}`);
 }
 
 /* =========================================================
@@ -804,7 +832,7 @@ const PUBLISH_EXAMPLES = [
   'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين',
   'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي',
 ];
-const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '' });
+const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: true });
 
 function renderAdd() {
   if (!ui.draft) ui.draft = newDraft();
@@ -837,6 +865,7 @@ function renderAdd() {
       ${row('ptype', 'hand', 'طريقة التسعير', d.priceType === 'negotiable' ? `على السوم${d.minOffer ? ` · أقل سوم ${fmt(d.minOffer)} ر.س` : ''}` : 'سعر نهائي')}
       ${row('hood', 'pin', 'الحي', `حي ${d.hood}، الرياض`)}
       ${row('cond', 'badge', 'حالة السلعة', d.condition || '')}
+      <div class="frow" style="cursor:default"><span class="fi">${icon('phone', 'sm')}</span><span class="fb"><span>إظهار رقم جوالي</span><b style="font-size:13px;font-weight:500;color:var(--muted);white-space:normal">${d.showPhone !== false ? 'المشتري يقدر يتصل ويراسلك واتساب' : 'مخفي — التواصل بالمحادثة فقط'}</b></span><button class="switch ${d.showPhone !== false ? 'on' : ''}" role="switch" aria-checked="${d.showPhone !== false}" aria-label="إظهار رقم جوالي" data-action="draft-phone"></button></div>
     </div>
     <div style="padding:0 18px"><button class="btn lime block" data-action="publish" style="height:54px;font-size:16px">نشر الإعلان</button></div>`;
   $('#photoInput').addEventListener('change', e => addPhotos(e.target.files));
@@ -971,7 +1000,7 @@ function publish() {
   const l = {
     id: S.nextId++, cat: d.cat, title: d.title.trim(), price: +d.price, market, priceType: d.priceType, minOffer, hood: d.hood,
     lat: c.lat + (Math.random() - 0.5) * 0.02, lng: c.lng + (Math.random() - 0.5) * 0.02,
-    condition: d.condition, emoji, seller: { name: USER.name, phone: USER.phone, rating: USER.rating },
+    condition: d.condition, emoji, showPhone: d.showPhone !== false, seller: { name: USER.name, phone: USER.phone, rating: USER.rating },
     mine: true, status: 'active', photos: d.photos.slice(), confirmed: todayStr(), postedAt: Date.now(), views: 0,
     desc: d.desc?.trim() || d.title, comments: [],
   };
@@ -1231,43 +1260,46 @@ function renderProfile() {
     ${appbarHTML('حسابي')}
     <div class="big-title"><h1>حسابي</h1></div>
     <div class="pcard">
-      <div class="p-top">${avaHTML(USER.name)}<div style="flex:1;min-width:0"><h2>${USER.name}</h2><p>⭐ ${USER.rating} · عضو منذ ${USER.since} · حي ${S.hood}</p></div><button class="ibtn" data-action="go-settings" aria-label="الإعدادات">${icon('gear', 'sm')}</button></div>
+      <div class="p-top">${avaHTML(USER.name)}<div style="flex:1;min-width:0"><h2>${esc(USER.name)}</h2><p>⭐ ${USER.rating} · عضو منذ ${USER.since} · حي ${S.hood}</p></div><button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button><button class="ibtn" data-action="go-settings" aria-label="الإعدادات">${icon('gear', 'sm')}</button></div>
       <div class="stats">
         <div class="stat"><b>${act.length}</b><span>إعلانات نشطة</span></div>
         <div class="stat"><b>${sold.length}</b><span>تم البيع</span></div>
         <div class="stat"><b>${S.myRadars.length}</b><span>رادارات</span></div>
       </div>
     </div>
-    <div class="ptabs">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة']], t, 'ptab')}</div>
+    <div class="set-group acct" style="margin-top:6px"><h4>تسجيل الدخول وربط الحساب ${S.account.phone || S.account.email ? '' : '<span class="need">مطلوب</span>'}</h4><div class="set-card">
+      ${accountRow('phone')}
+      ${accountRow('email')}
+    </div></div>
+    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
     ${settingsHTML()}
     <button class="reset" data-action="reset">إعادة ضبط البيانات التجريبية</button>`;
 }
+const fmtPhone = v => v.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3');
+function accountRow(k) {
+  const val = S.account[k], isPhone = k === 'phone';
+  return `<button class="set-row" data-action="${isPhone ? 'link-phone' : 'link-email'}"><span class="si">${icon(isPhone ? 'phone' : 'mail', 'sm')}</span>
+    <span class="sb"><b>${isPhone ? 'رقم الجوال' : 'البريد الإلكتروني'}</b><span ${val ? 'dir="ltr" style="text-align:right"' : ''}>${val ? esc(isPhone ? fmtPhone(val) : val) : (isPhone ? 'أضف جوالك لتسجيل الدخول برمز SMS' : 'أضف إيميلك لتسجيل الدخول واستعادة الحساب')}</span></span>
+    <span class="st ${val ? 'ok' : 'add'}">${val ? '✓ مربوط' : '+ إضافة'}</span></button>`;
+}
 function settingsHTML() {
-  const st = S.settings, ac = S.account;
+  const st = S.settings;
   const sw = (k, label, sub, ic) => `<div class="set-row"><span class="si g">${icon(ic, 'sm')}</span><span class="sb"><b>${label}</b><span>${sub}</span></span>
     <button class="switch ${st[k] ? 'on' : ''}" role="switch" aria-checked="${!!st[k]}" aria-label="${label}" data-action="set-toggle" data-k="${k}"></button></div>`;
-  const linkRow = (k, ic, label, val, act) => `<button class="set-row" data-action="${act}"><span class="si">${icon(ic, 'sm')}</span>
-    <span class="sb"><b>${label}</b><span dir="${val ? 'ltr' : 'rtl'}" style="text-align:right">${val ? esc(k === 'phone' ? val.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3') : val) : 'غير مربوط — اربطه لحماية حسابك'}</span></span>
-    <span class="st ${val ? 'ok' : ''}">${val ? '✓ مربوط' : 'ربط'}</span><span class="chev">${icon('chevL', 'xs')}</span></button>`;
+  const lang = LANGS.find(x => x[0] === (st.lang || 'ar'));
   return `<div id="settings">
-    <div class="set-group"><h4>الحساب</h4><div class="set-card">
-      ${linkRow('phone', 'phone', 'رقم الجوال', ac.phone, 'link-phone')}
-      ${linkRow('email', 'mail', 'البريد الإلكتروني', ac.email, 'link-email')}
-    </div></div>
-    <div class="set-group"><h4>المظهر</h4><div class="set-card">
+    <div class="set-group"><h4>المظهر واللغة</h4><div class="set-card">
       <div class="set-row theme"><span class="si g">${icon('moon', 'sm')}</span><span class="sb"><b>مظهر التطبيق</b><span>ليلي، نهاري، أو حسب إعدادات جهازك</span></span>
         ${segHTML('theme', [['dark', '🌙 ليلي'], ['light', '☀️ نهاري'], ['auto', '⚙️ تلقائي']], st.theme, 'theme')}</div>
+      <button class="set-row" data-action="open-lang"><span class="si g">${icon('globe', 'sm')}</span><span class="sb"><b>اللغة</b><span>${lang[2]} ${lang[1]}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
     </div></div>
     <div class="set-group"><h4>الإشعارات</h4><div class="set-card">
       ${sw('radarAlerts', 'تنبيهات رادار الطلب', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك', 'target')}
       ${sw('msgAlerts', 'الرسائل الجديدة', 'رسائل البائعين والمشترين والسوم', 'chat')}
       ${sw('dealAlerts', 'أسعار اللقطة القريبة', 'عروض أقل من سعر السوق حولك', 'bell')}
     </div></div>
-    <div class="set-group"><h4>الخصوصية</h4><div class="set-card">
-      ${sw('showPhone', 'إظهار رقمي في إعلاناتي', 'يقدر المشتري يتصل أو يراسلك واتساب', 'shield')}
-      <div class="set-row"><span class="si g">${icon('globe', 'sm')}</span><span class="sb"><b>اللغة</b><span>العربية</span></span></div>
-    </div></div>
+    <p class="set-foot">إظهار رقمك أو إخفاؤه تتحكم فيه من كل إعلان على حدة (عند النشر أو من صفحة الإعلان).</p>
   </div>`;
 }
 function mineHTML(l) {
@@ -1297,134 +1329,219 @@ OVR.details = {
     const similar = active().filter(x => x.cat === l.cat && x.id !== l.id).sort((a, b2) => dist(a) - dist(b2)).slice(0, 6);
     const st = $('.scroll', o.el)?.scrollTop || 0;
     const slideIdx = o.slide || 0;
+    const showPhone = l.showPhone !== false;
     const waNum = '966' + l.seller.phone.replace(/^0/, '');
     const waText = encodeURIComponent(`السلام عليكم، بخصوص إعلانك في تطبيق سوق: ${l.title} (${fmt(l.price)} ر.س)`);
     const photos = l.photos?.length ? l.photos : [null];
     const shown = o.allComments ? l.comments : l.comments.slice(0, 2);
     const isFav = S.favorites.includes(l.id);
     const [fa, fb] = fairRange(l.market);
-    const contactBtns = l.mine ? (l.status === 'active' ? `<div class="mine-actions">
+    const many = photos.length > 1;
+    const spec = (k, v) => `<div class="spec"><span>${k}</span><b>${v}</b></div>`;
+
+    const ownerBox = l.mine ? `<div class="d-sec owner">
+        <h3>إدارة إعلانك</h3>
+        ${l.status === 'active' ? `<div class="mine-actions">
           <button class="btn ok ${isConfirmed(l) ? 'done' : ''}" data-action="confirm" data-id="${l.id}">${isConfirmed(l) ? 'مؤكد اليوم ✓' : 'تأكيد التوفر اليوم ✓'}</button>
           <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div>`
-        : `<button class="btn block" style="margin-top:12px" data-action="relist" data-id="${l.id}">↺ إعادة نشر الإعلان</button>`)
-      : `<div class="contact">
-          <button class="btn dark" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} محادثة</button>
-          <a class="btn wa" href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener">${icon('wa', 'sm')} واتساب</a>
-          <a class="btn dark" href="tel:${l.seller.phone}">${icon('phone', 'sm')} اتصال</a>
-        </div>
-        ${l.priceType === 'negotiable' ? `<div class="offer"><span>🤝 السعر قابل للسوم</span><button class="btn sm lime" data-action="offer" data-id="${l.id}">قدّم سومك</button></div>` : ''}`;
+        : `<button class="btn block" data-action="relist" data-id="${l.id}">↺ إعادة نشر الإعلان</button>`}
+        <div class="set-row inline"><span class="si g">${icon(showPhone ? 'phone' : 'eyeOff', 'sm')}</span><span class="sb"><b>إظهار رقمي في هذا الإعلان</b><span>${showPhone ? 'المشتري يقدر يتصل ويراسلك واتساب' : 'التواصل بالمحادثة داخل التطبيق فقط'}</span></span>
+          <button class="switch ${showPhone ? 'on' : ''}" role="switch" aria-checked="${showPhone}" aria-label="إظهار رقمي" data-action="l-phone" data-id="${l.id}"></button></div>
+      </div>` : '';
+
     o.el.innerHTML = `
       <div class="ohead float" id="dHead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
-        <h2>الإعلان</h2>
+        <h2>${esc(c.name)}</h2>
         <button class="ibtn" data-action="share" data-id="${l.id}" aria-label="مشاركة">${icon('share', 'sm')}</button>
         <button class="ibtn fav ${isFav ? 'on' : ''}" style="position:static;backdrop-filter:none" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart', 'sm')}</button>
       </div>
       <div class="scroll" id="dScroll">
         <div class="gallery" id="dGal">
-          <div class="track">${photos.map((p, i) => `<div class="slide">${mediaHTML({ ...l, photos: p ? [p] : [] })}</div>`).join('')}</div>
-          ${photos.length > 1 ? `<div class="dots">${photos.map((_, i) => `<i class="${i === slideIdx ? 'on' : ''}"></i>`).join('')}</div><span class="count-badge num">${slideIdx + 1}/${photos.length}</span>` : ''}
+          <div class="track">${photos.map((p, i) => `<div class="slide" data-action="zoom-photo" data-i="${i}">${mediaHTML({ ...l, photos: p ? [p] : [] })}</div>`).join('')}</div>
+          ${many ? `<button class="g-nav prev" data-action="g-step" data-d="-1" aria-label="الصورة السابقة">${icon('back', 'sm')}</button>
+          <button class="g-nav next" data-action="g-step" data-d="1" aria-label="الصورة التالية">${icon('chevL', 'sm')}</button>
+          <div class="dots">${photos.map((_, i) => `<i class="${i === slideIdx ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+          <span class="count-badge num">${photos[0] ? `${icon('zoom', 'xs')} ` : ''}${slideIdx + 1}/${photos.length}</span>
         </div>
         <div class="d-body">
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
-            <div class="d-price num">${fmt(l.price)} <small>ر.س</small></div>
-            <span class="pill ${b.cls}">${b.ico} ${b.text}</span>
+            <div class="d-price num">${fmt(l.price)} <small>ر.س</small>${l.priceType === 'negotiable' ? '<em>قابل للسوم</em>' : ''}</div>
+            ${b.cls !== 'high' ? `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>` : ''}
           </div>
           <div class="d-sub">
             <span>${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b></span>
             <span>${icon('clock', 'xs')} ${timeAgo(l.postedAt)}</span>
-            <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
-            ${isConfirmed(l) ? '<span class="pill ok">متوفر اليوم ✓</span>' : ''}
+            ${isConfirmed(l) ? '<span class="ok-dot">● متوفر اليوم</span>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
-          <div class="seller slim">${avaHTML(l.seller.name, '', true)}
-            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''}</b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>
-            <span class="verified">${icon('badge', 'xs')} موثق</span>
-          </div>
-          <div id="dContact">${contactBtns}</div>
 
-          <div class="d-tabs">${segHTML('dtab-' + l.id, [['info', 'التفاصيل'], ['cmts', `التعليقات <span class="num">${l.comments.length}</span>`], ['price', 'السعر العادل']], o.tab || 'info', 'd-tab')}</div>
-          <div id="dPanel">${this.panel(o, l)}</div>
-          ${similar.length ? `<div class="sec" style="padding:20px 0 10px"><h2>إعلانات مشابهة قريبة</h2></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
-          <div style="height:80px"></div>
+          <div class="seller slim">${avaHTML(l.seller.name, '', true)}
+            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>
+          </div>
+          ${!l.mine && !showPhone ? `<p class="d-note">${icon('eyeOff', 'xs')} البائع يفضّل التواصل بالمحادثة داخل التطبيق</p>` : ''}
+          ${ownerBox}
+
+          <div class="d-sec">
+            <h3>الوصف</h3>
+            <p class="desc">${esc(l.desc)}</p>
+          </div>
+
+          <div class="d-sec">
+            <h3>المعلومات</h3>
+            <div class="specs">
+              ${spec('الحالة', esc(l.condition))}
+              ${spec('الفئة', c.name)}
+              ${spec('التسعير', l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي')}
+              ${spec('السعر العادل', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
+              <button class="spec link-row" data-action="nearby" data-focus="${l.id}"><span>الموقع</span><b>حي ${l.hood} ${icon('chevL', 'xs')}</b></button>
+            </div>
+          </div>
+
+          <div class="d-sec">
+            <h3>التعليقات <span class="c num">${l.comments.length}</span></h3>
+            <div id="cmts">${shown.map(cm => `<div class="cmt">${avaHTML(cm.by, 'xs')}<div class="cmt-b"><b>${esc(cm.by)}</b><span>${timeAgo(cm.t)}</span><p>${esc(cm.text)}</p></div></div>`).join('') || '<p class="hint">ما فيه تعليقات — اسأل البائع 👋</p>'}</div>
+            ${l.comments.length > 2 && !o.allComments ? `<button class="link more-c" data-action="all-comments">عرض كل التعليقات (${l.comments.length}) ${icon('chevL', 'xs')}</button>` : ''}
+            <form class="cmt-form" data-form="comment" data-id="${l.id}"><input name="c" placeholder="اكتب تعليق أو سؤال…" autocomplete="off"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
+          </div>
+
+          ${similar.length ? `<div class="d-sec" style="padding-bottom:0"><h3>إعلانات مشابهة قريبة</h3></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
+          <div style="height:${l.mine ? 40 : 110}px"></div>
         </div>
       </div>
-      ${l.mine ? '' : `<div class="sticky-cta" id="dCta"><div class="inner">
-        <div class="p"><b class="num">${fmt(l.price)} ر.س</b><span>${esc(l.title)}</span></div>
-        <a class="btn sm wa" href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener">${icon('wa', 'sm')}</a>
-        <button class="btn sm lime" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} محادثة</button>
+      ${l.mine ? '' : `<div class="d-bar"><div class="inner">
+        ${showPhone ? `<a class="btn ic dark" href="tel:${l.seller.phone}" aria-label="اتصال">${icon('phone', 'sm')}</a>
+        <a class="btn ic wa" href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
+        ${l.priceType === 'negotiable' ? `<button class="btn dark grow" data-action="offer" data-id="${l.id}">🤝 قدّم سومك</button>` : ''}
+        <button class="btn lime grow" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} محادثة</button>
       </div></div>`}`;
     this.bind(o, st);
   },
-  panel(o, l) {
-    const t = o.tab || 'info', c = catById(l.cat), b = priceBadge(l);
-    if (t === 'cmts') {
-      const shown = o.allComments ? l.comments : l.comments.slice(0, 3);
-      return `<div class="d-panel">
-        <form class="cmt-form" style="margin:0 0 12px" data-form="comment" data-id="${l.id}"><input name="c" placeholder="اكتب تعليقاً أو سؤالاً للبائع…" autocomplete="off"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
-        <div id="cmts">${shown.map(cm => `<div class="cmt">${avaHTML(cm.by, 'xs')}<div class="cmt-b"><b>${esc(cm.by)}</b><span>${timeAgo(cm.t)}</span><p>${esc(cm.text)}</p></div></div>`).join('') || '<p class="hint">كن أول من يعلّق 👋</p>'}</div>
-        ${l.comments.length > 3 && !o.allComments ? `<button class="link" style="margin-top:6px;display:flex;align-items:center;gap:4px" data-action="all-comments">عرض جميع التعليقات (${l.comments.length}) ${icon('chevL', 'xs')}</button>` : ''}
-      </div>`;
-    }
-    if (t === 'price') {
-      return `<div class="d-panel box" style="margin-top:0">
-        <div class="box-h"><h4>📊 مؤشر السعر العادل</h4><span class="pill ${b.cls}">${b.text}</span></div>
-        ${fairHTML(l.market, l.price).replace('نطاق السعر العادل المقترح', 'النطاق العادل لهذه السلعة')}
-      </div>`;
-    }
-    return `<div class="d-panel">
-      <p class="desc">${esc(l.desc)}</p>
-      <div class="info">
-        <div><span>الفئة</span><b>${c.name}</b></div>
-        <div><span>الحالة</span><b>${l.condition}</b></div>
-        <div><span>التسعير</span><b>${l.priceType === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي'}</b></div>
-        <div><span>الحي</span><b>${l.hood}، الرياض</b></div>
-      </div>
-      <button class="btn block outline" style="height:44px" data-action="nearby" data-focus="${l.id}">${icon('map', 'sm')} عرض على الخريطة · <span class="num">${kmTxt(l)} كم</span></button>
-    </div>`;
-  },
-  setTab(o, t) {
-    if ((o.tab || 'info') === t) return;
-    o.tab = t; haptic(5);
-    $$('.d-tabs .seg button', o.el).forEach(btn => btn.classList.toggle('on', btn.dataset.v === t));
-    layoutSegs(o.el);
-    const p = $('#dPanel', o.el);
-    p.style.minHeight = p.offsetHeight + 'px';
-    p.innerHTML = this.panel(o, findL(o.data.id));
-    requestAnimationFrame(() => { p.style.minHeight = ''; });
+  step(o, d) {
+    const track = $('#dGal .track', o.el), n = $$('.slide', track).length;
+    const i = clamp((o.slide || 0) + d, 0, n - 1);
+    track.scrollTo({ left: -i * track.clientWidth, behavior: 'smooth' });
+    haptic(5);
   },
   bind(o, st) {
-    const sc = $('#dScroll', o.el), head = $('#dHead', o.el), gal = $('#dGal', o.el), cta = $('#dCta', o.el), contact = $('#dContact', o.el);
+    const sc = $('#dScroll', o.el), head = $('#dHead', o.el), gal = $('#dGal', o.el);
     sc.scrollTop = st;
-    layoutSegs(o.el);
     const onScroll = () => {
       const y = sc.scrollTop;
       head.classList.toggle('solid', y > gal.offsetHeight - 40);
       // parallax للصورة
       gal.style.transform = `translateY(${y * 0.35}px) scale(${1 - Math.min(y, 400) / 2400})`;
       gal.style.opacity = clamp(1 - y / 520, 0.2, 1);
-      if (cta) cta.classList.toggle('show', contact.getBoundingClientRect().bottom < 70);
     };
     sc.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    // مزامنة نقاط معرض الصور
-    const track = $('.track', gal);
+    // مزامنة النقاط + العداد + الأسهم
+    const track = $('.track', gal), n = $$('.slide', gal).length;
+    const sync = i => {
+      o.slide = i;
+      $$('.dots i', gal).forEach((d, k) => d.classList.toggle('on', k === i));
+      const cb = $('.count-badge', gal); if (cb) cb.innerHTML = `${icon('zoom', 'xs')} ${i + 1}/${n}`;
+      $('.g-nav.prev', gal)?.classList.toggle('off', i === 0);
+      $('.g-nav.next', gal)?.classList.toggle('off', i === n - 1);
+    };
     track.scrollLeft = -(o.slide || 0) * track.clientWidth;
+    sync(o.slide || 0);
     let tmr;
     track.addEventListener('scroll', () => {
       clearTimeout(tmr);
       tmr = setTimeout(() => {
         const i = Math.round(Math.abs(track.scrollLeft) / track.clientWidth);
-        if (i === o.slide) return;
-        o.slide = i;
-        $$('.dots i', gal).forEach((d, k) => d.classList.toggle('on', k === i));
-        const cb = $('.count-badge', gal); if (cb) cb.textContent = `${i + 1}/${$$('.slide', gal).length}`;
+        if (i !== o.slide) sync(i);
       }, 60);
     }, { passive: true });
   },
   refresh(o) { this.render(o); },
 };
+
+/* ───────── عارض الصور بملء الشاشة (تكبير بالضغط المزدوج/القرص + سحب + أسهم) ───────── */
+function openLightbox(id, start = 0) {
+  const l = findL(id); if (!l?.photos?.length) return;
+  const photos = l.photos, n = photos.length;
+  const lb = document.createElement('div');
+  lb.className = 'lightbox';
+  lb.innerHTML = `
+    <div class="lb-top"><button class="ibtn" data-lb="close" aria-label="إغلاق">${icon('x', 'sm')}</button><span class="num lb-count"></span><span style="width:40px"></span></div>
+    <div class="lb-track">${photos.map(p => `<div class="lb-slide"><img src="${p.replace(/w=\d+/, 'w=1400')}" alt="" draggable="false"></div>`).join('')}</div>
+    ${n > 1 ? `<button class="lb-nav prev" data-lb="prev" aria-label="السابقة">${icon('back', 'sm')}</button><button class="lb-nav next" data-lb="next" aria-label="التالية">${icon('chevL', 'sm')}</button>
+    <div class="lb-thumbs">${photos.map((p, i) => `<button data-lb="go" data-i="${i}"><img src="${p}" alt=""></button>`).join('')}</div>` : ''}
+    <p class="lb-hint">اضغط مرتين للتكبير</p>`;
+  $('#app').appendChild(lb);
+  const track = $('.lb-track', lb), slides = $$('.lb-slide', lb);
+  let cur = start, z = { s: 1, x: 0, y: 0 };
+  const img = () => $('img', slides[cur]);
+  const apply = (anim = true) => { const im = img(); im.style.transition = anim ? 'transform .35s var(--ease)' : 'none'; im.style.transform = `translate(${z.x}px, ${z.y}px) scale(${z.s})`; track.classList.toggle('zoomed', z.s > 1); };
+  const reset = () => { if (z.s !== 1 || z.x || z.y) { z = { s: 1, x: 0, y: 0 }; apply(); } };
+  const sync = () => {
+    $('.lb-count', lb).textContent = `${cur + 1} / ${n}`;
+    $$('.lb-thumbs button', lb).forEach((b, i) => b.classList.toggle('on', i === cur));
+    $('.lb-nav.prev', lb)?.classList.toggle('off', cur === 0);
+    $('.lb-nav.next', lb)?.classList.toggle('off', cur === n - 1);
+  };
+  const go = (i, smooth = true) => { reset(); cur = clamp(i, 0, n - 1); track.scrollTo({ left: -cur * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); sync(); };
+  const close = () => { lb.classList.remove('in'); document.removeEventListener('keydown', onKey, true); setTimeout(() => lb.remove(), 300); };
+  const onKey = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if (e.key === 'ArrowLeft') go(cur + 1); else if (e.key === 'ArrowRight') go(cur - 1);
+  };
+  document.addEventListener('keydown', onKey, true);
+  lb.addEventListener('click', e => {
+    const b = e.target.closest('[data-lb]'); if (!b) return;
+    e.stopPropagation();
+    ({ close, prev: () => go(cur - 1), next: () => go(cur + 1), go: () => go(+b.dataset.i) })[b.dataset.lb]();
+  });
+  let st;
+  track.addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => { const i = Math.round(Math.abs(track.scrollLeft) / track.clientWidth); if (i !== cur) { reset(); cur = i; sync(); } }, 60); }, { passive: true });
+  // تكبير بالضغط المزدوج حول نقطة الضغط
+  const zoomAt = (cx, cy, s) => {
+    const r = slides[cur].getBoundingClientRect();
+    const ox = cx - (r.left + r.width / 2), oy = cy - (r.top + r.height / 2);
+    z = s > 1 ? { s, x: -ox * (s - 1), y: -oy * (s - 1) } : { s: 1, x: 0, y: 0 };
+    apply();
+  };
+  track.addEventListener('dblclick', e => { zoomAt(e.clientX, e.clientY, z.s > 1 ? 1 : 2.5); haptic(6); });
+  track.addEventListener('wheel', e => { if (!e.ctrlKey && z.s === 1) return; e.preventDefault(); const s = clamp(z.s * (e.deltaY < 0 ? 1.15 : 0.87), 1, 4); zoomAt(e.clientX, e.clientY, s); }, { passive: false });
+  // سحب للتحريك وقت التكبير + قرص بإصبعين + سحب لتحت للإغلاق
+  const pts = new Map(); let base = null, lastTap = 0;
+  track.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (e.pointerType === 'touch' && pts.size === 1) { const now = Date.now(); if (now - lastTap < 280) { zoomAt(e.clientX, e.clientY, z.s > 1 ? 1 : 2.5); lastTap = 0; return; } lastTap = now; }
+    if (pts.size === 2 || z.s > 1 || e.pointerType !== 'mouse') {
+      const [a, b2] = [...pts.values()];
+      base = { s: z.s, x: z.x, y: z.y, d: b2 ? Math.hypot(a.x - b2.x, a.y - b2.y) : 0, px: e.clientX, py: e.clientY, down: z.s === 1 && pts.size === 1 };
+      if (z.s > 1 || pts.size === 2) track.setPointerCapture(e.pointerId);
+    }
+  });
+  track.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId) || !base) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && base.d) {
+      const [a, b2] = [...pts.values()];
+      z.s = clamp(base.s * Math.hypot(a.x - b2.x, a.y - b2.y) / base.d, 1, 4); apply(false);
+    } else if (z.s > 1) {
+      z.x = base.x + (e.clientX - base.px); z.y = base.y + (e.clientY - base.py); apply(false);
+    } else if (base.down) {
+      const dy = e.clientY - base.py, dx = Math.abs(e.clientX - base.px);
+      if (dy > 10 && dy > dx * 1.4) { lb.style.setProperty('--pull', dy + 'px'); lb.classList.add('pulling'); }
+    }
+  });
+  const up = e => {
+    pts.delete(e.pointerId);
+    const pull = parseFloat(lb.style.getPropertyValue('--pull')) || 0;
+    if (lb.classList.contains('pulling')) { lb.classList.remove('pulling'); lb.style.removeProperty('--pull'); if (pull > 120) return close(); }
+    if (z.s <= 1.02) reset();
+    if (!pts.size) base = null;
+  };
+  track.addEventListener('pointerup', up);
+  track.addEventListener('pointercancel', up);
+  requestAnimationFrame(() => { go(start, false); lb.classList.add('in'); });
+  haptic(8);
+}
 
 function openOfferSheet(id) {
   const l = findL(id);
@@ -1502,7 +1619,12 @@ function applyFilters(f) {
     if (f.cat && l.cat !== f.cat) return false;
     if (f.hood && l.hood !== f.hood) return false;
     if (f.maxPrice && l.price > f.maxPrice * 1.03) return false;
+    if (f.minPrice && l.price < f.minPrice) return false;
     if (f.radius && dist(l) > f.radius) return false;
+    if (f.cond && l.condition !== f.cond) return false;
+    if (f.ptype && l.priceType !== f.ptype) return false;
+    if (f.confirmed && !isConfirmed(l)) return false;
+    if (f.deals && priceBadge(l).cls !== 'hot') return false;
     if (f.kws.length) {
       const hay = norm(l.title + ' ' + l.desc + ' ' + catById(l.cat).name);
       const words = norm(l.title).split(/[\s—-]+/);
@@ -1514,6 +1636,72 @@ function applyFilters(f) {
 }
 const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
 
+/* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
+const emptyFilters = () => ({ q: '', cat: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'deal', cond: null, ptype: null, confirmed: false, deals: false });
+const filterCount = f => [f.cat, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
+function openFilterSheet(base) {
+  const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
+  const grp = (title, key, opts) => `<div class="f-grp"><h4>${title}</h4><div class="wrap-opts">${opts.map(([v, t]) => `<button type="button" class="chip sm ${String(f[key] ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="${key}" data-fv="${v ?? ''}">${t}</button>`).join('')}</div></div>`;
+  openSheet(`<h3>${icon('sliders', 'sm')} فلترة البحث</h3>
+    <form data-form="filters" id="fForm">
+      <div class="field"><input class="input" name="q" value="${esc(f.q || '')}" placeholder="كلمة البحث (اختياري): آيفون، كامري…" autocomplete="off"></div>
+      ${grp('القسم', 'cat', [[null, 'الكل'], ...CATS.map(c => [c.id, `${c.emoji || ''} ${c.name}`])])}
+      <div class="f-grp"><h4>السعر (ر.س)</h4><div class="f-price">
+        <input class="input num" name="minPrice" type="number" inputmode="numeric" placeholder="من" value="${f.minPrice || ''}">
+        <span>—</span>
+        <input class="input num" name="maxPrice" type="number" inputmode="numeric" placeholder="إلى" value="${f.maxPrice || ''}">
+      </div></div>
+      ${grp('المسافة من حي ' + S.hood, 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
+      <div class="f-grp"><h4>الحي</h4><select class="input" name="hood"><option value="">كل الأحياء</option>${Object.keys(HOODS).map(h => `<option ${f.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+      ${grp('حالة السلعة', 'cond', [[null, 'الكل'], ...CONDITIONS.map(c => [c, c])])}
+      ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
+      ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, n]))}
+      <div class="f-grp"><div class="set-card">
+        <div class="set-row"><span class="sb"><b>متوفر ومؤكد اليوم فقط</b></span><button type="button" class="switch ${f.confirmed ? 'on' : ''}" data-fsw="confirmed" role="switch" aria-checked="${f.confirmed}" aria-label="متوفر اليوم فقط"></button></div>
+        <div class="set-row"><span class="sb"><b>أسعار اللقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
+      </div></div>
+      <div class="f-actions"><button type="button" class="btn" id="fReset">مسح الكل</button><button class="btn lime grow" id="fApply">عرض النتائج</button></div>
+    </form>`, {
+    onMount(sh) {
+      const form = $('#fForm', sh), apply = $('#fApply', sh);
+      const read = () => {
+        const fd = new FormData(form);
+        f.q = fd.get('q').trim();
+        f.minPrice = +fd.get('minPrice') || null; f.maxPrice = +fd.get('maxPrice') || null;
+        f.hood = fd.get('hood') || null;
+        const p = filtersFromQuery(f.q); f.kws = f.q ? p.kws : [];
+        if (f.q && !f.cat && p.cat && !form.dataset.catTouched) f.cat = p.cat;
+        return f;
+      };
+      const count = () => { const n = applyFilters(read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
+      sh.addEventListener('click', e => {
+        const c = e.target.closest('[data-fk]');
+        if (c) {
+          const k = c.dataset.fk, raw = c.dataset.fv;
+          f[k] = raw === '' ? (k === 'radius' ? 0 : null) : (k === 'radius' ? +raw : raw);
+          if (k === 'cat') form.dataset.catTouched = 1;
+          $$(`[data-fk="${k}"]`, sh).forEach(x => x.classList.toggle('on', x === c));
+          haptic(5); count();
+        }
+        const s = e.target.closest('[data-fsw]');
+        if (s) { f[s.dataset.fsw] = !f[s.dataset.fsw]; s.classList.toggle('on', f[s.dataset.fsw]); haptic(6); count(); }
+      });
+      form.addEventListener('input', count);
+      $('#fReset', sh).addEventListener('click', () => { closeSheet(true); openFilterSheet({ q: f.q, kws: f.kws }); });
+      form._read = read;
+      count();
+    },
+  });
+}
+function applyFilterForm(form) {
+  const f = form._read();
+  closeSheet();
+  if (f.q) addRecent(f.q);
+  const o = curOv('results');
+  if (o) { o.data.f = f; o.data.saved = false; OVR.results.refresh(o, true); }
+  else push('results', { f });
+}
+
 OVR.results = {
   render(o) {
     o.data.view = o.data.view || 'grid';
@@ -1521,7 +1709,7 @@ OVR.results = {
       <div class="ohead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         <h2>النتائج</h2>
-        <button class="ibtn" data-action="open-search" aria-label="بحث">${icon('search', 'sm')}</button>
+        <button class="ibtn fbadge" data-action="filters" aria-label="فلترة" id="rFilt">${icon("sliders", "sm")}</button>
       </div>
       <div class="chips" id="rChips"></div>
       <div class="res-bar">
@@ -1546,11 +1734,17 @@ OVR.results = {
     f.kws.forEach((k, i) => chips.push(['kw:' + i, esc(kwLabel(k))]));
     if (f.maxPrice) chips.push(['max', `<span class="num">≤ ${fmt(f.maxPrice)}</span>`]);
     if (f.hood) chips.push(['hood', `حي ${f.hood}`]);
+    if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
+    if (f.cond) chips.push(['cond', esc(f.cond)]);
+    if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي']);
+    if (f.confirmed) chips.push(['confirmed', 'متوفر اليوم']);
+    if (f.deals) chips.push(['deals', '🔥 لقطة']);
     $('#rChips', o.el).innerHTML =
       chips.map(([k, t]) => `<button class="chip sm on" data-action="r-rm" data-k="${k}">${t}<span class="x">✕</span></button>`).join('') +
       [0, 2, 5, 10].map(r => `<button class="chip sm ${f.radius === r ? 'outline-lime' : ''}" data-action="r-radius" data-v="${r}">${icon('pin')} ${r ? `${r} كم` : 'كل المسافات'}</button>`).join('') +
       `<button class="chip sm" data-action="r-sort">${icon('sliders')} ${SORTS[f.sort][0]}</button>`;
     $('#rCount', o.el).innerHTML = `${res.length} <span>نتيجة</span>`;
+    { const n = filterCount(f), fb = $('#rFilt', o.el); if (fb) fb.dataset.n = n || ''; }
     $$('.views button', o.el).forEach(b => b.classList.toggle('on', b.dataset.v === o.data.view));
     $('#rSave', o.el).classList.toggle('on', !!o.data.saved);
     $('#rSave', o.el).innerHTML = `${icon('bell', 'xs')} ${o.data.saved ? 'محفوظ' : 'حفظ البحث'}`;
@@ -1699,6 +1893,40 @@ function openShareSheet(id) {
     <div class="copy-row"><input value="${esc(url)}" readonly aria-label="رابط الإعلان"><button class="btn sm lime" data-action="share-copy" data-id="${l.id}">نسخ</button></div>`);
 }
 
+/* ───────── اللغة ───────── */
+const LANGS = [['ar', 'العربية', '🇸🇦', true], ['en', 'English', '🇬🇧', false], ['ur', 'اردو', '🇵🇰', false], ['hi', 'हिन्दी', '🇮🇳', false], ['fil', 'Filipino', '🇵🇭', false], ['bn', 'বাংলা', '🇧🇩', false]];
+function openLangSheet() {
+  const cur = S.settings.lang || 'ar';
+  openSheet(`<h3>${icon('globe', 'sm')} لغة التطبيق</h3><p class="sub">اختر لغة الواجهة</p>
+    ${LANGS.map(([k, name, flag, ready]) => `<button class="opt ${cur === k ? 'on' : ''} ${ready ? '' : 'soon'}" data-action="lang" data-v="${k}"><span class="e">${flag}</span><span><b>${name}</b><span>${ready ? 'متاحة' : 'قريباً — الترجمة قيد الإعداد'}</span></span>${cur === k ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')}`);
+}
+function setLang(k) {
+  const L = LANGS.find(x => x[0] === k);
+  if (!L[3]) return toast(`${L[2]} ${L[1]} قريباً — بنبلغك أول ما تتوفر`);
+  S.settings.lang = k; save(); closeSheet();
+}
+
+/* ───────── تعديل الملف الشخصي ───────── */
+function openProfileSheet() {
+  const ac = S.account;
+  openSheet(`<h3>تعديل الملف الشخصي</h3><p class="sub">اسمك يظهر للمشترين في إعلاناتك ومحادثاتك</p>
+    <form data-form="profile">
+      <div class="field"><label>الاسم</label><input class="input" name="name" value="${esc(USER.name)}" maxlength="30" required autocomplete="name"></div>
+      <div class="field"><label>الحي الافتراضي</label><select class="input" name="hood">${Object.keys(HOODS).map(h => `<option ${S.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+      <div class="set-card" style="margin-bottom:14px">${accountRow('phone')}${accountRow('email')}</div>
+      <button class="btn lime block">حفظ</button>
+    </form>`);
+
+}
+function saveProfile(fd) {
+  const name = String(fd.get('name') || '').trim();
+  if (!name) return toast('اكتب اسمك');
+  USER.name = S.account.name = name;
+  S.listings.filter(l => l.mine).forEach(l => { l.seller.name = name; });
+  S.hood = fd.get('hood') || S.hood;
+  save(); closeSheet(); refreshVisible(); toast('✅ تم حفظ ملفك الشخصي');
+}
+
 /* ───────── ربط الجوال والإيميل (تحقق برمز — تجريبي محلياً) ───────── */
 function openLinkSheet(kind) {
   const isPhone = kind === 'phone', cur = S.account[kind];
@@ -1747,12 +1975,32 @@ function linkVerify(f) {
 }
 
 /* ───────── Sheets: الحي + الإشعارات ───────── */
+function hoodOptsHTML(q = '') {
+  const nq = norm(q.trim()).replace(/^(حي\s*)/, '').replace(/^ال/, '');
+  const hoods = Object.keys(HOODS)
+    .filter(h => !nq || norm(h).includes(nq))
+    .map(h => [h, active().filter(l => haversine(HOODS[h], l) <= 5).length])
+    .sort((a, b) => (b[0] === S.hood) - (a[0] === S.hood) || b[1] - a[1]);
+  return hoods.map(([h, n]) => `<button class="opt ${S.hood === h ? 'on' : ''}" data-action="set-hood" data-v="${h}"><span class="e">🏘️</span><span><b>حي ${h}، الرياض</b><span>${n ? `${n} إعلان خلال 5 كم` : 'ما فيه إعلانات قريبة للحين'}</span></span>${S.hood === h ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')
+    || `<div class="empty" style="padding:24px 10px"><div class="e">🔎</div>ما لقينا حي باسم «${esc(q)}» في الرياض</div>`;
+}
 function openHoodPicker() {
   openSheet(`<h3>📍 غيّر موقعك</h3><p class="sub">المسافات والنتائج القريبة تتحدث حسب الحي المختار</p>
-    ${Object.keys(HOODS).map(h => {
-      const n = active().filter(l => haversine(HOODS[h], l) <= 5).length;
-      return `<button class="opt ${S.hood === h ? 'on' : ''}" data-action="set-hood" data-v="${h}"><span class="e">🏘️</span><span><b>حي ${h}، الرياض</b><span>${n} إعلان خلال 5 كم</span></span>${S.hood === h ? `<span class="chk">${icon('check')}</span>` : ''}</button>`;
-    }).join('')}`);
+    <label class="search hood-q">${icon('search', 'sm')}<input id="hoodQ" type="search" placeholder="ابحث عن حي… (مثلاً: حطين، الملز)" autocomplete="off"></label>
+    <button class="opt gps" data-action="use-gps"><span class="e">🎯</span><span><b>استخدم موقعي الحالي</b><span>نحدد أقرب حي لك تلقائياً</span></span></button>
+    <div id="hoodList">${hoodOptsHTML()}</div>`, {
+    onMount(sh) { const i = $('#hoodQ', sh); i.addEventListener('input', () => { $('#hoodList', sh).innerHTML = hoodOptsHTML(i.value); }); },
+  });
+}
+function useGps(el) {
+  if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً');
+  const lbl = $('b', el); lbl.textContent = 'جاري تحديد موقعك…';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    const [best, d] = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], p)]).sort((a, b) => a[1] - b[1])[0];
+    if (d > 40) { lbl.textContent = 'استخدم موقعي الحالي'; return toast('يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏'); }
+    ACTIONS['set-hood']({ v: best });
+  }, () => { lbl.textContent = 'استخدم موقعي الحالي'; toast('ما قدرنا نحدد موقعك — اسمح بالوصول للموقع أو اختر يدوياً'); }, { timeout: 8000, maximumAge: 60000 });
 }
 function openNotifs() {
   openSheet(`<h3>الإشعارات</h3><p class="sub">تنبيهات الرادار والأسعار والرسائل</p>
@@ -1821,6 +2069,7 @@ const ACTIONS = {
   'r-rm': d => {
     const o = curOv('results'), f = o.data.f;
     if (d.k === 'cat') f.cat = null; else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
+    else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
     else if (d.k.startsWith('kw:')) f.kws.splice(+d.k.slice(3), 1);
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
@@ -1849,7 +2098,19 @@ const ACTIONS = {
     const done = () => { haptic(10); el.innerHTML = `${icon('check', 'sm')} تم النسخ`; toast('🔗 تم نسخ رابط الإعلان'); setTimeout(() => { el.innerHTML = 'نسخ'; }, 1800); };
     (navigator.clipboard?.writeText(url) || Promise.reject()).then(done, () => { const i = $('.copy-row input'); i?.select(); document.execCommand?.('copy'); done(); });
   },
-  'd-tab': d => { const o = curOv('details'); if (o) OVR.details.setTab(o, d.v); },
+  filters: () => { const o = curOv('results'); openFilterSheet(o ? o.data.f : null); },
+  'zoom-photo': d => { const o = curOv('details'); if (o) openLightbox(o.data.id, +d.i); },
+  'g-step': d => { const o = curOv('details'); if (o) OVR.details.step(o, +d.d); },
+  'l-phone': d => { const l = findL(d.id); l.showPhone = l.showPhone === false; save(); haptic(8); const o = curOv('details'); o && OVR.details.render(o); toast(l.showPhone ? '📞 رقمك ظاهر في هذا الإعلان' : '🔒 رقمك مخفي — التواصل بالمحادثة فقط'); },
+  'use-gps': (d, el) => useGps(el),
+  'home-sort': () => openHomeSort(),
+  'home-sort-set': d => { S.settings.homeSort = d.v; save(); closeSheet(); refreshHomeList(); haptic(6); },
+  'home-view': d => { if (S.settings.homeView === d.v) return; S.settings.homeView = d.v; save(); refreshHomeList(); haptic(5); },
+  'home-confirmed': () => { S.settings.homeConfirmed = !S.settings.homeConfirmed; save(); refreshHomeList(); haptic(5); },
+  'draft-phone': (d, el) => { const on = ui.draft.showPhone = ui.draft.showPhone === false; el.classList.toggle('on', on); el.setAttribute('aria-checked', on); el.previousElementSibling.querySelector('b').textContent = on ? 'المشتري يقدر يتصل ويراسلك واتساب' : 'مخفي — التواصل بالمحادثة فقط'; haptic(6); },
+  lang: d => setLang(d.v),
+  'open-lang': () => openLangSheet(),
+  'edit-profile': () => openProfileSheet(),
   'map-cat': d => { const o = curOv('map'); if (!o) return; o.data.cat = d.v === 'all' ? null : d.v; OVR.map.update(o, false); OVR.map.renderCats(o); haptic(5); },
   'msg-f': d => { if (ui.msgF === d.v) return; ui.msgF = d.v; haptic(5); renderConvoList(true); $$('.msg-tools .chip').forEach(c => c.classList.toggle('on', c.dataset.v === d.v)); },
   theme: d => setTheme(d.v),
@@ -1925,6 +2186,8 @@ document.addEventListener('submit', e => {
     case 'field': applyField(f.dataset.f, fd.get('v'), { min: fd.get('min') }); break;
     case 'link-start': linkStart(f.dataset.k, fd.get('v')); break;
     case 'link-verify': linkVerify(f); break;
+    case 'filters': applyFilterForm(f); break;
+    case 'profile': saveProfile(fd); break;
     case 'comment': {
       const txt = fd.get('c').trim(); if (!txt) break;
       const l = findL(f.dataset.id); l.comments.unshift({ by: USER.name, text: txt, t: Date.now() }); save(); haptic(8);
