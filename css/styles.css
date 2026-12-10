@@ -1037,3 +1037,27 @@ html[data-theme="light"] .switch::after { box-shadow: 0 2px 6px rgba(0, 0, 0, .2
 .lb-thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .lb-hint { position: absolute; bottom: calc(var(--safe-b) + 8px); left: 0; right: 0; margin: 0; text-align: center; font-size: 11.5px; color: rgba(255, 255, 255, .5); }
 .count-badge, .dots { color: #fff; }
+
+/* =========================================================
+   English / LTR
+   ========================================================= */
+html[dir="ltr"] body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html[dir="ltr"] .overlay { transform: translateX(100%); }
+html[dir="ltr"] .overlay.in { transform: none; }
+html[dir="ltr"] .layer.base.behind, html[dir="ltr"] .overlay.behind { transform: translateX(-26%); }
+html[dir="ltr"] .chips { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%); }
+html[dir="ltr"] .map-cats { -webkit-mask-image: none; mask-image: none; }
+html[dir="ltr"] .flip { transform: none; }
+html[dir="ltr"] .slider { direction: ltr; background: linear-gradient(to right, var(--lime) var(--p, 50%), var(--card2) var(--p, 50%)); }
+html[dir="ltr"] .switch::after { right: auto; left: 3px; }
+html[dir="ltr"] .switch.on::after { transform: translateX(20px); }
+html[dir="ltr"] .g-nav.prev, html[dir="ltr"] .lb-nav.prev { right: auto; left: 10px; }
+html[dir="ltr"] .g-nav.next, html[dir="ltr"] .lb-nav.next { left: auto; right: 10px; }
+html[dir="ltr"] .mpin { direction: ltr; }
+html[dir="ltr"] .big-title h1, html[dir="ltr"] .d-title { letter-spacing: -.02em; }
+html[dir="ltr"] .tab { font-size: 10px; }
+html[dir="ltr"] .set-row .sb span[dir="ltr"] { text-align: left !important; }
+html[dir="ltr"] .range-bar { background: linear-gradient(to right, rgba(212, 245, 60, .7), rgba(245, 184, 60, .6) 60%, rgba(255, 122, 69, .7)); }
+html[dir="ltr"] .range-bar i { transform: translate(-50%, -50%); }
+html[dir="ltr"] .range-bar i::after { right: auto; left: 50%; transform: translateX(-50%); }
+html[dir="ltr"] .fair-bar { transform: scaleX(-1); }

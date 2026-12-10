@@ -174,4 +174,4 @@ const COMMENT_POOL = [
   { by: 'عبدالله', text: 'تم التواصل، البائع سريع الرد.' },
 ];
 
-const TRENDING = ['جوال سامسونج', 'كنب مستعمل', 'كامري', 'آيفون 15 برو', 'أبل واتش'];
+const TRENDING = IS_EN ? ['Samsung phone', 'Used sofa', 'Camry', 'iPhone 15 Pro', 'Apple Watch'] : ['جوال سامسونج', 'كنب مستعمل', 'كامري', 'آيفون 15 برو', 'أبل واتش'];

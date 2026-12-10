@@ -1,0 +1,345 @@
+/* =========================================================
+   سوق — القاموس الإنجليزي
+   ========================================================= */
+(() => {
+  const D = o => Object.entries(o).forEach(([k, v]) => EN_DICT.set(k, v));
+  const N = o => Object.entries(o).forEach(([k, v]) => EN_NOUNS.set(k, v));
+  const R = (re, fn) => EN_RULES.push([re, fn]);
+  const tr = s => (s == null ? '' : lookupDeep(String(s).trim()) ?? W(s));
+
+  /* ── أسماء علم ── */
+  const HOODS_EN = {
+    'العقيق': 'Al Aqiq', 'الياسمين': 'Al Yasmin', 'النرجس': 'An Narjis', 'الملقا': 'Al Malqa', 'الروضة': 'Ar Rawdah',
+    'حطين': 'Hittin', 'الصحافة': 'As Sahafah', 'العارض': 'Al Arid', 'القيروان': 'Al Qirawan', 'الربيع': 'Ar Rabi',
+    'الغدير': 'Al Ghadir', 'المروج': 'Al Muruj', 'النخيل': 'An Nakheel', 'الورود': 'Al Wurud', 'السليمانية': 'As Sulimaniyah',
+    'العليا': 'Al Olaya', 'الملز': 'Al Malaz', 'قرطبة': 'Qurtubah', 'اليرموك': 'Al Yarmuk', 'المونسية': 'Al Munsiyah',
+    'السويدي': 'As Suwaidi', 'ظهرة لبن': 'Dhahrat Laban',
+  };
+  window.HOODS_EN = HOODS_EN;
+  N(HOODS_EN);
+  N({
+    'الرياض': 'Riyadh',
+    'جوالات': 'Phones', 'سيارات': 'Cars', 'أثاث': 'Furniture', 'ساعات': 'Watches',
+    'جديد': 'New', 'مستعمل - ممتاز': 'Used - Excellent', 'مستعمل - جيد': 'Used - Good',
+    'أبو خالد': 'Abu Khalid', 'أبو ريان': 'Abu Rayan', 'أم عبدالله': 'Umm Abdullah', 'بندر': 'Bandar', 'تركي': 'Turki',
+    'خالد الشمري': 'Khalid Al-Shammari', 'خالد العنزي': 'Khalid Al-Anazi', 'ريم': 'Reem', 'سارة': 'Sarah', 'سلطان': 'Sultan',
+    'عبدالرحمن': 'Abdulrahman', 'عبدالعزيز': 'Abdulaziz', 'عبدالله': 'Abdullah', 'فهد': 'Fahad', 'فيصل العتيبي': 'Faisal Al-Otaibi',
+    'لمى': 'Lama', 'ماجد': 'Majed', 'محمد القحطاني': 'Mohammed Al-Qahtani', 'مشاري': 'Mishari', 'ناصر': 'Nasser', 'نورة': 'Noura',
+    'نوف': 'Nouf', 'هند': 'Hind', 'ياسر': 'Yasser', 'عبدالرحمن (أنت)': 'Abdulrahman (you)', 'أنت': 'You',
+    'أي حي': 'Any district', 'كل الأحياء': 'All districts',
+  });
+  // أول حرف للصورة الرمزية
+  'خرعسفلمنهيبتد'.split('').forEach(c => EN_DICT.set(c, ({ خ: 'K', ر: 'R', ع: 'A', س: 'S', ف: 'F', ل: 'L', م: 'M', ن: 'N', ه: 'H', ي: 'Y', ب: 'B', ت: 'T', د: 'D' })[c]));
+
+  /* ── كلمات للعناوين المركّبة (المساعد) ── */
+  const WORDS = {
+    'آيفون': 'iPhone', 'ايفون': 'iPhone', 'برو': 'Pro', 'ماكس': 'Max', 'الترا': 'Ultra', 'ألترا': 'Ultra', 'سامسونج': 'Samsung', 'جالكسي': 'Galaxy',
+    'كامري': 'Camry', 'كورولا': 'Corolla', 'النترا': 'Elantra', 'إلنترا': 'Elantra', 'لاندكروزر': 'Land Cruiser', 'لكزس': 'Lexus', 'تويوتا': 'Toyota',
+    'هيونداي': 'Hyundai', 'كيا': 'Kia', 'رولكس': 'Rolex', 'اوميغا': 'Omega', 'أوميغا': 'Omega', 'كاسيو': 'Casio', 'سيكو': 'Seiko', 'بكسل': 'Pixel',
+    'جوجل': 'Google', 'ابل': 'Apple', 'أبل': 'Apple', 'واتش': 'Watch', 'كنب': 'sofa', 'كنبه': 'sofa', 'طاوله': 'table', 'طاولة': 'table', 'سرير': 'bed',
+    'مكتب': 'desk', 'كرسي': 'chair', 'دولاب': 'wardrobe', 'جلسه': 'seating', 'جلسة': 'seating', 'مجلس': 'majlis', 'ساعه': 'watch', 'ساعة': 'watch',
+    'جوال': 'phone', 'سياره': 'car', 'سيارة': 'car', 'اثاث': 'furniture', 'رمادي': 'gray', 'اسود': 'black', 'ابيض': 'white', 'مودرن': 'modern',
+    'جيجا': 'GB', 'سلعة': 'item', 'جديد': 'new', 'مستعمل': 'used', 'مرحبا': 'hello', 'هلا': 'hi', 'شوك': 'Shock', 'جي': 'G',
+    'جوالات': 'phones', 'سيارات': 'cars', 'ساعات': 'watches',
+  };
+  const W = s => String(s).split(/\s+/).map(w => WORDS[w] ?? WORDS[w.replace(/^ال/, '')] ?? EN_NOUNS.get(w) ?? w).join(' ');
+  window.enWords = W;
+
+  /* ── الواجهة ── */
+  D({
+    'Souq — سوق ذكي للمستعمل والجديد': 'Souq — smart marketplace for new & used',
+    // تبويبات وعناوين
+    'الرئيسية': 'Home', 'المساعد': 'Assistant', 'أضف إعلان': 'Post ad', 'الرسائل': 'Messages', 'حسابي': 'Profile', 'إعلان': 'Post',
+    'التنقل الرئيسي': 'Main navigation', 'المساعد الذكي': 'Smart assistant', 'الخريطة': 'Map', 'الخريطة الحية': 'Live map', 'خريطة': 'Map',
+    'البحث': 'Search', 'النتائج': 'Results', 'الإشعارات': 'Notifications', 'الإعدادات': 'Settings', 'رجوع': 'Back', 'تم': 'Done',
+    'حفظ': 'Save', 'حذف': 'Delete', 'نسخ': 'Copy', 'إرسال': 'Send', 'نشر': 'Publish', 'مشاركة': 'Share', 'اتصال': 'Call', 'واتساب': 'WhatsApp',
+    'تيليجرام': 'Telegram', 'رسالة': 'SMS', 'البريد': 'Email', 'محادثة': 'Chat', 'الكل': 'All', 'إلى': 'To', 'من': 'From',
+    'المزيد': 'More', 'إغلاق': 'Close', 'إلغاء': 'Cancel', 'تأكيد': 'Confirm', 'تعديل': 'Edit', 'التالي': 'Next', 'بحث': 'Search',
+    // الرئيسية
+    'ابحث أو اسأل المساعد': 'Search or ask the assistant', 'ابحث بالصوت': 'Voice search', 'بحث بالصوت': 'Voice search',
+    'فلترة': 'Filter', 'فلترة البحث': 'Filter search', 'عروض قريبة': 'Nearby deals', 'عروض أقل من سعر السوق حولك': 'Below-market deals around you',
+    'عرض الكل': 'See all', 'آخر الإعلانات المنشورة': 'Latest listings', 'الإعلانات': 'Listings', 'الأكثر بحثاً الآن': 'Trending searches',
+    'الترتيب': 'Sort', 'ترتيب الإعلانات': 'Sort listings', 'الأحدث': 'Newest', 'الأرخص': 'Cheapest', 'الأقرب': 'Nearest', 'أفضل صفقة': 'Best deal',
+    'الأرخص مقارنة بسعر السوق أولاً': 'Cheapest vs. market price first', 'من الأقل سعراً للأعلى': 'Lowest price first',
+    'شبكة': 'Grid', 'قائمة': 'List', 'صور كبيرة': 'Large photos', 'اختر كيف تبي تشوف الإعلانات في الرئيسية': 'Choose how listings appear on Home',
+    'متوفر اليوم': 'Available today', 'متوفر اليوم فقط': 'Available today only', 'متوفر ومؤكد اليوم': 'Confirmed available today',
+    'متوفر ومؤكد اليوم فقط': 'Confirmed today only', 'مؤكد اليوم ✓': 'Confirmed today ✓', 'متوفر ومؤكد اليوم ✓': 'Confirmed available today ✓',
+    '● متوفر اليوم': '● Available today',
+    '📍 غيّر موقعك': '📍 Change location', 'الموقع': 'Location', 'موقعي الحالي': 'My current location', 'استخدم موقعي الحالي': 'Use my current location',
+    'نحدد أقرب حي لك تلقائياً': 'We’ll pick the nearest district automatically', 'ابحث عن حي… (مثلاً: حطين، الملز)': 'Search a district… (e.g. Hittin, Al Malaz)',
+    'المسافات والنتائج القريبة تتحدث حسب الحي المختار': 'Distances and nearby results update for the chosen district',
+    'سعر لقطة': 'Steal price', '🔥 سعر لقطة': '🔥 Steal price', 'سعر عادل': 'Fair price', '✓ سعر عادل': '✓ Fair price', 'السعر العادل': 'Fair price',
+    'على السوم': 'Negotiable', '🤝 على السوم': '🤝 Negotiable', 'سعر نهائي': 'Final price', '🔒 سعر نهائي': '🔒 Final price', 'نهائي': 'Final',
+    'قابل للسوم': 'Negotiable', 'فيها سوم': 'Negotiable', 'مطلوب': 'Wanted', 'اليوم': 'Today', 'الآن': 'Just now',
+    '📱 جوالات': '📱 Phones', '🚗 سيارات': '🚗 Cars', '🛋️ أثاث': '🛋️ Furniture', '⌚ ساعات': '⌚ Watches',
+    'ر.س': 'SAR', 'نتيجة': 'results', 'ما لقينا نتائج.': 'No results found.', 'تم تحديث الإعلانات ✨': 'Listings refreshed ✨',
+    // البحث والفلاتر
+    'ابحث عن أي شيء في Souq': 'Search anything on Souq', 'وش تدور عليه؟': 'What are you looking for?',
+    'عمليات البحث الأخيرة': 'Recent searches', 'عمليات البحث المحفوظة': 'Saved searches', 'مسح الكل': 'Clear all', 'حفظ البحث': 'Save search',
+    'احفظ البحث وفعّل التنبيه 🎯': 'Save search & get alerts 🎯', 'كلمة البحث (اختياري): آيفون، كامري…': 'Keyword (optional): iPhone, Camry…',
+    'القسم': 'Category', 'أي قسم': 'Any category', 'الحي': 'District', 'نطاق البحث': 'Search radius', 'أي مسافة': 'Any distance', 'كل المسافات': 'All distances',
+    'نطاق البحث بالكيلومتر': 'Search radius in km', 'السعر': 'Price', 'أقصى سعر': 'Max price', 'الحالة': 'Condition', 'التسعير': 'Pricing',
+    'ما فيه نتائج — عدّل الفلتر': 'No results — adjust filters', 'عرض نتيجة واحدة': 'Show 1 result', 'عرض نتيجتين': 'Show 2 results',
+    'إعادة ضبط': 'Reset', 'تطبيق': 'Apply', 'أظهر النتائج': 'Show results', 'الفلاتر': 'Filters', 'عرض كل النتائج': 'Show all results',
+    'المسافة من حي العقيق': 'Distance from Al Aqiq', 'الأقرب لحي العقيق': 'Nearest to Al Aqiq',
+    'اعرض على الخريطة': 'Show on map', 'عدّل البحث': 'Refine search', 'المتوسط': 'Average', 'ميزانيتك': 'Your budget',
+    'ما فيه إعلانات قريبة للحين': 'No nearby listings yet',
+    // الخريطة
+    'الصورة التالية': 'Next photo', 'الصورة السابقة': 'Previous photo',
+    // المساعد
+    'اسأل عن أي منتج...': 'Ask about any product...', 'تكلّم': 'Speak', 'رادار جديد': 'New radar', 'ابحث عن أي منتج أو أعلن عنه بالصوت أو النص': 'Find any product or sell it by voice or text',
+    'هلا والله! 👋 قل لي وش تدور عليه وكم ميزانيتك، وأطلع لك أفضل الإعلانات مع مقارنة الأسعار بالسوق. وإذا ما لقيت طلبك، فعّل «رادار الطلب» 🎯 وأبلغك أول ما ينزل.':
+      'Hey there! 👋 Tell me what you’re looking for and your budget, and I’ll find the best listings with market price comparisons. If I can’t find it, turn on “Demand radar” 🎯 and I’ll tell you as soon as one is posted.',
+    'ما فهمت عليك زين 😅 وش السلعة اللي تدور عليها؟ مثلاً: «أبي آيفون 14 بحدود 2500» أو «كنب تحت 2000 في الياسمين».':
+      'I didn’t quite get that 😅 What item are you looking for? e.g. “iPhone 14 around 2500” or “sofa under 2000 in Al Yasmin”.',
+    'نظرة على الأسعار': 'Price overview', 'تفعيل رادار الطلب': 'Turn on demand radar', '🎯 تفعيل رادار الطلب': '🎯 Turn on demand radar',
+    '💡 ميزانيتك أقل من متوسط السوق — ركّز على الإعلانات «على السوم».': '💡 Your budget is below the market average — focus on “Negotiable” listings.',
+    '👌 ميزانيتك فوق المتوسط، تقدر تختار براحتك وتفاوض على الأفضل.': '👌 Your budget is above average — pick freely and negotiate for the best.',
+    '✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» هي فرصتك.': '✅ Your budget is close to average — “Steal price 🔥” listings are your chance.',
+    'تكلّم الحين… أنا أسمعك': 'Speak now… I’m listening', '🎙️ يستمع… (عربي - السعودية)': '🎙️ Listening… (English)', '🎙️ يستمع…': '🎙️ Listening…',
+    'الميكروفون غير مسموح — فعّل الإذن أو اختر مثالاً 👇': 'Microphone not allowed — enable it or pick an example 👇', 'أو جرّب مثال:': 'Or try an example:',
+    'اضغط للتحدث': 'Tap to speak', 'اضغط للتحدث · نشر في 10 ثوانٍ ⚡': 'Tap to speak · post in 10 seconds ⚡', 'أعلن بالصوت': 'Sell by voice',
+    'جوال سامسونج': 'Samsung phone', 'كنب مستعمل': 'Used sofa', 'كامري': 'Camry', 'آيفون 15 برو': 'iPhone 15 Pro', 'أبل واتش': 'Apple Watch',
+    'أبي جوال سامسونج بحدود 2000': 'Samsung phone around 2000', 'كنب نظيف تحت 2500 في العقيق': 'Clean sofa under 2500 in Al Aqiq',
+    'كامري ميزانيتي 90 ألف': 'Camry, my budget is 90k', 'ساعة أبل واتش بـ 2500': 'Apple Watch for 2500', 'ساعة رولكس': 'Rolex watch',
+    'آيفون جديد': 'New iPhone', 'آيفون 15 برو قريب مني': 'iPhone 15 Pro near me', 'كنب رمادي في الياسمين': 'Gray sofa in Al Yasmin',
+    'كنب تحت 2500 في العقيق': 'Sofa under 2500 in Al Aqiq', 'أبي جوال سامسونج بحدود 4000': 'Samsung phone around 4000', 'كامري 2020': 'Camry 2020',
+    'آيفون 15 برو بـ 1000': 'iPhone 15 Pro for 1000', 'مرحبا': 'Hello',
+    // الرادار
+    'الرادار': 'Radar', 'رادارات': 'Radars', 'تفعيل الرادار': 'Turn on radar', 'رادار طلب جديد': 'New demand radar', 'تنبيهات رادار الطلب': 'Demand radar alerts',
+    'احفظ طلبك، وأول ما يُنشر إعلان يطابقه نبلغك فوراً — ونبلغ البائع إن فيه مشتري جاهز.': 'Save your request — the moment a matching listing is posted we’ll notify you, and tell the seller there’s a ready buyer.',
+    'مثلاً: آيفون 14 برو': 'e.g. iPhone 14 Pro', 'وش تدور عليه': 'What are you looking for', 'السلعة': 'Item', 'تم حذف الرادار': 'Radar deleted',
+    'عبّ السلعة وأقصى سعر': 'Fill in the item and max price', 'راسل المشتري الآن': 'Message the buyer now', 'عرض إعلاني': 'View my listing',
+    'يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!': 'A ready buyer is looking for your exact item at this price!',
+    '🎯 يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!': '🎯 A ready buyer is looking for your exact item at this price!',
+    '🔔 تم حفظ البحث — بنبلغك أول ما ينزل إعلان مطابق': '🔔 Search saved — we’ll notify you when a match is posted',
+    'طلب رادار': '1 radar request',
+    // إضافة إعلان
+    'تحدث عن ما تريد بيعه، وسيقوم المساعد الذكي بإعداد الإعلان لك': 'Describe what you’re selling and the smart assistant will prepare the listing for you',
+    'أو اكتب جملة: كنب 7 مقاعد بـ 2000 في العقيق': 'Or type a sentence: 7-seat sofa for 2000 in Al Aqiq', 'استخراج': 'Extract',
+    'مسودة الإعلان': 'Listing draft', 'اضغط للتعبئة': 'Tap to fill', 'عنوان الإعلان': 'Listing title', 'الوصف': 'Description', 'الفئة': 'Category',
+    'السعر (ر.س)': 'Price (SAR)', 'طريقة التسعير': 'Pricing', 'حالة السلعة': 'Condition', 'إضافة صور': 'Add photos', 'نشر الإعلان': 'Publish listing',
+    'أقل سوم مقبول': 'Lowest acceptable offer', 'عنوان احترافي واضح': 'A clear, professional title', 'تفاصيل تهم المشتري…': 'Details buyers care about…',
+    'عدّل القيمة ثم احفظ': 'Edit the value, then save', 'حدّد الفئة لنقترح نطاق السعر العادل': 'Pick a category to get a fair price range',
+    'السعر المقترح': 'Suggested price', 'السعر المطلوب': 'Asking price', 'إظهار رقمي في هذا الإعلان': 'Show my number on this listing',
+    'المشتري يقدر يتصل ويراسلك واتساب': 'Buyers can call you and message on WhatsApp', 'البائع يفضّل التواصل بالمحادثة داخل التطبيق': 'The seller prefers in-app chat',
+    '🔐 لا يظهر للمشترين — أي سوم أقل منه يُرفض تلقائياً بلطف.': '🔐 Hidden from buyers — any lower offer is politely declined automatically.',
+    'اكتب أو قل جملة قصيرة عن سلعتك': 'Type or say a short sentence about your item', 'أقل سوم لازم يكون أقل من السعر': 'The lowest offer must be below the price',
+    'تم نشر إعلانك بنجاح 🚀': 'Your listing is live 🚀', '✨ تم تعبئة المسودة تلقائياً': '✨ Draft filled automatically',
+    'تعذّر الحفظ: مساحة التخزين ممتلئة (قلّل الصور)': 'Couldn’t save: storage is full (use fewer photos)', 'أبيع': 'Sell', 'أشتري': 'Buy',
+    'شبه جديد': 'Like new', 'ممتاز': 'Excellent', 'جيد': 'Good', '📢 نشر إعلان': '📢 Post ad',
+    'أبي أبيع ايفون 14 برو 256 نظيف بـ 2900 في النرجس على السوم': 'Selling iPhone 14 Pro 256GB, clean, for 2900 in An Narjis, negotiable',
+    'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين': 'Camry 2020, 88k km mileage, no accidents, for 62k in Al Yasmin',
+    'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي': 'Sofa 7 seats like new for 2000 in Al Aqiq, final price',
+    // تفاصيل الإعلان
+    'المعلومات': 'Details', 'التعليقات': 'Comments', 'إعلانات مشابهة قريبة': 'Similar listings nearby', 'بائع موثق': 'Verified seller',
+    'اكتب تعليق أو سؤال…': 'Write a comment or question…', 'تم نشر تعليقك 💬': 'Comment posted 💬', 'إدارة إعلانك': 'Manage your listing',
+    'تأكيد التوفر اليوم ✓': 'Confirm available today ✓', 'تم البيع': 'Sold', 'تم البيع — أرشفة': 'Sold — archive', 'إعادة النشر': 'Relist',
+    '✓ تم تأكيد التوفر اليوم': '✓ Confirmed available today', '🎉 مبروك البيع! تمت أرشفة الإعلان': '🎉 Congrats on the sale! Listing archived',
+    '↺ تمت إعادة نشر الإعلان': '↺ Listing relisted', 'إظهار رقمي': 'Show my number', '📞 رقمك ظاهر في هذا الإعلان': '📞 Your number is shown on this listing',
+    '🔒 رقمك مخفي — التواصل بالمحادثة فقط': '🔒 Your number is hidden — chat only', '🤝 قدّم سومك': '🤝 Make an offer', 'قدّم سومك': 'Make an offer',
+    'إرسال السوم للبائع': 'Send offer to seller', 'سومك': 'Your offer', '✅ سومك ضمن المقبول — أرسلناه للبائع': '✅ Your offer is acceptable — sent to the seller',
+    'سومك أقل من الحد المقبول عند البائع — جرّب سوم أعلى 🙏': 'Your offer is below the seller’s minimum — try higher 🙏',
+    'مشاركة الإعلان': 'Share listing', 'رابط الإعلان': 'Listing link', 'نسخ الرابط': 'Copy link', '🔗 تم نسخ رابط الإعلان': '🔗 Listing link copied',
+    'أُضيف للمفضلة 🤍': 'Added to favorites 🤍', 'أُزيل من المفضلة': 'Removed from favorites', 'المفضلة': 'Favorites', 'ابدأ المحادثة': 'Start chat',
+    'ابدأ المحادثة — البائع يرد عادة خلال دقائق': 'Start chatting — the seller usually replies within minutes', 'متصل الآن': 'Online now',
+    'اكتب رسالة…': 'Type a message…', 'متاحة': 'Available', 'السعر حلو مقارنة بالسوق 🔥': 'Great price vs. the market 🔥', 'متوفر؟': 'Available?',
+    'آخر سعر؟': 'Best price?', 'وين الموقع؟': 'Where’s the location?', 'أبي صور زيادة': 'More photos please', 'اسوم ب1000': 'Offer 1000',
+    'ر.س — البائع حدّد أقل سوم يقبله (سري).': 'SAR — the seller set a minimum offer (private).',
+    // التعليقات وردود البائع
+    'الجهاز نظيف جداً، والتعامل ممتاز. أنصح فيه.': 'Very clean device and great to deal with. Recommended.',
+    'تم التواصل، البائع سريع الرد.': 'Got in touch, the seller replies fast.', 'شريت من نفس البائع قبل، ثقة 👌': 'Bought from this seller before, trustworthy 👌',
+    'متى أقدر أعاين؟ أنا قريب من الحي.': 'When can I see it? I’m close to the area.', 'هل فيه مجال بسيط بالسعر؟': 'Is there a little room on the price?',
+    'السلام عليكم، الجوال متوفر؟': 'Hi, is the phone still available?', 'السلام عليكم، الكنب كم مقاس الكبيرة؟': 'Hi, what size is the big sofa?',
+    'هلا، السيارة فيها حوادث؟': 'Hi, has the car had any accidents?', 'لا والله نظيفة، بس صدمة خفيفة بالباب مصلحة، والفحص الدوري جديد': 'No, it’s clean — just a small fixed dent on the door, and the inspection is new',
+    'تمام، أبي أشوفها بكرة إن شاء الله': 'Great, I’d like to see it tomorrow', 'تقدر تمر تشوفه بالعقيق بعد العصر': 'You can come see it in Al Aqiq this afternoon',
+    'وعليكم السلام، إي متوفر ومؤكد اليوم 👍': 'Hi, yes — confirmed available today 👍', 'وعليكم السلام، الكبيرة 3 متر تقريباً': 'Hi, the big one is about 3 meters',
+    'وإذا تبيه أنزل لك 100 ريال 🌹': 'And if you want it, I’ll take 100 off 🌹',
+    'تمام، أفكر فيها وأرد عليك 👍': 'OK, let me think and get back to you 👍', 'ممتاز، متى أقدر أشوفها؟': 'Great, when can I see it?',
+    'تمام، أرسل لي الموقع لو سمحت': 'OK, please send me the location', 'أبشر، إن شاء الله نتفق 🤝': 'Sure, hope we can agree 🤝',
+    'السعر نهائي يا غالي، والسلعة تستاهل 🙏': 'The price is final, my friend — it’s worth it 🙏', 'السوم قليل شوي 😅 قرّب للسعر ونتفق إن شاء الله': 'That offer is a bit low 😅 come closer and we’ll agree',
+    'السعر نهائي يا غالي والسلعة تستاهل 🙏': 'The price is final, my friend — it’s worth it 🙏',
+    'إي متوفر ومؤكد اليوم ✓': 'Yes, confirmed available today ✓', 'إي متوفر للحين 👍': 'Yes, still available 👍', 'أبشر، أرسل لك صور زيادة الحين 📸': 'Sure, sending more photos now 📸',
+    'وعليكم السلام ورحمة الله، حياك الله 🌹': 'Hi and welcome 🌹', 'تمام، حياك الله 🌹': 'Sure, you’re welcome 🌹', 'أبشر بسعدك': 'Of course',
+    'وصلت، أكلمك بعد شوي': 'Got it, I’ll call you shortly', 'إن شاء الله، تامر أمر': 'Sure thing, at your service',
+    // الرسائل
+    'محادثاتك مع البائعين والمشترين': 'Your chats with sellers and buyers', 'ابحث بالاسم أو الإعلان أو نص الرسالة': 'Search by name, listing or message',
+    'غير مقروءة': 'Unread', 'عروض': 'Offers', 'ما لقينا محادثات مطابقة.': 'No matching conversations.',
+    // الحساب
+    'إعلاناتي': 'My listings', 'إعلانات نشطة': 'Active listings', 'تعديل الملف الشخصي': 'Edit profile', 'الاسم': 'Name', 'الحي الافتراضي': 'Default district',
+    'اسمك يظهر للمشترين في إعلاناتك ومحادثاتك': 'Your name is shown to buyers on your listings and chats', 'اكتب اسمك': 'Enter your name',
+    '✅ تم حفظ ملفك الشخصي': '✅ Profile saved', 'تسجيل الدخول وربط الحساب': 'Sign-in & linked accounts', 'رقم الجوال': 'Mobile number',
+    'البريد الإلكتروني': 'Email', 'أضف جوالك لتسجيل الدخول برمز SMS': 'Add your mobile to sign in with an SMS code',
+    'أضف إيميلك لتسجيل الدخول واستعادة الحساب': 'Add your email to sign in and recover your account', '+ إضافة': '+ Add', '+ جديد': '+ New',
+    '📱 ربط رقم الجوال': '📱 Link mobile number', '✉️ ربط البريد الإلكتروني': '✉️ Link email', 'نستخدمه للتواصل مع المشترين واسترجاع حسابك': 'Used to contact buyers and recover your account',
+    'نرسل لك عليه الإشعارات المهمة وإيصالات البيع': 'We send important notifications and sale receipts here', 'إرسال رمز التحقق': 'Send verification code',
+    'اكتب الرمز كامل': 'Enter the full code', 'اكتب بريد إلكتروني صحيح': 'Enter a valid email', 'رقم الجوال لازم يبدأ بـ 5 ويتكون من 9 أرقام': 'The mobile number must start with 5 and be 9 digits',
+    '✅ تم ربط رقم الجوال بحسابك': '✅ Mobile number linked to your account', '✅ تم ربط البريد الإلكتروني بحسابك': '✅ Email linked to your account',
+    'تم فك ربط الجوال': 'Mobile unlinked', 'تم فك ربط الإيميل': 'Email unlinked', 'تحقق': 'Verify', 'تأكيد الرمز': 'Verify code', 'فك الربط': 'Unlink',
+    'تغيير': 'Change', 'إعادة إرسال الرمز': 'Resend code', 'رمز التحقق': 'Verification code',
+    'المظهر واللغة': 'Appearance & language', 'مظهر التطبيق': 'App theme', 'ليلي، نهاري، أو حسب إعدادات جهازك': 'Dark, light, or match your device',
+    '🌙 ليلي': '🌙 Dark', '☀️ نهاري': '☀️ Light', '⚙️ تلقائي': '⚙️ Auto', 'اللغة': 'Language', 'لغة التطبيق': 'App language', 'اختر لغة الواجهة': 'Choose the interface language',
+    'العربية': 'العربية', 'اردو': 'اردو', 'قريباً': 'Soon', 'قريباً — الترجمة قيد الإعداد': 'Soon — translation in progress',
+    'تنبيهات الرادار والأسعار والرسائل': 'Radar, price and message alerts', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك': 'When a listing matches your request or a buyer wants your item',
+    'الرسائل الجديدة': 'New messages', 'رسائل البائعين والمشترين والسوم': 'Messages and offers from sellers and buyers', 'أسعار اللقطة القريبة': 'Nearby steal prices',
+    'إظهار رقمك أو إخفاؤه تتحكم فيه من كل إعلان على حدة (عند النشر أو من صفحة الإعلان).': 'You control showing or hiding your number per listing (when posting or on the listing page).',
+    'إظهار رقم جوالي': 'Show my mobile number', 'إعادة ضبط البيانات التجريبية': 'Reset demo data', 'إعادة ضبط كل البيانات التجريبية؟': 'Reset all demo data?',
+    'تمت إعادة الضبط': 'Reset done', 'تفعيل رادار الطلب ': 'Turn on demand radar',
+    'جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً': 'Your device doesn’t support location — pick a district manually',
+    'ما قدرنا نحدد موقعك — اسمح بالوصول للموقع أو اختر يدوياً': 'We couldn’t get your location — allow access or pick manually',
+    'يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏': 'Looks like you’re outside Riyadh — pick a district manually 🙏',
+    'جاري التحويل للعربية…': 'جاري التحويل للعربية…',
+    // بيانات تجريبية: عناوين
+    'آيفون 13 — 128 جيجا، بطارية 89%': 'iPhone 13 — 128GB, battery 89%', 'آيفون 14 برو 256 جيجا — بنفسجي': 'iPhone 14 Pro 256GB — Purple',
+    'آيفون 15 برو ماكس 256 جيجا — تيتانيوم طبيعي': 'iPhone 15 Pro Max 256GB — Natural Titanium', 'أوميغا سيماستر 300M — قرص أزرق': 'Omega Seamaster 300M — Blue dial',
+    'تويوتا كامري 2021 GLE فل كامل': 'Toyota Camry 2021 GLE, fully loaded', 'تويوتا لاندكروزر GXR 2018': 'Toyota Land Cruiser GXR 2018',
+    'جلسة عربية أرضية — 5 قطع': 'Arabic floor seating — 5 pieces', 'جوجل بكسل 8 برو — جديد مغلف': 'Google Pixel 8 Pro — new, sealed',
+    'رولكس صبمارينر 2020 أصلية مع الأوراق': 'Rolex Submariner 2020, genuine with papers', 'ساعة أبل واتش ألترا 2 — 49 ملم': 'Apple Watch Ultra 2 — 49mm',
+    'سامسونج جالكسي S24 ألترا 512 جيجا': 'Samsung Galaxy S24 Ultra 512GB', 'سيكو بريساج كوكتيل تايم': 'Seiko Presage Cocktail Time',
+    'طاولة طعام رخام مع 6 كراسي': 'Marble dining table with 6 chairs', 'غرفة نوم كاملة خشب زان': 'Complete beech-wood bedroom set',
+    'كاسيو جي شوك فل ميتال — فضي': 'Casio G-Shock Full Metal — Silver', 'كنب مودرن 7 مقاعد — رمادي فاتح': 'Modern 7-seat sofa — light gray',
+    'كيا K5 موديل 2022 ستاندر': 'Kia K5 2022 Standard', 'لكزس ES 350 موديل 2019 — لؤلؤي': 'Lexus ES 350 2019 — Pearl',
+    'مكتب خشبي مع كرسي طبي': 'Wooden desk with ergonomic chair', 'هيونداي إلنترا 2020 — ممشى 95 ألف': 'Hyundai Elantra 2020 — 95k km',
+    'سيارات مستعملة': 'Used cars', 'أثاث منزلي': 'Home furniture',
+    // بيانات تجريبية: أوصاف
+    'البطارية 100%، معها سير رياضي إضافي. السبب: جاتني هدية ثانية.': 'Battery 100%, comes with an extra sport band. Reason: I got another one as a gift.',
+    'الجهاز نظيف جداً ما فيه ولا خدش، البطارية 94%، معه الكرتون والشاحن الأصلي. استخدام شخصي بحرص، والضمان ساري لين شهر 3.': 'Very clean, not a single scratch, battery 94%, with the box and original charger. Carefully used, warranty valid until March.',
+    'السيارة نظيفة ومكينة وقير ممتازة، فيها صدمة بسيطة بالباب الخلفي مصلحة. التأمين ساري.': 'Clean car, engine and gearbox excellent; a small repaired dent on the rear door. Insurance valid.',
+    'الفئة الأعلى، مالك أول، صيانة وكالة. داخلية بيج وفل كامل مع ماركلفنسون.': 'Top trim, first owner, dealer-serviced. Beige interior, fully loaded with Mark Levinson.',
+    'جديد بالكرتون لم يفتح، نسخة دولية تدعم الشريحتين. الفاتورة موجودة.': 'New in box, unopened, international dual-SIM version. Receipt included.',
+    'جديدة بالكرتون، تشحن بالطاقة الشمسية وتدعم البلوتوث.': 'New in box, solar charging with Bluetooth.',
+    'جلسة أرضية مع مساند وطاولة وسط، ألوان بيج وذهبي.': 'Floor seating with cushions and a center table, beige and gold.',
+    'رخام إيطالي أبيض، الكراسي مخمل كحلي. الطاولة 180 سم.': 'White Italian marble, navy velvet chairs. Table is 180 cm.',
+    'سرير كنق مع مرتبة، دولاب 6 أبواب، تسريحة وكومودينتين. الفك والتركيب علينا.': 'King bed with mattress, 6-door wardrobe, dresser and two nightstands. We handle disassembly and installation.',
+    'شراء من الوكيل بالرياض 2022 مع الفاتورة. حالة ممتازة.': 'Bought from the Riyadh dealer in 2022 with receipt. Excellent condition.',
+    'فيه خدش بسيط بالإطار من تحت، والشاشة سليمة. مناسب للطلاب أو جوال ثاني.': 'A small scratch on the bottom of the frame, screen is perfect. Great for students or as a second phone.',
+    'قرص أزرق مميز، أوتوماتيك، مع العلبة. السعر نهائي.': 'Distinctive blue dial, automatic, with the box. Price is final.',
+    'كاملة الملحقات: العلبة والضمان والكرت. ملبوسة بالمناسبات فقط، والفحص في الوكيل مرحب فيه.': 'Full set: box, warranty and card. Worn only on occasions; inspection at the dealer is welcome.',
+    'لون أسود تيتانيوم، مع القلم والكفر الأصلي. ما انفتح ولا تصلّح، الشاشة عليها حماية من أول يوم.': 'Titanium black, with the S Pen and original case. Never opened or repaired; screen protector since day one.',
+    'ماشي 140 ألف، سرفس كامل قبل شهر، كفرات جديدة. السيارة ما تشكي من شي.': '140k km, full service a month ago, new tires. Nothing wrong with the car.',
+    'مستخدم سنة وحدة فقط بمجلس الضيوف، القماش ما عليه بقع. التحميل على المشتري.': 'Used for just one year in the guest room, fabric has no stains. Buyer handles pickup.',
+    'مستعجل على البيع بسبب السفر، الجهاز نظيف والبطارية 88%. السعر لقطة للي يبي يلحق.': 'Need to sell fast due to travel; clean device, battery 88%. A steal for whoever’s quick.',
+    'مكتب 140 سم مع أدراج، والكرسي من نوع إرجونومك ظهره شبك. مناسب للدراسة والعمل عن بعد.': '140 cm desk with drawers, ergonomic mesh-back chair. Great for study and remote work.',
+    'ممشى 41 ألف، ضمان وكالة باقي، لون أبيض. السعر نهائي.': '41k km, dealer warranty remaining, white. Price is final.',
+    'ممشى 68 ألف، صيانة وكالة بالكامل، بدون حوادث. فتحة سقف وشاشة وكاميرا خلفية. الفحص الدوري جديد.': '68k km, fully dealer-serviced, no accidents. Sunroof, screen and rear camera. New inspection.',
+  });
+
+  /* ── أنماط للنصوص المتغيرة ── */
+  const n = s => s; // الأرقام تبقى كما هي
+  const pl = (k, one, many) => (+String(k).replace(/,/g, '') === 1 ? `1 ${one}` : `${k} ${many}`);
+  R(/^([\d.,]+) كم$/, m => `${m[1]} km`);
+  R(/^([\d.,]+) ر\.س$/, m => `${m[1]} SAR`);
+  R(/^الآن$/, () => 'Just now');
+  R(/^منذ (\d+) د$/, m => `${m[1]}m ago`);
+  R(/^منذ ساعة$/, () => '1h ago'); R(/^منذ ساعتين$/, () => '2h ago');
+  R(/^منذ (\d+) (?:ساعات|ساعة)$/, m => `${m[1]}h ago`);
+  R(/^منذ يوم$/, () => '1d ago'); R(/^منذ يومين$/, () => '2d ago');
+  R(/^منذ (\d+) أيام$/, m => `${m[1]}d ago`);
+  R(/^(\d+) مشاهدة$/, m => pl(m[1], 'view', 'views'));
+  R(/^(\d+) إعلان$/, m => pl(m[1], 'listing', 'listings'));
+  R(/^(\d+) (?:نتائج|نتيجة)$/, m => pl(m[1], 'result', 'results'));
+  R(/^(\d+) إعلان خلال (\d+) كم$/, m => `${pl(m[1], 'listing', 'listings')} within ${m[2]} km`);
+  R(/^(\d+) إعلان خلال (\d+) كم من حي (.+)$/, m => `${pl(m[1], 'listing', 'listings')} within ${m[2]} km of ${noun(m[3])}`);
+  R(/^(\d+) إعلان مطابق الحين ←$/, m => `${pl(m[1], 'matching listing', 'matching listings')} now →`);
+  R(/^حي (.+?)(?:، الرياض)?$/, m => (HOODS_EN[m[1]] ? HOODS_EN[m[1]] + (m[0].includes('الرياض') ? ', Riyadh' : '') : null));
+  R(/^المسافة من حي (.+)$/, m => `Distance from ${noun(m[1])}`);
+  R(/^الأقرب لحي (.+)$/, m => `Nearest to ${noun(m[1])}`);
+  R(/^عرض كل التعليقات \((\d+)\)$/, m => `View all comments (${m[1]})`);
+  R(/^عرض (\d+) (?:نتائج|نتيجة)$/, m => `Show ${m[1]} results`);
+  R(/^أقل ([\d,]+)$/, m => `Low ${m[1]}`);
+  R(/^أعلى ([\d,]+)$/, m => `High ${m[1]}`);
+  R(/^حتى ([\d,]+) ر\.س$/, m => `Up to ${m[1]} SAR`);
+  R(/^تنبيه فوري$/, () => 'Instant alert');
+  R(/^أظهر (.+) فقط$/, m => `Show ${tr(m[1]).toLowerCase()} only`);
+  R(/^أسعار اللقطة فقط( 🔥)?$/, m => `Steal prices only${m[1] || ''}`);
+  R(/^⭐ ([\d.]+)$/, m => `⭐ ${m[1]}`);
+  R(/^يرد عادة خلال ساعة$/, () => 'usually replies within an hour');
+  R(/^عضو منذ (\d+)$/, m => `Member since ${m[1]}`);
+  R(/^في (.+)$/, m => (EN_NOUNS.has(m[1]) ? `in ${EN_NOUNS.get(m[1])}` : null));
+  R(/^أنت: (.+)$/, m => `You: ${tr(m[1])}`);
+  R(/^متوسط سعر (.+) المطابقة لطلبك في الرياض حوالي$/, m => `Average price for matching “${W(m[1])}” in Riyadh is about`);
+  const COUNT = { 'خيار واحد': 'one option', 'خيارين': 'two options' };
+  const cw = s => COUNT[s] ?? s.replace(/^(\d+) (?:خيارات|خيار)$/, '$1 options');
+  R(/^(حصلت لك|ما لقيت نفس الطلب بالضبط، بس حصلت لك) (.+?) من (.+?)(?: بحدود ([\d,]+) ر\.س)?(?: قريبة من (.+?)| في الرياض) 👇$/,
+    m => `${m[1] === 'حصلت لك' ? 'Found you' : 'Couldn’t find an exact match, but found you'} ${cw(m[2])} for “${W(m[3])}”${m[4] ? ` around ${m[4]} SAR` : ''}${m[5] ? ` near ${noun(m[5])}` : ' in Riyadh'} 👇`);
+  R(/^ما فيه شي حالياً بميزانيتك ([\d,]+) ر\.س 😕 أرخص خيار موجود بـ ([\d,]+) ر\.س\. فعّل رادار الطلب وأبلغك أول ما ينزل إعلان بسعرك 🎯$/,
+    m => `Nothing within your ${m[1]} SAR budget right now 😕 The cheapest option is ${m[2]} SAR. Turn on demand radar and I’ll tell you as soon as one is posted at your price 🎯`);
+  R(/^للأسف ما لقيت إعلانات عن «(.+)» حالياً 😕 اضغط زر الرادار 🎯 وفعّل طلبك، وأول ما ينزل إعلان أبلغك\.$/,
+    m => `Sorry, no listings for “${W(m[1])}” right now 😕 Tap the radar button 🎯 to save your request and I’ll tell you when one is posted.`);
+  R(/^تم ✅ الرادار شغّال على «(.+)» بحد أقصى ([\d,]+) ر\.س(?: في (.+?))?\. تلقاه في «حسابي ← الرادار»\.$/,
+    m => `Done ✅ Radar is on for “${W(m[1])}” up to ${m[2]} SAR${m[3] ? ` in ${noun(m[3])}` : ''}. Find it under “Profile → Radar”.`);
+  R(/^ما لقينا محادثات مطابقة لـ «(.+)»\.$/, m => `No conversations match “${m[1]}”.`);
+  R(/^رادارك «(.+)» لقى إعلان في (.+) بـ ([\d,]+) ر\.س$/, m => `Your radar “${W(m[1])}” found a listing in ${noun(m[2])} for ${m[3]} SAR`);
+  R(/^سعر لقطة قريب منك: (.+) بـ ([\d,]+) ر\.س في (.+)$/, m => `Steal price near you: ${tr(m[1])} for ${m[2]} SAR in ${noun(m[3])}`);
+  R(/^أكّد توفر «(.+)» اليوم ليظهر بشارة «متوفر ومؤكد اليوم»$/, m => `Confirm “${tr(m[1])}” is available today to get the “Confirmed today” badge`);
+  R(/^يوجد (مشترٍ جاهز|(\d+) مشترين جاهزين) لإعلانك «(.+)»$/, m => `${m[2] ? m[2] + ' ready buyers' : 'A ready buyer'} for your listing “${tr(m[3])}”`);
+  R(/^إعلانك «(.+)» طابق (?:(\d+) طلبات رادار|طلب رادار)$/, m => `Your listing “${tr(m[1])}” matched ${m[2] ? m[2] + ' radar requests' : 'a radar request'}`);
+  R(/^🛒 (.+?) يبحث عن «(.+)» بحد أقصى$/, m => `🛒 ${noun(m[1])} is looking for “${W(m[2])}” up to`);
+  R(/^🎯 تم تفعيل الرادار(?: — (\d+) إعلان يطابق طلبك الحين)?$/, m => `🎯 Radar on${m[1] ? ` — ${pl(m[1], 'listing matches', 'listings match')} now` : ''}`);
+  R(/^📍 موقعك الحين: حي (.+)، الرياض$/, m => `📍 Your location: ${noun(m[1])}, Riyadh`);
+  R(/^📍 موقعك: حي (.+)$/, m => `📍 Location: ${noun(m[1])}`);
+  R(/^✨ تم الاستخراج — كمّل: (.+)$/, m => `✨ Extracted — still need: ${m[1].split(' و ').map(x => ({ 'الفئة': 'category', 'السعر': 'price' })[x] || x).join(' and ')}`);
+  R(/^(.+) قريباً — بنبلغك أول ما تتوفر$/, m => `${m[1]} coming soon — we’ll let you know`);
+  R(/^أبشر، موافق على ([\d,]+) 🤝 متى تبي تمر؟$/, m => `Deal, I accept ${m[1]} 🤝 When can you come?`);
+  R(/^آخر شي ([\d,]+) ولا تكسر خاطري 😄$/, m => `${m[1]} is my last price 😄`);
+  R(/^في حي (.*) بالرياض، أرسل لك اللوكيشن على الواتساب 📍$/, m => `In ${noun(m[1])}, Riyadh — I’ll send the location on WhatsApp 📍`);
+  R(/^(.+?)، (جديد|مستعمل - ممتاز|مستعمل - جيد)\. متوفر في حي (.+) بالرياض\.$/, m => `${tr(m[1])}, ${noun(m[2]).toLowerCase()}. Available in ${noun(m[3])}, Riyadh.`);
+  R(/^سومك (\d[\d,]*)$/, m => `Offer ${m[1]}`);
+  R(/^💬 (.+)$/, m => { const x = lookupDeep(m[1]); return x == null ? null : `💬 ${x}`; });
+  R(/^منذ (\d+)$/, m => `since ${m[1]}`);
+
+  /* ── فهم الإنجليزي في البحث والنشر ── */
+  const Q = (re, ar) => EN_QUERY.push([re, ` ${ar} `]);
+  Object.entries(HOODS_EN).forEach(([ar, en]) => {
+    const core = en.toLowerCase().replace(/^(al|an|as|ar|ad)\s+/, '');
+    Q(new RegExp(`\\b(?:(?:al|an|as|ar|ad)[\\s-]?)?${core.replace(/\s+/g, '[\\s-]?')}\\b(?:\\s+district)?`, 'g'), ar);
+  });
+  [
+    [/\b(i\s+)?(want|wanna|would like|looking|need)\s+(to\s+)?(sell|buy|for)\b/g, ''], [/\bselling\b|\bfor sale\b/g, 'ابيع'],
+    [/\biphones?\b/g, 'ايفون'], [/\bpro max\b/g, 'برو ماكس'], [/\bpro\b/g, 'برو'], [/\bmax\b(?!\s*\d)/g, 'ماكس'], [/\bultra\b/g, 'الترا'],
+    [/\bsamsung\b/g, 'سامسونج'], [/\bgalaxy\b/g, 'جالكسي'], [/\bpixel\b/g, 'بكسل'], [/\b(phones?|mobiles?|smartphones?)\b/g, 'جوال'],
+    [/\bland ?cruiser\b/g, 'لاندكروزر'], [/\bcamry\b/g, 'كامري'], [/\bcorolla\b/g, 'كورولا'], [/\belantra\b/g, 'النترا'], [/\blexus\b/g, 'لكزس'],
+    [/\btoyota\b/g, 'تويوتا'], [/\bhyundai\b/g, 'هيونداي'], [/\bkia\b/g, 'كيا'], [/\bcars?\b|\bvehicles?\b/g, 'سياره'],
+    [/\bapple watch\b/g, 'ابل واتش'], [/\brolex\b/g, 'رولكس'], [/\bomega\b/g, 'اوميغا'], [/\bcasio\b/g, 'كاسيو'], [/\bseiko\b/g, 'سيكو'], [/\bwatch(es)?\b/g, 'ساعه'],
+    [/\b(sofas?|couch(es)?)\b/g, 'كنب'], [/\b(dining )?tables?\b/g, 'طاوله'], [/\bbed(room)?s?\b/g, 'سرير'], [/\bdesks?\b/g, 'مكتب'], [/\bchairs?\b/g, 'كرسي'],
+    [/\bwardrobes?\b/g, 'دولاب'], [/\bfurniture\b/g, 'اثاث'], [/\bseats?\b/g, 'مقاعد'],
+    [/\b(gr[ae]y)\b/g, 'رمادي'], [/\bblack\b/g, 'اسود'], [/\bwhite\b/g, 'ابيض'],
+    [/\b(under|below|less than|max(imum)?|up to|at most|no more than|cheaper than)\b/g, 'تحت'], [/\b(my )?budget( is)?\b/g, 'ميزانيتي'],
+    [/\b(around|about|approx(imately)?|roughly)\b/g, 'بحدود'], [/\bfor\b(?=\s*\d)/g, 'ب'], [/\b(sar|riyals?|sr)\b/g, 'ريال'],
+    [/\b(\d+)\s*k\s*(km|kilometers?|mileage|miles)\b/g, 'ممشي $1 الف'], [/\bmileage\b/g, 'ممشي'], [/\b(km|kilometers?)\b/g, 'كم'],
+    [/\b(near ?me|nearby|close to me|close by|near)\b/g, 'قريب مني'], [/\blike new\b|\bas new\b/g, 'شبه جديد'], [/\bbrand new|sealed|new\b/g, 'جديد'],
+    [/\bused\b/g, 'مستعمل'], [/\b(clean|excellent|mint)\b/g, 'نظيف'], [/\bnegotiable|obo|open to offers\b/g, 'على السوم'],
+    [/\b(final price|price is final|fixed price|firm)\b/g, 'سعر نهائي'], [/\bin\b/g, 'في'], [/\bno accidents\b/g, 'بدون حوادث'],
+    [/\b(\d+)\s*gb\b/g, '$1 جيجا'], [/\b(hi|hello|hey)\b/g, 'مرحبا'],
+  ].forEach(([re, ar]) => Q(re, ar));
+
+  /* عنوان إعلان إنجليزي من جملة المستخدم */
+  const CAP = { iphone: 'iPhone', gb: 'GB', km: 'km', ps5: 'PS5', gle: 'GLE', gxr: 'GXR' };
+  window.enTitle = text => {
+    let s = ' ' + String(text).replace(/[.,!]+(?=\s|$)/g, ' ') + ' ';
+    const kill = [
+      /\b(i\s+)?(want|wanna|would like|need)\s+to\s+sell\b/gi, /\bselling\b|\bfor sale\b|\bi\s+have\b/gi,
+      /\bfor\s+[\d,.]+\s*k?\b/gi, /\b[\d,.]+\s*k?\s*(sar|riyals?|sr)\b/gi, /\b(negotiable|obo|open to offers|final price|price is final|fixed price|firm)\b/gi,
+      /\b(in|at)\s+(?:(?:al|an|as|ar|ad)[\s-]?)?\w+(\s+district)?\s*$/gi, /\b(in|at)\s+riyadh\b/gi, /\bclean\b|\blike new\b|\bas new\b/gi,
+    ];
+    kill.forEach(re => { s = s.replace(re, ' '); });
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    return s.split(' ').map(w => CAP[w.toLowerCase()] ?? (/^\d/.test(w) ? w.replace(/gb$/i, 'GB') : w[0].toUpperCase() + w.slice(1))).join(' ');
+  };
+})();
+(() => {
+  EN_DICT.set('أرخص', 'Cheapest'); EN_DICT.set('أغلى', 'Highest');
+  EN_DICT.set('تم الإنشاء بالمساعد', 'Created with the assistant');
+  EN_DICT.set('✓ سعرك ضمن النطاق العادل — بشارة «سعر عادل»', '✓ Your price is in the fair range — “Fair price” badge');
+  EN_DICT.set('✨ تم الاقتراح بواسطة المساعد — عدّل براحتك', '✨ Suggested by the assistant — edit freely');
+  EN_DICT.set('📊 نطاق السعر العادل المقترح', '📊 Suggested fair price range');
+  EN_DICT.set('طاولة طعام رخام', 'Marble dining table');
+  EN_DICT.set('كنب مودرن 7 مقاعد', 'Modern 7-seat sofa');
+  EN_RULES.push([/^أقل سوم ([\d,]+) ر\.س$/, m => `Min offer ${m[1]} SAR`]);
+  EN_RULES.push([/^متوسط السوق ([\d,]+)$/, m => `Market avg ${m[1]}`]);
+})();
+(() => {
+  EN_DICT.set('🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة', '🔥 Steal price! It gets the “Steal price” badge and sells fast');
+  EN_RULES.push([/^⚠️ أعلى من السوق بـ (\d+)% — ننصح بـ ([\d,]+) أو أقل$/, m => `⚠️ ${m[1]}% above market — we suggest ${m[2]} or less`]);
+})();

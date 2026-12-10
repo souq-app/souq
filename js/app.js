@@ -34,11 +34,12 @@ function timeAgo(ts) {
   const d = Math.round(h / 24);
   return d === 1 ? 'منذ يوم' : d === 2 ? 'منذ يومين' : `منذ ${d} أيام`;
 }
-const clock = ts => new Date(ts).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' });
+const XS = () => (IS_EN ? 1 : -1); // اتجاه scrollLeft (RTL سالب)
+const clock = ts => new Date(ts).toLocaleTimeString(IS_EN ? 'en-US' : 'ar-SA', { hour: 'numeric', minute: '2-digit' });
 
 const AVA_COLORS = ['#d4f53c', '#7dd3fc', '#fda4af', '#c4b5fd', '#fdba74', '#86efac', '#e5e7eb'];
 const avaColor = name => AVA_COLORS[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVA_COLORS.length];
-const avaHTML = (name, cls = '', online = false) => `<span class="ava ${cls}" style="background:${avaColor(name)}">${esc([...String(name).replace(/^(أبو|أم|ابو|ام)\s+/, '')][0] || '؟')}${online ? '<i class="on"></i>' : ''}</span>`;
+const avaHTML = (name, cls = '', online = false) => `<span class="ava ${cls}" style="background:${avaColor(name)}">${esc([...String(T(name)).replace(/^(Abu|Umm)\s+/, '').replace(/^(أبو|أم|ابو|ام)\s+/, '')][0] || '؟')}${online ? '<i class="on"></i>' : ''}</span>`;
 
 /* ───────── Icons ───────── */
 const ICONS = {
@@ -101,7 +102,7 @@ const ICONS = {
   zoom: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   eyeOff: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.5 9.5 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
-const icon = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+const icon = (n, cls = '') => { if (IS_EN && (n === 'back' || n === 'chevL')) n = n === 'back' ? 'chevL' : 'back'; return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`; };
 const CAT_ICON = { phones: 'mobile', cars: 'car', furniture: 'sofa', watches: 'watch' };
 
 /* ───────── State ───────── */
@@ -390,20 +391,20 @@ function enableSwipeBack(o) {
   let x0 = null, y0 = 0, dx = 0, t0 = 0, locked = false, prev = null;
   el.addEventListener('pointerdown', e => {
     const r = $('#app').getBoundingClientRect();
-    if (e.clientX < r.right - 26 || e.button > 0) return; // من الحافة اليمنى فقط
+    if ((IS_EN ? e.clientX > r.left + 26 : e.clientX < r.right - 26) || e.button > 0) return; // من حافة البداية فقط
     x0 = e.clientX; y0 = e.clientY; dx = 0; t0 = performance.now(); locked = false;
     prev = stack.length > 1 ? stack.at(-2).el : baseEl();
   });
   el.addEventListener('pointermove', e => {
     if (x0 == null) return;
-    const mx = x0 - e.clientX, my = Math.abs(e.clientY - y0);
+    const mx = (x0 - e.clientX) * XS() * -1, my = Math.abs(e.clientY - y0);
     if (!locked) { if (mx > 8 && mx > my) { locked = true; el.setPointerCapture(e.pointerId); } else if (my > 10) { x0 = null; return; } else return; }
     const w = el.clientWidth;
     dx = clamp(mx, 0, w);
     const p = dx / w;
     el.classList.add('dragging'); prev.classList.add('dragging');
-    el.style.transform = `translateX(${-dx}px)`;
-    prev.style.transform = `translateX(${26 * (1 - p)}%)`;
+    el.style.transform = `translateX(${-dx * -XS()}px)`;
+    prev.style.transform = `translateX(${26 * (1 - p) * -XS()}%)`;
     prev.style.filter = `brightness(${0.45 + 0.55 * p})`;
   });
   const end = () => {
@@ -413,7 +414,7 @@ function enableSwipeBack(o) {
     const v = dx / (performance.now() - t0);
     el.classList.remove('dragging'); prev.classList.remove('dragging');
     if (dx > el.clientWidth * 0.32 || v > 0.55) {
-      el.style.transform = 'translateX(-100%)';
+      el.style.transform = `translateX(${XS() * 100}%)`;
       prev.style.transform = ''; prev.style.filter = '';
       if (stack.at(-1) === o) { stack.pop(); prev.classList.remove('behind'); setTimeout(() => { o.destroy?.(); el.remove(); }, 520); updateChrome(); refreshVisible(); }
     } else {
@@ -663,7 +664,7 @@ function openHomeSort() {
 /* =========================================================
    2) المساعد الذكي + الرادار
    ========================================================= */
-const AS_SUGGEST = ['أبي جوال سامسونج بحدود 2000', 'كنب نظيف تحت 2500 في العقيق', 'كامري ميزانيتي 90 ألف', 'ساعة أبل واتش بـ 2500'];
+const AS_SUGGEST = IS_EN ? ['Samsung phone around 2000', 'Clean sofa under 2500 in Al Aqiq', 'Camry, my budget is 90k', 'Apple Watch for 2500'] : ['أبي جوال سامسونج بحدود 2000', 'كنب نظيف تحت 2500 في العقيق', 'كامري ميزانيتي 90 ألف', 'ساعة أبل واتش بـ 2500'];
 const countWord = n => n === 1 ? 'خيار واحد' : n === 2 ? 'خيارين' : n <= 10 ? `${n} خيارات` : `${n} خيار`;
 
 function renderAssistant() {
@@ -718,7 +719,7 @@ function resultsMsgHTML(m) {
         <div><h4>نظرة على الأسعار</h4><p>متوسط سعر ${esc(m.radar.item)} المطابقة لطلبك في الرياض حوالي <b class="num">${fmt(avgP)} ر.س</b></p></div>
         ${sparkSVG(series)}
       </div>
-      <div class="range-bar"><i class="avg" style="right:${pos(avgP)}%" data-l="المتوسط"></i>${budget ? `<i class="bud" style="right:${pos(clamp(budget, lo, hi))}%" data-l="ميزانيتك"></i>` : ''}</div>
+      <div class="range-bar"><i class="avg" style="${IS_EN ? "left" : "right"}:${pos(avgP)}%" data-l="${T("المتوسط")}"></i>${budget ? `<i class="bud" style="${IS_EN ? "left" : "right"}:${pos(clamp(budget, lo, hi))}%" data-l="${T("ميزانيتك")}"></i>` : ''}</div>
       <div class="legend"><span class="num">أقل ${fmt(lo)}</span><span class="num">أعلى ${fmt(hi)}</span></div>
       ${m.tip ? `<p class="tip">${esc(m.tip)}</p>` : ''}
     </div>
@@ -738,6 +739,7 @@ function itemLabel(kws, cat) {
 }
 
 function assistantAnswer(text) {
+  text = enQueryToAr(text);
   const cat = detectCat(text);
   const budget = extractPrice(text)?.value || null;
   const hood = detectHood(text);
@@ -827,7 +829,7 @@ function saveRadar(fd) {
 /* =========================================================
    3) أعلن بالصوت
    ========================================================= */
-const PUBLISH_EXAMPLES = [
+const PUBLISH_EXAMPLES = IS_EN ? ['Selling iPhone 14 Pro 256GB, clean, for 2900 in An Narjis, negotiable', 'Camry 2020, 88k km mileage, no accidents, for 62k in Al Yasmin', 'Sofa 7 seats like new for 2000 in Al Aqiq, final price'] : [
   'أبي أبيع ايفون 14 برو 256 نظيف بـ 2900 في النرجس على السوم',
   'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين',
   'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي',
@@ -966,14 +968,15 @@ function runExtraction(text) {
   const send = $('.quick-in .send');
   if (send) send.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
   setTimeout(() => {
-    const p = parseListing(text);
+    const p = parseListing(enQueryToAr(text));
+    if (IS_EN) { p.title = enTitle(text) || p.title; }
     const d = ui.draft;
     Object.assign(d, {
       raw: text, auto: true, title: p.title || d.title, cat: p.cat || d.cat, price: p.price ?? d.price,
       hood: p.hood || d.hood, condition: p.condition || d.condition || 'مستعمل - ممتاز',
       priceType: p.priceType || d.priceType, minOffer: p.minOffer ?? d.minOffer,
     });
-    if (!d.desc) d.desc = `${d.title.replace(/ — .*/, '')}، ${d.condition}. متوفر في حي ${d.hood} بالرياض.`;
+    if (!d.desc) d.desc = IS_EN ? `${d.title.replace(/ — .*/, '')}, ${T(d.condition).toLowerCase()}. Available in ${T('حي ' + d.hood)}, Riyadh.` : `${d.title.replace(/ — .*/, '')}، ${d.condition}. متوفر في حي ${d.hood} بالرياض.`;
     renderAdd();
     $$('.frow').forEach((r, i) => setTimeout(() => r.classList.add('flash'), i * 70));
     $('#draftPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1084,7 +1087,7 @@ function openVoice(mode) {
       const start = () => {
         if (!SR) { setIdle(true); vText.textContent = 'التعرّف الصوتي غير مدعوم في هذا المتصفح'; vStatus.textContent = 'اضغط أي مثال تحت لمحاكاة التسجيل 👇 (الصوت الحقيقي يعمل في Chrome و Edge)'; return; }
         rec = new SR();
-        rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = false;
+        rec.lang = IS_EN ? 'en-US' : 'ar-SA'; rec.interimResults = true; rec.continuous = false;
         rec.onresult = e => { transcript = [...e.results].map(r => r[0].transcript).join(' '); vText.classList.remove('ph'); vText.textContent = transcript; };
         rec.onerror = e => {
           setIdle(true);
@@ -1421,7 +1424,7 @@ OVR.details = {
   step(o, d) {
     const track = $('#dGal .track', o.el), n = $$('.slide', track).length;
     const i = clamp((o.slide || 0) + d, 0, n - 1);
-    track.scrollTo({ left: -i * track.clientWidth, behavior: 'smooth' });
+    track.scrollTo({ left: XS() * i * track.clientWidth, behavior: 'smooth' });
     haptic(5);
   },
   bind(o, st) {
@@ -1445,7 +1448,7 @@ OVR.details = {
       $('.g-nav.prev', gal)?.classList.toggle('off', i === 0);
       $('.g-nav.next', gal)?.classList.toggle('off', i === n - 1);
     };
-    track.scrollLeft = -(o.slide || 0) * track.clientWidth;
+    track.scrollLeft = XS() * (o.slide || 0) * track.clientWidth;
     sync(o.slide || 0);
     let tmr;
     track.addEventListener('scroll', () => {
@@ -1483,7 +1486,7 @@ function openLightbox(id, start = 0) {
     $('.lb-nav.prev', lb)?.classList.toggle('off', cur === 0);
     $('.lb-nav.next', lb)?.classList.toggle('off', cur === n - 1);
   };
-  const go = (i, smooth = true) => { reset(); cur = clamp(i, 0, n - 1); track.scrollTo({ left: -cur * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); sync(); };
+  const go = (i, smooth = true) => { reset(); cur = clamp(i, 0, n - 1); track.scrollTo({ left: XS() * cur * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); sync(); };
   const close = () => { lb.classList.remove('in'); document.removeEventListener('keydown', onKey, true); setTimeout(() => lb.remove(), 300); };
   const onKey = e => {
     if (e.key === 'Escape') { e.stopPropagation(); close(); }
@@ -1611,8 +1614,9 @@ OVR.search = {
 
 const SORTS = { deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt] };
 function filtersFromQuery(q) {
+  const raw = q; q = enQueryToAr(q);
   const p = extractPrice(q)?.value || null;
-  return { q, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'deal' };
+  return { q: raw, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'deal' };
 }
 function applyFilters(f) {
   return active().filter(l => {
@@ -1626,8 +1630,8 @@ function applyFilters(f) {
     if (f.confirmed && !isConfirmed(l)) return false;
     if (f.deals && priceBadge(l).cls !== 'hot') return false;
     if (f.kws.length) {
-      const hay = norm(l.title + ' ' + l.desc + ' ' + catById(l.cat).name);
-      const words = norm(l.title).split(/[\s—-]+/);
+      const hay = norm(l.title + ' ' + l.desc + ' ' + catById(l.cat).name + (IS_EN ? ' ' + T(l.title) + ' ' + T(l.desc) : ''));
+      const words = norm(l.title + (IS_EN ? ' ' + T(l.title) : '')).split(/[\s—-]+/);
       if (f.kws.some(k => /^\d+$/.test(k) && !words.includes(k))) return false;
       if (f.kws.filter(k => hay.includes(k)).length / f.kws.length < 0.5) return false;
     }
@@ -1894,7 +1898,7 @@ function openShareSheet(id) {
 }
 
 /* ───────── اللغة ───────── */
-const LANGS = [['ar', 'العربية', '🇸🇦', true], ['en', 'English', '🇬🇧', false], ['ur', 'اردو', '🇵🇰', false], ['hi', 'हिन्दी', '🇮🇳', false], ['fil', 'Filipino', '🇵🇭', false], ['bn', 'বাংলা', '🇧🇩', false]];
+const LANGS = [['ar', 'العربية', '🇸🇦', true], ['en', 'English', '🇬🇧', true], ['ur', 'اردو', '🇵🇰', false], ['hi', 'हिन्दी', '🇮🇳', false], ['fil', 'Filipino', '🇵🇭', false], ['bn', 'বাংলা', '🇧🇩', false]];
 function openLangSheet() {
   const cur = S.settings.lang || 'ar';
   openSheet(`<h3>${icon('globe', 'sm')} لغة التطبيق</h3><p class="sub">اختر لغة الواجهة</p>
@@ -1903,7 +1907,8 @@ function openLangSheet() {
 function setLang(k) {
   const L = LANGS.find(x => x[0] === k);
   if (!L[3]) return toast(`${L[2]} ${L[1]} قريباً — بنبلغك أول ما تتوفر`);
-  S.settings.lang = k; save(); closeSheet();
+  if ((S.settings.lang || 'ar') === k) return closeSheet();
+  S.settings.lang = k; save(); closeSheet(); toast(k === 'en' ? 'Switching to English…' : 'جاري التحويل للعربية…'); setTimeout(() => location.reload(), 450);
 }
 
 /* ───────── تعديل الملف الشخصي ───────── */
@@ -2156,7 +2161,7 @@ const ACTIONS = {
   'photo-rm': d => { ui.draft.photos.splice(+d.i, 1); renderAdd(); },
   publish: () => publish(),
   reset: () => {
-    if (!confirm('إعادة ضبط كل البيانات التجريبية؟')) return;
+    if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
     localStorage.removeItem(STORE_KEY); S = seedState(); ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
