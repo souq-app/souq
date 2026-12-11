@@ -110,12 +110,13 @@ function sellerInfo(name) {
   const h = hashStr(name);
   const listings = S.listings.filter(x => !x.mine && x.seller?.name === name);
   const rating = listings[0]?.seller.rating ?? 4.8;
-  const seeded = [0, 1, 2].map(k => { const r = SELLER_REVIEWS[(h + k * 2) % SELLER_REVIEWS.length]; return { by: REVIEWERS[(h + k) % REVIEWERS.length], stars: r[0], text: r[1], t: Date.now() - (k + 1) * (3 + (h % 5)) * 86400e3 }; });
+  const seeded = sellerReviews(name, rating);
   const mine = (S.reviews?.[name] || []);
   const following = S.following.includes(name);
+  const reviews = [...mine, ...seeded];
   return {
-    name, rating, listings, reviews: [...mine, ...seeded],
-    since: 2019 + (h % 5), sold: 4 + (h % 37), ratingCount: 12 + (h % 140) + mine.length,
+    name, rating: reviews.length ? Math.round(reviews.reduce((a, r) => a + r.stars, 0) / reviews.length * 10) / 10 : rating, listings, reviews,
+    since: 2019 + (h % 5), sold: 4 + (h % 37), ratingCount: reviews.length,
     followers: 20 + (h % 480) + (following ? 1 : 0), following,
   };
 }
@@ -140,7 +141,7 @@ const OVR_SELLER = {
         <div class="sp-card">
           ${avaHTML(s.name, 'xl', true)}
           <h1>${esc(s.name)} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></h1>
-          <p class="sp-rate">${starsHTML(s.rating)} <b class="num">${s.rating}</b> <span>(${s.ratingCount} تقييم)</span></p>
+          <p class="sp-rate">${starsHTML(s.rating)} <b class="num">${s.rating}</b> <button class="link rv-jump num" data-action="rev-jump">(${s.ratingCount} تقييم)</button></p>
           <p class="sp-meta">عضو منذ ${s.since} · يرد عادة خلال ساعة</p>
           <div class="stats">
             <div class="stat"><b>${s.listings.filter(x => x.status === 'active').length}</b><span>إعلانات نشطة</span></div>
@@ -154,11 +155,7 @@ const OVR_SELLER = {
             <h3>إعلانات البائع <span class="c num">${s.listings.length}</span></h3>
           </div>
           <div class="grid" style="margin:0 -18px">${s.listings.map((l, i) => cardHTML(l, i)).join('') || '<p class="hint">ما عنده إعلانات حالياً</p>'}</div>
-          <div class="d-sec">
-            <h3>التقييمات <span class="c num">${s.ratingCount}</span></h3>
-            <div class="reviews">${s.reviews.map(r => `<div class="review">${avaHTML(r.by, 'xs')}<div class="rv-b"><div class="rv-h"><b>${esc(r.by)}</b>${starsHTML(r.stars)}</div><p>${esc(r.text)}</p><span>${timeAgo(r.t)}</span></div></div>`).join('')}</div>
-            <button class="btn block outline" style="margin-top:12px" data-action="rate-seller" data-name="${esc(s.name)}">⭐ قيّم البائع</button>
-          </div>
+          ${reviewsSecHTML(o, s)}
           <div style="height:40px"></div>
         </div>
       </div>`;
@@ -348,10 +345,12 @@ function commentHTML(l, c, n) {
     <div class="cmt-b">
       <div class="cmt-h"><b>${esc(c.by)}</b>${isSeller ? '<span class="s-tag">البائع</span>' : ''}${isMe && !isSeller ? '<span class="s-tag me">أنت</span>' : ''}<span class="cn num">#${n}</span><span class="ct">${timeAgo(c.t)}</span></div>
       ${c.replyTo ? `<button class="reply-ref" data-action="cmt-jump" data-c="${c.replyTo.id}">↩ رد على <b>@${esc(c.replyTo.by)}</b> <span class="num">#${cmtNum(l, c.replyTo.id) || '–'}</span></button>` : ''}
-      ${c.audio ? voiceHTML(c) : `<p>${mentionize(c.text, l)}</p>`}
+      ${c.audio ? voiceHTML(c) : `<p ${IS_EN ? 'data-raw dir="auto"' : ''}>${mentionize(c.text, l)}</p>`}
+      ${!c.audio && TR_STATE[c.id] ? `<div class="tr-box ${TR_STATE[c.id] === '…' ? 'loading' : ''}" data-raw dir="auto">${TR_STATE[c.id] === '…' ? `<span class="typing"><i></i><i></i><i></i></span>` : `<span class="tr-lbl">${icon('globe', 'xs')} ${T('مترجم')}</span><span class="tr-txt" dir="auto">${esc(TR_STATE[c.id])}</span>`}</div>` : ''}
       <div class="cmt-acts">
         <button class="cmt-like ${c.liked ? 'on' : ''}" data-action="cmt-like" data-l="${l.id}" data-c="${c.id}" aria-label="إعجاب">${icon('heart', 'xs')} <span class="num">${c.likes || ''}</span></button>
         <button class="cmt-rep" data-action="cmt-reply" data-c="${c.id}">${icon('reply', 'xs flip')} رد</button>
+        ${c.audio ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
       </div>
     </div>
   </div>`;
@@ -409,12 +408,12 @@ function addComment(lid, data) {
 /* ── التسجيل الصوتي ── */
 const rec = { mr: null, chunks: [], t0: 0, timer: null, stream: null, lid: null };
 const blobToDataURL = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); });
-async function startRec(form) {
+async function startRec(form, onDone) {
   if (rec.mr) return stopRec(true);
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('جهازك ما يدعم التسجيل الصوتي');
   try { rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch { return toast('الميكروفون غير مسموح — فعّل الإذن من إعدادات المتصفح'); }
-  rec.chunks = []; rec.lid = +form.dataset.id; rec.form = form;
+  rec.chunks = []; rec.form = form; rec.onDone = onDone || ((url, dur) => addComment(+form.dataset.id, { audio: url, dur }));
   rec.mr = new MediaRecorder(rec.stream);
   rec.mr.ondataavailable = e => { if (e.data.size) rec.chunks.push(e.data); };
   rec.mr.start(); rec.t0 = Date.now(); haptic(12);
@@ -424,14 +423,14 @@ async function startRec(form) {
 }
 function stopRec(send) {
   if (!rec.mr) return;
-  const dur = (Date.now() - rec.t0) / 1000, mr = rec.mr, lid = rec.lid;
+  const dur = (Date.now() - rec.t0) / 1000, mr = rec.mr, done = rec.onDone;
   clearInterval(rec.timer);
   rec.form?.classList.remove('recording');
   mr.onstop = async () => {
     rec.stream?.getTracks().forEach(t => t.stop());
     if (send && dur >= 0.8 && rec.chunks.length) {
       const url = await blobToDataURL(new Blob(rec.chunks, { type: mr.mimeType || 'audio/webm' }));
-      addComment(lid, { audio: url, dur: Math.round(dur * 10) / 10 });
+      done(url, Math.round(dur * 10) / 10);
     } else if (send) toast('التسجيل قصير جداً');
     rec.chunks = [];
   };
@@ -441,6 +440,12 @@ function stopRec(send) {
 
 /* ── تشغيل التعليق الصوتي ── */
 let vAudio = null, vCur = null;
+function findAudio(id) {
+  const o = stack.at(-1); if (!o) return null;
+  if (o.type === 'details') return findL(o.data.id)?.comments.find(x => x.id === id);
+  if (o.type === 'chat') return S.convos.find(x => x.id === o.data.id)?.messages.find(m => m.id === id);
+  return null;
+}
 function synthVoice(sec) { // صوت تجريبي للتعليقات المزروعة
   const sr = 8000, n = Math.floor(sr * sec), buf = new Uint8Array(44 + n), dv = new DataView(buf.buffer);
   const w = (o, s) => [...s].forEach((ch, i) => dv.setUint8(o + i, ch.charCodeAt(0)));
@@ -455,9 +460,8 @@ function synthVoice(sec) { // صوت تجريبي للتعليقات المزر�
   return 'data:audio/wav;base64,' + btoa(s);
 }
 function playVoice(cid) {
-  const o = curOv('details'), l = o && findL(o.data.id), c = l?.comments.find(x => x.id === cid);
-  if (!c) return;
-  const box = $(`.vplay[data-c="${cid}"]`, o.el);
+  const c = findAudio(cid); if (!c) return;
+  const box = $(`.vplay[data-c="${cid}"]`, stack.at(-1).el); if (!box) return;
   if (vCur === cid && vAudio && !vAudio.paused) { vAudio.pause(); return; }
   if (vAudio) { vAudio.pause(); $$('.vplay.playing').forEach(b => { b.classList.remove('playing'); $('.vbtn', b).innerHTML = icon('play', 'sm'); }); }
   vAudio = new Audio(c.audio === 'synth' ? synthVoice(c.dur || 3) : c.audio); vCur = cid;
@@ -519,4 +523,329 @@ function migrateV6(S) {
     l1.comments.push({ id: 'c1_v1', by: l1.seller.name, audio: 'synth', dur: 4.2, t: first.t + 45 * 60e3, likes: 1, replyTo: { id: first.id, by: first.by } });
   }
   S.v6 = true;
+}
+
+/* =========================================================
+   v2.6 — ترجمة التعليقات
+   ========================================================= */
+const TR_STATE = {}, TR_CACHE = new Map();
+async function translateText(text) {
+  const src = text.trim(), to = /[\u0600-\u06FF]/.test(src) ? 'en' : 'ar', key = to + '|' + src;
+  if (TR_CACHE.has(key)) return TR_CACHE.get(key);
+  let out = null;
+  if (to === 'en') out = EN_DICT.get(src) || null;
+  else for (const [k, v] of EN_DICT) if (typeof v === 'string' && v.toLowerCase() === src.toLowerCase()) { out = k; break; }
+  if (!out) {
+    try {
+      const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${to}&dt=t`, {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: 'q=' + encodeURIComponent(src),
+      });
+      const j = await r.json();
+      out = (j?.[0] || []).map(x => x?.[0] || '').join('').trim() || null;
+    } catch { out = null; }
+  }
+  if (out) TR_CACHE.set(key, out);
+  return out;
+}
+function rerenderKeep(o) {
+  const sc = $('.scroll', o.el), y = sc?.scrollTop || 0;
+  OVR[o.type].render(o);
+  const sc2 = $('.scroll', o.el); if (sc2) sc2.scrollTop = y;
+}
+
+/* =========================================================
+   v2.6 — المحادثة: فويس، رد، تعديل، حذف، اتصال، قائمة
+   ========================================================= */
+const convoOf = o => S.convos.find(x => x.id === o.data.id);
+const fmtMobile = p => String(p).replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3');
+function personPhone(name, l) {
+  if (l && !l.mine && l.seller?.name === name) return { phone: l.seller.phone, hidden: l.showPhone === false };
+  const h = hashStr(name);
+  return { phone: '05' + String(10000000 + (h % 89999999)).padStart(8, '0'), hidden: false };
+}
+function msgHTML(c, m) {
+  const me = m.from === 'me';
+  const q = m.replyTo ? `<button class="m-quote" data-action="msg-jump" data-m="${m.replyTo.id}"><b>${m.replyTo.from === 'me' ? 'أنت' : esc(c.with)}</b><span>${esc(String(m.replyTo.text).slice(0, 80))}</span></button>` : '';
+  const body = m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : `<span class="m-txt">${esc(m.text)}</span>`;
+  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me ? ' ✓✓' : ''}</span></div>`;
+}
+function chatFootHTML(c, l) {
+  if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
+  return `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>
+    <div class="reply-bar" id="chBar"></div>
+    <form class="composer" data-form="chat" data-id="${c.id}">
+      <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="chat-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
+      <input name="msg" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send">
+      <button type="button" class="mic-c" data-action="chat-rec" aria-label="رسالة صوتية">${icon('mic', 'sm')}</button>
+      <button class="send" aria-label="إرسال">${icon('send', 'sm flip')}</button>
+    </form>`;
+}
+function chatBar(o) {
+  const bar = $('#chBar', o.el); if (!bar) return;
+  const c = convoOf(o);
+  const r = o.replyTo && c.messages.find(m => m.id === o.replyTo), e = o.editing && c.messages.find(m => m.id === o.editing);
+  bar.classList.toggle('on', !!(r || e));
+  bar.innerHTML = e ? `✏️ <span>تعديل الرسالة</span><button type="button" data-action="chat-bar-x" aria-label="إلغاء">✕</button>`
+    : r ? `↩ <span>رد على <b>${r.from === 'me' ? 'رسالتك' : esc(c.with)}</b>: ${esc(r.audio ? '🎙️ رسالة صوتية' : String(r.text).slice(0, 50))}</span><button type="button" data-action="chat-bar-x" aria-label="إلغاء">✕</button>` : '';
+}
+function focusComposer(o, val) {
+  const inp = $('.composer input[name=msg]', o.el); if (!inp) return;
+  if (val != null) inp.value = val;
+  $('.composer', o.el).classList.toggle('typing', !!inp.value.trim());
+  $('.send', o.el)?.classList.toggle('ready', !!inp.value.trim());
+  setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 60);
+}
+function openCallSheet(name, l, convoId) {
+  const { phone, hidden } = personPhone(name, l);
+  openSheet(`<div class="call-sh">
+    ${avaHTML(name, 'xl', true)}
+    <h3>${esc(name)}</h3>
+    ${hidden ? `<p class="sub">${icon('eyeOff', 'xs')} يفضّل التواصل بالمحادثة — رقمه مخفي</p>
+      <button class="btn lime block" data-action="call-ask" data-id="${convoId || ''}" data-lid="${l?.id || ''}">${icon('chat', 'sm')} اطلب رقمه بالمحادثة</button>`
+    : `<p class="call-num num" dir="ltr">${fmtMobile(phone)}</p>
+      <a class="btn lime block" href="tel:${phone}" data-action="call-dial">${icon('phone', 'sm')} اتصال</a>
+      <div class="call-row">
+        <button class="btn" data-action="call-copy" data-v="${phone}">${icon('copy', 'sm')} نسخ الرقم</button>
+        <a class="btn wa-btn" href="https://wa.me/966${phone.slice(1)}" target="_blank" rel="noopener">${icon('wa', 'sm')} واتساب</a>
+      </div>`}
+    <p class="hint call-safe">${icon('shield', 'xs')} لا تحوّل أي مبلغ قبل ما تعاين السلعة</p>
+  </div>`);
+}
+function msgActSheet(o, m) {
+  const c = convoOf(o), me = m.from === 'me';
+  const ops = [
+    !m.deleted && ['reply', 'reply', 'رد'],
+    !m.deleted && !m.audio && ['copy', 'copy', 'نسخ النص'],
+    me && !m.deleted && !m.audio && ['edit', 'type', 'تعديل'],
+    ['del', 'trash', me && !m.deleted ? 'حذف للجميع' : 'حذف من عندي'],
+  ].filter(Boolean);
+  const prev = m.deleted ? '🚫' : m.audio ? `🎙️ رسالة صوتية · <span class="num">${fmtDur(m.dur || 1)}</span>` : esc(m.text);
+  openSheet(`<div class="m-prev ${me ? 'me' : ''}"><b>${me ? 'أنت' : esc(c.with)}</b><p>${prev}</p></div>
+    <div class="act-list">${ops.map(([k, ic, t]) => `<button class="act ${k === 'del' ? 'danger' : ''}" data-action="msg-do" data-op="${k}" data-m="${m.id}">${icon(ic, k === 'reply' ? 'sm flip' : 'sm')}<span>${t}</span></button>`).join('')}</div>`);
+}
+function chatMenu(o) {
+  const c = convoOf(o), l = findL(c.listingId);
+  const row = (op, ic, t, extra = '') => `<button class="act ${op === 'del' || op === 'block' ? 'danger' : ''}" data-action="chat-op" data-op="${op}">${ic}<span>${t}</span>${extra}</button>`;
+  openSheet(`<h3>${esc(c.with)}</h3>
+    <div class="act-list">
+      ${l ? `<button class="act" data-action="open" data-id="${l.id}">${icon('image', 'sm')}<span>عرض الإعلان</span></button>` : ''}
+      <button class="act" data-action="seller" data-name="${esc(c.with)}">${icon('user', 'sm')}<span>عرض الملف</span></button>
+      ${row('pin', '📌', c.pinned ? 'إلغاء التثبيت' : 'تثبيت المحادثة فوق')}
+      ${row('mute', c.muted ? '🔔' : '🔕', c.muted ? 'تشغيل الإشعارات' : 'كتم الإشعارات')}
+      ${row('clear', '🧹', 'مسح الرسائل')}
+      ${row('report', icon('flag', 'sm'), 'إبلاغ')}
+      ${row('block', icon('shield', 'sm'), c.blocked ? 'إلغاء الحظر' : 'حظر')}
+      ${row('del', icon('trash', 'sm'), 'حذف المحادثة')}
+    </div>`);
+}
+function confirmSheet(title, sub, op, yes) {
+  openSheet(`<h3>${title}</h3><p class="sub">${sub}</p>
+    <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="chat-op" data-op="${op}">${yes}</button></div>`);
+}
+
+Object.assign(EXTRA_ACTIONS, {
+  'cmt-tr': async d => {
+    const o = curOv('details'); if (!o) return;
+    const c = findL(o.data.id)?.comments.find(x => x.id === d.c); if (!c?.text) return;
+    if (TR_STATE[c.id] && TR_STATE[c.id] !== '…') { delete TR_STATE[c.id]; return rerenderKeep(o); }
+    if (TR_STATE[c.id] === '…') return;
+    TR_STATE[c.id] = '…'; rerenderKeep(o); haptic(5);
+    const out = await translateText(c.text);
+    if (out) TR_STATE[c.id] = out; else { delete TR_STATE[c.id]; toast('تعذّرت الترجمة — تأكد من اتصالك بالإنترنت'); }
+    const o2 = curOv('details'); if (o2) rerenderKeep(o2);
+  },
+  call: d => {
+    if (d.id) { const c = S.convos.find(x => x.id === d.id); return openCallSheet(c.with, findL(c.listingId), c.id); }
+    const l = findL(d.lid); if (l) openCallSheet(l.seller.name, l, '');
+  },
+  'call-dial': () => { toast('📞 جاري الاتصال…'); haptic(10); },
+  'call-copy': d => { closeSheet(); navigator.clipboard?.writeText(d.v).then(() => toast('تم نسخ الرقم ✓'), () => toast('تعذّر النسخ — الرقم: ' + d.v)); },
+  'call-ask': d => {
+    closeSheet(true);
+    let o = curOv('chat');
+    if (!o) { startChat(+d.lid); o = curOv('chat'); }
+    if (o) setTimeout(() => OVR.chat.send(o, 'ممكن رقمك للتواصل؟'), o.data.id === d.id ? 0 : 450);
+  },
+  'chat-rec': (d, el) => {
+    const o = curOv('chat'); if (!o) return;
+    startRec(el.closest('form'), (url, dur) => { const o2 = curOv('chat'); if (o2) OVR.chat.send(o2, '', { audio: url, dur }); });
+  },
+  'chat-rec-x': () => { stopRec(false); toast('تم إلغاء التسجيل'); },
+  'msg-act': (d, el, e) => {
+    const o = curOv('chat'); if (!o || rec.mr) return;
+    const m = convoOf(o).messages.find(x => x.id === d.m); if (m) { haptic(8); msgActSheet(o, m); }
+  },
+  'msg-jump': (d, el, e) => {
+    e?.stopPropagation?.();
+    const o = curOv('chat'), t = o && $('#msg-' + d.m, o.el); if (!t) return toast('الرسالة الأصلية محذوفة');
+    t.scrollIntoView({ behavior: 'smooth', block: 'center' }); t.classList.remove('hl'); t.offsetWidth; t.classList.add('hl');
+  },
+  'msg-do': d => {
+    const o = curOv('chat'); if (!o) return;
+    const c = convoOf(o), m = c.messages.find(x => x.id === d.m); closeSheet(); if (!m) return;
+    if (d.op === 'reply') { o.replyTo = m.id; o.editing = null; chatBar(o); focusComposer(o); }
+    else if (d.op === 'copy') navigator.clipboard?.writeText(m.text).then(() => toast('تم نسخ النص ✓'), () => toast('تعذّر النسخ'));
+    else if (d.op === 'edit') { o.editing = m.id; o.replyTo = null; chatBar(o); focusComposer(o, m.text); }
+    else if (d.op === 'del') {
+      if (m.from === 'me' && !m.deleted) { m.deleted = true; delete m.text; delete m.audio; }
+      else c.messages.splice(c.messages.indexOf(m), 1);
+      save(); haptic(10); OVR.chat.renderMsgs(o, false); toast('تم حذف الرسالة');
+    }
+  },
+  'chat-bar-x': () => { const o = curOv('chat'); if (!o) return; const wasEdit = !!o.editing; o.replyTo = o.editing = null; chatBar(o); if (wasEdit) focusComposer(o, ''); },
+  'chat-menu': () => { const o = curOv('chat'); if (o) chatMenu(o); },
+  'chat-op': d => {
+    const o = curOv('chat'); if (!o) return;
+    const c = convoOf(o);
+    switch (d.op) {
+      case 'pin': c.pinned = !c.pinned; save(); closeSheet(); toast(c.pinned ? '📌 ثبّتنا المحادثة أعلى القائمة' : 'ألغينا التثبيت'); break;
+      case 'mute': c.muted = !c.muted; save(); closeSheet(); toast(c.muted ? '🔕 كتمنا إشعارات هذي المحادثة' : '🔔 رجعنا الإشعارات'); break;
+      case 'report': closeSheet(true); openReportSheet({ seller: c.with }); break;
+      case 'block': c.blocked = !c.blocked; save(); closeSheet(); OVR.chat.render(o); toast(c.blocked ? `حظرت ${c.with}` : 'ألغيت الحظر'); break;
+      case 'clear': confirmSheet('مسح كل الرسائل؟', 'بتنمسح الرسائل من عندك فقط، والمحادثة تبقى.', 'clear-yes', 'مسح'); break;
+      case 'clear-yes': c.messages = []; save(); closeSheet(); OVR.chat.renderMsgs(o, false); toast('تم مسح الرسائل'); break;
+      case 'del': confirmSheet('حذف المحادثة؟', 'بتنحذف المحادثة وكل رسائلها من عندك، وما تقدر ترجعها.', 'del-yes', 'حذف'); break;
+      case 'del-yes': S.convos.splice(S.convos.indexOf(c), 1); save(); closeSheet(); pop(); setTimeout(renderTab, 50); toast('تم حذف المحادثة'); break;
+    }
+  },
+});
+
+/* =========================================================
+   v2.6 — تقييمات المعلن (كلها، مع توزيع النجوم)
+   ========================================================= */
+const REV5 = SELLER_REVIEWS.filter(r => r[0] === 5).map(r => r[1]).concat([
+  'وصلت السلعة بحالة ممتازة، شكراً لك', 'سعره معقول ومتعاون بالسوم', 'ثاني مرة أشتري منه وما قصّر', 'رد سريع ومواعيده مضبوطة',
+  'السلعة نظيفة مثل الصور بالضبط', 'رجّال كفو والله يبارك له',
+]);
+const REV4 = SELLER_REVIEWS.filter(r => r[0] === 4).map(r => r[1]).concat([
+  'كويس بس الرد كان متأخر شوي', 'السلعة زينة وفيها خدش بسيط ذكره بالإعلان', 'التعامل ممتاز، الموقع كان بعيد شوي علي',
+]);
+const REVIEWERS_X = REVIEWERS.concat(['سلطان', 'ريم', 'بندر', 'لمى', 'فهد', 'هيا', 'ماجد', 'جود', 'تركي', 'العنود', 'سعود', 'دانة']);
+function sellerReviews(name, rating) {
+  const h = hashStr(name), n = 6 + (h % 19);
+  const n5 = Math.round(n * Math.min(1, Math.max(0, rating - 4)));
+  const order = [...Array(n).keys()].sort((a, b) => hashStr(name + a) - hashStr(name + b));
+  const five = new Set(order.slice(0, n5));
+  return Array.from({ length: n }, (_, k) => {
+    const pool = five.has(k) ? REV5 : REV4;
+    return { by: REVIEWERS_X[(h + k * 5) % REVIEWERS_X.length], stars: five.has(k) ? 5 : 4, text: pool[(h + k * 7) % pool.length], t: Date.now() - (k + 1) * (1 + ((h + k) % 5)) * 86400e3 };
+  }).sort((a, b) => b.t - a.t);
+}
+function reviewsSecHTML(o, s) {
+  const all = s.reviews, n = all.length;
+  const avg = n ? all.reduce((a, r) => a + r.stars, 0) / n : 0;
+  const cnt = st => all.filter(r => r.stars === st).length;
+  const list = o.revF ? all.filter(r => r.stars === o.revF) : all;
+  const shown = o.allRev ? list : list.slice(0, 4);
+  return `<div class="d-sec" id="revSec">
+    <h3>التقييمات <span class="c num">${n}</span></h3>
+    <div class="rv-sum">
+      <div class="rv-big"><b class="num">${avg.toFixed(1)}</b>${starsHTML(avg)}<span class="num">${n} تقييم</span></div>
+      <div class="rv-bars">${[5, 4, 3, 2, 1].map(st => `<button class="rv-bar ${o.revF === st ? 'on' : ''}" data-action="rev-f" data-s="${st}" ${cnt(st) ? '' : 'disabled'}><span class="num">${st} ★</span><i><b style="width:${n ? cnt(st) / n * 100 : 0}%"></b></i><span class="num">${cnt(st)}</span></button>`).join('')}</div>
+    </div>
+    ${o.revF ? `<div class="rv-fl"><span class="num">يعرض تقييمات ${o.revF} نجوم فقط (${list.length})</span><button class="link" data-action="rev-f" data-s="0">✕ عرض الكل</button></div>` : ''}
+    <div class="reviews">${shown.map(r => `<div class="review">${avaHTML(r.by, 'xs')}<div class="rv-b"><div class="rv-h"><b>${esc(r.by)}</b>${starsHTML(r.stars)}</div><p>${esc(r.text)}</p><span>${timeAgo(r.t)}</span></div></div>`).join('')}</div>
+    ${shown.length < list.length ? `<button class="btn block outline rv-more" data-action="rev-all"><span class="num">عرض كل التقييمات (${list.length})</span> ${icon('chev', 'xs')}</button>` : ''}
+    <button class="btn block outline" style="margin-top:12px" data-action="rate-seller" data-name="${esc(s.name)}">⭐ قيّم البائع</button>
+  </div>`;
+}
+Object.assign(EXTRA_ACTIONS, {
+  'rev-f': d => { const o = curOv('seller'); if (!o) return; const s = +d.s; o.revF = o.revF === s || !s ? 0 : s; o.allRev = false; haptic(5); rerenderKeep(o); },
+  'rev-jump': () => { const o = curOv('seller'); const t = o && $('#revSec', o.el); t?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+  'rev-all': () => { const o = curOv('seller'); if (!o) return; o.allRev = true; haptic(5); rerenderKeep(o); },
+});
+
+/* =========================================================
+   v2.6 — البحث بالصورة (مقارنة الألوان والشكل مع صور الإعلانات)
+   ========================================================= */
+const FEAT_CACHE = new Map();
+const loadImg = src => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = src; });
+function imgFeat(im) {
+  const N = 24, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const x = cv.getContext('2d', { willReadFrequently: true });
+  const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h);
+  x.drawImage(im, (w - s) / 2, (h - s) / 2, s, s, 0, 0, N, N);
+  const d = x.getImageData(0, 0, N, N).data, hist = new Float32Array(64), gray = new Float32Array(64);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    hist[(r >> 6) * 16 + (g >> 6) * 4 + (b >> 6)]++;
+    const px = p % N, py = (p / N) | 0;
+    gray[((py / 3) | 0) * 8 + ((px / 3) | 0)] += 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+  for (let i = 0; i < 64; i++) hist[i] /= N * N;
+  const mean = gray.reduce((a, v) => a + v, 0) / 64; let nrm = 0;
+  for (let i = 0; i < 64; i++) { gray[i] -= mean; nrm += gray[i] ** 2; }
+  nrm = Math.sqrt(nrm) || 1; for (let i = 0; i < 64; i++) gray[i] /= nrm;
+  return { hist, gray };
+}
+function featSim(a, b) {
+  let h = 0, c = 0;
+  for (let i = 0; i < 64; i++) { h += Math.min(a.hist[i], b.hist[i]); c += a.gray[i] * b.gray[i]; }
+  return 0.65 * h + 0.35 * (c + 1) / 2;
+}
+async function listingFeat(l) {
+  const src = l.photos?.[0]; if (!src) return null;
+  if (FEAT_CACHE.has(src)) return FEAT_CACHE.get(src);
+  try { const f = imgFeat(await loadImg(src)); FEAT_CACHE.set(src, f); return f; } catch { return null; }
+}
+async function runImgSearch(o) {
+  const run = o.run = (o.run || 0) + 1;
+  let q;
+  try { q = imgFeat(await loadImg(o.data.src)); } catch { o.res = []; o.err = true; return OVR.imgsearch.render(o); }
+  const pool = active().filter(l => !l.mine && l.photos?.[0]);
+  const scored = (await Promise.all(pool.map(async l => { const f = await listingFeat(l); return f ? { l, s: featSim(q, f) } : null; }))).filter(Boolean);
+  if (run !== o.run || !stack.includes(o)) return;
+  scored.sort((a, b) => b.s - a.s);
+  o.res = scored.slice(0, 12);
+  const votes = {}; o.res.slice(0, 3).forEach((r, i) => { votes[r.l.cat] = (votes[r.l.cat] || 0) + (3 - i) * r.s; });
+  o.guess = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  OVR.imgsearch.render(o);
+}
+const OVR_IMGSEARCH = {
+  render(o) {
+    const res = o.res, list = res ? (o.cat ? res.filter(r => r.l.cat === o.cat) : res) : null;
+    o.el.innerHTML = `
+      <div class="ohead">
+        <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
+        <h2>البحث بالصورة</h2>
+      </div>
+      <div class="scroll">
+        <div class="is-top">
+          <div class="is-photo ${res ? '' : 'scanning'}"><img src="${o.data.src}" alt=""><i class="scanline"></i></div>
+          <div class="is-info">
+            ${!res ? `<b>نحلل الصورة…</b><span>نقارنها بصور الإعلانات المتوفرة</span>`
+            : o.err ? `<b>ما قدرنا نقرأ الصورة</b><span>جرّب صورة ثانية بصيغة JPG أو PNG</span>`
+            : `<b class="num">لقينا ${list.length} إعلان مشابه</b><span>مرتبة حسب التشابه بالألوان والشكل</span>
+               ${o.guess ? `<button class="chip sm ${o.cat ? 'on' : ''}" data-action="is-cat" data-cat="${o.guess}">${icon(CAT_ICON[o.guess] || 'all', 'xs')} الأقرب: ${catById(o.guess).name}${o.cat ? ' ✕' : ''}</button>` : ''}`}
+            <button class="link is-again" data-action="img-search">${icon('camera', 'xs')} صورة ثانية</button>
+          </div>
+        </div>
+        ${!res ? `<div class="grid">${'<div class="card sk"><div class="media shimmer"></div></div>'.repeat(4)}</div>`
+        : list.length ? `<div class="grid is-grid">${list.map((r, i) => `<div class="is-card"><span class="is-pct num">${Math.round(r.s * 100)}%</span>${cardHTML(r.l, i)}</div>`).join('')}</div>`
+        : `<div class="empty"><div class="e">🖼️</div>ما لقينا إعلانات مشابهة.</div>`}
+        <p class="hint is-note">${icon('info', 'xs')} الصورة تبقى على جهازك — المقارنة تتم داخل التطبيق.</p>
+        <div style="height:40px"></div>
+      </div>`;
+  },
+};
+Object.assign(EXTRA_ACTIONS, {
+  'img-search': () => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => {
+      const file = inp.files?.[0]; if (!file) return;
+      if (!file.type.startsWith('image/')) return toast('اختر صورة');
+      const r = new FileReader();
+      r.onload = () => startImgSearch(r.result);
+      r.readAsDataURL(file);
+    };
+    inp.click();
+  },
+  'is-cat': d => { const o = curOv('imgsearch'); if (!o) return; o.cat = o.cat ? null : d.cat; haptic(5); rerenderKeep(o); },
+});
+function startImgSearch(src) {
+  let o = curOv('imgsearch');
+  if (o) { o.data.src = src; o.res = null; o.err = false; o.cat = null; OVR.imgsearch.render(o); }
+  else { push('imgsearch', { src }); o = curOv('imgsearch'); }
+  if (o) setTimeout(() => runImgSearch(o), 350);
 }

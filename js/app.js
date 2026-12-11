@@ -85,6 +85,7 @@ const ICONS = {
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>',
+  more: '<circle cx="12" cy="5.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="18.5" r="1.6" fill="currentColor" stroke="none"/>',
   play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
   pause: '<rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/>',
   reply: '<path d="M10 8 5 12.5l5 4.5"/><path d="M5 12.5h9a5 5 0 0 1 5 5V19"/>',
@@ -355,7 +356,7 @@ function enableSheetDrag(sheet) {
    Navigation stack — push/pop with parallax + swipe-back
    ========================================================= */
 const stack = [];
-const OVR = { seller: OVR_SELLER };
+const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH };
 const baseEl = () => $('#screen');
 const topEl = () => stack.length ? stack.at(-1).el : baseEl();
 
@@ -1073,7 +1074,7 @@ function openVoice(mode) {
   };
   openSheet(`<div class="voice">
       <h3 id="vTitle">${title()}</h3>
-      ${mode === 'search' ? `<div class="vmode">${segHTML('vmode', [['search', '🔎 بحث'], ['publish', '📢 نشر إعلان']], 'search', 'vmode')}</div>` : ''}
+
       <button class="orb idle" id="vMic"><span class="core">${icon('mic')}</span></button>
       <div class="wave idle" id="vWave">${Array.from({ length: 16 }, (_, i) => `<i style="animation-delay:${(i % 8) * 0.09}s"></i>`).join('')}</div>
       <div class="transcript ph" id="vText">تكلّم الحين… أنا أسمعك</div>
@@ -1152,7 +1153,7 @@ const hl = (text, q) => {
 function renderConvoList(anim = false) {
   const box = $('#cvList'); if (!box) return;
   const q = ui.msgQ, f = MSG_FILTERS.find(x => x[0] === ui.msgF)[2];
-  const list = S.convos.filter(c => f(c) && convoMatches(c, q)).sort((a, b) => (b.messages.at(-1)?.t || 0) - (a.messages.at(-1)?.t || 0));
+  const list = S.convos.filter(c => f(c) && convoMatches(c, q)).sort((a, b) => (!!b.pinned - !!a.pinned) || ((b.messages.at(-1)?.t || 0) - (a.messages.at(-1)?.t || 0)));
   box.className = anim ? 'stagger' : '';
   box.innerHTML = list.length ? list.map((c, i) => {
     const l = findL(c.listingId), last = c.messages.at(-1);
@@ -1160,9 +1161,9 @@ function renderConvoList(anim = false) {
     return `<button class="convo" data-action="open-chat" data-id="${c.id}" style="--i:${i}">
       ${avaHTML(c.with, '', i === 0)}
       <div class="convo-b">
-        <div class="convo-top"><b>${hl(c.with, q)}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
+        <div class="convo-top"><b>${hl(c.with, q)}${c.pinned ? ' <small>📌</small>' : ''}${c.muted ? ' <small>🔕</small>' : ''}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
         <div class="convo-item">${l ? hl(l.title, q) : ''}${l?.mine ? ' · <span style="color:var(--lime-t)">إعلانك</span>' : ''}</div>
-        <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + hl(hit.text, q) : 'ابدأ المحادثة'}</div>
+        <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + (hit.deleted ? '🚫 رسالة محذوفة' : hit.audio ? '🎙️ رسالة صوتية' : hl(hit.text, q)) : 'ابدأ المحادثة'}</div>
       </div>${c.unread ? `<span class="unread">${c.unread}</span>` : ''}</button>`;
   }).join('') : S.convos.length
     ? (q ? `<div class="empty"><div class="e">🔎</div>ما لقينا محادثات مطابقة لـ «${esc(q)}».</div>` : `<div class="empty"><div class="e">💬</div>${({ unread: 'قرأت كل رسائلك 👌', selling: 'ما أحد تواصل معك عن إعلاناتك للحين.', buying: 'ما راسلت أي بائع للحين.', offers: 'ما فيه محادثات فيها عروض سعر للحين.' })[ui.msgF] || 'ما فيه محادثات.'}</div>`)
@@ -1218,22 +1219,22 @@ OVR.chat = {
     o.el.innerHTML = `
       <div class="ohead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
-        ${avaHTML(c.with, 'sm', true)}
-        <h2 style="font-size:16px">${esc(c.with)}<br><span style="font-size:11.5px;color:var(--lime-t);font-weight:500">متصل الآن</span></h2>
-        ${l && !l.mine ? `<a class="ibtn" href="tel:${l.seller.phone}" aria-label="اتصال">${icon('phone', 'sm')}</a>` : ''}
+        <button class="chat-who" data-action="seller" data-name="${esc(c.with)}" aria-label="عرض الملف">
+          ${avaHTML(c.with, 'sm', true)}
+          <h2>${esc(c.with)}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.blocked ? 'محظور' : 'متصل الآن · اضغط لعرض الملف'}</span></h2>
+        </button>
+        <button class="ibtn" data-action="call" data-id="${c.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>
+        <button class="ibtn" data-action="chat-menu" aria-label="خيارات">${icon('more', 'sm')}</button>
       </div>
       ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : ''}
       <div class="scroll" id="th-${c.id}"><div class="thread"></div></div>
-      <div class="thread-foot">
-        <div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>
-        <form class="composer" data-form="chat" data-id="${c.id}">
-          <input name="msg" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send">
-          <button class="send" aria-label="إرسال">${icon('send', 'sm flip')}</button>
-        </form>
-      </div>`;
-    const inp = $('input[name=msg]', o.el), snd = $('.send', o.el);
-    inp.addEventListener('input', () => snd.classList.toggle('ready', !!inp.value.trim()));
-    inp.addEventListener('focus', () => setTimeout(() => this.scrollEnd(o), 250));
+      <div class="thread-foot">${chatFootHTML(c, l)}</div>`;
+    o.replyTo = o.editing = null;
+    const inp = $('input[name=msg]', o.el), snd = $('.send', o.el), form = $('.composer', o.el);
+    if (inp) {
+      inp.addEventListener('input', () => { const on = !!inp.value.trim(); snd.classList.toggle('ready', on); form.classList.toggle('typing', on); });
+      inp.addEventListener('focus', () => setTimeout(() => this.scrollEnd(o), 250));
+    }
     this.renderMsgs(o, false);
   },
   scrollEnd(o, smooth = true) { const sc = $('.scroll', o.el); sc?.scrollTo({ top: sc.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); },
@@ -1241,21 +1242,32 @@ OVR.chat = {
     const c = S.convos.find(x => x.id === o.data.id);
     const box = $('.thread', o.el);
     if (!box) return;
+    let dirty = false;
+    c.messages.forEach((m, i) => { if (!m.id) { m.id = 'm' + c.id + '_' + i; dirty = true; } });
+    if (dirty) save();
     box.innerHTML = (c.messages.length ? '<span class="day">اليوم</span>' : '<div class="empty"><div class="e">👋</div>ابدأ المحادثة — البائع يرد عادة خلال دقائق</div>') +
-      c.messages.map(m => `<div class="msg ${m.from === 'me' ? 'me' : 'them'}">${esc(m.text)}<span class="t">${clock(m.t)}${m.from === 'me' ? ' ✓✓' : ''}</span></div>`).join('') +
+      c.messages.map(m => msgHTML(c, m)).join('') +
       (o.typing ? '<div class="msg them"><span class="typing"><i></i><i></i><i></i></span></div>' : '');
     requestAnimationFrame(() => this.scrollEnd(o, smooth));
   },
-  send(o, text) {
-    text = text.trim(); if (!text) return;
+  send(o, text, extra) {
+    text = (text || '').trim(); if (!text && !extra?.audio) return;
     const c = S.convos.find(x => x.id === o.data.id);
-    c.messages.push({ from: 'me', text, t: Date.now() }); save();
+    if (c.blocked) return toast('ألغِ الحظر أولاً عشان تراسله');
+    if (o.editing) {
+      const em = c.messages.find(x => x.id === o.editing);
+      if (em && text && text !== em.text) { em.text = text; em.edited = true; save(); toast('تم تعديل الرسالة ✓'); }
+      o.editing = null; chatBar(o); this.renderMsgs(o, false); return;
+    }
+    const m = { id: 'm' + uid(), from: 'me', t: Date.now(), ...(extra?.audio ? { audio: extra.audio, dur: extra.dur } : { text }) };
+    if (o.replyTo) { const r = c.messages.find(x => x.id === o.replyTo); if (r) m.replyTo = { id: r.id, from: r.from, text: r.audio ? '🎙️ رسالة صوتية' : r.text || '' }; o.replyTo = null; chatBar(o); }
+    c.messages.push(m); save();
     haptic(6);
     this.renderMsgs(o);
     setTimeout(() => { o.typing = true; this.renderMsgs(o); }, 500);
     setTimeout(() => {
       o.typing = false;
-      c.messages.push({ from: 'them', text: sellerReply(c, text), t: Date.now() }); save();
+      c.messages.push({ id: 'm' + uid(), from: 'them', text: m.audio ? 'وصلني المقطع الصوتي 👍 أبشر' : sellerReply(c, text), t: Date.now() }); save();
       if (stack.includes(o)) this.renderMsgs(o); else { c.unread = (c.unread || 0) + 1; save(); renderTab(); }
     }, 1700);
   },
@@ -1444,7 +1456,7 @@ OVR.details = {
         </div>
       </div>
       ${l.mine ? '' : `<div class="d-bar"><div class="inner">
-        ${showPhone ? `<a class="btn ic dark" href="tel:${l.seller.phone}" aria-label="اتصال">${icon('phone', 'sm')}</a>
+        ${showPhone ? `<button class="btn ic dark" data-action="call" data-lid="${l.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>
         <a class="btn ic wa" href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
         ${l.priceType === 'negotiable' ? `<button class="btn dark grow" data-action="offer" data-id="${l.id}">🤝 قدّم سومك</button>` : ''}
         <button class="btn lime grow" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} محادثة</button>
@@ -1607,7 +1619,7 @@ OVR.search = {
         <h2>البحث</h2>
       </div>
       <form class="search" data-form="search" style="margin-top:4px">
-        <span class="cam">${icon('camera', 'sm')}</span>
+        <button type="button" class="cam" data-action="img-search" aria-label="ابحث بصورة">${icon('camera', 'sm')}</button>
         <input name="q" id="sInput" placeholder="ابحث عن أي شيء في Souq" autocomplete="off" enterkeyhint="search">
         <button type="button" class="mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon('mic', 'sm')}</button>
       </form>
@@ -1637,11 +1649,12 @@ OVR.search = {
   },
 };
 
-const SORTS = { deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt] };
+const SORTS = { auto: ['الأنسب', (a, b) => relScore(a) - relScore(b)], deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt] };
+const relScore = l => (l.price / l.market) + dist(l) / 25 - (isConfirmed(l) ? 0.08 : 0) - Math.min(l.views || 0, 400) / 4000;
 function filtersFromQuery(q) {
   const raw = q; q = enQueryToAr(q);
   const p = extractPrice(q)?.value || null;
-  return taxoFromQuery({ q: raw, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'deal' }, raw);
+  return taxoFromQuery({ q: raw, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'auto' }, raw);
 }
 function applyFilters(f) {
   return active().filter(l => {
@@ -1670,7 +1683,7 @@ function applyFilters(f) {
 const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
 
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
-const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'deal', cond: null, ptype: null, confirmed: false, deals: false });
+const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
 const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
 function openFilterSheet(base) {
   const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
@@ -1712,12 +1725,14 @@ function openFilterSheet(base) {
       sh.addEventListener('click', e => {
         const c = e.target.closest('[data-fk]');
         if (c) {
-          const k = c.dataset.fk, raw = c.dataset.fv;
+          const k = c.dataset.fk, defV = k === 'sort' ? 'auto' : k === 'radius' ? '0' : '';
+          // الضغط على خيار مختار يلغيه ويرجع للافتراضي
+          const raw = c.classList.contains('on') && c.dataset.fv !== defV ? defV : c.dataset.fv;
           f[k] = raw === '' ? (k === 'radius' ? 0 : null) : (k === 'radius' ? +raw : raw);
           if (k === 'cat') { form.dataset.catTouched = 1; f.brand = f.model = f.yearMin = f.yearMax = null; }
           if (k === 'brand') f.model = null;
           if (k === 'cat' || k === 'brand') $('#fTaxo', sh).innerHTML = taxoFilterHTML(f);
-          $$(`[data-fk="${k}"]`, sh).forEach(x => x.classList.toggle('on', x === c));
+          $$(`[data-fk="${k}"]`, sh).forEach(x => x.classList.toggle('on', x.dataset.fv === raw));
           haptic(5); count();
         }
         const s = e.target.closest('[data-fsw]');
@@ -2221,7 +2236,7 @@ document.addEventListener('submit', e => {
     case 'search': { const q = fd.get('q').trim(); if (q) { addRecent(q); push('results', { f: filtersFromQuery(q) }); } break; }
     case 'assistant': { const inp = f.querySelector('input'); assistantSend(inp.value); inp.value = ''; break; }
     case 'quick': runExtraction(fd.get('t')); break;
-    case 'chat': { const o = curOv('chat'); const inp = f.querySelector('input'); OVR.chat.send(o, inp.value); inp.value = ''; f.querySelector('.send').classList.remove('ready'); break; }
+    case 'chat': { if (rec.mr) { stopRec(true); break; } const o = curOv('chat'); const inp = f.querySelector('input'); OVR.chat.send(o, inp.value); inp.value = ''; f.querySelector('.send').classList.remove('ready'); f.classList.remove('typing'); break; }
     case 'radar': saveRadar(fd); break;
     case 'offer': submitOffer(+f.dataset.id, +fd.get('v')); break;
     case 'field': applyField(f.dataset.f, fd.get('v'), { min: fd.get('min') }); break;

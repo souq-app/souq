@@ -422,3 +422,41 @@ Object.entries({
   'قرأت كل رسائلك 👌': 'You\'ve read all your messages 👌', 'ما أحد تواصل معك عن إعلاناتك للحين.': 'No one has messaged you about your listings yet.',
   'ما راسلت أي بائع للحين.': 'You haven\'t messaged any seller yet.', 'ما فيه محادثات فيها عروض سعر للحين.': 'No chats with price offers yet.', 'ما فيه محادثات.': 'No chats.',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
+
+/* v2.6 — chat actions, calls, reviews, image search */
+Object.entries({
+  'عرض الملف': 'View profile', 'متصل الآن · اضغط لعرض الملف': 'Online · tap to view profile', 'خيارات': 'Options', 'محظور': 'Blocked',
+  '🚫 حذفت هذه الرسالة': '🚫 You deleted this message', 'حذفت هذه الرسالة': 'You deleted this message', '🚫 تم حذف هذه الرسالة': '🚫 This message was deleted', 'تم حذف هذه الرسالة': 'This message was deleted',
+  'وصلني المقطع الصوتي 👍 أبشر': 'Got your voice note 👍 sure thing', 'معدّلة': 'edited', 'رسالة صوتية': 'Voice message', '🎙️ رسالة صوتية': '🎙️ Voice message', '🚫 رسالة محذوفة': '🚫 Deleted message', 'رسالتك': 'your message',
+  'نسخ النص': 'Copy text', 'حذف للجميع': 'Delete for everyone', 'حذف من عندي': 'Delete for me', 'تعديل': 'Edit', 'تعديل الرسالة': 'Editing message',
+  'عرض الإعلان': 'View listing', 'تثبيت المحادثة فوق': 'Pin chat to top', 'إلغاء التثبيت': 'Unpin', 'كتم الإشعارات': 'Mute notifications', 'تشغيل الإشعارات': 'Unmute notifications',
+  'مسح الرسائل': 'Clear messages', 'إبلاغ': 'Report', 'حظر': 'Block', 'إلغاء الحظر': 'Unblock', 'حذف المحادثة': 'Delete chat', 'مسح': 'Clear',
+  'حذف المحادثة؟': 'Delete this chat?', 'بتنحذف المحادثة وكل رسائلها من عندك، وما تقدر ترجعها.': 'The chat and all its messages will be deleted for you. This can\'t be undone.',
+  'مسح كل الرسائل؟': 'Clear all messages?', 'بتنمسح الرسائل من عندك فقط، والمحادثة تبقى.': 'Messages will be cleared for you only; the chat stays.',
+  'نسخ الرقم': 'Copy number', 'لا تحوّل أي مبلغ قبل ما تعاين السلعة': 'Never transfer money before seeing the item',
+  'يفضّل التواصل بالمحادثة — رقمه مخفي': 'Prefers chat — number hidden', 'اطلب رقمه بالمحادثة': 'Ask for the number in chat', 'ممكن رقمك للتواصل؟': 'Could I have your number?',
+  '📞 جاري الاتصال…': '📞 Calling…', 'تم نسخ الرقم ✓': 'Number copied ✓', 'تم نسخ النص ✓': 'Text copied ✓', 'تعذّر النسخ': 'Couldn\'t copy', 'تم حذف الرسالة': 'Message deleted', 'تم تعديل الرسالة ✓': 'Message edited ✓',
+  'الرسالة الأصلية محذوفة': 'Original message was deleted', 'ألغِ الحظر أولاً عشان تراسله': 'Unblock first to message them',
+  '📌 ثبّتنا المحادثة أعلى القائمة': '📌 Chat pinned to the top', 'ألغينا التثبيت': 'Chat unpinned', '🔕 كتمنا إشعارات هذي المحادثة': '🔕 Chat muted', '🔔 رجعنا الإشعارات': '🔔 Chat unmuted',
+  'ألغيت الحظر': 'Unblocked', 'تم مسح الرسائل': 'Messages cleared', 'تم حذف المحادثة': 'Chat deleted',
+  'وصلت السلعة بحالة ممتازة، شكراً لك': 'Item arrived in great condition, thank you', 'سعره معقول ومتعاون بالسوم': 'Fair price and open to offers',
+  'ثاني مرة أشتري منه وما قصّر': 'Second time buying from him, great as always', 'رد سريع ومواعيده مضبوطة': 'Quick replies and always on time',
+  'السلعة نظيفة مثل الصور بالضبط': 'Item is clean, exactly like the photos', 'رجّال كفو والله يبارك له': 'A solid guy, highly recommended',
+  'كويس بس الرد كان متأخر شوي': 'Good, but replies were a bit slow', 'السلعة زينة وفيها خدش بسيط ذكره بالإعلان': 'Nice item with a small scratch he mentioned in the ad',
+  'التعامل ممتاز، الموقع كان بعيد شوي علي': 'Great to deal with, the location was a bit far for me',
+  'ترجمة': 'Translate', 'عرض الأصل': 'Show original', 'مترجم': 'Translated', 'تعذّرت الترجمة — تأكد من اتصالك بالإنترنت': 'Translation failed — check your connection',
+  'الأنسب': 'Best match', 'ابحث بصورة': 'Search by photo', 'البحث بالصورة': 'Photo search', 'نحلل الصورة…': 'Analyzing the photo…',
+  'نقارنها بصور الإعلانات المتوفرة': 'Comparing it with listing photos', 'صورة ثانية': 'Another photo', 'مرتبة حسب التشابه بالألوان والشكل': 'Ranked by color and shape similarity',
+  'الصورة تبقى على جهازك — المقارنة تتم داخل التطبيق.': 'Your photo stays on your device — matching happens inside the app.',
+  'ما قدرنا نقرأ الصورة': 'Couldn\'t read the photo', 'جرّب صورة ثانية بصيغة JPG أو PNG': 'Try another JPG or PNG photo', 'ما لقينا إعلانات مشابهة.': 'No similar listings found.', 'اختر صورة': 'Choose a photo',
+  'الأقرب': 'Closest',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+[['هيا', 'Haya'], ['سعود', 'Saud'], ['بندر', 'Bandar'], ['لمى', 'Lama'], ['ماجد', 'Majed'], ['جود', 'Joud'], ['تركي', 'Turki'], ['العنود', 'Alanoud'], ['دانة', 'Dana']].forEach(([k, v]) => { if (!EN_NOUNS.has(k)) EN_NOUNS.set(k, v); if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
+EN_RULES.push([/^\((\d+) تقييم\)$/, m => `(${m[1]} ${m[1] === '1' ? 'review' : 'reviews'})`]);
+EN_RULES.push([/^(\d+) تقييم$/, m => `${m[1]} ${m[1] === '1' ? 'review' : 'reviews'}`]);
+EN_RULES.push([/^عرض كل التقييمات \((\d+)\)$/, m => `View all reviews (${m[1]})`]);
+EN_RULES.push([/^يعرض تقييمات (\d) نجوم فقط \((\d+)\)$/, m => `Showing ${m[1]}-star reviews only (${m[2]})`]);
+EN_RULES.push([/^لقينا (\d+) إعلان مشابه$/, m => `Found ${m[1]} similar listing${m[1] === '1' ? '' : 's'}`]);
+EN_RULES.push([/^حظرت (.+) — ما يقدر يراسلك$/, m => `You blocked ${noun(m[1])} — they can't message you`]);
+EN_RULES.push([/^حظرت (.+)$/, m => `You blocked ${noun(m[1])}`]);
+EN_RULES.push([/^تعذّر النسخ — الرقم: (.+)$/, m => `Couldn't copy — number: ${m[1]}`]);
