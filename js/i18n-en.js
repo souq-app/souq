@@ -623,3 +623,23 @@ EN_RULES.push([/^🔻 نزل سعر «(.+)» إلى ([\d,]+) ر\.س$/, m => `�
 EN_RULES.push([/^🔻 كان ([\d,]+)$/, m => `🔻 was ${m[1]}`]);
 EN_RULES.push([/^قارن (\d+) إعلانات$/, m => `Compare ${m[1]} listings`]);
 Object.entries({ 'ما عندك إعلانات نشطة.': "You don't have any active listings.", 'أضف إعلانك الأول': 'Post your first listing', 'المؤرشفة (تم البيع)': 'Archived (sold)', '↺ إعادة نشر': '↺ Repost' }).forEach(([k, v]) => EN_DICT.set(k, v));
+
+/* v2.9.1 — Wanted section */
+Object.entries({
+  'مطلوب': 'Wanted', 'بائع واحد ردّ': '1 seller replied', 'كن أول واحد يرد': 'Be the first to reply', 'عندي': 'I have it', 'عندي واحد': 'I have one', 'أرسل إعلانك': 'Send your listing', 'أرسل': 'Send', '✓ أرسلته': '✓ Sent',
+  '🎯 إعلانك يطابق طلبه': '🎯 Your listing matches', 'تدوّر على شي؟': 'Looking for something?', 'اطلبه وخلّ البائعين يجونك': 'Request it and let sellers come to you',
+  'ناس يدوّرون على هذي الأغراض — إذا عندك منها، بيعها لهم مباشرة.': "People are looking for these items — if you have one, sell it to them directly.",
+  'تدوّر على شي ما لقيته؟': "Looking for something you can't find?", 'أضف طلبك، ونبلغك أول ما ينزل إعلان يطابقه': "Add a request and we'll tell you as soon as a matching listing is posted",
+  'ما فيه طلبات في هذا القسم حالياً': 'No requests in this category right now',
+  'نظيف وبطارية فوق 85٪': 'Clean, battery above 85%', 'نظيف وبحالة ممتازة': 'Clean and in excellent condition', 'بدون حوادث، والفحص ساري': 'No accidents, valid inspection',
+  'أصلية مع العلبة إذا أمكن': 'Original, with the box if possible', 'الشاشة الداخلية سليمة بدون خطوط': 'Inner screen intact with no lines', 'نظيفة، وأقدر أستلم بنفسي': 'Clean — I can pick it up myself',
+  'موديل 2018 وفوق، ممشى أقل من 150 ألف': '2018 or newer, under 150k km',
+  'سامسونج جالكسي زد فولد': 'Samsung Galaxy Z Fold', 'غرفة نوم أطفال': "Kids' bedroom set", 'هيونداي أكسنت': 'Hyundai Accent', 'ساعة كاسيو جي شوك': 'Casio G-Shock watch',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^عرض الكل \((\d+)\)$/, m => `See all (${m[1]})`]);
+EN_RULES.push([/^الميزانية حتى ([\d,]+) ر\.س$/, m => `Budget up to ${m[1]} SAR`]);
+EN_RULES.push([/^الميزانية حتى ([\d,]+) ر\.س · (.+?) · (.+)$/, m => `Budget up to ${m[1]} SAR · ${T(m[2])} · ${T(m[3])}`]);
+EN_RULES.push([/^(\d+) بائعين ردّوا$/, m => `${m[1]} sellers replied`]);
+EN_RULES.push([/^(.+) · قريب منك$/, m => `${T(m[1])} · near you`]);
+EN_RULES.push([/^«(.+)»$/, m => `“${T(m[1])}”`]);
+EN_RULES.push([/^📨 أرسلنا إعلانك «(.+)» للمشتري — بيتواصل معك إذا ناسبه$/, m => `📨 We sent your listing “${T(m[1])}” to the buyer — they'll contact you if it suits them`]);

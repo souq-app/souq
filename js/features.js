@@ -232,19 +232,7 @@ function bumpHTML(l) {
   return `<button class="btn bump" data-action="bump" data-id="${l.id}">${icon('up', 'xs')} تحديث الإعلان — يرجع لأول القائمة</button>`;
 }
 
-/* ── الرئيسية: طلبات المشترين ── */
-function wantedHTML() {
-  const list = (S.buyerRadars || []).filter(r => !r.done);
-  if (!list.length) return '';
-  return `<div class="sec"><h2>ناس يدوّرون على… <span class="sec-sub blk">عندك منه؟ بيعه لهم</span></h2><button class="c link pad" data-action="radar-open">+ اطلب شي</button></div>
-    <div class="hs wanted-row">${list.map(r => `<div class="wanted">
-      <div class="w-top"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span><span class="w-tag">يدوّر عليه</span></div>
-      <b class="w-item">${esc(r.item)}</b>
-      <span class="w-max num">حتى ${fmt(r.maxPrice)} ر.س</span>
-      <span class="w-by">${esc(r.buyer)}</span>
-      <button class="btn lime sm" data-action="have-it" data-id="${r.id}">عندي وأبي أبيعه ${icon('chevL', 'xs')}</button>
-    </div>`).join('')}</div>`;
-}
+/* ── الرئيسية: طلبات المشترين → شوف قسم «مطلوب» (v2.9.1) آخر الملف ── */
 
 /* ── تبويب «أتابعهم» في حسابي ── */
 function followingHTML() {
@@ -1200,7 +1188,7 @@ Object.assign(EXTRA_ACTIONS, {
     const v = ($('#delConfirm')?.value || '').trim().toLowerCase();
     if (v !== 'حذف' && v !== 'delete') return toast('اكتب «حذف» للتأكيد');
     closeSheet(true); clearStack();
-    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S);
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S);
     S.account = { phone: null, email: null };
     USER.name = 'عبدالرحمن'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
   },
@@ -1643,3 +1631,79 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 });
 const requireLoginSilent = () => isLoggedOut();
+
+/* =========================================================
+   v2.9.1 — قسم «مطلوب» (طلبات المشترين) بشكل أوضح وأغنى
+   ========================================================= */
+const MORE_WANTED = [
+  { id: 'b6', buyer: 'مشترٍ في حي حطين', item: 'سامسونج جالكسي زد فولد', cat: 'phones', keywords: ['فولد', 'سامسونج'], maxPrice: 3800, hood: 'أي حي', note: 'الشاشة الداخلية سليمة بدون خطوط' },
+  { id: 'b7', buyer: 'مشترية في حي الياسمين', item: 'غرفة نوم أطفال', cat: 'furniture', keywords: ['غرفة', 'اطفال'], maxPrice: 3000, hood: 'أي حي', note: 'نظيفة، وأقدر أستلم بنفسي' },
+  { id: 'b8', buyer: 'مشترٍ في حي الملقا', item: 'هيونداي أكسنت', cat: 'cars', keywords: ['اكسنت', 'هيونداي'], maxPrice: 38000, hood: 'أي حي', note: 'موديل 2018 وفوق، ممشى أقل من 150 ألف' },
+  { id: 'b9', buyer: 'مشترٍ في حي العقيق', item: 'ساعة كاسيو جي شوك', cat: 'watches', keywords: ['كاسيو', 'شوك'], maxPrice: 600, hood: 'أي حي' },
+];
+const WANTED_NOTES = { phones: 'نظيف وبطارية فوق 85٪', cars: 'بدون حوادث، والفحص ساري', furniture: 'نظيف وبحالة ممتازة', watches: 'أصلية مع العلبة إذا أمكن' };
+function migrateV7(S) {
+  S.buyerRadars?.forEach(r => { if (r.id === 'b6' && r.item === 'بلايستيشن 5') Object.assign(r, MORE_WANTED[0]); });
+  if (S.v7) return;
+  S.buyerRadars = S.buyerRadars || [];
+  MORE_WANTED.forEach(w => { if (!S.buyerRadars.some(r => r.id === w.id)) S.buyerRadars.push({ ...w }); });
+  S.buyerRadars.forEach(r => {
+    const h = hashStr(r.id);
+    r.createdAt = r.createdAt || Date.now() - (2 + h % 70) * 3600e3;
+    r.offers = r.offers ?? h % 4;
+    r.note = r.note || WANTED_NOTES[r.cat] || '';
+  });
+  S.v7 = true;
+}
+const wantedHood = r => (r.buyer.match(/حي (.+)$/) || [])[1] || '';
+const wantedMine = r => S.listings.find(l => l.mine && l.status === 'active' && radarMatch(r, l));
+function wantedCardHTML(r) {
+  const hood = wantedHood(r), m = wantedMine(r), near = hood && hood === S.hood;
+  const sent = r.sentBy?.includes(USER.name);
+  return `<div class="wanted">
+    <div class="w-top"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span><span class="w-time">${timeAgo(r.createdAt)}</span></div>
+    <b class="w-item">${esc(r.item)}</b>
+    <span class="w-max num">الميزانية حتى ${fmt(r.maxPrice)} ر.س</span>
+    <span class="w-by">${icon('pin', 'xs')} ${esc(hood || '—')}${near ? ' · قريب منك' : ''}</span>
+    ${m && !sent ? `<span class="w-match">🎯 إعلانك يطابق طلبه</span>` : `<span class="w-offers">${r.offers === 1 ? 'بائع واحد ردّ' : r.offers ? `${r.offers} بائعين ردّوا` : 'كن أول واحد يرد'}</span>`}
+    <button class="btn ${sent ? '' : 'lime'} sm" data-action="have-it" data-id="${r.id}" ${sent ? 'disabled' : ''}>${sent ? '✓ أرسلته' : m ? 'أرسل إعلانك' : 'عندي واحد'}</button>
+  </div>`;
+}
+function wantedHTML() {
+  const list = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
+  if (!list.length) return '';
+  return `<div class="sec"><h2>مطلوب</h2><button class="c link pad" data-action="wanted-all">عرض الكل (${list.length}) ${icon('chevL', 'xs')}</button></div>
+    <div class="hs wanted-row">${list.slice(0, 6).map(wantedCardHTML).join('')}
+      <button class="wanted w-add" data-action="radar-open"><span class="w-ico">${icon('plus', 'sm')}</span><b>تدوّر على شي؟</b><span>اطلبه وخلّ البائعين يجونك</span></button>
+    </div>`;
+}
+function wantedAllHTML(cat = 'all') {
+  const all = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
+  const list = cat === 'all' ? all : all.filter(r => r.cat === cat);
+  return `<h3>مطلوب</h3><p class="sub">ناس يدوّرون على هذي الأغراض — إذا عندك منها، بيعها لهم مباشرة.</p>
+    <button class="w-cta" data-action="radar-open">${icon('plus', 'sm')}<span><b>تدوّر على شي ما لقيته؟</b><small>أضف طلبك، ونبلغك أول ما ينزل إعلان يطابقه</small></span></button>
+    <div class="chips w-cats">${[['all', 'الكل', all.length], ...CATS.map(c => [c.id, c.name, all.filter(r => r.cat === c.id).length])].map(([id, n, k]) => `<button class="chip sm ${cat === id ? 'on' : ''}" data-action="wanted-cat" data-v="${id}">${n} <span class="cnt num">${k}</span></button>`).join('')}</div>
+    <div class="w-list">${list.length ? list.map(r => {
+      const hood = wantedHood(r), m = wantedMine(r), sent = r.sentBy?.includes(USER.name);
+      return `<div class="w-row"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span>
+        <div class="w-rb"><b>${esc(r.item)}</b><span class="num">الميزانية حتى ${fmt(r.maxPrice)} ر.س · ${esc(hood)} · ${timeAgo(r.createdAt)}</span>${r.note ? `<em>«${esc(r.note)}»</em>` : ''}
+          ${m && !sent ? '<span class="w-match">🎯 إعلانك يطابق طلبه</span>' : ''}</div>
+        <button class="btn ${sent ? '' : 'lime'} sm" data-action="have-it" data-id="${r.id}" ${sent ? 'disabled' : ''}>${sent ? '✓ أرسلته' : m ? 'أرسل' : 'عندي'}</button></div>`;
+    }).join('') : '<div class="empty">ما فيه طلبات في هذا القسم حالياً</div>'}</div>`;
+}
+Object.assign(EXTRA_ACTIONS, {
+  'wanted-all': () => openSheet(wantedAllHTML()),
+  'wanted-cat': d => { const b = $('.sheet .sheet-body'); if (b) { b.innerHTML = wantedAllHTML(d.v); haptic(5); } },
+});
+window.addEventListener('DOMContentLoaded', () => {
+  const have = ACTIONS['have-it'];
+  ACTIONS['have-it'] = (d, el) => {
+    const r = S.buyerRadars.find(x => x.id === d.id); if (!r) return;
+    const m = wantedMine(r);
+    if (!m) { closeSheet(true); return have(d, el); }
+    r.sentBy = [...(r.sentBy || []), USER.name]; r.offers = (r.offers || 0) + 1; save(); haptic(14);
+    toast(`📨 أرسلنا إعلانك «${m.title}» للمشتري — بيتواصل معك إذا ناسبه`);
+    const b = $('.sheet .sheet-body'); if (b && $('.w-list', b)) b.innerHTML = wantedAllHTML($('.w-cats .on', b)?.dataset.v || 'all');
+    refreshVisible();
+  };
+});

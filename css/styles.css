@@ -1555,3 +1555,30 @@ button.pill.exp { display: inline-flex; align-items: center; gap: 4px; }
 .ob-bot { position: sticky; bottom: calc(-1 * (var(--safe-b, 0px) + 22px)); background: var(--bg); padding: 12px 0 calc(var(--safe-b, 0px) + 22px); margin-bottom: calc(-1 * (var(--safe-b, 0px) + 22px)); }
 .sec h2 .sec-sub.blk { display: block; margin: 3px 0 0; }
 .sec:has(.sec-sub.blk) { align-items: flex-start; }
+
+/* ===== v2.9.1 ===== */
+.home-dock > .hd-chips { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+.hd-chips, .chips, .hs { -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
+.grabbing { cursor: grabbing; user-select: none; }
+/* قسم مطلوب */
+.wanted { width: 176px; flex: none; }
+.wanted .w-time { font-size: 11px; color: var(--muted); }
+.wanted .w-by { display: flex; align-items: center; gap: 3px; }
+.w-offers { font-size: 11.5px; color: var(--muted); }
+.w-match { font-size: 11.5px; font-weight: 700; color: var(--lime-t); }
+.wanted .btn.sm { margin-top: auto; }
+.wanted.w-add { align-items: center; justify-content: center; text-align: center; gap: 6px; border-style: dashed; cursor: pointer; color: inherit; font: inherit; }
+.wanted.w-add::before { display: none; }
+.wanted.w-add b { font-size: 14px; }
+.wanted.w-add span:not(.w-ico) { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.w-cta { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed var(--lime); background: rgba(190,242,100,.06); color: inherit; font: inherit; cursor: pointer; text-align: start; margin: 4px 0 12px; }
+.w-cta span { display: flex; flex-direction: column; gap: 2px; }
+.w-cta small { color: var(--muted); font-size: 12px; }
+.w-cats { margin: 0 -18px 8px; padding: 0 18px; }
+.w-list { display: flex; flex-direction: column; }
+.w-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.w-row .w-ico { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--card2, rgba(127,127,127,.12)); color: var(--lime-t); }
+.w-rb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.w-rb > span { font-size: 12px; color: var(--muted); }
+.w-rb em { font-style: normal; font-size: 12.5px; }
+.w-row .btn.sm { flex: none; min-width: 64px; }

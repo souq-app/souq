@@ -178,7 +178,7 @@ S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
 if (S.account.since) USER.since = S.account.since;
 if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
-migrateV4(S); migrateV5(S); migrateV6(S);
+migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -554,10 +554,18 @@ function enableTabDrag() {
 
 /* ───────── سحب أفقي بالماوس لكل القوائم الأفقية (الأقسام، الصور، الكاروسيل) ───────── */
 let dragJustMoved = false;
+function hScroller(t) {
+  for (let n = t; n && n !== document.body; n = n.parentElement) {
+    if (n.classList?.contains('leaflet-container') || n.classList?.contains('zoomed')) return null;
+    if (n.scrollWidth > n.clientWidth + 2) { const ox = getComputedStyle(n).overflowX; if (ox === 'auto' || ox === 'scroll') return n; }
+  }
+  return null;
+}
 function enableDragScroll() {
   document.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const el = e.target.closest('.chips, .hs, .track, .lb-track:not(.zoomed)');
+    // أي عنصر يتمرر أفقياً (يكتشف تلقائياً — عشان أي صف جديد يتسحب بدون ما نضيفه يدوياً)
+    const el = hScroller(e.target);
     if (!el || el.scrollWidth <= el.clientWidth + 2 || e.target.closest('input, textarea, select')) return;
     const x0 = e.clientX, s0 = el.scrollLeft;
     let lastX = x0, lastT = performance.now(), v = 0, moved = false;
@@ -2240,7 +2248,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 
