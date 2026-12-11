@@ -460,3 +460,51 @@ EN_RULES.push([/^لقينا (\d+) إعلان مشابه$/, m => `Found ${m[1]} s
 EN_RULES.push([/^حظرت (.+) — ما يقدر يراسلك$/, m => `You blocked ${noun(m[1])} — they can't message you`]);
 EN_RULES.push([/^حظرت (.+)$/, m => `You blocked ${noun(m[1])}`]);
 EN_RULES.push([/^تعذّر النسخ — الرقم: (.+)$/, m => `Couldn't copy — number: ${m[1]}`]);
+
+/* v2.7 — profile, settings page, support, message edit mode */
+Object.entries({
+  'الصورة الشخصية': 'Profile photo', 'تقييمات': 'Reviews', 'اكتمال ملفك': 'Profile completion', 'الملف المكتمل يزيد ثقة المشترين ويرفع ظهور إعلاناتك': 'A complete profile builds buyer trust and boosts your listings',
+  'نبذة عنك': 'About you', 'ربط الجوال': 'Link phone', 'ربط الإيميل': 'Link email', 'صورة شخصية': 'Profile photo', 'التقييمات اللي وصلتني': 'Reviews I received',
+  'الحساب، المظهر، الإشعارات، الخصوصية': 'Account, appearance, notifications, privacy', 'الدعم': 'Support', 'المساعدة والأسئلة الشائعة': 'Help & FAQ',
+  'تواصل مع الدعم': 'Contact support', 'نرد عادة خلال ساعة': 'We usually reply within an hour', 'نصائح الأمان للبيع والشراء': 'Safety tips for buying & selling',
+  'الشروط وسياسة الخصوصية': 'Terms & privacy policy', 'شارك التطبيق مع أصحابك': 'Share the app with friends', 'تسجيل الخروج': 'Log out', 'Souq · الإصدار 2.7': 'Souq · version 2.7',
+  'تظهر للمشترين في إعلاناتك ومحادثاتك': 'Shown to buyers on your listings and chats', 'اختيار صورة': 'Choose photo', 'اختيار صورة ثانية': 'Choose another photo', 'حذف الصورة': 'Remove photo',
+  'إضافة صورة شخصية': 'Add profile photo', 'تغيير الصورة': 'Change photo', 'نبذة عنك (اختياري)': 'About you (optional)',
+  'مثال: أبيع أجهزة أصلية مع الفاتورة، والمعاينة في العقيق': 'e.g. Genuine devices with receipts, viewings in Al Aqiq',
+  'كيف أنشر إعلان؟': 'How do I post a listing?',
+  'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».': 'In “Post”, tap the mic and say what you\'re selling, or type one sentence — the assistant fills in the listing. Review the fields and tap “Publish”.',
+  'وش يعني «تأكيد التوفر اليوم»؟': 'What does “Confirm available today” mean?',
+  'يطلع على إعلانك شارة «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. أكده كل يوم يظهر أعلى.': 'Your listing gets an “Available today” badge so buyers know it\'s still there. Confirm daily to rank higher.',
+  'وش هو الرادار؟': 'What is Radar?',
+  'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.': 'Save a request (e.g. iPhone 15 under 3,500) and we\'ll alert you as soon as a matching listing appears.',
+  'كيف أخفي رقمي؟': 'How do I hide my number?',
+  'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.': 'On your listing → “Show my number on this listing”, or Settings → Privacy for new listings.',
+  'كيف أبلّغ عن إعلان أو شخص؟': 'How do I report a listing or person?',
+  'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.': 'Tap the flag 🏳️ on the listing or seller profile, or use the ⋮ menu inside a chat.',
+  'ما لقيت جوابك؟ كلّم الدعم': 'Didn\'t find your answer? Contact support', 'نصائح الأمان': 'Safety tips',
+  'عاين السلعة وقابل البائع في مكان عام ومزدحم': 'Inspect the item and meet in a busy public place', 'تأكد من رقم الجهاز التسلسلي والفاتورة للأجهزة الغالية': 'Check the serial number and receipt for expensive devices',
+  'استخدم المحادثة داخل التطبيق عشان يبقى عندك سجل': 'Use in-app chat so you keep a record', 'أي شي مريب؟ بلّغ عنه فوراً': 'Anything suspicious? Report it right away',
+  'يمنع نشر السلع المخالفة للأنظمة أو المقلدة': 'Illegal or counterfeit items are not allowed', 'المعلن مسؤول عن صحة وصف السلعة وسعرها': 'Sellers are responsible for accurate descriptions and prices',
+  'بياناتك محفوظة على جهازك في هذي النسخة التجريبية': 'In this demo, your data is stored on your device', 'رقمك ما يظهر إلا إذا فعّلت إظهاره بالإعلان': 'Your number only shows if you enable it on a listing',
+  'تقدر تحذف حسابك وبياناتك أي وقت من الإعدادات': 'You can delete your account and data anytime from Settings',
+  'تسجيل الخروج؟': 'Log out?', 'بنفك ربط جوالك وإيميلك من هذا الجهاز. إعلاناتك ومحادثاتك تبقى، وتقدر ترجع تدخل برقمك.': 'We\'ll unlink your phone and email from this device. Your listings and chats stay, and you can log back in with your number.',
+  'المحظورين': 'Blocked users', 'ما حظرت أحد.': 'You haven\'t blocked anyone.', 'ما حظرت أحد': 'You haven\'t blocked anyone', 'تقدر تحظر من قائمة ⋮ داخل أي محادثة.': 'You can block from the ⋮ menu in any chat.',
+  'حذف الحساب نهائياً؟': 'Delete account permanently?', 'بينحذف ملفك وصورتك وإعلاناتك ومحادثاتك من هذا الجهاز، وما تقدر ترجعها.': 'Your profile, photo, listings and chats will be deleted from this device. This can\'t be undone.',
+  'اكتب «حذف» للتأكيد': 'Type “delete” to confirm', 'حذف الحساب': 'Delete account', 'الحساب وتسجيل الدخول': 'Account & login', 'الملف الشخصي': 'Profile', 'الخصوصية': 'Privacy',
+  'إظهار رقمي في الإعلانات الجديدة': 'Show my number on new listings', 'تقدر تغيّره لكل إعلان على حدة': 'You can change it per listing', 'علامات القراءة ✓✓': 'Read receipts ✓✓',
+  'إظهار علامات الإرسال تحت رسائلك': 'Show delivery ticks under your messages', 'البيانات': 'Data', 'يرجّع الإعلانات والمحادثات لحالتها الأولى': 'Restores listings and chats to their original state',
+  'يحذف حسابك وكل بياناته من هذا الجهاز': 'Deletes your account and all its data from this device',
+  'تحرير': 'Edit', 'اختر محادثات': 'Select chats', 'تحديد الكل': 'Select all', 'إلغاء التحديد': 'Deselect all', 'مقروءة': 'Read', 'تثبيت': 'Pin', 'كتم': 'Mute', 'إلغاء الكتم': 'Unmute',
+  'بتنحذف مع كل رسائلها من عندك، وما تقدر ترجعها.': 'They\'ll be deleted with all messages for you. This can\'t be undone.',
+  'دعم سوق': 'Souq Support', 'فريق الدعم · متصل الآن': 'Support team · online', 'هلا فيك 👋 معك فريق دعم سوق، كيف نقدر نساعدك؟': 'Hi 👋 this is Souq Support, how can we help?',
+  'شكراً لتواصلك 🙏 استلمنا رسالتك، وبيرد عليك أحد من الفريق قريب.': 'Thanks for reaching out 🙏 we got your message and someone will reply soon.',
+  '✅ تم تحديث صورتك الشخصية': '✅ Profile photo updated', 'تم حذف الصورة': 'Photo removed', 'تم نسخ رابط الدعوة ✓': 'Invite link copied ✓',
+  'سجلت خروجك — اربط جوالك للدخول مرة ثانية': 'Logged out — link your phone to log back in', 'تم حذف حسابك': 'Account deleted', 'اكتب «حذف» للتأكيد ': 'Type “delete” to confirm',
+  'تم التعليم كمقروءة ✓': 'Marked as read ✓', '📌 تم التثبيت': '📌 Pinned', '🔕 تم الكتم': '🔕 Muted', 'حساب موثق': 'Verified account',
+  'جرّب تطبيق سوق — بيع واشترِ بالصوت قريب منك': 'Try Souq — buy and sell by voice near you',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^([\d.]+) من 5 · (\d+) تقييم$/, m => `${m[1]} of 5 · ${m[2]} reviews`]);
+EN_RULES.push([/^تم تحديد (\d+)$/, m => `${m[1]} selected`]);
+EN_RULES.push([/^حذف (\d+) محادثات؟$/, m => `Delete ${m[1]} chats?`]);
+EN_RULES.push([/^تم حذف (\d+) محادثات$/, m => `${m[1]} chats deleted`]);
+EN_RULES.push([/^(\d+) محظور$/, m => `${m[1]} blocked`]);

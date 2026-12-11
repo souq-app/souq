@@ -20,7 +20,7 @@ function tagsHTML(l) {
   if (l.model) parts.push([modelName(l.cat, l.brand, l.model), { cat: l.cat, brand: l.brand, model: l.model }]);
   if (l.year) parts.push([String(l.year), { cat: l.cat, brand: l.brand, model: l.model, year: l.year }]);
   return `<nav class="d-tags" aria-label="${T('التصنيف')}" data-raw>${parts.map(([label, p], i) =>
-    `${i ? `<span class="sep">${icon(IS_EN ? 'chev' : 'chevL', 'xs')}</span>` : ''}<button class="d-tag" data-action="tax-go" data-cat="${p.cat}" data-brand="${p.brand || ''}" data-model="${p.model || ''}" data-year="${p.year || ''}">${esc(label)}</button>`).join('')}</nav>`;
+    `${i ? `<span class="sep">${icon('chevL', 'xs')}</span>` : ''}<button class="d-tag" data-action="tax-go" data-cat="${p.cat}" data-brand="${p.brand || ''}" data-model="${p.model || ''}" data-year="${p.year || ''}">${esc(label)}</button>`).join('')}</nav>`;
 }
 function homeSubHTML() {
   const tx = taxoOf(ui.cat); if (!tx) return '';
@@ -236,7 +236,7 @@ function wantedHTML() {
       <b class="w-item">${esc(r.item)}</b>
       <span class="w-max num">حتى ${fmt(r.maxPrice)} ر.س</span>
       <span class="w-by">${esc(r.buyer)}</span>
-      <button class="btn lime sm" data-action="have-it" data-id="${r.id}">عندي واحد ${icon(IS_EN ? 'chev' : 'chevL', 'xs')}</button>
+      <button class="btn lime sm" data-action="have-it" data-id="${r.id}">عندي واحد ${icon('chevL', 'xs')}</button>
     </div>`).join('')}</div>`;
 }
 
@@ -363,7 +363,7 @@ function commentsHTML(o, l) {
   return `<div class="d-sec" id="cmtSec">
     <h3>التعليقات <span class="c num">${all.length}</span></h3>
     <div id="cmts">${shown.map(c => commentHTML(l, c, all.indexOf(c) + 1)).join('') || '<p class="hint">ما فيه تعليقات — اسأل البائع 👋</p>'}</div>
-    ${shown.length < all.length ? `<button class="link more-c" data-action="all-comments">عرض كل التعليقات (${all.length}) ${icon(IS_EN ? 'chev' : 'chevL', 'xs')}</button>` : ''}
+    ${shown.length < all.length ? `<button class="link more-c" data-action="all-comments">عرض كل التعليقات (${all.length}) ${icon('chevL', 'xs')}</button>` : ''}
     <div class="cmt-compose">
       <div class="reply-bar ${r ? 'on' : ''}">${r ? `↩ رد على <b>@${esc(r.by)}</b> <span class="num">#${cmtNum(l, r.id)}</span>` : ''}<button type="button" data-action="cmt-reply-x" aria-label="إلغاء">✕</button></div>
       <div class="mention-pop" id="mPop"></div>
@@ -567,7 +567,7 @@ function msgHTML(c, m) {
   const me = m.from === 'me';
   const q = m.replyTo ? `<button class="m-quote" data-action="msg-jump" data-m="${m.replyTo.id}"><b>${m.replyTo.from === 'me' ? 'أنت' : esc(c.with)}</b><span>${esc(String(m.replyTo.text).slice(0, 80))}</span></button>` : '';
   const body = m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : `<span class="m-txt">${esc(m.text)}</span>`;
-  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me ? ' ✓✓' : ''}</span></div>`;
+  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ' ✓✓' : ''}</span></div>`;
 }
 function chatFootHTML(c, l) {
   if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
@@ -672,7 +672,7 @@ Object.assign(EXTRA_ACTIONS, {
   },
   'chat-rec-x': () => { stopRec(false); toast('تم إلغاء التسجيل'); },
   'msg-act': (d, el, e) => {
-    const o = curOv('chat'); if (!o || rec.mr) return;
+    const o = curOv('chat'); if (!o || rec.mr || (o.swiped && Date.now() - o.swiped < 450)) return;
     const m = convoOf(o).messages.find(x => x.id === d.m); if (m) { haptic(8); msgActSheet(o, m); }
   },
   'msg-jump': (d, el, e) => {
@@ -849,3 +849,281 @@ function startImgSearch(src) {
   else { push('imgsearch', { src }); o = curOv('imgsearch'); }
   if (o) setTimeout(() => runImgSearch(o), 350);
 }
+
+/* =========================================================
+   v2.7 — السحب للرد داخل المحادثة (زي واتساب)
+   ========================================================= */
+function bindSwipeReply(o) {
+  const th = $('.thread', o.el); if (!th) return;
+  const TH = 56, dir = IS_EN ? 1 : -1;
+  let st = null;
+  const reset = m => { m.style.transition = ''; m.style.transform = ''; m.style.removeProperty('--sw'); m.classList.remove('sw-ready'); };
+  th.addEventListener('pointerdown', e => {
+    const m = e.target.closest('.msg[data-m]');
+    if (!m || e.target.closest('.vbtn, .m-quote') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    st = { m, x: e.clientX, y: e.clientY, dx: 0, lock: null };
+  });
+  th.addEventListener('pointermove', e => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (st.lock == null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      st.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      if (st.lock === 'x') { try { th.setPointerCapture(e.pointerId); } catch { } }
+    }
+    if (st.lock !== 'x') { st = null; return; }
+    e.preventDefault();
+    st.dx = Math.min(Math.max(0, dx * dir), 96);
+    st.m.style.transition = 'none';
+    st.m.style.transform = `translateX(${dir * st.dx * 0.8}px)`;
+    st.m.style.setProperty('--sw', Math.min(1, st.dx / TH).toFixed(2));
+    const ready = st.dx >= TH;
+    if (ready && !st.m.classList.contains('sw-ready')) haptic(10);
+    st.m.classList.toggle('sw-ready', ready);
+  });
+  const end = () => {
+    if (!st) return;
+    const { m, dx, lock } = st; st = null;
+    reset(m);
+    if (lock !== 'x') return;
+    o.swiped = Date.now();
+    if (dx >= TH) { o.replyTo = m.dataset.m; o.editing = null; chatBar(o); focusComposer(o); }
+  };
+  th.addEventListener('pointerup', end);
+  th.addEventListener('pointercancel', end);
+}
+
+/* =========================================================
+   v2.7 — تحرير قائمة الرسائل (تحديد متعدد)
+   ========================================================= */
+function cvBarUpdate(list) {
+  let bar = $('#cvBar');
+  if (!bar) { const host = $('.tabbar')?.parentElement; if (!host) return; bar = document.createElement('div'); bar.id = 'cvBar'; bar.className = 'cv-bar'; host.appendChild(bar); }
+  if (!ui.msgEdit) { bar.innerHTML = ''; bar.classList.remove('on'); return; }
+  const sel = (ui.msgSel || []).filter(id => S.convos.some(c => c.id === id));
+  ui.msgSel = sel;
+  const picked = S.convos.filter(c => sel.includes(c.id)), n = sel.length;
+  const allPinned = n && picked.every(c => c.pinned), allMuted = n && picked.every(c => c.muted);
+  const allSel = list.length && list.every(c => sel.includes(c.id));
+  bar.classList.add('on');
+  bar.innerHTML = `<div class="cv-bar-in">
+    <div class="cv-bar-top"><b class="num">${n ? `تم تحديد ${n}` : 'اختر محادثات'}</b><button class="link" data-action="cv-all">${allSel ? 'إلغاء التحديد' : 'تحديد الكل'}</button></div>
+    <div class="cv-acts">
+      <button data-action="cv-do" data-op="read" ${n ? '' : 'disabled'}>${icon('check', 'sm')}<span>مقروءة</span></button>
+      <button data-action="cv-do" data-op="pin" ${n ? '' : 'disabled'}><i>📌</i><span>${allPinned ? 'إلغاء التثبيت' : 'تثبيت'}</span></button>
+      <button data-action="cv-do" data-op="mute" ${n ? '' : 'disabled'}><i>${allMuted ? '🔔' : '🔕'}</i><span>${allMuted ? 'إلغاء الكتم' : 'كتم'}</span></button>
+      <button class="danger" data-action="cv-do" data-op="del" ${n ? '' : 'disabled'}>${icon('trash', 'sm')}<span>حذف</span></button>
+    </div></div>`;
+}
+function setMsgEdit(on) {
+  ui.msgEdit = on; ui.msgSel = []; ui.barHidden = on;
+  updateChrome(); renderMessages(); haptic(6);
+}
+Object.assign(EXTRA_ACTIONS, {
+  'msg-edit': () => setMsgEdit(!ui.msgEdit),
+  'cv-sel': d => {
+    ui.msgSel = ui.msgSel || [];
+    const i = ui.msgSel.indexOf(d.id);
+    if (i >= 0) ui.msgSel.splice(i, 1); else ui.msgSel.push(d.id);
+    haptic(5); renderConvoList();
+  },
+  'cv-all': () => {
+    const vis = $$('#cvList .convo').map(b => b.dataset.id);
+    const all = vis.length && vis.every(id => ui.msgSel.includes(id));
+    ui.msgSel = all ? [] : vis; haptic(5); renderConvoList();
+  },
+  'cv-do': d => {
+    const picked = S.convos.filter(c => ui.msgSel.includes(c.id)); if (!picked.length) return;
+    const n = picked.length;
+    if (d.op === 'del') {
+      return openSheet(`<h3>حذف ${n === 1 ? 'المحادثة' : `${n} محادثات`}؟</h3><p class="sub">بتنحذف مع كل رسائلها من عندك، وما تقدر ترجعها.</p>
+        <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="cv-do" data-op="del-yes">حذف</button></div>`);
+    }
+    if (d.op === 'del-yes') { S.convos = S.convos.filter(c => !ui.msgSel.includes(c.id)); closeSheet(); toast(n === 1 ? 'تم حذف المحادثة' : `تم حذف ${n} محادثات`); }
+    else if (d.op === 'read') { picked.forEach(c => { c.unread = 0; }); toast('تم التعليم كمقروءة ✓'); }
+    else if (d.op === 'pin') { const on = !picked.every(c => c.pinned); picked.forEach(c => { c.pinned = on; }); toast(on ? '📌 تم التثبيت' : 'ألغينا التثبيت'); }
+    else if (d.op === 'mute') { const on = !picked.every(c => c.muted); picked.forEach(c => { c.muted = on; }); toast(on ? '🔕 تم الكتم' : '🔔 رجعنا الإشعارات'); }
+    save(); setMsgEdit(false);
+  },
+});
+
+/* =========================================================
+   v2.7 — الصورة الشخصية + اكتمال الملف + قائمة الحساب
+   ========================================================= */
+function pickImage(cb) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => {
+    const file = inp.files?.[0]; if (!file) return;
+    if (!file.type.startsWith('image/')) return toast('اختر صورة');
+    const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file);
+  };
+  inp.click();
+}
+async function squareThumb(src, size = 320) {
+  const im = await loadImg(src);
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const s = Math.min(im.naturalWidth, im.naturalHeight);
+  cv.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+  return cv.toDataURL('image/jpeg', 0.85);
+}
+async function setMyPhoto(src) {
+  try { S.account.photo = await squareThumb(src); }
+  catch { return toast('ما قدرنا نقرأ الصورة'); }
+  if (!save()) { /* save يعرض رسالته لو امتلأت المساحة */ }
+  closeSheet(); refreshAll(); toast('✅ تم تحديث صورتك الشخصية');
+}
+function refreshAll() {
+  refreshVisible();
+  layoutSegs(baseEl());
+  stack.forEach(o => layoutSegs(o.el));
+}
+function openPhotoSheet() {
+  const has = !!S.account.photo;
+  openSheet(`<div class="call-sh">
+    ${avaHTML(USER.name, 'xl')}
+    <h3>الصورة الشخصية</h3>
+    <p class="sub">تظهر للمشترين في إعلاناتك ومحادثاتك</p>
+    <button class="btn lime block" data-action="photo-pick">${icon('image', 'sm')} ${has ? 'اختيار صورة ثانية' : 'اختيار صورة'}</button>
+    ${has ? `<button class="btn block danger-t" style="margin-top:8px" data-action="photo-del">${icon('trash', 'sm')} حذف الصورة</button>` : ''}
+  </div>`);
+}
+const myReviews = () => [...(S.reviews?.[USER.name] || []), ...sellerReviews(USER.name, USER.rating)];
+const myRating = () => { const r = myReviews(); return r.length ? (Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10) : USER.rating; };
+function profileCompleteHTML() {
+  const a = S.account;
+  const items = [
+    ['photo', !!a.photo, 'صورة شخصية', 'photo-sheet'],
+    ['bio', !!a.bio, 'نبذة عنك', 'edit-profile'],
+    ['phone', !!a.phone, 'ربط الجوال', 'link-phone'],
+    ['email', !!a.email, 'ربط الإيميل', 'link-email'],
+  ];
+  const done = items.filter(x => x[1]).length;
+  if (done === items.length) return '';
+  const pct = Math.round(done / items.length * 100);
+  return `<div class="p-complete">
+    <div class="pc-h"><b>اكتمال ملفك</b><span class="num">${pct}%</span></div>
+    <i class="pc-bar"><b style="width:${pct}%"></b></i>
+    <p>الملف المكتمل يزيد ثقة المشترين ويرفع ظهور إعلاناتك</p>
+    <div class="pc-items">${items.filter(x => !x[1]).map(x => `<button class="chip sm" data-action="${x[3]}">${icon('plus', 'xs')} ${x[2]}</button>`).join('')}</div>
+  </div>`;
+}
+function profileMenuHTML() {
+  const row = (act, ic, t, sub = '', cls = '') => `<button class="set-row ${cls}" data-action="${act}"><span class="si ${cls ? '' : 'g'}">${ic.startsWith('<') ? ic : icon(ic, 'sm')}</span><span class="sb"><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="chev">${icon('chevL', 'xs')}</span></button>`;
+  const blocked = S.convos.filter(c => c.blocked).length;
+  return `<div class="set-group" style="margin-top:22px"><h4>حسابي</h4><div class="set-card">
+      ${row('my-reviews', 'star', 'التقييمات اللي وصلتني', `${myRating()} من 5 · ${myReviews().length} تقييم`)}
+      ${row('go-settings', 'gear', 'الإعدادات', `الحساب، المظهر، الإشعارات، الخصوصية${blocked ? ` · ${blocked} محظور` : ''}`)}
+    </div></div>
+    <div class="set-group"><h4>الدعم</h4><div class="set-card">
+      ${row('help', 'info', 'المساعدة والأسئلة الشائعة')}
+      ${row('support-chat', 'chat', 'تواصل مع الدعم', 'نرد عادة خلال ساعة')}
+      ${row('safety-tips', 'shield', 'نصائح الأمان للبيع والشراء')}
+      ${row('terms', 'text', 'الشروط وسياسة الخصوصية')}
+      ${row('invite', 'share', 'شارك التطبيق مع أصحابك')}
+    </div></div>
+    <div class="set-group"><div class="set-card">
+      ${row('logout', icon('back', 'sm flip'), 'تسجيل الخروج', '', 'danger')}
+    </div></div>
+    <p class="set-foot center">Souq · الإصدار 2.7</p>`;
+}
+
+/* ── صفحة الإعدادات (صفحة مستقلة) ── */
+const OVR_SETTINGS = {
+  refresh(o) { this.render(o); },
+  render(o) {
+    const st = S.settings, y = $('.scroll', o.el)?.scrollTop || 0;
+    const sw = (k, label, sub, ic, def = true) => { const on = st[k] ?? def; return `<div class="set-row"><span class="si g">${icon(ic, 'sm')}</span><span class="sb"><b>${label}</b><span>${sub}</span></span>
+      <button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${label}" data-action="set-toggle2" data-k="${k}" data-def="${def ? 1 : 0}"></button></div>`; };
+    const blocked = S.convos.filter(c => c.blocked);
+    o.el.innerHTML = `
+      <div class="ohead">
+        <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
+        <h2>الإعدادات</h2>
+      </div>
+      <div class="scroll">
+        <div class="set-group acct"><h4>الحساب وتسجيل الدخول ${S.account.phone || S.account.email ? '' : '<span class="need">مطلوب</span>'}</h4><div class="set-card">
+          <button class="set-row" data-action="edit-profile"><span class="si">${icon('user', 'sm')}</span><span class="sb"><b>الملف الشخصي</b><span>${esc(USER.name)} · حي ${S.hood}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
+          ${accountRow('phone')}
+          ${accountRow('email')}
+        </div></div>
+        ${settingsHTML().replace('<div id="settings">', '<div>').replace(/<p class="set-foot">[\s\S]*?<\/p>/, '')}
+        <div class="set-group"><h4>الخصوصية</h4><div class="set-card">
+          ${sw('phoneDefault', 'إظهار رقمي في الإعلانات الجديدة', 'تقدر تغيّره لكل إعلان على حدة', 'phone')}
+          ${sw('readReceipts', 'علامات القراءة ✓✓', 'إظهار علامات الإرسال تحت رسائلك', 'chat')}
+          <button class="set-row" data-action="blocked-list"><span class="si g">${icon('shield', 'sm')}</span><span class="sb"><b>المحظورين</b><span>${blocked.length ? `${blocked.length} محظور` : 'ما حظرت أحد'}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
+        </div></div>
+        <div class="set-group"><h4>البيانات</h4><div class="set-card">
+          <button class="set-row" data-action="reset"><span class="si g">${icon('refresh', 'sm')}</span><span class="sb"><b>إعادة ضبط البيانات التجريبية</b><span>يرجّع الإعلانات والمحادثات لحالتها الأولى</span></span></button>
+          <button class="set-row danger" data-action="del-account"><span class="si">${icon('trash', 'sm')}</span><span class="sb"><b>حذف الحساب</b><span>يحذف حسابك وكل بياناته من هذا الجهاز</span></span></button>
+        </div></div>
+        <p class="set-foot center">Souq · الإصدار 2.7</p>
+        <div style="height:40px"></div>
+      </div>`;
+    $('.scroll', o.el).scrollTop = y;
+    layoutSegs(o.el);
+  },
+};
+
+const FAQ = [
+  ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
+  ['وش يعني «تأكيد التوفر اليوم»؟', 'يطلع على إعلانك شارة «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. أكده كل يوم يظهر أعلى.'],
+  ['وش هو الرادار؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
+  ['كيف أخفي رقمي؟', 'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.'],
+  ['كيف أبلّغ عن إعلان أو شخص؟', 'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.'],
+];
+Object.assign(EXTRA_ACTIONS, {
+  'photo-sheet': () => openPhotoSheet(),
+  'photo-pick': () => pickImage(setMyPhoto),
+  'photo-del': () => { delete S.account.photo; save(); closeSheet(); refreshAll(); toast('تم حذف الصورة'); },
+  'set-toggle2': (d, el) => { const def = d.def === '1'; S.settings[d.k] = !(S.settings[d.k] ?? def); save(); el.classList.toggle('on', S.settings[d.k]); el.setAttribute('aria-checked', S.settings[d.k]); haptic(8); },
+  'my-reviews': () => {
+    const all = myReviews(), avg = myRating();
+    openSheet(`<h3>التقييمات اللي وصلتني</h3>
+      <div class="rv-sum" style="margin-top:6px"><div class="rv-big"><b class="num">${avg}</b>${starsHTML(avg)}<span class="num">${all.length} تقييم</span></div>
+      <div class="rv-bars">${[5, 4, 3, 2, 1].map(s => { const c = all.filter(r => r.stars === s).length; return `<div class="rv-bar"><span class="num">${s} ★</span><i><b style="width:${c / all.length * 100}%"></b></i><span class="num">${c}</span></div>`; }).join('')}</div></div>
+      <div class="reviews">${all.map(r => `<div class="review">${avaHTML(r.by, 'xs')}<div class="rv-b"><div class="rv-h"><b>${esc(r.by)}</b>${starsHTML(r.stars)}</div><p>${esc(r.text)}</p><span>${timeAgo(r.t)}</span></div></div>`).join('')}</div>`);
+  },
+  help: () => openSheet(`<h3>المساعدة والأسئلة الشائعة</h3>
+    <div class="faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
+    <button class="btn lime block" style="margin-top:14px" data-action="support-chat">${icon('chat', 'sm')} ما لقيت جوابك؟ كلّم الدعم</button>`),
+  'support-chat': () => {
+    closeSheet(true);
+    let c = S.convos.find(x => x.support);
+    if (!c) { c = { id: 'c' + uid(), listingId: 0, with: 'دعم سوق', support: true, unread: 0, messages: [{ id: 'm' + uid(), from: 'them', text: 'هلا فيك 👋 معك فريق دعم سوق، كيف نقدر نساعدك؟', t: Date.now() }] }; S.convos.unshift(c); save(); }
+    push('chat', { id: c.id });
+  },
+  'safety-tips': () => openSheet(`<h3>${icon('shield', 'sm')} نصائح الأمان</h3><ul class="tips">
+    <li>عاين السلعة وقابل البائع في مكان عام ومزدحم</li><li>لا تحوّل عربون أو أي مبلغ قبل المعاينة</li>
+    <li>لا تشارك رمز التحقق أو بياناتك البنكية مع أحد</li><li>تأكد من رقم الجهاز التسلسلي والفاتورة للأجهزة الغالية</li>
+    <li>استخدم المحادثة داخل التطبيق عشان يبقى عندك سجل</li><li>أي شي مريب؟ بلّغ عنه فوراً</li></ul>`),
+  terms: () => openSheet(`<h3>الشروط وسياسة الخصوصية</h3><ul class="tips">
+    <li>يمنع نشر السلع المخالفة للأنظمة أو المقلدة</li><li>المعلن مسؤول عن صحة وصف السلعة وسعرها</li>
+    <li>بياناتك محفوظة على جهازك في هذي النسخة التجريبية</li><li>رقمك ما يظهر إلا إذا فعّلت إظهاره بالإعلان</li>
+    <li>تقدر تحذف حسابك وبياناتك أي وقت من الإعدادات</li></ul>`),
+  invite: async () => {
+    const data = { title: 'Souq', text: T('جرّب تطبيق سوق — بيع واشترِ بالصوت قريب منك'), url: location.origin };
+    try { if (navigator.share) { await navigator.share(data); return; } } catch { return; }
+    navigator.clipboard?.writeText(`${data.text} ${data.url}`).then(() => toast('تم نسخ رابط الدعوة ✓'), () => toast('تعذّر النسخ'));
+  },
+  logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بنفك ربط جوالك وإيميلك من هذا الجهاز. إعلاناتك ومحادثاتك تبقى، وتقدر ترجع تدخل برقمك.</p>
+    <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="logout-yes">تسجيل الخروج</button></div>`),
+  'logout-yes': () => { S.account.phone = null; S.account.email = null; save(); closeSheet(); refreshAll(); toast('سجلت خروجك — اربط جوالك للدخول مرة ثانية'); },
+  'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف ملفك وصورتك وإعلاناتك ومحادثاتك من هذا الجهاز، وما تقدر ترجعها.</p>
+    <div class="field"><input class="input" id="delConfirm" placeholder="اكتب «حذف» للتأكيد" autocomplete="off"></div>
+    <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="del-account-yes">حذف الحساب</button></div>`),
+  'del-account-yes': () => {
+    const v = ($('#delConfirm')?.value || '').trim().toLowerCase();
+    if (v !== 'حذف' && v !== 'delete') return toast('اكتب «حذف» للتأكيد');
+    closeSheet(true); clearStack();
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S);
+    S.account = { phone: null, email: null };
+    USER.name = 'عبدالرحمن'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
+  },
+  'blocked-list': () => {
+    const bl = S.convos.filter(c => c.blocked);
+    openSheet(`<h3>المحظورين</h3>${bl.length ? `<div class="act-list">${bl.map(c => `<div class="act">${avaHTML(c.with, 'sm')}<span style="flex:1">${esc(c.with)}</span><button class="btn sm" data-action="unblock" data-id="${c.id}">إلغاء الحظر</button></div>`).join('')}</div>`
+      : '<div class="empty"><div class="e">🛡️</div>ما حظرت أحد.<br>تقدر تحظر من قائمة ⋮ داخل أي محادثة.</div>'}`);
+  },
+  unblock: d => { const c = S.convos.find(x => x.id === d.id); if (c) c.blocked = false; save(); closeSheet(); refreshAll(); toast('ألغيت الحظر'); },
+});

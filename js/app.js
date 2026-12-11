@@ -39,7 +39,8 @@ const clock = ts => new Date(ts).toLocaleTimeString(IS_EN ? 'en-US' : 'ar-SA', {
 
 const AVA_COLORS = ['#d4f53c', '#7dd3fc', '#fda4af', '#c4b5fd', '#fdba74', '#86efac', '#e5e7eb'];
 const avaColor = name => AVA_COLORS[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVA_COLORS.length];
-const avaHTML = (name, cls = '', online = false) => `<span class="ava ${cls}" style="background:${avaColor(name)}">${esc([...String(T(name)).replace(/^(Abu|Umm)\s+/, '').replace(/^(أبو|أم|ابو|ام)\s+/, '')][0] || '؟')}${online ? '<i class="on"></i>' : ''}</span>`;
+const myPhoto = name => (name === USER.name && typeof S !== 'undefined' && S?.account?.photo) || null;
+const avaHTML = (name, cls = '', online = false) => myPhoto(name) ? `<span class="ava has-img ${cls}"><img src="${myPhoto(name)}" alt="">${online ? '<i class="on"></i>' : ''}</span>` : `<span class="ava ${cls}" style="background:${avaColor(name)}">${esc([...String(T(name)).replace(/^(Abu|Umm)\s+/, '').replace(/^(أبو|أم|ابو|ام)\s+/, '')][0] || '؟')}${online ? '<i class="on"></i>' : ''}</span>`;
 
 /* ───────── Icons ───────── */
 const ICONS = {
@@ -356,7 +357,7 @@ function enableSheetDrag(sheet) {
    Navigation stack — push/pop with parallax + swipe-back
    ========================================================= */
 const stack = [];
-const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH };
+const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS };
 const baseEl = () => $('#screen');
 const topEl = () => stack.length ? stack.at(-1).el : baseEl();
 
@@ -436,6 +437,7 @@ function enableSwipeBack(o) {
 /* ───────── Tabs ───────── */
 const TABS = ['home', 'assistant', 'add', 'messages', 'profile'];
 function setTab(tab) {
+  if (ui.msgEdit && tab !== 'messages') { ui.msgEdit = false; ui.msgSel = []; ui.barHidden = false; const cb = document.getElementById('cvBar'); if (cb) { cb.innerHTML = ''; cb.classList.remove('on'); } }
   if (ui.tab === tab && !stack.length) { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); return; }
   ui.scroll[ui.tab] = baseEl().scrollTop;
   ui.tab = tab;
@@ -844,7 +846,7 @@ const PUBLISH_EXAMPLES = IS_EN ? ['Selling iPhone 14 Pro 256GB, clean, for 2900 
   'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين',
   'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي',
 ];
-const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: true });
+const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: S.settings.phoneDefault !== false });
 
 function renderAdd() {
   if (!ui.draft) ui.draft = newDraft();
@@ -1158,7 +1160,8 @@ function renderConvoList(anim = false) {
   box.innerHTML = list.length ? list.map((c, i) => {
     const l = findL(c.listingId), last = c.messages.at(-1);
     const hit = q.trim() ? (c.messages.slice().reverse().find(m => norm(m.text).includes(norm(q.trim()))) || last) : last;
-    return `<button class="convo" data-action="open-chat" data-id="${c.id}" style="--i:${i}">
+    const sel = ui.msgEdit && (ui.msgSel || []).includes(c.id);
+    return `<button class="convo ${ui.msgEdit ? 'selecting' : ''} ${sel ? 'sel' : ''}" data-action="${ui.msgEdit ? 'cv-sel' : 'open-chat'}" data-id="${c.id}" style="--i:${i}">${ui.msgEdit ? `<span class="cv-check">${icon('check', 'xs')}</span>` : ''}
       ${avaHTML(c.with, '', i === 0)}
       <div class="convo-b">
         <div class="convo-top"><b>${hl(c.with, q)}${c.pinned ? ' <small>📌</small>' : ''}${c.muted ? ' <small>🔕</small>' : ''}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
@@ -1168,12 +1171,13 @@ function renderConvoList(anim = false) {
   }).join('') : S.convos.length
     ? (q ? `<div class="empty"><div class="e">🔎</div>ما لقينا محادثات مطابقة لـ «${esc(q)}».</div>` : `<div class="empty"><div class="e">💬</div>${({ unread: 'قرأت كل رسائلك 👌', selling: 'ما أحد تواصل معك عن إعلاناتك للحين.', buying: 'ما راسلت أي بائع للحين.', offers: 'ما فيه محادثات فيها عروض سعر للحين.' })[ui.msgF] || 'ما فيه محادثات.'}</div>`)
     : '<div class="empty"><div class="e">💬</div>ما عندك محادثات للحين.<br>افتح أي إعلان واضغط «محادثة».</div>';
+  cvBarUpdate(list);
 }
 function renderMessages() {
   const counts = Object.fromEntries(MSG_FILTERS.map(([k, , fn]) => [k, S.convos.filter(fn).length]));
   baseEl().innerHTML = `
     ${appbarHTML('الرسائل')}
-    <div class="big-title" style="margin-bottom:12px"><h1>الرسائل</h1><p>محادثاتك مع البائعين والمشترين</p></div>
+    <div class="big-title msg-head" style="margin-bottom:12px"><h1>الرسائل</h1><p>محادثاتك مع البائعين والمشترين</p>${S.convos.length ? `<button class="edit-btn ${ui.msgEdit ? 'on' : ''}" data-action="msg-edit">${ui.msgEdit ? 'تم' : 'تحرير'}</button>` : ''}</div>
     <div class="msg-tools">
       <label class="search">${icon('search', 'sm')}<input id="msgQ" type="search" value="${esc(ui.msgQ)}" placeholder="ابحث بالاسم أو الإعلان أو نص الرسالة" autocomplete="off" enterkeyhint="search"></label>
       <div class="chips">${MSG_FILTERS.map(([k, name]) => `<button class="chip ${ui.msgF === k ? 'on' : ''}" data-action="msg-f" data-v="${k}">${name}${counts[k] && k !== 'all' ? ` <span class="n">${counts[k]}</span>` : ''}</button>`).join('')}</div>
@@ -1219,11 +1223,11 @@ OVR.chat = {
     o.el.innerHTML = `
       <div class="ohead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
-        <button class="chat-who" data-action="seller" data-name="${esc(c.with)}" aria-label="عرض الملف">
+        <button class="chat-who" ${c.support ? '' : `data-action="seller" data-name="${esc(c.with)}"`} aria-label="عرض الملف">
           ${avaHTML(c.with, 'sm', true)}
-          <h2>${esc(c.with)}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.blocked ? 'محظور' : 'متصل الآن · اضغط لعرض الملف'}</span></h2>
+          <h2>${esc(c.with)}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.support ? 'فريق الدعم · متصل الآن' : c.blocked ? 'محظور' : 'متصل الآن · اضغط لعرض الملف'}</span></h2>
         </button>
-        <button class="ibtn" data-action="call" data-id="${c.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>
+        ${c.support ? '' : `<button class="ibtn" data-action="call" data-id="${c.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>`}
         <button class="ibtn" data-action="chat-menu" aria-label="خيارات">${icon('more', 'sm')}</button>
       </div>
       ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : ''}
@@ -1236,6 +1240,7 @@ OVR.chat = {
       inp.addEventListener('focus', () => setTimeout(() => this.scrollEnd(o), 250));
     }
     this.renderMsgs(o, false);
+    bindSwipeReply(o);
   },
   scrollEnd(o, smooth = true) { const sc = $('.scroll', o.el); sc?.scrollTo({ top: sc.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); },
   renderMsgs(o, smooth = true) {
@@ -1267,7 +1272,7 @@ OVR.chat = {
     setTimeout(() => { o.typing = true; this.renderMsgs(o); }, 500);
     setTimeout(() => {
       o.typing = false;
-      c.messages.push({ id: 'm' + uid(), from: 'them', text: m.audio ? 'وصلني المقطع الصوتي 👍 أبشر' : sellerReply(c, text), t: Date.now() }); save();
+      c.messages.push({ id: 'm' + uid(), from: 'them', text: c.support ? 'شكراً لتواصلك 🙏 استلمنا رسالتك، وبيرد عليك أحد من الفريق قريب.' : m.audio ? 'وصلني المقطع الصوتي 👍 أبشر' : sellerReply(c, text), t: Date.now() }); save();
       if (stack.includes(o)) this.renderMsgs(o); else { c.unread = (c.unread || 0) + 1; save(); renderTab(); }
     }, 1700);
   },
@@ -1302,21 +1307,23 @@ function renderProfile() {
     ${appbarHTML('حسابي')}
     <div class="big-title"><h1>حسابي</h1></div>
     <div class="pcard">
-      <div class="p-top">${avaHTML(USER.name)}<div style="flex:1;min-width:0"><h2>${esc(USER.name)}</h2><p>⭐ ${USER.rating} · عضو منذ ${USER.since} · حي ${S.hood}</p></div><button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button><button class="ibtn" data-action="go-settings" aria-label="الإعدادات">${icon('gear', 'sm')}</button></div>
+      <div class="p-top">
+        <button class="p-ava" data-action="photo-sheet" aria-label="الصورة الشخصية">${avaHTML(USER.name, 'lg')}<span class="p-cam">${icon('camera', 'xs')}</span></button>
+        <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p>⭐ ${myRating()} · عضو منذ ${USER.since} · حي ${S.hood}</p></div>
+        <button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button>
+      </div>
+      ${S.account.bio ? `<p class="p-bio">${esc(S.account.bio)}</p>` : ''}
       <div class="stats">
         <div class="stat"><b>${act.length}</b><span>إعلانات نشطة</span></div>
         <div class="stat"><b>${sold.length}</b><span>تم البيع</span></div>
-        <div class="stat"><b>${S.myRadars.length}</b><span>رادارات</span></div>
+        <button class="stat" data-action="my-reviews"><b>${myReviews().length}</b><span>تقييمات</span></button>
+        <button class="stat" data-action="ptab" data-v="following"><b>${S.following.length}</b><span>أتابعهم</span></button>
       </div>
+      ${profileCompleteHTML()}
     </div>
-    <div class="set-group acct" style="margin-top:6px"><h4>تسجيل الدخول وربط الحساب ${S.account.phone || S.account.email ? '' : '<span class="need">مطلوب</span>'}</h4><div class="set-card">
-      ${accountRow('phone')}
-      ${accountRow('email')}
-    </div></div>
     <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
-    ${settingsHTML()}
-    <button class="reset" data-action="reset">إعادة ضبط البيانات التجريبية</button>`;
+    ${profileMenuHTML()}`;
 }
 const fmtPhone = v => v.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3');
 function accountRow(k) {
@@ -1965,7 +1972,9 @@ function openProfileSheet() {
   const ac = S.account;
   openSheet(`<h3>تعديل الملف الشخصي</h3><p class="sub">اسمك يظهر للمشترين في إعلاناتك ومحادثاتك</p>
     <form data-form="profile">
+      <button type="button" class="pe-photo" data-action="photo-sheet">${avaHTML(USER.name, 'xl')}<span>${S.account.photo ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</span></button>
       <div class="field"><label>الاسم</label><input class="input" name="name" value="${esc(USER.name)}" maxlength="30" required autocomplete="name"></div>
+      <div class="field"><label>نبذة عنك (اختياري)</label><textarea class="input" name="bio" maxlength="140" rows="2" placeholder="مثال: أبيع أجهزة أصلية مع الفاتورة، والمعاينة في العقيق">${esc(S.account.bio || '')}</textarea></div>
       <div class="field"><label>الحي الافتراضي</label><select class="input" name="hood">${Object.keys(HOODS).map(h => `<option ${S.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
       <div class="set-card" style="margin-bottom:14px">${accountRow('phone')}${accountRow('email')}</div>
       <button class="btn lime block">حفظ</button>
@@ -1978,6 +1987,7 @@ function saveProfile(fd) {
   USER.name = S.account.name = name;
   S.listings.filter(l => l.mine).forEach(l => { l.seller.name = name; });
   S.hood = fd.get('hood') || S.hood;
+  S.account.bio = String(fd.get('bio') || '').trim().slice(0, 140);
   save(); closeSheet(); refreshVisible(); toast('✅ تم حفظ ملفك الشخصي');
 }
 
@@ -2024,7 +2034,7 @@ function linkVerify(f) {
   if (!/^\d{4}$/.test(code)) return toast('اكتب الرمز كامل');
   S.account[f.dataset.k] = f.dataset.v; save(); haptic(16);
   closeSheet();
-  renderProfile(); layoutSegs(baseEl());
+  refreshAll();
   toast(f.dataset.k === 'phone' ? '✅ تم ربط رقم الجوال بحسابك' : '✅ تم ربط البريد الإلكتروني بحسابك');
 }
 
@@ -2168,12 +2178,12 @@ const ACTIONS = {
   'edit-profile': () => openProfileSheet(),
   'map-cat': d => { const o = curOv('map'); if (!o) return; o.data.cat = d.v === 'all' ? null : d.v; OVR.map.update(o, false); OVR.map.renderCats(o); haptic(5); },
   'msg-f': d => { if (ui.msgF === d.v) return; ui.msgF = d.v; haptic(5); renderConvoList(true); $$('.msg-tools .chip').forEach(c => c.classList.toggle('on', c.dataset.v === d.v)); const h = $('#msgHint span'); if (h) { h.textContent = MSG_FILTERS.find(x => x[0] === d.v)[3]; h.parentElement.classList.remove('flash'); h.parentElement.offsetWidth; h.parentElement.classList.add('flash'); } },
-  theme: d => setTheme(d.v),
+  theme: d => { setTheme(d.v); const so = curOv('settings'); if (so) layoutSegs(so.el); },
   'set-toggle': (d, el) => { S.settings[d.k] = !S.settings[d.k]; save(); el.classList.toggle('on', S.settings[d.k]); el.setAttribute('aria-checked', S.settings[d.k]); haptic(8); },
   'link-phone': () => openLinkSheet('phone'),
   'link-email': () => openLinkSheet('email'),
-  'unlink': d => { S.account[d.k] = null; save(); closeSheet(); renderProfile(); layoutSegs(baseEl()); toast(d.k === 'phone' ? 'تم فك ربط الجوال' : 'تم فك ربط الإيميل'); },
-  'go-settings': () => { const s = $('#settings'); s && baseEl().scrollTo({ top: s.offsetTop - 70, behavior: 'smooth' }); },
+  'unlink': d => { S.account[d.k] = null; save(); closeSheet(); refreshAll(); toast(d.k === 'phone' ? 'تم فك ربط الجوال' : 'تم فك ربط الإيميل'); },
+  'go-settings': () => push('settings'),
   confirm: d => { const l = findL(d.id); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تم تأكيد التوفر اليوم'); },
   sold: d => { const l = findL(d.id); l.status = 'sold'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
   relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
@@ -2212,7 +2222,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 
