@@ -394,3 +394,18 @@
   R(/^📝 جهّزنا مسودة «(.+)» — كمّل السعر والصور وانشر$/, m => `📝 Draft “${tr(m[1])}” is ready — add price & photos, then publish`);
   const tr = s => lookupDeep(s) ?? enWords(s);
 })();
+
+/* v2.5 — category tree + comments */
+Object.entries({
+  'الشركة': 'Make', 'الموديل': 'Model', 'الماركة': 'Brand', 'النوع': 'Type', 'التصنيف': 'Style', 'السنة': 'Year',
+  'سنة الصنع': 'Model year', 'سنة الشراء': 'Year bought', 'من': 'From', 'إلى': 'To',
+  'أحدث الإعلانات': 'Latest listings',
+  'إعجاب': 'Like', 'رد': 'Reply', 'البائع': 'Seller', 'أنت': 'You', '↩ رد على': '↩ Reply to', 'رد على': 'Reply to',
+  'تشغيل': 'Play', 'إلغاء': 'Cancel', 'تعليق صوتي': 'Voice comment',
+  'اكتب تعليق… استخدم @ للمنشن': 'Write a comment… use @ to mention',
+  'أهلاً، السلعة متوفرة وتقدر تعاين بأي وقت 👍': 'Hi, it\'s still available and you can view it anytime 👍',
+  'تم نشر تعليقك 💬': 'Comment posted 💬', '🎙️ تم نشر تعليقك الصوتي': '🎙️ Voice comment posted',
+  'التسجيل قصير جداً': 'Recording too short', 'تم إلغاء التسجيل': 'Recording cancelled', 'تعذّر تشغيل المقطع': 'Couldn\'t play the clip',
+  'اكتب تعليقك أول': 'Write your comment first', 'جهازك ما يدعم التسجيل الصوتي': 'Your device doesn\'t support voice recording',
+  'الميكروفون غير مسموح — فعّل الإذن من إعدادات المتصفح': 'Microphone blocked — allow it in your browser settings',
+}).forEach(([k, v]) => EN_DICT.set(k, v));

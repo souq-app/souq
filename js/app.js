@@ -84,6 +84,9 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+  pause: '<rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  reply: '<path d="M10 8 5 12.5l5 4.5"/><path d="M5 12.5h9a5 5 0 0 1 5 5V19"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   up: '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
   shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
@@ -168,7 +171,7 @@ if (!S || !S.listings) S = seedState();
 S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, ...(S.settings || {}) };
 S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
-migrateV4(S);
+migrateV4(S); migrateV5(S); migrateV6(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -617,7 +620,7 @@ function appbarHTML(title) {
 
 function renderHome() {
   const st = S.settings, sortKey = SORTS[st.homeSort] ? st.homeSort : 'new';
-  const list = active().filter(l => ui.cat === 'all' || l.cat === ui.cat)
+  const list = active().filter(l => ui.cat === 'all' || (l.cat === ui.cat && homeSubFilter(l)))
     .filter(l => !st.homeConfirmed || isConfirmed(l)).sort(SORTS[sortKey][1]);
   const near5 = active().filter(l => dist(l) <= 5).length;
   baseEl().innerHTML = `
@@ -636,13 +639,14 @@ function renderHome() {
       <button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${icon('all')} الكل <span class="cnt num">${active().length}</span></button>
       ${CATS.map(c => `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-action="cat" data-cat="${c.id}">${icon(CAT_ICON[c.id])} ${c.name} <span class="cnt num">${active().filter(l => l.cat === c.id).length}</span></button>`).join('')}
     </div>
+    ${homeSubHTML()}
     <button class="near" data-action="nearby">
       <span class="near-ico">${icon('map', 'sm')}</span>
       <span><b>الخريطة الحية</b><span>${near5} إعلان خلال 5 كم من حي ${S.hood}</span></span>
       <span class="go">${icon('chevL', 'sm')}</span>
     </button>
     ${ui.cat === 'all' ? wantedHTML() : ''}
-    <div class="sec"><h2>${ui.cat === 'all' ? (sortKey === 'new' ? 'أحدث الإعلانات' : 'الإعلانات') : catById(ui.cat).name}</h2><span class="c">${list.length} إعلان</span></div>
+    <div class="sec"><h2>${ui.cat === 'all' ? (sortKey === 'new' ? 'أحدث الإعلانات' : 'الإعلانات') : homePathTitle()}</h2><span class="c">${list.length} إعلان</span></div>
     <div class="view-bar">
       <button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
       <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} متوفر اليوم</button>
@@ -866,6 +870,7 @@ function renderAdd() {
       ${row('title', 'type', 'عنوان الإعلان', esc(d.title))}
       ${row('desc', 'text', 'الوصف', esc(d.desc))}
       ${row('cat', 'tag', 'الفئة', d.cat ? catById(d.cat).name : '')}
+      ${taxoOf(d.cat) ? row('brand', 'tag', taxoOf(d.cat).level1, d.brand ? esc(brandName(d.cat, d.brand)) : '') + (d.brand ? row('model', 'tag', taxoOf(d.cat).level2, d.model ? esc(modelName(d.cat, d.brand, d.model)) : '') : '') + (taxoOf(d.cat).years ? row('year', 'clock', 'سنة الصنع', d.year ? String(d.year) : '', 'num') : '') : ''}
       ${row('price', 'money', 'السعر المقترح', d.price ? `${fmt(d.price)} ر.س` : '', 'price-v num')}
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
@@ -908,12 +913,15 @@ function updateFairBox(box = $('#fairBox')) {
 function openFieldEditor(f) {
   const d = ui.draft;
   const opts = (items, cur, act) => items.map(([v, t, sub]) => `<button class="opt ${cur === v ? 'on' : ''}" data-action="${act}" data-v="${esc(v)}"><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span>${cur === v ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('');
-  const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'الفئة', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة', orig: 'سعر الشراء الأصلي' };
+  const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'الفئة', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة', orig: 'سعر الشراء الأصلي', brand: taxoOf(d.cat)?.level1, model: taxoOf(d.cat)?.level2, year: 'سنة الصنع' };
   let body = '';
   if (f === 'title') body = `<form data-form="field" data-f="title"><input class="input" name="v" value="${esc(d.title)}" placeholder="عنوان احترافي واضح" autofocus><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'desc') body = `<form data-form="field" data-f="desc"><textarea class="input" name="v" rows="4" placeholder="تفاصيل تهم المشتري…">${esc(d.desc)}</textarea><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'price') body = `<form data-form="field" data-f="price"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.price}" placeholder="0" id="fPrice"><span>ر.س</span></div><div id="fFair" style="margin-top:10px"></div><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'orig') body = `<form data-form="field" data-f="orig"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.origPrice || ''}" placeholder="0"><span>ر.س</span></div><p class="hint">💡 يظهر للمشتري كم يوفّر مقارنة بسعر الشراء — يرفع ثقته بالسعر</p><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
+  if (f === 'brand') body = opts(taxoOf(d.cat).brands.map(b => [b.id, tn(b.n)]), d.brand, 'set-field');
+  if (f === 'model') body = opts(taxoBrand(d.cat, d.brand).models.map(m => [m[0], IS_EN ? m[2] : m[1]]), d.model, 'set-field');
+  if (f === 'year') body = `<div class="year-grid">${YEARS.slice(0, 40).map(y => `<button class="chip sm ${d.year === y ? 'on' : ''}" data-action="set-field" data-v="${y}">${y}</button>`).join('')}</div>`;
   if (f === 'cat') body = opts(CATS.map(c => [c.id, `${c.emoji} ${c.name}`]), d.cat, 'set-field');
   if (f === 'hood') body = opts(Object.keys(HOODS).map(h => [h, `حي ${h}`, 'الرياض']), d.hood, 'set-field');
   if (f === 'cond') body = opts(CONDITIONS.map(c => [c, c]), d.condition, 'set-field');
@@ -942,6 +950,9 @@ function applyField(f, v, extra = {}) {
   const d = ui.draft;
   if (f === 'price') d.price = v === '' ? '' : +v;
   else if (f === 'orig') d.origPrice = +v > 0 ? +v : '';
+  else if (f === 'cat') { if (d.cat !== v) { d.brand = d.model = d.year = null; } d.cat = v; }
+  else if (f === 'brand') { if (d.brand !== v) d.model = null; d.brand = v; }
+  else if (f === 'year') d.year = +v || null;
   else if (f === 'cond') d.condition = v;
   else if (f === 'ptype') { d.priceType = v; if (v === 'negotiable') d.minOffer = +extra.min || Math.round((d.price || 0) * 0.92 / 50) * 50; }
   else d[f] = v;
@@ -983,6 +994,10 @@ function runExtraction(text) {
       hood: p.hood || d.hood, condition: p.condition || d.condition || 'مستعمل - ممتاز',
       priceType: p.priceType || d.priceType, minOffer: p.minOffer ?? d.minOffer,
     });
+    const tx = detectTaxo(d.cat, text + ' ' + enQueryToAr(text));
+    Object.assign(d, {
+      brand: tx.brand || d.brand || null, model: tx.model || (tx.brand && tx.brand !== d.brand ? null : d.model) || null, year: tx.year || d.year || null,
+    });
     if (!d.desc) d.desc = IS_EN ? `${d.title.replace(/ — .*/, '')}, ${T(d.condition).toLowerCase()}. Available in ${T('حي ' + d.hood)}, Riyadh.` : `${d.title.replace(/ — .*/, '')}، ${d.condition}. متوفر في حي ${d.hood} بالرياض.`;
     renderAdd();
     $$('.frow').forEach((r, i) => setTimeout(() => r.classList.add('flash'), i * 70));
@@ -1013,6 +1028,7 @@ function publish() {
     condition: d.condition, emoji, showPhone: d.showPhone !== false, seller: { name: USER.name, phone: USER.phone, rating: USER.rating },
     mine: true, status: 'active', photos: d.photos.slice(), confirmed: todayStr(), postedAt: Date.now(), views: 0,
     desc: d.desc?.trim() || d.title, comments: [], origPrice: +d.origPrice > d.price ? +d.origPrice : null,
+    ...(() => { const x = detectTaxo(d.cat, d.title + ' ' + (d.desc || '')); return { brand: d.brand || x.brand || null, model: d.model || (d.brand && d.brand !== x.brand ? null : x.model) || null, year: d.year || x.year || null }; })(),
   };
   S.listings.unshift(l);
   const matches = S.buyerRadars.filter(r => radarMatch(r, l));
@@ -1363,21 +1379,14 @@ OVR.details = {
       </div>` : '';
 
     o.el.innerHTML = `
-      <div class="ohead float" id="dHead">
+      <div class="ohead" id="dHead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         <h2>${esc(c.name)}</h2>
         <button class="ibtn" data-action="share" data-id="${l.id}" aria-label="مشاركة">${icon('share', 'sm')}</button>
         <button class="ibtn fav ${isFav ? 'on' : ''}" style="position:static;backdrop-filter:none" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart', 'sm')}</button>
       </div>
       <div class="scroll" id="dScroll">
-        <div class="gallery" id="dGal">
-          <div class="track">${photos.map((p, i) => `<div class="slide" data-action="zoom-photo" data-i="${i}">${mediaHTML({ ...l, photos: p ? [p] : [] })}</div>`).join('')}</div>
-          ${many ? `<button class="g-nav prev" data-action="g-step" data-d="-1" aria-label="الصورة السابقة">${icon('back', 'sm')}</button>
-          <button class="g-nav next" data-action="g-step" data-d="1" aria-label="الصورة التالية">${icon('chevL', 'sm')}</button>
-          <div class="dots">${photos.map((_, i) => `<i class="${i === slideIdx ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-          <span class="count-badge num">${photos[0] ? `${icon('zoom', 'xs')} ` : ''}${slideIdx + 1}/${photos.length}</span>
-        </div>
-        <div class="d-body">
+        <div class="d-body d-head-body">
           ${tagsHTML(l)}
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
@@ -1387,17 +1396,27 @@ OVR.details = {
           <div class="d-sub">
             <span>${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b></span>
             <span>${icon('clock', 'xs')} ${timeAgo(l.postedAt)}</span>
+            <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
             ${isConfirmed(l) ? '<span class="ok-dot">● متوفر اليوم</span>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
-
           <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
             <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>${l.mine ? '' : followBtnHTML(l.seller.name)}
           </div>
           ${!l.mine && !showPhone ? `<p class="d-note">${icon('eyeOff', 'xs')} البائع يفضّل التواصل بالمحادثة داخل التطبيق</p>` : ''}
           ${ownerBox}
+        </div>
 
-          <div class="d-sec">
+        <div class="gallery inline" id="dGal">
+          <div class="track">${photos.map((p, i) => `<div class="slide" data-action="zoom-photo" data-i="${i}">${mediaHTML({ ...l, photos: p ? [p] : [] })}</div>`).join('')}</div>
+          ${many ? `<button class="g-nav prev" data-action="g-step" data-d="-1" aria-label="الصورة السابقة">${icon('back', 'sm')}</button>
+          <button class="g-nav next" data-action="g-step" data-d="1" aria-label="الصورة التالية">${icon('chevL', 'sm')}</button>
+          <div class="dots">${photos.map((_, i) => `<i class="${i === slideIdx ? 'on' : ''}"></i>`).join('')}</div>` : ''}
+          <span class="count-badge num">${photos[0] ? `${icon('zoom', 'xs')} ` : ''}${slideIdx + 1}/${photos.length}</span>
+        </div>
+
+        <div class="d-body">
+          <div class="d-sec first">
             <h3>الوصف</h3>
             <p class="desc">${esc(l.desc)}</p>
           </div>
@@ -1415,12 +1434,7 @@ OVR.details = {
             </div>
           </div>
 
-          <div class="d-sec">
-            <h3>التعليقات <span class="c num">${l.comments.length}</span></h3>
-            <div id="cmts">${shown.map(cm => `<div class="cmt">${avaHTML(cm.by, 'xs')}<div class="cmt-b"><b>${esc(cm.by)}</b><span>${timeAgo(cm.t)}</span><p>${esc(cm.text)}</p></div></div>`).join('') || '<p class="hint">ما فيه تعليقات — اسأل البائع 👋</p>'}</div>
-            ${l.comments.length > 2 && !o.allComments ? `<button class="link more-c" data-action="all-comments">عرض كل التعليقات (${l.comments.length}) ${icon('chevL', 'xs')}</button>` : ''}
-            <form class="cmt-form" data-form="comment" data-id="${l.id}"><input name="c" placeholder="اكتب تعليق أو سؤال…" autocomplete="off"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
-          </div>
+          ${commentsHTML(o, l)}
 
           ${safetyHTML(l)}
           ${similar.length ? `<div class="d-sec" style="padding-bottom:0"><h3>إعلانات مشابهة قريبة</h3></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
@@ -1444,15 +1458,10 @@ OVR.details = {
   bind(o, st) {
     const sc = $('#dScroll', o.el), head = $('#dHead', o.el), gal = $('#dGal', o.el);
     sc.scrollTop = st;
-    const onScroll = () => {
-      const y = sc.scrollTop;
-      head.classList.toggle('solid', y > gal.offsetHeight - 40);
-      // parallax للصورة
-      gal.style.transform = `translateY(${y * 0.35}px) scale(${1 - Math.min(y, 400) / 2400})`;
-      gal.style.opacity = clamp(1 - y / 520, 0.2, 1);
-    };
+    const onScroll = () => { head.classList.toggle('solid', sc.scrollTop > 4); };
     sc.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+    bindComments(o);
     // مزامنة النقاط + العداد + الأسهم
     const track = $('.track', gal), n = $$('.slide', gal).length;
     const sync = i => {
@@ -1630,11 +1639,15 @@ const SORTS = { deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.
 function filtersFromQuery(q) {
   const raw = q; q = enQueryToAr(q);
   const p = extractPrice(q)?.value || null;
-  return { q: raw, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'deal' };
+  return taxoFromQuery({ q: raw, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'deal' }, raw);
 }
 function applyFilters(f) {
   return active().filter(l => {
     if (f.cat && l.cat !== f.cat) return false;
+    if (f.brand && l.brand !== f.brand) return false;
+    if (f.model && l.model !== f.model) return false;
+    if (f.yearMin && !(l.year >= f.yearMin)) return false;
+    if (f.yearMax && !(l.year <= f.yearMax)) return false;
     if (f.hood && l.hood !== f.hood) return false;
     if (f.maxPrice && l.price > f.maxPrice * 1.03) return false;
     if (f.minPrice && l.price < f.minPrice) return false;
@@ -1655,8 +1668,8 @@ function applyFilters(f) {
 const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
 
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
-const emptyFilters = () => ({ q: '', cat: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'deal', cond: null, ptype: null, confirmed: false, deals: false });
-const filterCount = f => [f.cat, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
+const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'deal', cond: null, ptype: null, confirmed: false, deals: false });
+const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
 function openFilterSheet(base) {
   const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
   const grp = (title, key, opts) => `<div class="f-grp"><h4>${title}</h4><div class="wrap-opts">${opts.map(([v, t]) => `<button type="button" class="chip sm ${String(f[key] ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="${key}" data-fv="${v ?? ''}">${t}</button>`).join('')}</div></div>`;
@@ -1664,6 +1677,7 @@ function openFilterSheet(base) {
     <form data-form="filters" id="fForm">
       <div class="field"><input class="input" name="q" value="${esc(f.q || '')}" placeholder="كلمة البحث (اختياري): آيفون، كامري…" autocomplete="off"></div>
       ${grp('القسم', 'cat', [[null, 'الكل'], ...CATS.map(c => [c.id, `${c.emoji || ''} ${c.name}`])])}
+      <div id="fTaxo">${taxoFilterHTML(f)}</div>
       <div class="f-grp"><h4>السعر (ر.س)</h4><div class="f-price">
         <input class="input num" name="minPrice" type="number" inputmode="numeric" placeholder="من" value="${f.minPrice || ''}">
         <span>—</span>
@@ -1687,8 +1701,9 @@ function openFilterSheet(base) {
         f.q = fd.get('q').trim();
         f.minPrice = +fd.get('minPrice') || null; f.maxPrice = +fd.get('maxPrice') || null;
         f.hood = fd.get('hood') || null;
+        f.yearMin = +fd.get('yearMin') || null; f.yearMax = +fd.get('yearMax') || null;
         const p = filtersFromQuery(f.q); f.kws = f.q ? p.kws : [];
-        if (f.q && !f.cat && p.cat && !form.dataset.catTouched) f.cat = p.cat;
+        if (f.q && !f.cat && p.cat && !form.dataset.catTouched) { f.cat = p.cat; f.brand = p.brand; f.model = p.model; $('#fTaxo', sh).innerHTML = taxoFilterHTML(f); }
         return f;
       };
       const count = () => { const n = applyFilters(read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
@@ -1697,7 +1712,9 @@ function openFilterSheet(base) {
         if (c) {
           const k = c.dataset.fk, raw = c.dataset.fv;
           f[k] = raw === '' ? (k === 'radius' ? 0 : null) : (k === 'radius' ? +raw : raw);
-          if (k === 'cat') form.dataset.catTouched = 1;
+          if (k === 'cat') { form.dataset.catTouched = 1; f.brand = f.model = f.yearMin = f.yearMax = null; }
+          if (k === 'brand') f.model = null;
+          if (k === 'cat' || k === 'brand') $('#fTaxo', sh).innerHTML = taxoFilterHTML(f);
           $$(`[data-fk="${k}"]`, sh).forEach(x => x.classList.toggle('on', x === c));
           haptic(5); count();
         }
@@ -1749,6 +1766,7 @@ OVR.results = {
     const res = applyFilters(f);
     const chips = [];
     if (f.cat) chips.push(['cat', `${icon(CAT_ICON[f.cat])} ${catById(f.cat).name}`]);
+    chips.push(...taxoChips(f));
     f.kws.forEach((k, i) => chips.push(['kw:' + i, esc(kwLabel(k))]));
     if (f.maxPrice) chips.push(['max', `<span class="num">≤ ${fmt(f.maxPrice)}</span>`]);
     if (f.hood) chips.push(['hood', `حي ${f.hood}`]);
@@ -2049,7 +2067,7 @@ const ACTIONS = {
   },
   cat: d => {
     if (ui.cat === d.cat) return;
-    ui.cat = d.cat; haptic(5);
+    ui.cat = d.cat; ui.brand = ui.model = ui.year = null; haptic(5);
     const grid = $('#homeGrid');
     if (grid) { grid.style.transition = 'opacity .15s'; grid.style.opacity = 0; }
     setTimeout(() => { ui.animate = true; renderHome(); ui.animate = false; const ch = $(`.chip[data-cat="${d.cat}"]`); ch?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }, 140);
@@ -2088,7 +2106,7 @@ const ACTIONS = {
   },
   'r-rm': d => {
     const o = curOv('results'), f = o.data.f;
-    if (d.k === 'cat') f.cat = null; else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
+    if (d.k === 'cat') { f.cat = null; f.brand = f.model = f.yearMin = f.yearMax = null; } else if (d.k === 'brand') { f.brand = f.model = null; } else if (d.k === 'model') f.model = null; else if (d.k === 'year') { f.yearMin = f.yearMax = null; } else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
     else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
     else if (d.k.startsWith('kw:')) f.kws.splice(+d.k.slice(3), 1);
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
@@ -2177,7 +2195,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 
