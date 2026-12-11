@@ -744,3 +744,12 @@ Object.entries({
 EN_RULES.push([/^(\d{4}) وأحدث$/, m => `${m[1]} or newer`]);
 EN_RULES.push([/^(\d{4}) وأقدم$/, m => `${m[1]} or older`]);
 EN_RULES.push([/^@(\S+) هلا والله، الطلب للحين قائم 👍 إذا عندك راسلني بالخاص$/, m => `@${m[1]} Hi! The request is still open 👍 If you have it, message me privately`]);
+
+/* v3.2 — light safety */
+Object.entries({
+  '🔒 كود التحقق خاص فيك — لا ترسله لأحد، حتى لو قال إنه من سوق': "🔒 Your verification code is yours alone — don't send it to anyone, even if they say they're from Souq",
+  '💡 قبل ما تسلّم، تأكد إن المبلغ وصل حسابك — صورة التحويل لحالها ما تكفي': '💡 Before handing over, make sure the money reached your account — a transfer screenshot alone is not enough',
+  '💡 نصيحة سريعة: عاين الغرض قبل أي تحويل أو عربون': '💡 Quick tip: inspect the item before any transfer or deposit',
+  'التعليقات يشوفها الكل — الرقم أرسله بالمحادثة 🙏': 'Comments are public — send your number in chat 🙏',
+  'هذا الاسم محجوز — اختر اسم ثاني 🙏': 'This name is reserved — please choose another 🙏',
+}).forEach(([k, v]) => EN_DICT.set(k, v));

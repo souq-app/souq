@@ -2283,6 +2283,7 @@ document.addEventListener('submit', e => {
     case 'comment': {
       if (requireLogin('عشان تعلّق')) return;
       const txt = fd.get('c').trim(); if (!txt) break;
+      if (hasPhone(txt)) { toast(PHONE_IN_COMMENT); break; }
       const l = findL(f.dataset.id); l.comments.unshift({ by: USER.name, text: txt, t: Date.now() }); save(); haptic(8);
       const o = curOv('details'); if (o) { OVR.details.render(o); }
       toast('تم نشر تعليقك 💬');
