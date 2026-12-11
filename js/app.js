@@ -40,7 +40,7 @@ const clock = ts => new Date(ts).toLocaleTimeString(IS_EN ? 'en-US' : 'ar-SA', {
 const AVA_COLORS = ['#d4f53c', '#7dd3fc', '#fda4af', '#c4b5fd', '#fdba74', '#86efac', '#e5e7eb'];
 const avaColor = name => AVA_COLORS[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVA_COLORS.length];
 const myPhoto = name => (name === USER.name && typeof S !== 'undefined' && S?.account?.photo) || null;
-const avaHTML = (name, cls = '', online = false) => myPhoto(name) ? `<span class="ava has-img ${cls}"><img src="${myPhoto(name)}" alt="">${online ? '<i class="on"></i>' : ''}</span>` : `<span class="ava ${cls}" style="background:${avaColor(name)}">${esc([...String(T(name)).replace(/^(Abu|Umm)\s+/, '').replace(/^(أبو|أم|ابو|ام)\s+/, '')][0] || '؟')}${online ? '<i class="on"></i>' : ''}</span>`;
+const avaHTML = (name, cls = '', online = false) => name === 'دعم سوق' ? `<span class="ava sup ${cls}">S</span>` : myPhoto(name) ? `<span class="ava has-img ${cls}"><img src="${myPhoto(name)}" alt="">${online ? '<i class="on"></i>' : ''}</span>` : `<span class="ava ${cls}" style="background:${avaColor(name)}">${esc([...String(T(name)).replace(/^(Abu|Umm)\s+/, '').replace(/^(أبو|أم|ابو|ام)\s+/, '')][0] || '؟')}${online ? '<i class="on"></i>' : ''}</span>`;
 
 /* ───────── Icons ───────── */
 const ICONS = {
@@ -357,7 +357,7 @@ function enableSheetDrag(sheet) {
    Navigation stack — push/pop with parallax + swipe-back
    ========================================================= */
 const stack = [];
-const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS };
+const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS, myreviews: OVR_MYREVIEWS };
 const baseEl = () => $('#screen');
 const topEl = () => stack.length ? stack.at(-1).el : baseEl();
 
@@ -468,7 +468,10 @@ function renderTab(enter = false) {
 
 /* large-title collapse (الشريط السفلي ثابت ما يختفي مع السكرول) */
 function onBaseScroll() {
-  baseEl().classList.toggle('scrolled', baseEl().scrollTop > 40);
+  const y = baseEl().scrollTop;
+  baseEl().classList.toggle('scrolled', y > 40);
+  const ch = ui.tab === 'home' && $('.home-chips', baseEl());
+  baseEl().classList.toggle('deep', !!ch && ch.getBoundingClientRect().bottom < 60);
 }
 
 /* ───────── فقاعة الشريط السفلي السائلة (spring + تمدد حسب السرعة + سحب بالإصبع) ───────── */
@@ -613,12 +616,12 @@ function enablePullToRefresh() {
 /* =========================================================
    1) الرئيسية
    ========================================================= */
-function appbarHTML(title) {
+function appbarHTML(title, dock = '') {
   const unread = S.notifications.filter(n => !n.read).length;
   return `<header class="appbar">
     <div class="acts"><button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button></div>
     <span class="mini-title">${title}</span>
-    <span class="logo">Souq</span>
+    <span class="logo">Souq</span>${dock}
   </header>`;
 }
 
@@ -629,7 +632,7 @@ function renderHome() {
   const near5 = active().filter(l => dist(l) <= 5).length;
   baseEl().innerHTML = `
     <div class="ptr" id="ptr">${icon('refresh', 'sm')}</div>
-    ${appbarHTML('الرئيسية')}
+    ${appbarHTML('الرئيسية', homeDockHTML())}
     <div class="big-title">
       <h1>الرئيسية</h1>
       <button class="loc-btn" data-action="pick-hood">${icon("pin", "xs")} <span><b>حي ${S.hood}</b>، الرياض</span> ${icon("chev", "xs")}</button>
@@ -639,7 +642,7 @@ function renderHome() {
       <button class="fbtn" data-action="filters" aria-label="فلترة">${icon("sliders", "sm")}</button>
       <button class="mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon("mic", "sm")}</button>
     </div>
-    <div class="chips">
+    <div class="chips home-chips">
       <button class="chip ${ui.cat === 'all' ? 'on' : ''}" data-action="cat" data-cat="all">${icon('all')} الكل <span class="cnt num">${active().length}</span></button>
       ${CATS.map(c => `<button class="chip ${ui.cat === c.id ? 'on' : ''}" data-action="cat" data-cat="${c.id}">${icon(CAT_ICON[c.id])} ${c.name} <span class="cnt num">${active().filter(l => l.cat === c.id).length}</span></button>`).join('')}
     </div>
@@ -1164,9 +1167,9 @@ function renderConvoList(anim = false) {
     return `<button class="convo ${ui.msgEdit ? 'selecting' : ''} ${sel ? 'sel' : ''}" data-action="${ui.msgEdit ? 'cv-sel' : 'open-chat'}" data-id="${c.id}" style="--i:${i}">${ui.msgEdit ? `<span class="cv-check">${icon('check', 'xs')}</span>` : ''}
       ${avaHTML(c.with, '', i === 0)}
       <div class="convo-b">
-        <div class="convo-top"><b>${hl(c.with, q)}${c.pinned ? ' <small>📌</small>' : ''}${c.muted ? ' <small>🔕</small>' : ''}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
+        <div class="convo-top"><b>${hl(c.with, q)}${c.support ? ' <span class="off-tag">رسمي</span>' : ''}${c.pinned ? ' <small>📌</small>' : ''}${c.muted ? ' <small>🔕</small>' : ''}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
         <div class="convo-item">${l ? hl(l.title, q) : ''}${l?.mine ? ' · <span style="color:var(--lime-t)">إعلانك</span>' : ''}</div>
-        <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + (hit.deleted ? '🚫 رسالة محذوفة' : hit.audio ? '🎙️ رسالة صوتية' : hl(hit.text, q)) : 'ابدأ المحادثة'}</div>
+        <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + (hit.deleted ? '🚫 رسالة محذوفة' : hit.audio ? '🎙️ رسالة صوتية' : hit.img ? '📷 صورة' : hl(hit.text || '', q)) : 'ابدأ المحادثة'}</div>
       </div>${c.unread ? `<span class="unread">${c.unread}</span>` : ''}</button>`;
   }).join('') : S.convos.length
     ? (q ? `<div class="empty"><div class="e">🔎</div>ما لقينا محادثات مطابقة لـ «${esc(q)}».</div>` : `<div class="empty"><div class="e">💬</div>${({ unread: 'قرأت كل رسائلك 👌', selling: 'ما أحد تواصل معك عن إعلاناتك للحين.', buying: 'ما راسلت أي بائع للحين.', offers: 'ما فيه محادثات فيها عروض سعر للحين.' })[ui.msgF] || 'ما فيه محادثات.'}</div>`)
@@ -1174,6 +1177,7 @@ function renderConvoList(anim = false) {
   cvBarUpdate(list);
 }
 function renderMessages() {
+  if (isLoggedOut()) { baseEl().innerHTML = `${appbarHTML('الرسائل')}<div class="big-title"><h1>الرسائل</h1></div>${loginPromptHTML('سجّل دخولك عشان تشوف رسائلك', 'محادثاتك محفوظة وترجع لك أول ما تدخل')}`; return; }
   const counts = Object.fromEntries(MSG_FILTERS.map(([k, , fn]) => [k, S.convos.filter(fn).length]));
   baseEl().innerHTML = `
     ${appbarHTML('الرسائل')}
@@ -1225,7 +1229,7 @@ OVR.chat = {
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         <button class="chat-who" ${c.support ? '' : `data-action="seller" data-name="${esc(c.with)}"`} aria-label="عرض الملف">
           ${avaHTML(c.with, 'sm', true)}
-          <h2>${esc(c.with)}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.support ? 'فريق الدعم · متصل الآن' : c.blocked ? 'محظور' : 'متصل الآن · اضغط لعرض الملف'}</span></h2>
+          <h2>${esc(c.with)}${c.support ? ' <span class="off-tag">رسمي</span>' : ''}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.support ? 'فريق الدعم · متصل الآن' : c.blocked ? 'محظور' : 'متصل الآن · اضغط لعرض الملف'}</span></h2>
         </button>
         ${c.support ? '' : `<button class="ibtn" data-action="call" data-id="${c.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>`}
         <button class="ibtn" data-action="chat-menu" aria-label="خيارات">${icon('more', 'sm')}</button>
@@ -1256,7 +1260,7 @@ OVR.chat = {
     requestAnimationFrame(() => this.scrollEnd(o, smooth));
   },
   send(o, text, extra) {
-    text = (text || '').trim(); if (!text && !extra?.audio) return;
+    text = (text || '').trim(); if (!text && !extra?.audio && !extra?.img) return;
     const c = S.convos.find(x => x.id === o.data.id);
     if (c.blocked) return toast('ألغِ الحظر أولاً عشان تراسله');
     if (o.editing) {
@@ -1264,15 +1268,15 @@ OVR.chat = {
       if (em && text && text !== em.text) { em.text = text; em.edited = true; save(); toast('تم تعديل الرسالة ✓'); }
       o.editing = null; chatBar(o); this.renderMsgs(o, false); return;
     }
-    const m = { id: 'm' + uid(), from: 'me', t: Date.now(), ...(extra?.audio ? { audio: extra.audio, dur: extra.dur } : { text }) };
-    if (o.replyTo) { const r = c.messages.find(x => x.id === o.replyTo); if (r) m.replyTo = { id: r.id, from: r.from, text: r.audio ? '🎙️ رسالة صوتية' : r.text || '' }; o.replyTo = null; chatBar(o); }
+    const m = { id: 'm' + uid(), from: 'me', t: Date.now(), ...(extra?.audio ? { audio: extra.audio, dur: extra.dur } : extra?.img ? { img: extra.img } : { text }) };
+    if (o.replyTo) { const r = c.messages.find(x => x.id === o.replyTo); if (r) m.replyTo = { id: r.id, from: r.from, text: r.audio ? '🎙️ رسالة صوتية' : r.img ? '📷 صورة' : r.text || '' }; o.replyTo = null; chatBar(o); }
     c.messages.push(m); save();
     haptic(6);
     this.renderMsgs(o);
     setTimeout(() => { o.typing = true; this.renderMsgs(o); }, 500);
     setTimeout(() => {
       o.typing = false;
-      c.messages.push({ id: 'm' + uid(), from: 'them', text: c.support ? 'شكراً لتواصلك 🙏 استلمنا رسالتك، وبيرد عليك أحد من الفريق قريب.' : m.audio ? 'وصلني المقطع الصوتي 👍 أبشر' : sellerReply(c, text), t: Date.now() }); save();
+      c.messages.push({ id: 'm' + uid(), from: 'them', t: Date.now(), ...(c.support ? supportReply(c, m) : { text: m.img ? 'وصلت الصورة 👍' : m.audio ? 'وصلني المقطع الصوتي 👍 أبشر' : sellerReply(c, text) }) }); save();
       if (stack.includes(o)) this.renderMsgs(o); else { c.unread = (c.unread || 0) + 1; save(); renderTab(); }
     }, 1700);
   },
@@ -1282,6 +1286,7 @@ OVR.chat = {
    5) حسابي
    ========================================================= */
 function renderProfile() {
+  if (isLoggedOut()) return renderLoggedOut();
   const mine = S.listings.filter(l => l.mine);
   const act = mine.filter(l => l.status === 'active'), sold = mine.filter(l => l.status === 'sold');
   const favs = S.favorites.map(findL).filter(l => l && l.status === 'active');
@@ -2032,7 +2037,8 @@ function linkStart(kind, raw) {
 function linkVerify(f) {
   const code = $$('.otp input', f).map(i => i.value).join('');
   if (!/^\d{4}$/.test(code)) return toast('اكتب الرمز كامل');
-  S.account[f.dataset.k] = f.dataset.v; save(); haptic(16);
+  const wasOut = S.account.loggedOut; S.account[f.dataset.k] = f.dataset.v; S.account.loggedOut = false; save(); haptic(16);
+  if (wasOut) { closeSheet(); refreshAll(); return toast('أهلاً بعودتك 👋'); }
   closeSheet();
   refreshAll();
   toast(f.dataset.k === 'phone' ? '✅ تم ربط رقم الجوال بحسابك' : '✅ تم ربط البريد الإلكتروني بحسابك');
@@ -2255,6 +2261,7 @@ document.addEventListener('submit', e => {
     case 'filters': applyFilterForm(f); break;
     case 'profile': saveProfile(fd); break;
     case 'comment': {
+      if (requireLogin('عشان تعلّق')) return;
       const txt = fd.get('c').trim(); if (!txt) break;
       const l = findL(f.dataset.id); l.comments.unshift({ by: USER.name, text: txt, t: Date.now() }); save(); haptic(8);
       const o = curOv('details'); if (o) { OVR.details.render(o); }

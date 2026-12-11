@@ -508,3 +508,58 @@ EN_RULES.push([/^تم تحديد (\d+)$/, m => `${m[1]} selected`]);
 EN_RULES.push([/^حذف (\d+) محادثات؟$/, m => `Delete ${m[1]} chats?`]);
 EN_RULES.push([/^تم حذف (\d+) محادثات$/, m => `${m[1]} chats deleted`]);
 EN_RULES.push([/^(\d+) محظور$/, m => `${m[1]} blocked`]);
+
+/* v2.8 — trusted reviews, official support, attachments, invite, login */
+Object.entries({
+  'محادثة مع فريق الدعم — تقدر ترفق صور': 'Chat with the support team — you can attach photos',
+  'عرضها': 'Show them', 'ملف المقيّم': 'Reviewer profile', 'صفقة موثّقة': 'Verified deal', 'بدون صفقة موثّقة': 'No verified deal',
+  'ردّك': 'Your reply', 'رد البائع': "Seller's reply", 'تقييمك': 'Your review', '👍 مفيد': '👍 Helpful', 'مفيد': 'Helpful', 'تعديل الرد': 'Edit reply', 'رد': 'Reply', 'إبلاغ': 'Report',
+  '🚩 بلّغت عن هذا التقييم — قيد المراجعة': '🚩 You reported this review — under review',
+  'ما تقدر تحذف أو تعدّل تقييم وصلك — تقدر ترد عليه مرة وحدة، أو تبلّغ عنه إذا فيه إساءة أو المقيّم ما تعامل معك، ونراجعه.': "You can't delete or edit a review you received — you can reply to it once, or report it if it's abusive or the reviewer never dealt with you, and we'll review it.",
+  'ردّك يظهر للكل تحت التقييم. خلّه هادي ومختصر — الرد المحترم يكسب ثقة المشترين.': 'Your reply is shown publicly under the review. Keep it calm and short — a polite reply wins buyers’ trust.',
+  'مثال: شكراً لك، والخدش كان مذكور بالإعلان 🙏': 'e.g. Thank you — the scratch was mentioned in the listing 🙏',
+  'نشر الرد': 'Post reply', 'الإبلاغ عن تقييم': 'Report review',
+  'التقييم يبقى ظاهر لين يراجعه فريقنا، وإذا خالف القواعد ينحذف وما يُحسب بالمعدّل.': "The review stays visible until our team checks it. If it breaks the rules, it's removed and not counted in the average.",
+  'ألفاظ مسيئة أو تهديد': 'Abusive language or threats', 'المقيّم ما تعامل معي أصلاً': 'The reviewer never dealt with me',
+  'تقييم مزيّف أو من منافس': 'Fake review or from a competitor', 'فيه معلومات شخصية': 'Contains personal information', 'معلومات غير صحيحة عن الصفقة': 'False information about the deal',
+  'إرسال البلاغ': 'Send report', '✅ تم نشر ردك': '✅ Reply posted', 'تم حذف ردك': 'Reply removed', '🚩 وصلنا بلاغك — نراجعه خلال 48 ساعة': '🚩 Report received — we’ll review it within 48 hours',
+  'تقييمك بيظهر «صفقة موثّقة» لأنك تواصلت مع البائع داخل التطبيق': 'Your review will show “Verified deal” because you contacted the seller in the app',
+  'ما لقينا تواصل بينك وبين البائع — تقييمك بيظهر «بدون صفقة موثّقة» وما يُحسب بالمعدّل': "We found no contact between you and the seller — your review will show “No verified deal” and won't count in the average",
+  'ما تقدر تقيّم نفسك 🙂': "You can't rate yourself 🙂", 'قيّمت هذا البائع من قبل — تقييم واحد لكل شخص': "You've already rated this seller — one review per person",
+  'التقييمات اللي وصلتني': 'Reviews I received', 'مترجم': 'Translated',
+  'رسمي': 'Official', '🚫 مشكلة في إعلاني': '🚫 Problem with my listing', '⚠️ بلاغ عن احتيال': '⚠️ Report a scam', '👤 مشكلة في حسابي': '👤 Account problem',
+  '⭐ اعتراض على تقييم': '⭐ Dispute a review', '💡 اقتراح أو ملاحظة': '💡 Suggestion or feedback', '❓ شي ثاني': '❓ Something else',
+  'هلا فيك 👋 معك فريق دعم سوق. وش نوع المشكلة أو الطلب؟': 'Hi 👋 this is the Souq support team. What kind of issue or request is it?',
+  'وش المشكلة بالضبط في إعلانك؟ اكتب التفاصيل، وإذا عندك لقطة شاشة أرفقها 📎': "What exactly is wrong with your listing? Write the details, and attach a screenshot if you have one 📎",
+  'نعتذر لك 🙏 اكتب اسم الحساب أو عنوان الإعلان، ووش صار بالتفصيل. أرفق صور المحادثة أو التحويل إذا عندك.': "We're sorry 🙏 Write the account name or listing title and what happened in detail. Attach screenshots of the chat or transfer if you have them.",
+  'وش المشكلة في حسابك؟ (تسجيل الدخول، الرقم، التقييمات…) اكتب التفاصيل.': "What's wrong with your account? (login, number, reviews…) Write the details.",
+  'اكتب اسم المقيّم ونص التقييم، ووش سبب اعتراضك. بنراجعه بحسب قواعد التقييم.': "Write the reviewer's name, the review text and why you dispute it. We'll check it against the review rules.",
+  'يسعدنا 💚 اكتب اقتراحك، وكل اقتراح يوصل لفريق التطوير.': 'Glad to hear it 💚 Write your suggestion — every one reaches the product team.',
+  'تفضّل، اكتب طلبك بالتفصيل.': 'Go ahead, describe your request in detail.', 'أكيد، وش نوع الطلب؟': 'Sure, what kind of request?',
+  'وصلت 👍 زودنا بتفاصيل أكثر، وتقدر ترفق صور 📎': 'Got it 👍 Give us more details — you can attach photos 📎',
+  'أبي أكلم موظف': 'Talk to an agent', 'عندي طلب ثاني': 'I have another request', 'وصلت الصورة 👍': 'Got the photo 👍',
+  'إرفاق صورة': 'Attach photo', 'عن فريق الدعم': 'About the support team', 'فريق دعم سوق': 'Souq support team',
+  'هذا الحساب الرسمي الوحيد للدعم داخل التطبيق.': 'This is the only official support account in the app.',
+  'ما نطلب منك أبداً كلمة مرور أو رمز تحقق': 'We never ask for a password or verification code', 'ما نطلب تحويل أي مبلغ': 'We never ask you to transfer money',
+  'أي حساب ثاني يدّعي إنه الدعم بلّغ عنه': 'Report any other account claiming to be support', 'فتح محادثة الدعم': 'Open support chat',
+  'ما قدرنا نقرأ الصورة': "Couldn't read the image", '📷 صورة': '📷 Photo', 'حذف للجميع': 'Delete for everyone', 'حذف من عندي': 'Delete for me',
+  'شارك التطبيق': 'Share the app', 'ادعُ أصحابك يبيعون ويشترون معك': 'Invite your friends to buy and sell with you', 'إكس': 'X', 'رسالة SMS': 'SMS',
+  'البريد': 'Email', 'تيليجرام': 'Telegram', 'واتساب': 'WhatsApp', 'المزيد…': 'More…', 'نسخ': 'Copy', 'تعذّر النسخ': "Couldn't copy",
+  'بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.': "You'll be logged out on this device. Your listings and chats stay saved, and you can log back in with your number and a verification code.",
+  'سجّلت خروجك 👋': 'Logged out 👋', 'أهلاً بعودتك 👋': 'Welcome back 👋',
+  'سجّل دخولك': 'Log in', 'سجّل دخولك أول': 'Log in first', 'ادخل برقم جوالك أو إيميلك برمز تحقق — بدون كلمة مرور': 'Log in with your phone or email and a verification code — no password',
+  'الدخول برقم الجوال': 'Log in with phone', 'الدخول بالإيميل': 'Log in with email',
+  'تقدر تتصفح الإعلانات بدون حساب، لكن النشر والمحادثة والتقييم والمفضلة تحتاج تسجيل دخول.': 'You can browse listings without an account, but posting, chatting, rating and favorites need you to log in.',
+  'المظهر، اللغة، الإشعارات': 'Appearance, language, notifications', 'سجّل دخولك عشان تشوف رسائلك': 'Log in to see your messages',
+  'محادثاتك محفوظة وترجع لك أول ما تدخل': "Your chats are saved and come back as soon as you log in", 'هذي الخاصية تحتاج تسجيل دخول': 'This feature requires logging in',
+  'للأعلى': 'Back to top',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+const EN_WHY = { 'عشان تراسل البائع': 'to message the seller', 'عشان تقدّم سومك': 'to make an offer', 'عشان تحفظ بالمفضلة': 'to save favorites', 'عشان تتابع البائعين': 'to follow sellers',
+  'عشان تنشر إعلانك': 'to post your listing', 'عشان تحفظ طلب بالرادار': 'to save a radar request', 'عشان ترد على الطلب': 'to respond to a request', 'عشان تعلّق': 'to comment',
+  'عشان تكلّم الدعم': 'to contact support', 'عشان تقيّم البائعين': 'to rate sellers' };
+EN_RULES.push([/^تحتاج تسجيل دخول (.+)$/, m => `You need to log in ${EN_WHY[m[1]] || ''}`.trim()]);
+EN_RULES.push([/^المعدّل محسوب من (\d+) تقييم موثّق فقط$/, m => `Average based on ${m[1]} verified reviews only`]);
+EN_RULES.push([/^الرد على تقييم (.+)$/, m => `Reply to ${T(m[1])}'s review`]);
+EN_RULES.push([/^أضفنا (الصورة|المقطع الصوتي|رسالتك) لتذكرة #(\d+) ✓$/, m => `Added ${{ 'الصورة': 'the photo', 'المقطع الصوتي': 'the voice note', 'رسالتك': 'your message' }[m[1]]} to ticket #${m[2]} ✓`]);
+EN_RULES.push([/^تم فتح تذكرة رقم #(\d+) ✅\s+الموضوع: (.+?)\s+بنراجع طلبك ونرد عليك هنا، ويوصلك إشعار\.$/s, m => `Ticket #${m[1]} opened ✅ Topic: ${T(m[2])}. We'll review it and reply here — you'll get a notification.`]);
+EN_RULES.push([/^حوّلنا تذكرتك #(\S+) لموظف الدعم 👨‍💼.*$/s, m => `We've passed ticket #${m[1]} to a support agent 👨‍💼 They'll reply here in this chat. Any details or photos you add now go into the ticket.`]);

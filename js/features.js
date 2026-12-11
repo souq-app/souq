@@ -111,11 +111,11 @@ function sellerInfo(name) {
   const listings = S.listings.filter(x => !x.mine && x.seller?.name === name);
   const rating = listings[0]?.seller.rating ?? 4.8;
   const seeded = sellerReviews(name, rating);
-  const mine = (S.reviews?.[name] || []);
+  const mine = userReviewsFor(name);
   const following = S.following.includes(name);
   const reviews = [...mine, ...seeded];
   return {
-    name, rating: reviews.length ? Math.round(reviews.reduce((a, r) => a + r.stars, 0) / reviews.length * 10) / 10 : rating, listings, reviews,
+    name, rating: reviews.length ? Math.round(ratingAvg(reviews) * 10) / 10 : rating, listings, reviews,
     since: 2019 + (h % 5), sold: 4 + (h % 37), ratingCount: reviews.length,
     followers: 20 + (h % 480) + (following ? 1 : 0), following,
   };
@@ -179,7 +179,13 @@ function toggleFollow(name) {
 }
 
 function openRateSheet(name) {
+  if (name === USER.name) return toast('ما تقدر تقيّم نفسك 🙂');
+  if (requireLogin('عشان تقيّم البائعين')) return;
+  if ((S.reviews?.[name] || []).some(r => r.by === USER.name)) return toast('قيّمت هذا البائع من قبل — تقييم واحد لكل شخص');
+  const verified = S.convos.some(c => c.with === name);
   openSheet(`<h3>قيّم ${esc(name)}</h3><p class="sub">تقييمك يساعد المشترين يتعاملون بثقة</p>
+    <p class="rv-note ${verified ? 'ok' : ''}">${verified ? `${icon('check', 'xs')} تقييمك بيظهر «صفقة موثّقة» لأنك تواصلت مع البائع داخل التطبيق`
+      : `${icon('info', 'xs')} ما لقينا تواصل بينك وبين البائع — تقييمك بيظهر «بدون صفقة موثّقة» وما يُحسب بالمعدّل`}</p>
     <form data-form="rate" data-name="${esc(name)}">
       <div class="rate-stars" role="radiogroup">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="rs" data-action="rate-pick" data-v="${i}" aria-label="${i}">★</button>`).join('')}</div>
       <input type="hidden" name="stars" value="0">
@@ -257,7 +263,7 @@ const EXTRA_ACTIONS = {
   'sub-model': d => { ui.model = d.v || null; ui.year = null; haptic(5); refreshHomeList(); },
   'sub-year': d => { ui.year = +d.v || null; haptic(5); refreshHomeList(); },
   'tax-go': d => { const y = +d.year || null; push('results', { f: { ...emptyFilters(), cat: d.cat, brand: d.brand || null, model: d.model || null, yearMin: y, yearMax: y } }); },
-  seller: d => { closeSheet(true); push('seller', { name: d.name }); },
+  seller: d => { closeSheet(true); if (d.name === SUPPORT_NAME) return openSupportInfo(); if (d.name === USER.name) return push('myreviews'); push('seller', { name: d.name }); },
   follow: (d, el, e) => { e?.stopPropagation(); toggleFollow(d.name); },
   'rate-seller': d => openRateSheet(d.name),
   'rate-pick': (d, el) => {
@@ -290,7 +296,7 @@ const EXTRA_FORMS = {
     const stars = +f.stars.value;
     if (!stars) return toast('اختر عدد النجوم');
     const name = f.dataset.name;
-    (S.reviews[name] = S.reviews[name] || []).unshift({ by: USER.name, stars, text: f.text.value.trim() || ['', 'سيء', 'مقبول', 'جيد', 'ممتاز', 'ممتاز جداً 👌'][stars], t: Date.now() });
+    (S.reviews[name] = S.reviews[name] || []).unshift({ id: 'ru' + Date.now(), verified: S.convos.some(c => c.with === name), by: USER.name, stars, text: f.text.value.trim() || ['', 'سيء', 'مقبول', 'جيد', 'ممتاز', 'ممتاز جداً 👌'][stars], t: Date.now() });
     save(); closeSheet(); haptic(12);
     toast('⭐ شكراً، تم نشر تقييمك');
     refreshVisible();
@@ -566,16 +572,18 @@ function personPhone(name, l) {
 function msgHTML(c, m) {
   const me = m.from === 'me';
   const q = m.replyTo ? `<button class="m-quote" data-action="msg-jump" data-m="${m.replyTo.id}"><b>${m.replyTo.from === 'me' ? 'أنت' : esc(c.with)}</b><span>${esc(String(m.replyTo.text).slice(0, 80))}</span></button>` : '';
-  const body = m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : `<span class="m-txt">${esc(m.text)}</span>`;
-  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ' ✓✓' : ''}</span></div>`;
+  const body = m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : m.img ? `<img class="m-img" src="${m.img}" alt="" data-action="m-img" data-m="${m.id}">` : `<span class="m-txt">${esc(m.text)}</span>`;
+  const chips = m.chips && !m.deleted && c.messages.at(-1) === m ? `<div class="m-chips">${m.chips.map(x => `<button class="chip sm" data-action="sup-pick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '';
+  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ' ✓✓' : ''}</span></div>${chips}`;
 }
 function chatFootHTML(c, l) {
   if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
-  return `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>
+  return `${c.support ? '' : `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>`}
     <div class="reply-bar" id="chBar"></div>
     <form class="composer" data-form="chat" data-id="${c.id}">
       <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="chat-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
       <input name="msg" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send">
+      <button type="button" class="att-c" data-action="chat-attach" aria-label="إرفاق صورة">${icon('image', 'sm')}</button>
       <button type="button" class="mic-c" data-action="chat-rec" aria-label="رسالة صوتية">${icon('mic', 'sm')}</button>
       <button class="send" aria-label="إرسال">${icon('send', 'sm flip')}</button>
     </form>`;
@@ -615,17 +623,23 @@ function msgActSheet(o, m) {
   const c = convoOf(o), me = m.from === 'me';
   const ops = [
     !m.deleted && ['reply', 'reply', 'رد'],
-    !m.deleted && !m.audio && ['copy', 'copy', 'نسخ النص'],
-    me && !m.deleted && !m.audio && ['edit', 'type', 'تعديل'],
+    !m.deleted && m.text && ['copy', 'copy', 'نسخ النص'],
+    me && !m.deleted && m.text && ['edit', 'type', 'تعديل'],
     ['del', 'trash', me && !m.deleted ? 'حذف للجميع' : 'حذف من عندي'],
   ].filter(Boolean);
-  const prev = m.deleted ? '🚫' : m.audio ? `🎙️ رسالة صوتية · <span class="num">${fmtDur(m.dur || 1)}</span>` : esc(m.text);
+  const prev = m.deleted ? '🚫' : m.img ? `<img class="m-prev-img" src="${m.img}" alt="">` : m.audio ? `🎙️ رسالة صوتية · <span class="num">${fmtDur(m.dur || 1)}</span>` : esc(m.text);
   openSheet(`<div class="m-prev ${me ? 'me' : ''}"><b>${me ? 'أنت' : esc(c.with)}</b><p>${prev}</p></div>
     <div class="act-list">${ops.map(([k, ic, t]) => `<button class="act ${k === 'del' ? 'danger' : ''}" data-action="msg-do" data-op="${k}" data-m="${m.id}">${icon(ic, k === 'reply' ? 'sm flip' : 'sm')}<span>${t}</span></button>`).join('')}</div>`);
 }
 function chatMenu(o) {
   const c = convoOf(o), l = findL(c.listingId);
   const row = (op, ic, t, extra = '') => `<button class="act ${op === 'del' || op === 'block' ? 'danger' : ''}" data-action="chat-op" data-op="${op}">${ic}<span>${t}</span>${extra}</button>`;
+  if (c.support) return openSheet(`<h3>${esc(c.with)} <span class="off-tag">رسمي</span></h3>
+    <div class="act-list">
+      <button class="act" data-action="sup-info">${icon('info', 'sm')}<span>عن فريق الدعم</span></button>
+      ${row('clear', '🧹', 'مسح الرسائل')}
+      ${row('del', icon('trash', 'sm'), 'حذف المحادثة')}
+    </div>`);
   openSheet(`<h3>${esc(c.with)}</h3>
     <div class="act-list">
       ${l ? `<button class="act" data-action="open" data-id="${l.id}">${icon('image', 'sm')}<span>عرض الإعلان</span></button>` : ''}
@@ -728,31 +742,110 @@ function sellerReviews(name, rating) {
   const five = new Set(order.slice(0, n5));
   return Array.from({ length: n }, (_, k) => {
     const pool = five.has(k) ? REV5 : REV4;
-    return { by: REVIEWERS_X[(h + k * 5) % REVIEWERS_X.length], stars: five.has(k) ? 5 : 4, text: pool[(h + k * 7) % pool.length], t: Date.now() - (k + 1) * (1 + ((h + k) % 5)) * 86400e3 };
+    const id = 'r' + h + '_' + k;
+    return { id, by: REVIEWERS_X[(h + k * 5) % REVIEWERS_X.length], stars: five.has(k) ? 5 : 4, text: pool[(h + k * 7) % pool.length], t: Date.now() - (k + 1) * (1 + ((h + k) % 5)) * 86400e3,
+      verified: hashStr(id + 'v') % 5 !== 0, helpful: hashStr(id + 'h') % 9 };
   }).sort((a, b) => b.t - a.t);
 }
-function reviewsSecHTML(o, s) {
-  const all = s.reviews, n = all.length;
-  const avg = n ? all.reduce((a, r) => a + r.stars, 0) / n : 0;
+/* المعدّل من التقييمات الموثّقة فقط (إذا وُجدت) — عشان ما أحد ينظلم بتقييم من شخص ما تعامل معه */
+function ratingAvg(all) {
+  const base = all.filter(r => r.verified && !revMeta(r).hidden);
+  const use = base.length ? base : all;
+  return use.length ? use.reduce((a, r) => a + r.stars, 0) / use.length : 0;
+}
+const revMeta = r => (S.revMeta = S.revMeta || {})[r.id] || {};
+const setRevMeta = (id, patch) => { S.revMeta = S.revMeta || {}; S.revMeta[id] = { ...(S.revMeta[id] || {}), ...patch }; save(); };
+function allReviewsOf(name) {
+  if (name === USER.name) return myReviews();
+  return sellerInfo(name).reviews;
+}
+function reviewCardHTML(r, aboutMe) {
+  const m = revMeta(r), mineReview = r.by === USER.name;
+  const tr = TR_STATE[r.id];
+  return `<div class="review" id="rv-${r.id}">
+    ${mineReview ? avaHTML(r.by, 'xs') : `<button class="rv-ava" data-action="seller" data-name="${esc(r.by)}" aria-label="ملف المقيّم">${avaHTML(r.by, 'xs')}</button>`}
+    <div class="rv-b">
+      <div class="rv-h">${mineReview ? `<b>${esc(r.by)}</b><span class="s-tag me">تقييمك</span>` : `<button class="rv-name" data-action="seller" data-name="${esc(r.by)}">${esc(r.by)}</button>`}${starsHTML(r.stars)}</div>
+      <div class="rv-meta">${r.verified ? `<span class="rv-ver">${icon('check', 'xs')} صفقة موثّقة</span>` : '<span class="rv-unver">بدون صفقة موثّقة</span>'}<span>${timeAgo(r.t)}</span></div>
+      <p ${IS_EN ? 'data-raw dir="auto"' : ''}>${esc(r.text)}</p>
+      ${tr ? `<div class="tr-box ${tr === '…' ? 'loading' : ''}" data-raw dir="auto">${tr === '…' ? '<span class="typing"><i></i><i></i><i></i></span>' : `<span class="tr-lbl">${icon('globe', 'xs')} ${T('مترجم')}</span><span class="tr-txt" dir="auto">${esc(tr)}</span>`}</div>` : ''}
+      ${m.reply ? `<div class="rv-reply"><b>${icon('reply', 'xs flip')} ${aboutMe ? 'ردّك' : 'رد البائع'}</b><p>${esc(m.reply)}</p></div>` : ''}
+      ${m.reported ? `<div class="rv-flag">🚩 بلّغت عن هذا التقييم — قيد المراجعة</div>` : ''}
+      <div class="cmt-acts">
+        <button class="cmt-like ${m.helpful ? 'on' : ''}" data-action="rv-help" data-id="${r.id}">👍 مفيد <span class="num">${(r.helpful || 0) + (m.helpful ? 1 : 0) || ''}</span></button>
+        <button data-action="rv-tr" data-id="${r.id}">${icon('globe', 'xs')} ${tr && tr !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>
+        ${aboutMe && !mineReview ? `<button data-action="rv-reply" data-id="${r.id}">${icon('reply', 'xs flip')} ${m.reply ? 'تعديل الرد' : 'رد'}</button>` : ''}
+        ${!mineReview && !m.reported ? `<button data-action="rv-report" data-id="${r.id}">${icon('flag', 'xs')} إبلاغ</button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function reviewsSecHTML(o, s, opts = {}) {
+  const all = s.reviews, n = all.length, aboutMe = s.name === USER.name;
+  const avg = ratingAvg(all), nv = all.filter(r => r.verified).length;
   const cnt = st => all.filter(r => r.stars === st).length;
-  const list = o.revF ? all.filter(r => r.stars === o.revF) : all;
-  const shown = o.allRev ? list : list.slice(0, 4);
+  const list = o.revF === 'v' ? all.filter(r => r.verified) : o.revF ? all.filter(r => r.stars === o.revF) : all;
+  const shown = o.allRev || opts.all ? list : list.slice(0, 4);
   return `<div class="d-sec" id="revSec">
-    <h3>التقييمات <span class="c num">${n}</span></h3>
+    ${opts.noTitle ? '' : `<h3>التقييمات <span class="c num">${n}</span></h3>`}
     <div class="rv-sum">
       <div class="rv-big"><b class="num">${avg.toFixed(1)}</b>${starsHTML(avg)}<span class="num">${n} تقييم</span></div>
       <div class="rv-bars">${[5, 4, 3, 2, 1].map(st => `<button class="rv-bar ${o.revF === st ? 'on' : ''}" data-action="rev-f" data-s="${st}" ${cnt(st) ? '' : 'disabled'}><span class="num">${st} ★</span><i><b style="width:${n ? cnt(st) / n * 100 : 0}%"></b></i><span class="num">${cnt(st)}</span></button>`).join('')}</div>
     </div>
-    ${o.revF ? `<div class="rv-fl"><span class="num">يعرض تقييمات ${o.revF} نجوم فقط (${list.length})</span><button class="link" data-action="rev-f" data-s="0">✕ عرض الكل</button></div>` : ''}
-    <div class="reviews">${shown.map(r => `<div class="review">${avaHTML(r.by, 'xs')}<div class="rv-b"><div class="rv-h"><b>${esc(r.by)}</b>${starsHTML(r.stars)}</div><p>${esc(r.text)}</p><span>${timeAgo(r.t)}</span></div></div>`).join('')}</div>
+    <button class="rv-trust ${o.revF === 'v' ? 'on' : ''}" data-action="rev-f" data-s="v">${icon('shield', 'xs')} <span class="num">المعدّل محسوب من ${nv} تقييم موثّق فقط</span><em>${o.revF === 'v' ? '✕' : 'عرضها'}</em></button>
+    ${o.revF && o.revF !== 'v' ? `<div class="rv-fl"><span class="num">يعرض تقييمات ${o.revF} نجوم فقط (${list.length})</span><button class="link" data-action="rev-f" data-s="0">✕ عرض الكل</button></div>` : ''}
+    <div class="reviews">${shown.map(r => reviewCardHTML(r, aboutMe)).join('')}</div>
     ${shown.length < list.length ? `<button class="btn block outline rv-more" data-action="rev-all"><span class="num">عرض كل التقييمات (${list.length})</span> ${icon('chev', 'xs')}</button>` : ''}
-    <button class="btn block outline" style="margin-top:12px" data-action="rate-seller" data-name="${esc(s.name)}">⭐ قيّم البائع</button>
+    ${aboutMe ? `<p class="rv-policy">${icon('info', 'xs')} ما تقدر تحذف أو تعدّل تقييم وصلك — تقدر ترد عليه مرة وحدة، أو تبلّغ عنه إذا فيه إساءة أو المقيّم ما تعامل معك، ونراجعه.</p>`
+      : `<button class="btn block outline" style="margin-top:12px" data-action="rate-seller" data-name="${esc(s.name)}">⭐ قيّم البائع</button>`}
   </div>`;
 }
+const revOv = () => { const o = stack.at(-1); return o && (o.type === 'seller' || o.type === 'myreviews') ? o : null; };
+const revOwner = o => o.type === 'myreviews' ? USER.name : o.data.name;
+const findReview = (o, id) => allReviewsOf(revOwner(o)).find(r => r.id === id);
+const OVR_MYREVIEWS = {
+  refresh(o) { this.render(o); },
+  render(o) {
+    const y = $('.scroll', o.el)?.scrollTop || 0;
+    o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>التقييمات اللي وصلتني</h2></div>
+      <div class="scroll"><div class="d-body" style="padding-top:4px">${reviewsSecHTML(o, { name: USER.name, reviews: myReviews() }, { all: true, noTitle: true })}<div style="height:40px"></div></div></div>`;
+    $('.scroll', o.el).scrollTop = y;
+  },
+};
+const REV_REPORT = [
+  ['abuse', 'ألفاظ مسيئة أو تهديد'], ['nodeal', 'المقيّم ما تعامل معي أصلاً'], ['fake', 'تقييم مزيّف أو من منافس'],
+  ['private', 'فيه معلومات شخصية'], ['wrong', 'معلومات غير صحيحة عن الصفقة'],
+];
 Object.assign(EXTRA_ACTIONS, {
-  'rev-f': d => { const o = curOv('seller'); if (!o) return; const s = +d.s; o.revF = o.revF === s || !s ? 0 : s; o.allRev = false; haptic(5); rerenderKeep(o); },
+  'rev-f': d => { const o = revOv(); if (!o) return; const s = d.s === 'v' ? 'v' : +d.s; o.revF = o.revF === s || !s ? 0 : s; o.allRev = false; haptic(5); rerenderKeep(o); },
   'rev-jump': () => { const o = curOv('seller'); const t = o && $('#revSec', o.el); t?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-  'rev-all': () => { const o = curOv('seller'); if (!o) return; o.allRev = true; haptic(5); rerenderKeep(o); },
+  'rev-all': () => { const o = revOv(); if (!o) return; o.allRev = true; haptic(5); rerenderKeep(o); },
+  'rv-help': d => { const o = revOv(); if (!o) return; const r = findReview(o, d.id); if (!r) return; setRevMeta(r.id, { helpful: !revMeta(r).helpful }); haptic(6); rerenderKeep(o); },
+  'rv-tr': async d => {
+    const o = revOv(); if (!o) return; const r = findReview(o, d.id); if (!r) return;
+    if (TR_STATE[r.id] && TR_STATE[r.id] !== '…') { delete TR_STATE[r.id]; return rerenderKeep(o); }
+    if (TR_STATE[r.id] === '…') return;
+    TR_STATE[r.id] = '…'; rerenderKeep(o);
+    const out = await translateText(r.text);
+    if (out) TR_STATE[r.id] = out; else { delete TR_STATE[r.id]; toast('تعذّرت الترجمة — تأكد من اتصالك بالإنترنت'); }
+    const o2 = revOv(); if (o2) rerenderKeep(o2);
+  },
+  'rv-reply': d => {
+    const o = revOv(); if (!o) return; const r = findReview(o, d.id); if (!r) return;
+    openSheet(`<h3>الرد على تقييم ${esc(r.by)}</h3><p class="sub">ردّك يظهر للكل تحت التقييم. خلّه هادي ومختصر — الرد المحترم يكسب ثقة المشترين.</p>
+      <form data-form="rv-reply" data-id="${r.id}"><textarea class="input" name="t" rows="3" maxlength="300" placeholder="مثال: شكراً لك، والخدش كان مذكور بالإعلان 🙏">${esc(revMeta(r).reply || '')}</textarea>
+      <button class="btn lime block" style="margin-top:12px">نشر الرد</button></form>`, { onMount: sh => setTimeout(() => $('textarea', sh)?.focus(), 350) });
+  },
+  'rv-report': d => {
+    const o = revOv(); if (!o) return; const r = findReview(o, d.id); if (!r) return;
+    openSheet(`<h3>الإبلاغ عن تقييم</h3><p class="sub">التقييم يبقى ظاهر لين يراجعه فريقنا، وإذا خالف القواعد ينحذف وما يُحسب بالمعدّل.</p>
+      <form data-form="rv-report" data-id="${r.id}">${REV_REPORT.map(([k, t], i) => `<label class="opt radio"><input type="radio" name="reason" value="${k}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}
+      <button class="btn danger block" style="margin-top:12px">إرسال البلاغ</button></form>`);
+  },
+});
+Object.assign(EXTRA_FORMS, {
+  'rv-reply': f => { const t = f.t.value.trim(); setRevMeta(f.dataset.id, { reply: t || undefined }); closeSheet(); haptic(10); toast(t ? '✅ تم نشر ردك' : 'تم حذف ردك'); const o = revOv(); if (o) rerenderKeep(o); },
+  'rv-report': f => { setRevMeta(f.dataset.id, { reported: f.reason.value }); closeSheet(); haptic(10); toast('🚩 وصلنا بلاغك — نراجعه خلال 48 ساعة'); const o = revOv(); if (o) rerenderKeep(o); },
 });
 
 /* =========================================================
@@ -988,8 +1081,9 @@ function openPhotoSheet() {
     ${has ? `<button class="btn block danger-t" style="margin-top:8px" data-action="photo-del">${icon('trash', 'sm')} حذف الصورة</button>` : ''}
   </div>`);
 }
-const myReviews = () => [...(S.reviews?.[USER.name] || []), ...sellerReviews(USER.name, USER.rating)];
-const myRating = () => { const r = myReviews(); return r.length ? (Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10) : USER.rating; };
+const userReviewsFor = name => (S.reviews?.[name] || []).map(r => ({ id: 'ru' + r.t, verified: S.convos.some(c => c.with === r.by || (r.by === USER.name && c.with === name)), helpful: 0, ...r }));
+const myReviews = () => [...userReviewsFor(USER.name), ...sellerReviews(USER.name, USER.rating)];
+const myRating = () => { const r = myReviews(); return r.length ? Math.round(ratingAvg(r) * 10) / 10 : USER.rating; };
 function profileCompleteHTML() {
   const a = S.account;
   const items = [
@@ -1017,7 +1111,7 @@ function profileMenuHTML() {
     </div></div>
     <div class="set-group"><h4>الدعم</h4><div class="set-card">
       ${row('help', 'info', 'المساعدة والأسئلة الشائعة')}
-      ${row('support-chat', 'chat', 'تواصل مع الدعم', 'نرد عادة خلال ساعة')}
+      ${row('support-chat', 'chat', 'تواصل مع الدعم', 'محادثة مع فريق الدعم — تقدر ترفق صور')}
       ${row('safety-tips', 'shield', 'نصائح الأمان للبيع والشراء')}
       ${row('terms', 'text', 'الشروط وسياسة الخصوصية')}
       ${row('invite', 'share', 'شارك التطبيق مع أصحابك')}
@@ -1077,20 +1171,14 @@ Object.assign(EXTRA_ACTIONS, {
   'photo-pick': () => pickImage(setMyPhoto),
   'photo-del': () => { delete S.account.photo; save(); closeSheet(); refreshAll(); toast('تم حذف الصورة'); },
   'set-toggle2': (d, el) => { const def = d.def === '1'; S.settings[d.k] = !(S.settings[d.k] ?? def); save(); el.classList.toggle('on', S.settings[d.k]); el.setAttribute('aria-checked', S.settings[d.k]); haptic(8); },
-  'my-reviews': () => {
-    const all = myReviews(), avg = myRating();
-    openSheet(`<h3>التقييمات اللي وصلتني</h3>
-      <div class="rv-sum" style="margin-top:6px"><div class="rv-big"><b class="num">${avg}</b>${starsHTML(avg)}<span class="num">${all.length} تقييم</span></div>
-      <div class="rv-bars">${[5, 4, 3, 2, 1].map(s => { const c = all.filter(r => r.stars === s).length; return `<div class="rv-bar"><span class="num">${s} ★</span><i><b style="width:${c / all.length * 100}%"></b></i><span class="num">${c}</span></div>`; }).join('')}</div></div>
-      <div class="reviews">${all.map(r => `<div class="review">${avaHTML(r.by, 'xs')}<div class="rv-b"><div class="rv-h"><b>${esc(r.by)}</b>${starsHTML(r.stars)}</div><p>${esc(r.text)}</p><span>${timeAgo(r.t)}</span></div></div>`).join('')}</div>`);
-  },
+  'my-reviews': () => push('myreviews'),
   help: () => openSheet(`<h3>المساعدة والأسئلة الشائعة</h3>
     <div class="faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>
     <button class="btn lime block" style="margin-top:14px" data-action="support-chat">${icon('chat', 'sm')} ما لقيت جوابك؟ كلّم الدعم</button>`),
   'support-chat': () => {
     closeSheet(true);
     let c = S.convos.find(x => x.support);
-    if (!c) { c = { id: 'c' + uid(), listingId: 0, with: 'دعم سوق', support: true, unread: 0, messages: [{ id: 'm' + uid(), from: 'them', text: 'هلا فيك 👋 معك فريق دعم سوق، كيف نقدر نساعدك؟', t: Date.now() }] }; S.convos.unshift(c); save(); }
+    if (!c) { c = { id: 'c' + uid(), listingId: 0, with: SUPPORT_NAME, support: true, flow: 'topic', unread: 0, messages: [{ id: 'm' + uid(), from: 'them', text: 'هلا فيك 👋 معك فريق دعم سوق. وش نوع المشكلة أو الطلب؟', chips: SUP_TOPICS.map(x => x[0]), t: Date.now() }] }; S.convos.unshift(c); save(); }
     push('chat', { id: c.id });
   },
   'safety-tips': () => openSheet(`<h3>${icon('shield', 'sm')} نصائح الأمان</h3><ul class="tips">
@@ -1101,14 +1189,10 @@ Object.assign(EXTRA_ACTIONS, {
     <li>يمنع نشر السلع المخالفة للأنظمة أو المقلدة</li><li>المعلن مسؤول عن صحة وصف السلعة وسعرها</li>
     <li>بياناتك محفوظة على جهازك في هذي النسخة التجريبية</li><li>رقمك ما يظهر إلا إذا فعّلت إظهاره بالإعلان</li>
     <li>تقدر تحذف حسابك وبياناتك أي وقت من الإعدادات</li></ul>`),
-  invite: async () => {
-    const data = { title: 'Souq', text: T('جرّب تطبيق سوق — بيع واشترِ بالصوت قريب منك'), url: location.origin };
-    try { if (navigator.share) { await navigator.share(data); return; } } catch { return; }
-    navigator.clipboard?.writeText(`${data.text} ${data.url}`).then(() => toast('تم نسخ رابط الدعوة ✓'), () => toast('تعذّر النسخ'));
-  },
-  logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بنفك ربط جوالك وإيميلك من هذا الجهاز. إعلاناتك ومحادثاتك تبقى، وتقدر ترجع تدخل برقمك.</p>
+  invite: () => openInviteSheet(),
+  logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.</p>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="logout-yes">تسجيل الخروج</button></div>`),
-  'logout-yes': () => { S.account.phone = null; S.account.email = null; save(); closeSheet(); refreshAll(); toast('سجلت خروجك — اربط جوالك للدخول مرة ثانية'); },
+  'logout-yes': () => { S.account.loggedOut = true; save(); closeSheet(true); clearStack(); ui.msgEdit = false; ui.tab = ''; setTab('profile'); toast('سجّلت خروجك 👋'); },
   'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف ملفك وصورتك وإعلاناتك ومحادثاتك من هذا الجهاز، وما تقدر ترجعها.</p>
     <div class="field"><input class="input" id="delConfirm" placeholder="اكتب «حذف» للتأكيد" autocomplete="off"></div>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="del-account-yes">حذف الحساب</button></div>`),
@@ -1126,4 +1210,156 @@ Object.assign(EXTRA_ACTIONS, {
       : '<div class="empty"><div class="e">🛡️</div>ما حظرت أحد.<br>تقدر تحظر من قائمة ⋮ داخل أي محادثة.</div>'}`);
   },
   unblock: d => { const c = S.convos.find(x => x.id === d.id); if (c) c.blocked = false; save(); closeSheet(); refreshAll(); toast('ألغيت الحظر'); },
+});
+
+/* =========================================================
+   v2.8 — الدعم الرسمي (محادثة تفاعلية بتذكرة)
+   ========================================================= */
+const SUPPORT_NAME = 'دعم سوق';
+const SUP_TOPICS = [
+  ['🚫 مشكلة في إعلاني', 'وش المشكلة بالضبط في إعلانك؟ اكتب التفاصيل، وإذا عندك لقطة شاشة أرفقها 📎'],
+  ['⚠️ بلاغ عن احتيال', 'نعتذر لك 🙏 اكتب اسم الحساب أو عنوان الإعلان، ووش صار بالتفصيل. أرفق صور المحادثة أو التحويل إذا عندك.'],
+  ['👤 مشكلة في حسابي', 'وش المشكلة في حسابك؟ (تسجيل الدخول، الرقم، التقييمات…) اكتب التفاصيل.'],
+  ['⭐ اعتراض على تقييم', 'اكتب اسم المقيّم ونص التقييم، ووش سبب اعتراضك. بنراجعه بحسب قواعد التقييم.'],
+  ['💡 اقتراح أو ملاحظة', 'يسعدنا 💚 اكتب اقتراحك، وكل اقتراح يوصل لفريق التطوير.'],
+  ['❓ شي ثاني', 'تفضّل، اكتب طلبك بالتفصيل.'],
+];
+const SUP_HUMAN = 'أبي أكلم موظف', SUP_AGAIN = 'عندي طلب ثاني';
+function supportReply(c, m) {
+  const t = (m.text || '').trim();
+  const topic = SUP_TOPICS.find(x => x[0] === t);
+  if (t === SUP_AGAIN) { c.flow = 'topic'; return { text: 'أكيد، وش نوع الطلب؟', chips: SUP_TOPICS.map(x => x[0]) }; }
+  if (t === SUP_HUMAN) { c.flow = 'human'; return { text: `حوّلنا تذكرتك #${c.ticket || '—'} لموظف الدعم 👨‍💼 بيرد عليك هنا في نفس المحادثة. أي تفاصيل أو صور تضيفها الحين تنضاف للتذكرة.` }; }
+  if (topic || c.flow === 'topic' || !c.flow) { c.flow = 'details'; c.topic = topic ? topic[0] : t; return { text: topic ? topic[1] : 'وصلت 👍 زودنا بتفاصيل أكثر، وتقدر ترفق صور 📎' }; }
+  if (c.flow === 'details') {
+    c.flow = 'ticket'; c.ticket = c.ticket || (40000 + hashStr(c.id + Date.now()) % 59999);
+    return { text: `تم فتح تذكرة رقم #${c.ticket} ✅\nالموضوع: ${c.topic}\nبنراجع طلبك ونرد عليك هنا، ويوصلك إشعار.`, chips: [SUP_HUMAN, SUP_AGAIN] };
+  }
+  return { text: `أضفنا ${m.img ? 'الصورة' : m.audio ? 'المقطع الصوتي' : 'رسالتك'} لتذكرة #${c.ticket} ✓` };
+}
+function openSupportInfo() {
+  openSheet(`<div class="call-sh">
+    ${avaHTML(SUPPORT_NAME, 'xl')}
+    <h3>فريق دعم سوق <span class="off-tag">رسمي</span></h3>
+    <p class="sub">هذا الحساب الرسمي الوحيد للدعم داخل التطبيق.</p>
+    <ul class="tips" style="text-align:start;align-self:stretch">
+      <li>ما نطلب منك أبداً كلمة مرور أو رمز تحقق</li>
+      <li>ما نطلب تحويل أي مبلغ</li>
+      <li>أي حساب ثاني يدّعي إنه الدعم بلّغ عنه</li>
+    </ul>
+    <button class="btn lime block" style="margin-top:12px" data-action="support-chat">${icon('chat', 'sm')} فتح محادثة الدعم</button>
+  </div>`);
+}
+
+/* ── إرفاق صور في المحادثات ── */
+async function shrinkDataUrl(src, max = 900) {
+  const im = await loadImg(src);
+  const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+  cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', 0.78);
+}
+Object.assign(EXTRA_ACTIONS, {
+  'sup-pick': d => { const o = curOv('chat'); if (o) OVR.chat.send(o, d.v); },
+  'sup-info': () => openSupportInfo(),
+  'chat-attach': () => {
+    const o = curOv('chat'); if (!o) return;
+    pickImage(async src => {
+      let url; try { url = await shrinkDataUrl(src); } catch { return toast('ما قدرنا نقرأ الصورة'); }
+      const o2 = curOv('chat'); if (o2) OVR.chat.send(o2, '', { img: url });
+    });
+  },
+  'm-img': d => {
+    const o = curOv('chat'); if (!o) return;
+    const m = convoOf(o).messages.find(x => x.id === d.m); if (!m?.img) return;
+    openSheet(`<img class="img-full" src="${m.img}" alt="">
+      <div class="f-actions"><button class="btn" data-action="msg-do" data-op="reply" data-m="${m.id}">${icon('reply', 'sm flip')} رد</button>
+      <button class="btn danger" data-action="msg-do" data-op="del" data-m="${m.id}">${icon('trash', 'sm')} ${m.from === 'me' ? 'حذف للجميع' : 'حذف من عندي'}</button></div>`);
+  },
+});
+
+/* =========================================================
+   v2.8 — مشاركة التطبيق
+   ========================================================= */
+function openInviteSheet() {
+  const url = location.origin + '/', text = T('جرّب تطبيق سوق — بيع واشترِ بالصوت قريب منك'), full = `${text} ${url}`;
+  const e = encodeURIComponent;
+  const opt = (href, cls, ic, t) => `<a class="sh-opt" href="${href}" target="_blank" rel="noopener"><span class="sh-ic ${cls}">${ic}</span><span>${t}</span></a>`;
+  openSheet(`<h3>شارك التطبيق</h3><p class="sub">ادعُ أصحابك يبيعون ويشترون معك</p>
+    <div class="sh-link"><span dir="ltr" class="num">${esc(url)}</span><button class="btn sm lime" data-action="share-copy" data-v="${esc(full)}">${icon('copy', 'xs')} نسخ</button></div>
+    <div class="sh-grid">
+      ${opt(`https://wa.me/?text=${e(full)}`, 'wa', icon('wa', 'sm'), 'واتساب')}
+      ${opt(`https://t.me/share/url?url=${e(url)}&text=${e(text)}`, 'tg', '✈️', 'تيليجرام')}
+      ${opt(`https://twitter.com/intent/tweet?text=${e(full)}`, 'x', '𝕏', 'إكس')}
+      ${opt(`sms:?&body=${e(full)}`, 'sms', icon('chat', 'sm'), 'رسالة SMS')}
+      ${opt(`mailto:?subject=${e('Souq')}&body=${e(full)}`, 'mail', icon('mail', 'sm'), 'البريد')}
+      ${navigator.share ? `<button class="sh-opt" data-action="share-native"><span class="sh-ic more">${icon('share', 'sm')}</span><span>المزيد…</span></button>` : ''}
+    </div>`);
+}
+Object.assign(EXTRA_ACTIONS, {
+  'share-copy': d => navigator.clipboard?.writeText(d.v).then(() => { closeSheet(); toast('تم نسخ رابط الدعوة ✓'); }, () => toast('تعذّر النسخ')),
+  'share-native': async () => { try { await navigator.share({ title: 'Souq', text: T('جرّب تطبيق سوق — بيع واشترِ بالصوت قريب منك'), url: location.origin + '/' }); closeSheet(); } catch { } },
+});
+
+/* =========================================================
+   v2.8 — تسجيل الخروج الفعلي + شاشة الدخول
+   ========================================================= */
+const isLoggedOut = () => !!S.account?.loggedOut;
+function loginPromptHTML(title, sub) {
+  return `<div class="login-card">
+    <div class="lg-logo">Souq</div>
+    <h2>${title}</h2>
+    <p>${sub}</p>
+    <button class="btn lime block" data-action="login" data-k="phone">${icon('phone', 'sm')} الدخول برقم الجوال</button>
+    <button class="btn block" style="margin-top:8px" data-action="login" data-k="email">${icon('mail', 'sm')} الدخول بالإيميل</button>
+    <p class="hint">تقدر تتصفح الإعلانات بدون حساب، لكن النشر والمحادثة والتقييم والمفضلة تحتاج تسجيل دخول.</p>
+  </div>`;
+}
+function renderLoggedOut() {
+  baseEl().innerHTML = `${appbarHTML('حسابي')}
+    <div class="big-title"><h1>حسابي</h1></div>
+    ${loginPromptHTML('سجّل دخولك', 'ادخل برقم جوالك أو إيميلك برمز تحقق — بدون كلمة مرور')}
+    <div class="set-group" style="margin-top:18px"><div class="set-card">
+      <button class="set-row" data-action="go-settings"><span class="si g">${icon('gear', 'sm')}</span><span class="sb"><b>الإعدادات</b><span>المظهر، اللغة، الإشعارات</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
+      <button class="set-row" data-action="help"><span class="si g">${icon('info', 'sm')}</span><span class="sb"><b>المساعدة والأسئلة الشائعة</b></span><span class="chev">${icon('chevL', 'xs')}</span></button>
+    </div></div>`;
+}
+function requireLogin(why) {
+  if (!isLoggedOut()) return false;
+  openSheet(`<div class="call-sh">${loginPromptHTML('سجّل دخولك أول', why ? `تحتاج تسجيل دخول ${why}` : 'هذي الخاصية تحتاج تسجيل دخول')}</div>`);
+  return true;
+}
+Object.assign(EXTRA_ACTIONS, {
+  login: d => { closeSheet(true); openLinkSheet(d.k === 'email' ? 'email' : 'phone'); },
+});
+window.addEventListener('DOMContentLoaded', () => {
+  const GATED = {
+    'chat-start': 'عشان تراسل البائع', offer: 'عشان تقدّم سومك', fav: 'عشان تحفظ بالمفضلة', follow: 'عشان تتابع البائعين',
+    publish: 'عشان تنشر إعلانك', 'radar-open': 'عشان تحفظ طلب بالرادار', 'have-it': 'عشان ترد على الطلب', 'rv-reply': '', 'rv-report': '', 'cmt-rec': 'عشان تعلّق',
+    'support-chat': 'عشان تكلّم الدعم',
+  };
+  for (const [k, why] of Object.entries(GATED)) {
+    const fn = ACTIONS[k]; if (!fn) continue;
+    ACTIONS[k] = (...a) => (requireLogin(why) ? undefined : fn(...a));
+  }
+});
+
+/* =========================================================
+   v2.8 — شريط علوي مختصر للرئيسية يظهر لما تنزل تحت
+   ========================================================= */
+function homeDockHTML() {
+  const cats = [{ id: 'all', name: 'الكل' }, ...CATS];
+  return `<div class="home-dock">
+    <div class="hd-row">
+      <button class="hd-search" data-action="open-search">${icon('search', 'xs')}<span>ابحث أو اسأل المساعد</span></button>
+      <button class="ibtn sm" data-action="filters" aria-label="فلترة">${icon('sliders', 'xs')}</button>
+      <button class="ibtn sm lime" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon('mic', 'xs')}</button>
+      <button class="ibtn sm" data-action="go-top" aria-label="للأعلى">${icon('chev', 'xs up')}</button>
+    </div>
+    <div class="hd-chips">${cats.map(c => `<button class="chip sm ${ui.cat === c.id ? 'on' : ''}" data-action="cat" data-cat="${c.id}">${c.id === 'all' ? icon('all', 'xs') : icon(CAT_ICON[c.id], 'xs')} ${c.name}</button>`).join('')}</div>
+  </div>`;
+}
+Object.assign(EXTRA_ACTIONS, {
+  'go-top': () => { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); haptic(5); },
 });
