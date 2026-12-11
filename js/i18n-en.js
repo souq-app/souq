@@ -409,3 +409,16 @@ Object.entries({
   'اكتب تعليقك أول': 'Write your comment first', 'جهازك ما يدعم التسجيل الصوتي': 'Your device doesn\'t support voice recording',
   'الميكروفون غير مسموح — فعّل الإذن من إعدادات المتصفح': 'Microphone blocked — allow it in your browser settings',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
+
+Object.entries({
+  'على إعلاناتي': 'On my listings', 'مع البائعين': 'With sellers', 'عروض سعر': 'Price offers',
+  'كل محادثاتك مع البائعين والمشترين': 'All your chats with sellers and buyers',
+  'محادثات فيها رسائل جديدة ما قرأتها': 'Chats with new messages you haven\'t read',
+  'ناس تواصلوا معك يبون يشترون شي أنت معلن عنه': 'People who messaged you about something you\'re selling',
+  'محادثاتك أنت مع بائعين عن إعلانات تبي تشتريها': 'Your chats with sellers about items you want to buy',
+  'محادثات فيها سوم — يعني عرض سعر أقل من المعلن': 'Chats with a price offer below the listed price',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+Object.entries({
+  'قرأت كل رسائلك 👌': 'You\'ve read all your messages 👌', 'ما أحد تواصل معك عن إعلاناتك للحين.': 'No one has messaged you about your listings yet.',
+  'ما راسلت أي بائع للحين.': 'You haven\'t messaged any seller yet.', 'ما فيه محادثات فيها عروض سعر للحين.': 'No chats with price offers yet.', 'ما فيه محادثات.': 'No chats.',
+}).forEach(([k, v]) => EN_DICT.set(k, v));

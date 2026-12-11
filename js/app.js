@@ -84,6 +84,7 @@ const ICONS = {
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>',
   play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
   pause: '<rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" stroke="none"/>',
   reply: '<path d="M10 8 5 12.5l5 4.5"/><path d="M5 12.5h9a5 5 0 0 1 5 5V19"/>',
@@ -1131,11 +1132,11 @@ function openVoice(mode) {
    4) الرسائل
    ========================================================= */
 const MSG_FILTERS = [
-  ['all', 'الكل', () => true],
-  ['unread', 'غير مقروءة', c => c.unread > 0],
-  ['selling', 'أبيع', c => findL(c.listingId)?.mine],
-  ['buying', 'أشتري', c => !findL(c.listingId)?.mine],
-  ['offers', 'فيها سوم', c => c.messages.some(m => /سوم|أسوم/.test(m.text))],
+  ['all', 'الكل', () => true, 'كل محادثاتك مع البائعين والمشترين'],
+  ['unread', 'غير مقروءة', c => c.unread > 0, 'محادثات فيها رسائل جديدة ما قرأتها'],
+  ['selling', 'على إعلاناتي', c => findL(c.listingId)?.mine, 'ناس تواصلوا معك يبون يشترون شي أنت معلن عنه'],
+  ['buying', 'مع البائعين', c => !findL(c.listingId)?.mine, 'محادثاتك أنت مع بائعين عن إعلانات تبي تشتريها'],
+  ['offers', 'عروض سعر', c => c.messages.some(m => /سوم|أسوم/.test(m.text)), 'محادثات فيها سوم — يعني عرض سعر أقل من المعلن'],
 ];
 function convoMatches(c, q) {
   if (!q) return true;
@@ -1164,7 +1165,7 @@ function renderConvoList(anim = false) {
         <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + hl(hit.text, q) : 'ابدأ المحادثة'}</div>
       </div>${c.unread ? `<span class="unread">${c.unread}</span>` : ''}</button>`;
   }).join('') : S.convos.length
-    ? `<div class="empty"><div class="e">🔎</div>ما لقينا محادثات مطابقة${q ? ` لـ «${esc(q)}»` : ''}.</div>`
+    ? (q ? `<div class="empty"><div class="e">🔎</div>ما لقينا محادثات مطابقة لـ «${esc(q)}».</div>` : `<div class="empty"><div class="e">💬</div>${({ unread: 'قرأت كل رسائلك 👌', selling: 'ما أحد تواصل معك عن إعلاناتك للحين.', buying: 'ما راسلت أي بائع للحين.', offers: 'ما فيه محادثات فيها عروض سعر للحين.' })[ui.msgF] || 'ما فيه محادثات.'}</div>`)
     : '<div class="empty"><div class="e">💬</div>ما عندك محادثات للحين.<br>افتح أي إعلان واضغط «محادثة».</div>';
 }
 function renderMessages() {
@@ -1175,6 +1176,7 @@ function renderMessages() {
     <div class="msg-tools">
       <label class="search">${icon('search', 'sm')}<input id="msgQ" type="search" value="${esc(ui.msgQ)}" placeholder="ابحث بالاسم أو الإعلان أو نص الرسالة" autocomplete="off" enterkeyhint="search"></label>
       <div class="chips">${MSG_FILTERS.map(([k, name]) => `<button class="chip ${ui.msgF === k ? 'on' : ''}" data-action="msg-f" data-v="${k}">${name}${counts[k] && k !== 'all' ? ` <span class="n">${counts[k]}</span>` : ''}</button>`).join('')}</div>
+      <p class="msg-hint" id="msgHint">${icon('info', 'xs')} <span>${MSG_FILTERS.find(x => x[0] === ui.msgF)[3]}</span></p>
     </div>
     <div id="cvList"></div>`;
   renderConvoList(ui.animate);
@@ -2150,7 +2152,7 @@ const ACTIONS = {
   'open-lang': () => openLangSheet(),
   'edit-profile': () => openProfileSheet(),
   'map-cat': d => { const o = curOv('map'); if (!o) return; o.data.cat = d.v === 'all' ? null : d.v; OVR.map.update(o, false); OVR.map.renderCats(o); haptic(5); },
-  'msg-f': d => { if (ui.msgF === d.v) return; ui.msgF = d.v; haptic(5); renderConvoList(true); $$('.msg-tools .chip').forEach(c => c.classList.toggle('on', c.dataset.v === d.v)); },
+  'msg-f': d => { if (ui.msgF === d.v) return; ui.msgF = d.v; haptic(5); renderConvoList(true); $$('.msg-tools .chip').forEach(c => c.classList.toggle('on', c.dataset.v === d.v)); const h = $('#msgHint span'); if (h) { h.textContent = MSG_FILTERS.find(x => x[0] === d.v)[3]; h.parentElement.classList.remove('flash'); h.parentElement.offsetWidth; h.parentElement.classList.add('flash'); } },
   theme: d => setTheme(d.v),
   'set-toggle': (d, el) => { S.settings[d.k] = !S.settings[d.k]; save(); el.classList.toggle('on', S.settings[d.k]); el.setAttribute('aria-checked', S.settings[d.k]); haptic(8); },
   'link-phone': () => openLinkSheet('phone'),

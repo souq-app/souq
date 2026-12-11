@@ -1238,3 +1238,8 @@ html[dir="rtl"] .vplay { padding: 8px 8px 8px 12px; }
 .rec-wave i:nth-child(3n) { animation-delay: -.3s; } .rec-wave i:nth-child(3n+1) { animation-delay: -.6s; } .rec-wave i:nth-child(4n) { animation-duration: .7s; }
 @keyframes recBar { 0%, 100% { height: 25%; } 50% { height: 100%; } }
 .rec-x { color: #ff7a6b; display: grid; place-items: center; }
+
+/* شرح تبويب الرسائل */
+.msg-hint { display: flex; align-items: flex-start; gap: 6px; margin: 2px 18px 4px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.msg-hint svg { flex: none; margin-top: 3px; color: var(--lime-t); }
+.msg-hint.flash span { animation: screenIn .3s var(--ease) both; }
