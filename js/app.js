@@ -178,7 +178,7 @@ S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
 if (S.account.since) USER.since = S.account.since;
 if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
-migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S);
+migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -2248,7 +2248,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 

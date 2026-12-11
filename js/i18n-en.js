@@ -715,3 +715,32 @@ EN_RULES.push([/^على حسب العرض$/, () => 'Open budget']);
 EN_RULES.push([/^(\d+) ردود$/, m => `${m[1]} repl${m[1] === '1' ? 'y' : 'ies'}`]);
 // جمل مركّبة بفواصل « · » — نترجم كل جزء لحاله
 EN_RULES.push([/^(.+?) · (.+)$/, m => m[0].split(' · ').map(p => T(p)).join(' · ')]);
+
+/* v3.1 — request details by category + comments */
+Object.entries({
+  'تعليقات': 'comments', 'الموديلات': 'Models', 'أو': 'or', 'القير': 'Transmission', 'أوتوماتيك': 'Automatic', 'عادي': 'Manual',
+  'الأسئلة والتعليقات': 'Questions & comments', 'ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋': 'No comments yet — ask the requester or leave a comment 👋',
+  'اسأل عن الطلب أو علّق…': 'Ask about this request or comment…', 'التعليقات يشوفها الكل — لا تكتب رقمك هنا، استخدم المحادثة': "Comments are public — don't post your number here, use chat",
+  'عندي واحد بس سعته 128، يمشي معك؟': "I have one but it's 128GB, does that work?", '@منيرة لا للأسف أبي 256 وفوق': '@Munira Sorry, I need 256GB or more',
+  'السعر شوي قليل على الحالة اللي تبيها 😅': 'The price is a bit low for the condition you want 😅', 'ممشى 150 ألف صعب تلقاه بهالسعر، بس الله يوفقك': "150k km is hard to find at that price, but good luck",
+  'الحي فيه سباكين كثير، جرّب مؤسسة النخبة': 'There are lots of plumbers in the area, try Al Nukhba company', 'شاكر لك، بس أبي أحد يجي اليوم إذا أمكن 🙏': 'Thanks, but I need someone to come today if possible 🙏',
+  'عندنا دينا وعمال فك وتركيب، راسلتك بالخاص 👍': "We have a truck and a crew for dismantling and assembly, I've messaged you 👍",
+  'الستايل': 'Style', 'أي موديل': 'Any model', 'أقل من 150 ألف': 'Under 150k km', 'أقل من 100 ألف': 'Under 100k km', 'أقل من 200 ألف': 'Under 200k km', 'أي ممشى': 'Any mileage',
+  'نوع المشكلة': 'Problem type', 'تسريب': 'Leak', 'انسداد': 'Blockage', 'سخان': 'Water heater', 'تركيب أدوات صحية': 'Fixture installation', 'الوقت المناسب': 'Preferred time',
+  'الصباح': 'Morning', 'العصر': 'Afternoon', 'المساء': 'Evening', 'أي وقت': 'Any time', 'النقل إلى حي': 'Moving to', 'حجم العفش': 'Load size', '3 غرف': '3 rooms', 'غرفة': '1 room', 'غرفتين': '2 rooms',
+  'الدور': 'Floor', 'بدون مصعد': 'No elevator', 'فيه مصعد': 'Has elevator', 'أرضي': 'Ground floor', 'فك وتركيب': 'Dismantle & assemble', 'أبي فك وتركيب': 'Dismantle & assemble', 'نقل بس': 'Moving only',
+  'الجهاز': 'Device', 'جوال': 'Phone', 'لابتوب': 'Laptop', 'تلفزيون': 'TV', 'جهاز منزلي': 'Home appliance', 'الماركة والموديل': 'Brand & model', 'آيفون 13': 'iPhone 13', 'مثال: آيفون 13': 'e.g. iPhone 13',
+  'المادة': 'Subject', 'رياضيات': 'Math', 'إنجليزي': 'English', 'علوم': 'Science', 'لغتي': 'Arabic', 'مادة ثانية': 'Other subject', 'المرحلة': 'Level', 'ابتدائي': 'Elementary', 'متوسط': 'Middle school', 'ثانوي': 'High school', 'جامعة': 'University',
+  'طريقة الدرس': 'Lesson type', 'حضوري': 'In person', 'أونلاين': 'Online', 'أي واحد': 'Either',
+  'تفاصيل تساعد اللي عندهم يردون عليك بدقة': 'Details that help people reply accurately', 'أي شركة': 'Any brand', 'أي نوع': 'Any type', 'من أي سنة': 'From any year', 'لأي سنة': 'To any year', 'إلى': 'to',
+  'موديل محدد': 'Specific model', 'أكثر من موديل': 'Several models', 'اختر الموديل': 'Pick the model', 'اختر كل الموديلات اللي تناسبك': 'Pick every model that works for you', 'تقدر تختار أكثر من واحد': 'You can pick more than one',
+  'صحة البطارية': 'Battery health', 'أي نسبة': 'Any', 'فوق 80٪': 'Above 80%', 'فوق 85٪': 'Above 85%', 'فوق 90٪': 'Above 90%', 'العلبة والأوراق': 'Box & papers', 'مو مهم': "Doesn't matter", 'لازم تكون معها': 'Must be included',
+  'اللون المفضل': 'Preferred color', 'مثال: بيج أو رمادي': 'e.g. beige or grey', 'نوع الشغل': 'Job type', 'عطل كهربائي': 'Electrical fault', 'تركيب إنارة': 'Lighting installation', 'أفياش ومفاتيح': 'Sockets & switches', 'طبلون': 'Breaker panel',
+  'تعبئة فريون': 'Refrigerant refill', 'صيانة عطل': 'Repair a fault', 'تركيب': 'Installation', 'نوع المكيف': 'AC type', 'سبليت': 'Split', 'شباك': 'Window', 'مركزي': 'Central', 'عدد المكيفات': 'Number of units',
+  'مكيف واحد': '1 unit', 'مكيفين': '2 units', '3 مكيفات': '3 units', '4 وأكثر': '4 or more', 'اختر الحي': 'Choose a neighborhood', 'المكان': 'Place', 'شقة': 'Apartment', 'فيلا': 'Villa', 'مجلس': 'Majlis', 'مكتب': 'Office',
+  'المطلوب': 'Needed', 'تنظيف شامل': 'Deep cleaning', 'كنب وسجاد': 'Sofas & carpets', 'خزانات': 'Water tanks', 'المواقع تقريبية على مستوى الحي — ما نعرض مكان أحد بالضبط': "Locations are approximate, neighborhood-level — we never show anyone's exact spot",
+  'لحماية خصوصيتك لا تكتب رقمك في التعليقات — استخدم المحادثة 🙏': "For your privacy, don't post your number in comments — use chat 🙏", 'تم حذف تعليقك': 'Your comment was deleted', 'عشان تتفاعل': 'to react', 'حذف': 'Delete',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^(\d{4}) وأحدث$/, m => `${m[1]} or newer`]);
+EN_RULES.push([/^(\d{4}) وأقدم$/, m => `${m[1]} or older`]);
+EN_RULES.push([/^@(\S+) هلا والله، الطلب للحين قائم 👍 إذا عندك راسلني بالخاص$/, m => `@${m[1]} Hi! The request is still open 👍 If you have it, message me privately`]);
