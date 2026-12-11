@@ -643,3 +643,75 @@ EN_RULES.push([/^(\d+) بائعين ردّوا$/, m => `${m[1]} sellers replied`
 EN_RULES.push([/^(.+) · قريب منك$/, m => `${T(m[1])} · near you`]);
 EN_RULES.push([/^«(.+)»$/, m => `“${T(m[1])}”`]);
 EN_RULES.push([/^📨 أرسلنا إعلانك «(.+)» للمشتري — بيتواصل معك إذا ناسبه$/, m => `📨 We sent your listing “${T(m[1])}” to the buyer — they'll contact you if it suits them`]);
+
+/* v3.0 — Wanted: items + services, details, offers, map */
+Object.entries({
+  'ناس يدوّرون على أغراض أو يحتاجون خدمات — إذا عندك، رد عليهم مباشرة.': 'People looking for items or needing services — if you can help, reply to them directly.',
+  'اطلب شي': 'Request something', 'غرض أو خدمة': 'An item or a service', 'الطلبات حولك': 'Requests near you',
+  '🛍️ أغراض': '🛍️ Items', '🛠️ خدمات': '🛠️ Services', '🔧 سباكة': '🔧 Plumbing', '💡 كهرباء': '💡 Electrical', '❄️ مكيفات': '❄️ AC',
+  '🚚 نقل عفش': '🚚 Moving', '🛠️ صيانة أجهزة': '🛠️ Device repair', '🧽 تنظيف': '🧽 Cleaning', '📚 تدريس': '📚 Tutoring', '✨ خدمة ثانية': '✨ Other service',
+  'سباكة': 'Plumbing', 'كهرباء': 'Electrical', 'مكيفات': 'AC', 'نقل عفش': 'Moving', 'صيانة أجهزة': 'Device repair', 'تنظيف': 'Cleaning', 'تدريس': 'Tutoring', 'خدمة ثانية': 'Other service',
+  'سبّاك لتسريب تحت مغسلة المطبخ': 'Plumber for a leak under the kitchen sink', 'نقل عفش شقة 3 غرف': 'Move a 3-bedroom apartment',
+  'تبديل شاشة آيفون 13': 'iPhone 13 screen replacement', 'مدرّس رياضيات ثالث متوسط': 'Math tutor for 9th grade',
+  'التسريب بسيط بس يبي له قطعة جديدة على الأغلب. أكون بالبيت بعد العصر.': "Small leak, but it probably needs a new part. I'm home after Asr.",
+  'من النرجس إلى الياسمين، الدور الثاني بدون مصعد. أبي فك وتركيب.': 'From Al Narjis to Al Yasmin, 2nd floor with no elevator. Need dismantling and assembly.',
+  'الشاشة مكسورة واللمس شغال. أفضّل شاشة أصلية مع ضمان.': 'Screen is cracked but touch works. I prefer an original screen with warranty.',
+  'حصتين بالأسبوع، بالبيت أو أونلاين. السعر للحصة.': 'Two sessions a week, at home or online. Price is per session.',
+  'أبو ناصر': 'Abu Nasser', 'هيفاء': 'Haifa', 'بدر': 'Badr', 'أم سلطان': 'Umm Sultan', 'سعود': 'Saud', 'أم فيصل': 'Umm Faisal', 'ماجد': 'Majed', 'ريم': 'Reem',
+  'عبدالله': 'Abdullah', 'خالد': 'Khalid', 'نورة': 'Noura', 'فهد': 'Fahad', 'تركي': 'Turki', 'أبو يزن للخدمات': 'Abu Yazan Services', 'فيصل': 'Faisal', 'منيرة': 'Munira', 'سلمان': 'Salman', 'مشتري': 'Buyer',
+  'معلومات الطلب': 'Request info', 'طلب خدمة': 'Service request', 'طلب شراء': 'Buy request', '🛠️ خدمة': '🛠️ Service', '🛍️ غرض': '🛍️ Item', 'غرض': 'Item', 'خدمة': 'Service',
+  '⚡ يبيه اليوم': '⚡ Needs it today', 'ردود': 'replies', 'التفاصيل': 'Details', 'الميزانية': 'Budget', 'متى يحتاجه': 'Needed by', 'التواصل': 'Contact',
+  'ينتهي الطلب': 'Request ends', 'الموقع التقريبي': 'Approximate location', 'شوف الطلبات حوله على الخريطة': 'See nearby requests on the map',
+  'الدائرة تقريبية لحماية خصوصية صاحب الطلب': "The circle is approximate to protect the requester's privacy", 'صاحب الطلب': 'Requester',
+  'نصائح للأمان': 'Safety tips', 'عاين قبل تدفع، ولا تحوّل عربون لأحد ما تعرفه، وخلّ التواصل داخل التطبيق قدر الإمكان.': "Inspect before you pay, never send a deposit to someone you don't know, and keep the conversation in the app when you can.",
+  '✓ أرسلت عرض — أرسل ثاني': '✓ Offer sent — send another', '🛍️ عندي — قدّم عرض': '🛍️ I have it — make an offer', '🛠️ قدّم عرضك': '🛠️ Make an offer',
+  '🛍️ قدّم عرضك': '🛍️ Make an offer', '🛠️ قدّم عرضك للخدمة': '🛠️ Offer your service', 'الحالة المطلوبة': 'Wanted condition', 'مستعمل نظيف': 'Clean used', 'أي حالة': 'Any condition', 'جديد': 'New',
+  'اليوم ⚡': 'Today ⚡', 'هالأسبوع': 'This week', 'مو مستعجل': 'No rush', 'العروض اللي وصلتك': 'Offers you received', '✓ حصّلت اللي أبيه': '✓ I got what I needed',
+  'تعديل': 'Edit', '↺ إعادة نشر الطلب': '↺ Repost request', '✓ مغلق': '✓ Closed', 'مغلق': 'Closed', 'رد': 'Reply', 'بدون سعر': 'No price',
+  'لسا ما وصلك عرض — بنبلغك أول ما يوصل 🔔': "No offers yet — we'll notify you as soon as one arrives 🔔", 'عرض الإعلان المرفق': 'View attached listing',
+  'أرفق إعلان من إعلاناتك (اختياري)': 'Attach one of your listings (optional)', 'بدون إعلان — عرض سريع': 'No listing — quick offer', 'سعرك': 'Your price', 'سعرك للخدمة': 'Your price for the service',
+  'وصف سريع (الحالة، الموديل، متى تقدر تسلّم)': 'Quick description (condition, model, when you can hand it over)', 'مثال: نظيف جداً، معه الكرتون، أقدر أسلّمه بكرة': 'e.g. Very clean, with the box, can hand it over tomorrow',
+  'وش تقدر تسوي ومتى تقدر تجي؟': 'What can you do, and when can you come?', 'مثال: عندي خبرة 8 سنين، أقدر أجيك اليوم بعد المغرب': 'e.g. 8 years of experience, I can come today after Maghrib',
+  'أرفق صورة': 'Attach a photo', 'عرضك يوصل لصاحب الطلب في محادثة، ويقدر يرد عليك مباشرة.': 'Your offer reaches the requester in a chat, and they can reply to you directly.', 'إرسال العرض': 'Send offer',
+  'أبي أشتري غرض': 'I want to buy an item', 'جوال، سيارة، أثاث…': 'Phone, car, furniture…', 'أحتاج خدمة': 'I need a service', 'سباك، نقل عفش، تدريس…': 'Plumber, movers, tutoring…',
+  'وش تدوّر عليه؟': 'What are you looking for?', 'مثال: آيفون 14 برو 256': 'e.g. iPhone 14 Pro 256', 'وش الخدمة اللي تحتاجها؟': 'What service do you need?', 'مثال: سبّاك لتسريب بالمطبخ': 'e.g. Plumber for a kitchen leak',
+  'شي ثاني': 'Something else', 'كل ما وضّحت، جتك عروض أدق': 'The clearer you are, the better the offers', 'الموديل، اللون، السعة، أي شي مهم لك': 'Model, color, storage — anything that matters to you',
+  'وش المشكلة بالضبط؟ وأي وقت يناسبك؟': "What's the problem exactly, and what time suits you?", 'أرفق صورة توضيحية (اختياري)': 'Attach a reference photo (optional)', 'إزالة الصورة': 'Remove photo',
+  'ميزانيتك': 'Your budget', 'ميزانيتك للخدمة': 'Your budget for the service', 'مثال: 3000': 'e.g. 3000', 'ما عندي رقم محدد — على حسب العروض': 'No fixed number — depends on the offers',
+  'متى تحتاجه؟': 'When do you need it?', 'موقعي': 'My location', 'يظهر للناس موقع تقريبي على مستوى الحي، مو عنوانك': 'People see an approximate neighborhood-level location, not your address',
+  'كيف يتواصلون معك؟': 'How can people reach you?', 'محادثة داخل التطبيق': 'In-app chat', 'دايماً متاحة — الأكثر أماناً': 'Always on — the safest option', 'اتصال': 'Calls', 'يظهر رقمك للي يردون': 'Your number is shown to people who respond',
+  'واتساب': 'WhatsApp', 'يراسلونك واتساب على رقمك': 'They can message you on WhatsApp', 'مدة الطلب': 'Request duration', '3 أيام': '3 days', 'أسبوع': '1 week', 'أسبوعين': '2 weeks', 'شهر': '1 month',
+  'نبّهني إذا نزل إعلان يطابق': 'Alert me when a matching listing is posted', 'غير العروض اللي توصلك، نبلغك بالإعلانات الجديدة': "Besides the offers you get, we'll tell you about new listings", 'نبّهني': 'Alert me',
+  'انشر الطلب': 'Post request', 'تعديل الطلب': 'Edit request', 'حفظ التعديل': 'Save changes', 'حذف الطلب': 'Delete request', 'المطلوب حولك': 'Wanted near you', 'الطلبات': 'Requests', 'كم': 'km',
+  '✓ أرسلت عرض': '✓ Offer sent', 'أقدر أخدمه': 'I can do it', 'عرض على طلب': 'Offer on a request', 'إعلان مرفق': 'Attached listing', 'طلبك': 'Your request',
+  'هلا والله، عرضك مناسب 👍 متى تقدر تجي بالضبط؟': 'Hi! Your offer works for me 👍 When exactly can you come?', 'هلا، شكراً على العرض 🌹 ممكن صور زيادة؟ وإذا مناسب أمر أشوفه': "Hi, thanks for the offer 🌹 Could you send more photos? If it's good I'll come see it",
+  'هلا، أقدر أجيك اليوم بعد العصر، وعندي خبرة طويلة بهالشغل 👍': 'Hi, I can come today after Asr, and I have long experience with this 👍', 'عندي واحد نظيف جداً وبحالة ممتازة، وأقدر أسلّمه بكرة إن شاء الله': 'I have a very clean one in excellent condition, and can hand it over tomorrow',
+  'طلباتي المنشورة': 'My posted requests', '+ طلب جديد': '+ New request', 'بانتظار العروض…': 'Waiting for offers…', 'ما رفعت طلبات. تدوّر على شي أو تحتاج خدمة؟': "You haven't posted any requests. Looking for something or need a service?",
+  'اطلبه الحين': 'Request it now', 'تنبيهاتي': 'My alerts', 'طلباتي': 'My requests', 'الخريطة': 'Map', '+ اطلب شي': '+ Request something', 'ما فيه طلبات': 'No requests', 'ما فيه طلبات هنا حالياً': 'No requests here right now',
+  'غرض تبي تشتريه أو خدمة تحتاجها — وخلّ الناس يجونك': 'Something to buy or a service you need — let people come to you', '⚡ يبيه اليوم · ': '⚡ Needs it today · ',
+  'اكتب سعرك أو وصف بسيط': 'Enter your price or a short description', '📨 وصل عرضك لصاحب الطلب': '📨 Your offer reached the requester', 'اكتب وش الخدمة اللي تحتاجها': 'Write the service you need', 'اكتب وش تدوّر عليه': "Write what you're looking for",
+  'اختر قسم الخدمة': 'Choose a service category', 'اكتب ميزانيتك، أو اختر «على حسب العروض»': 'Enter your budget, or choose “depends on the offers”', 'وثّق جوالك عشان يقدرون يتصلون أو يراسلونك واتساب': 'Verify your phone so people can call or WhatsApp you',
+  '✅ تم حفظ التعديل': '✅ Changes saved', '📢 نشرنا طلبك — بنبلغك أول ما يوصلك عرض': "📢 Your request is live — we'll tell you when an offer arrives", 'تم حذف الطلب': 'Request deleted', '🎉 مبروك! أغلقنا الطلب': '🎉 Congrats! Request closed',
+  '↺ رجع طلبك منشور': '↺ Your request is live again', 'تم نسخ رابط الطلب ✓': 'Request link copied ✓', 'تعذّر النسخ': "Couldn't copy", 'الطلب': 'Request', 'الطلب انحذف أو انتهى': 'This request was deleted or has ended',
+  'جاري تحديد موقعك…': 'Finding your location…', 'جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً': "Your device doesn't support location — pick a neighborhood", 'يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏': 'Looks like you are outside Riyadh — pick a neighborhood 🙏',
+  'ما قدرنا نحدد موقعك — اختر الحي من القائمة': "We couldn't find your location — pick a neighborhood from the list", 'ما قدرنا نقرأ الصورة': "We couldn't read the photo",
+  'عشان ترد على الطلب': 'to reply to this request', 'عشان ترفع طلب': 'to post a request', 'عشان تراسل صاحب الطلب': 'to message the requester', 'جديد ': 'New ',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^بعد (\d+) يوم$/, m => `In ${m[1]} day${m[1] === '1' ? '' : 's'}`]);
+EN_RULES.push([/^⭐ ([\d.]+|جديد) · جوال موثّق$/, m => `⭐ ${m[1] === 'جديد' ? 'New' : m[1]} · Verified phone`]);
+EN_RULES.push([/^طلبك · (\d+) عروض$/, m => `Your request · ${m[1]} offers`]);
+EN_RULES.push([/^📨 (\d+) عروض وصلتك$/, m => `📨 ${m[1]} offers received`]);
+EN_RULES.push([/^على طلب «(.+)» · (.+)$/, m => `On the request “${T(m[1])}” · ${T(m[2])}`]);
+EN_RULES.push([/^📢 (.+)$/, m => `📢 ${T(m[1])}`]);
+EN_RULES.push([/^حي (.+)$/, m => `${T(m[1])}`]);
+EN_RULES.push([/^طلب (.+)$/, m => `${T(m[1])}'s request`]);
+EN_RULES.push([/^📍 حي (.+)$/, m => `📍 ${T(m[1])}`]);
+EN_RULES.push([/^📨 وصلك عرض على طلبك «(.+)»$/, m => `📨 New offer on your request “${T(m[1])}”`]);
+EN_RULES.push([/^وصلك عرض على طلبك «(.+)» من (.+)$/, m => `New offer on your request “${T(m[1])}” from ${T(m[2])}`]);
+EN_RULES.push([/^أقدر أوفره لك بـ ([\d,]+) ر\.س$/, m => `I can get it for you for ${m[1]} SAR`]);
+EN_RULES.push([/^(مطلوب خدمة|مطلوب): (.+) — (.+) في حي (.+)$/, m => `${m[1] === 'مطلوب' ? 'Wanted' : 'Service wanted'}: ${T(m[2])} — ${T(m[3])} in ${T(m[4])}`]);
+EN_RULES.push([/^طلب: (.+)$/, m => `Request: ${T(m[1])}`]);
+EN_RULES.push([/^على حسب العرض$/, () => 'Open budget']);
+EN_RULES.push([/^(\d+) ردود$/, m => `${m[1]} repl${m[1] === '1' ? 'y' : 'ies'}`]);
+// جمل مركّبة بفواصل « · » — نترجم كل جزء لحاله
+EN_RULES.push([/^(.+?) · (.+)$/, m => m[0].split(' · ').map(p => T(p)).join(' · ')]);

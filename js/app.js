@@ -178,7 +178,7 @@ S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
 if (S.account.since) USER.since = S.account.since;
 if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
-migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S);
+migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -361,7 +361,7 @@ function enableSheetDrag(sheet) {
    Navigation stack — push/pop with parallax + swipe-back
    ========================================================= */
 const stack = [];
-const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS, myreviews: OVR_MYREVIEWS };
+const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS, myreviews: OVR_MYREVIEWS, wanted: OVR_WANTED, wmap: OVR_WMAP, reqnew: OVR_REQNEW };
 const baseEl = () => $('#screen');
 const topEl = () => stack.length ? stack.at(-1).el : baseEl();
 
@@ -1183,7 +1183,7 @@ function renderConvoList(anim = false) {
       ${avaHTML(c.with, '', i === 0)}
       <div class="convo-b">
         <div class="convo-top"><b>${hl(c.with, q)}${c.support ? ' <span class="off-tag">رسمي</span>' : ''}${c.pinned ? ' <small>📌</small>' : ''}${c.muted ? ' <small>🔕</small>' : ''}</b><span>${last ? timeAgo(last.t) : ''}</span></div>
-        <div class="convo-item">${l ? hl(l.title, q) : ''}${l?.mine ? ' · <span style="color:var(--lime-t)">إعلانك</span>' : ''}</div>
+        <div class="convo-item">${l ? hl(l.title, q) : c.reqId && reqById(c.reqId) ? `📢 طلب: ${hl(reqById(c.reqId).item, q)}` : ''}${l?.mine ? ' · <span style="color:var(--lime-t)">إعلانك</span>' : ''}</div>
         <div class="convo-last">${hit ? (hit.from === 'me' ? 'أنت: ' : '') + (hit.deleted ? '🚫 رسالة محذوفة' : hit.audio ? '🎙️ رسالة صوتية' : hit.img ? '📷 صورة' : hl(hit.text || '', q)) : 'ابدأ المحادثة'}</div>
       </div>${c.unread ? `<span class="unread">${c.unread}</span>` : ''}</button>`;
   }).join('') : S.convos.length
@@ -1249,7 +1249,7 @@ OVR.chat = {
         ${c.support ? '' : `<button class="ibtn" data-action="call" data-id="${c.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>`}
         <button class="ibtn" data-action="chat-menu" aria-label="خيارات">${icon('more', 'sm')}</button>
       </div>
-      ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : ''}
+      ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : c.reqId && reqById(c.reqId) ? `<button class="thread-item" data-action="req-open" data-id="${c.reqId}"><span class="rq-ci">${reqIco(reqById(c.reqId))}</span><div style="min-width:0;flex:1"><b>📢 ${esc(reqById(c.reqId).item)}</b><span class="num">${reqBudget(reqById(c.reqId))} · ${reqById(c.reqId).mine ? 'طلبك' : 'طلب ' + esc(reqById(c.reqId).name)}</span></div>${icon('chevL', 'sm')}</button>` : ''}
       <div class="scroll" id="th-${c.id}"><div class="thread"></div></div>
       <div class="thread-foot">${chatFootHTML(c, l)}</div>`;
     o.replyTo = o.editing = null;
@@ -1311,7 +1311,7 @@ function renderProfile() {
     body = act.length ? act.map(mineHTML).join('') : '<div class="empty"><div class="e">📦</div>ما عندك إعلانات نشطة.<br><button class="link" data-action="tab" data-tab="add">أضف إعلانك الأول</button></div>';
     if (sold.length) body += `<div class="sec" style="margin-top:8px"><h2 style="font-size:15px">المؤرشفة (تم البيع)</h2><span class="c">${sold.length}</span></div>` + sold.map(mineHTML).join('');
   } else if (t === 'radar') {
-    body = `<div style="padding:0 18px 12px"><button class="btn block outline" data-action="radar-open">${icon('plus', 'sm')} تنبيه جديد</button></div>` +
+    body = myRequestsHTML() + `<div style="padding:0 18px 12px"><button class="btn block outline" data-action="radar-open">${icon('plus', 'sm')} تنبيه جديد</button></div>` +
       (S.myRadars.length ? S.myRadars.map(r => {
         const n = active().filter(l => !l.mine && radarMatch(r, l)).length;
         return `<div class="radar-item"><span class="radar-ico">${icon('target')}</span>
@@ -1341,7 +1341,7 @@ function renderProfile() {
       </div>
       ${profileCompleteHTML()}
     </div>
-    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'تنبيهاتي'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
+    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'طلباتي'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
     ${profileMenuHTML()}`;
 }
@@ -2248,7 +2248,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 

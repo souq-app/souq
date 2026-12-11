@@ -560,13 +560,13 @@ function personPhone(name, l) {
 function msgHTML(c, m) {
   const me = m.from === 'me';
   const q = m.replyTo ? `<button class="m-quote" data-action="msg-jump" data-m="${m.replyTo.id}"><b>${m.replyTo.from === 'me' ? 'أنت' : esc(c.with)}</b><span>${esc(String(m.replyTo.text).slice(0, 80))}</span></button>` : '';
-  const body = m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : m.img ? `<img class="m-img" src="${m.img}" alt="" data-action="m-img" data-m="${m.id}">` : `<span class="m-txt">${esc(m.text)}</span>`;
+  const body = (m.req && !m.deleted ? reqMsgCardHTML(m) : '') + (m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : m.img ? `<img class="m-img" src="${m.img}" alt="" data-action="m-img" data-m="${m.id}">` : `<span class="m-txt">${esc(m.text)}</span>`);
   const chips = m.chips && !m.deleted && c.messages.at(-1) === m ? `<div class="m-chips">${m.chips.map(x => `<button class="chip sm" data-action="sup-pick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '';
   return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ' ✓✓' : ''}</span></div>${chips}`;
 }
 function chatFootHTML(c, l) {
   if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
-  return `${c.support ? '' : `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>`}
+  return `${c.support || c.reqId ? '' : `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>`}
     <div class="reply-bar" id="chBar"></div>
     <form class="composer" data-form="chat" data-id="${c.id}">
       <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="chat-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
@@ -1188,7 +1188,7 @@ Object.assign(EXTRA_ACTIONS, {
     const v = ($('#delConfirm')?.value || '').trim().toLowerCase();
     if (v !== 'حذف' && v !== 'delete') return toast('اكتب «حذف» للتأكيد');
     closeSheet(true); clearStack();
-    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S);
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S);
     S.account = { phone: null, email: null };
     USER.name = 'عبدالرحمن'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
   },
