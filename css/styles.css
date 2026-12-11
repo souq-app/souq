@@ -1679,3 +1679,13 @@ button.chk.on i { background: var(--lime); border-color: var(--lime); }
 /* ===== v3.2 — نصيحة أمان هادية داخل المحادثة ===== */
 .safe-tip { align-self: center; display: flex; align-items: center; gap: 8px; max-width: 88%; margin: 4px auto 8px; padding: 7px 8px 7px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 .safe-tip button { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--card2); color: var(--muted); font-size: 11px; }
+
+/* ===== v3.3 — رقم الجوال في التعليقات: خاص أو للكل ===== */
+.vis-opts { display: grid; gap: 10px; margin-top: 6px; }
+.vis-opt { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: start; padding: 14px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line); color: var(--text); }
+.vis-opt span { grid-row: 1 / 3; font-size: 24px; text-align: center; }
+.vis-opt b { font-size: 15px; }
+.vis-opt small { color: var(--muted); font-size: 12.5px; }
+.vis-opt:active { border-color: var(--lime-t); }
+.cmt-hidden { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px dashed var(--line2); color: var(--muted); font-size: 13px; }
+.s-tag.priv { background: rgba(96, 165, 250, .15); color: #60a5fa; }

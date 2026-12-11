@@ -42,8 +42,37 @@ window.addEventListener('DOMContentLoaded', () => {
   window.saveProfile = fd => RESERVED_NAME.test(String(fd.get('name') || '')) ? toast(RESERVED_MSG) : _save(fd);
   const _ob = EXTRA_FORMS['ob-name'];
   if (_ob) EXTRA_FORMS['ob-name'] = f => RESERVED_NAME.test(f.n.value) ? toast(RESERVED_MSG) : _ob(f);
-  const _rc = EXTRA_FORMS.rc;
-  if (_rc) EXTRA_FORMS.rc = f => hasPhone(f.c.value) ? toast(PHONE_IN_COMMENT) : _rc(f);
-  const _cm = EXTRA_FORMS.comment;
-  if (_cm) EXTRA_FORMS.comment = (f, ...a) => hasPhone(f.c?.value || '') ? toast(PHONE_IN_COMMENT) : _cm(f, ...a);
+  const _rc = EXTRA_FORMS.rc, _cm = EXTRA_FORMS.comment;
+  EXTRA_FORMS.rc = f => hasPhone(f.c.value) && !f.dataset.vis ? askPhoneVis(f, reqById(f.dataset.id)?.mine, 'صاحب الطلب') : (_rc(f), markPrivate(f, () => reqById(f.dataset.id)?.comments, () => rqRerender(f.dataset.id)));
+  EXTRA_FORMS.comment = f => hasPhone(f.c?.value || "") && !f.dataset.vis ? askPhoneVis(f, findL(f.dataset.id)?.mine) : (_cm(f), markPrivate(f, () => findL(f.dataset.id)?.comments, () => { const o = curOv("details"); if (o) OVR.details.render(o); }));
 });
+
+/* رقم الجوال في التعليق: يختار المعلّق يظهر لصاحب الإعلان فقط أو للكل */
+let PHONE_FORM = null;
+function askPhoneVis(f, ownerIsMe, who = 'صاحب الإعلان') {
+  if (ownerIsMe) { f.dataset.vis = 'all'; f.requestSubmit(); return; }
+  PHONE_FORM = f;
+  openSheet(`<h3>📞 تعليقك فيه رقم جوال</h3><p class="sub">مين تبي يشوفه؟</p>
+    <div class="vis-opts">
+      <button class="vis-opt" data-action="phone-vis" data-v="owner"><span>🔒</span><b>${who} بس</b><small>الباقين يشوفون «تعليق خاص»</small></button>
+      <button class="vis-opt" data-action="phone-vis" data-v="all"><span>🌐</span><b>الكل</b><small>أي أحد يفتح الصفحة يشوف رقمك</small></button>
+    </div>`);
+}
+EXTRA_ACTIONS['phone-vis'] = d => {
+  const f = PHONE_FORM; PHONE_FORM = null; closeSheet(true);
+  if (!f?.isConnected) return;
+  f.dataset.vis = d.v; f.requestSubmit();
+};
+function markPrivate(f, getList, rerender) {
+  const vis = f.dataset.vis; delete f.dataset.vis;
+  if (vis !== 'owner') return;
+  const c = (getList() || []).filter(x => x.by === USER.name).sort((a, b) => b.t - a.t)[0];
+  if (c) { c.private = true; save(); rerender(); toast('🔒 تعليقك خاص — ما يشوفه غير صاحبها'); }
+}
+const PRIV_HIDDEN = (who) => `<div class="cmt-hidden">🔒 تعليق خاص من ${esc(who)} — يظهر لصاحب الإعلان بس</div>`;
+const _commentHTML = commentHTML;
+commentHTML = (l, c, n) => {
+  if (c.private && !l.mine && c.by !== USER.name) return PRIV_HIDDEN(c.by);
+  const h = _commentHTML(l, c, n);
+  return c.private ? h.replace('<span class="ct">', '<span class="s-tag priv">🔒 خاص</span><span class="ct">') : h;
+};

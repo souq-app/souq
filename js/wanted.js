@@ -582,8 +582,8 @@ function migrateV9(S) {
 function reqCommentsHTML(r, keep = '') {
   const cs = [...(r.comments || [])].sort((a, b) => a.t - b.t);
   return `<div class="d-sec" id="rqC"><h3>الأسئلة والتعليقات <span class="c num">${cs.length}</span></h3>
-    ${cs.length ? cs.map(c => `<div class="rc">
-      ${avaHTML(c.by, 'sm')}<div class="rc-b"><div class="rc-top"><b>${esc(c.by)}</b>${c.by === r.name ? '<span class="off-tag">صاحب الطلب</span>' : ''}<span>${timeAgo(c.t)}</span></div>
+    ${cs.length ? cs.map(c => c.private && !r.mine && c.by !== USER.name ? `<div class="cmt-hidden">🔒 تعليق خاص من ${esc(c.by)} — يظهر لصاحب الطلب بس</div>` : `<div class="rc">
+      ${avaHTML(c.by, 'sm')}<div class="rc-b"><div class="rc-top"><b>${esc(c.by)}</b>${c.by === r.name ? '<span class="off-tag">صاحب الطلب</span>' : ''}${c.private ? '<span class="s-tag priv">🔒 خاص</span>' : ''}<span>${timeAgo(c.t)}</span></div>
       <p>${esc(c.text)}</p>
       <div class="rc-acts"><button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}">${c.liked ? '♥' : '♡'} <span class="num">${c.likes || ''}</span></button><button data-action="rc-reply" data-name="${esc(c.by)}">رد</button>${c.by === USER.name ? `<button data-action="rc-del" data-id="${r.id}" data-c="${c.id}">حذف</button>` : ''}</div></div></div>`).join('')
       : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
@@ -601,7 +601,6 @@ Object.assign(EXTRA_FORMS, {
   rc: f => {
     if (requireLogin('عشان تعلّق')) return;
     const r = reqById(f.dataset.id), txt = f.c.value.trim(); if (!r || !txt) return;
-    if (/(05\d{8}|\+?966\s?5\d{8}|\d{9,})/.test(txt.replace(/[\s-]/g, ''))) return toast('لحماية خصوصيتك لا تكتب رقمك في التعليقات — استخدم المحادثة 🙏');
     r.comments = r.comments || [];
     r.comments.push({ id: 'rc' + uid(), by: USER.name, text: txt, t: Date.now(), likes: 0 });
     save(); haptic(8); toast('تم نشر تعليقك 💬'); rqRerender(r.id);

@@ -753,3 +753,12 @@ Object.entries({
   'التعليقات يشوفها الكل — الرقم أرسله بالمحادثة 🙏': 'Comments are public — send your number in chat 🙏',
   'هذا الاسم محجوز — اختر اسم ثاني 🙏': 'This name is reserved — please choose another 🙏',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
+
+/* v3.3 — phone visibility in comments */
+Object.entries({
+  '📞 تعليقك فيه رقم جوال': '📞 Your comment has a phone number', 'مين تبي يشوفه؟': 'Who should see it?',
+  'صاحب الإعلان بس': 'Listing owner only', 'صاحب الطلب بس': 'Requester only', 'الباقين يشوفون «تعليق خاص»': 'Others see “private comment”',
+  'الكل': 'Everyone', 'أي أحد يفتح الصفحة يشوف رقمك': 'Anyone who opens the page sees your number', '🔒 خاص': '🔒 Private',
+  '🔒 تعليقك خاص — ما يشوفه غير صاحبها': '🔒 Your comment is private — only the owner can see it',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^🔒 تعليق خاص من (.+) — يظهر لصاحب (الإعلان|الطلب) بس$/, m => `🔒 Private comment from ${T(m[1])} — visible to the ${m[2] === 'الإعلان' ? 'listing owner' : 'requester'} only`]);
