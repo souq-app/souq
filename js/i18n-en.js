@@ -762,3 +762,30 @@ Object.entries({
   '🔒 تعليقك خاص — ما يشوفه غير صاحبها': '🔒 Your comment is private — only the owner can see it',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
 EN_RULES.push([/^🔒 تعليق خاص من (.+) — يظهر لصاحب (الإعلان|الطلب) بس$/, m => `🔒 Private comment from ${T(m[1])} — visible to the ${m[2] === 'الإعلان' ? 'listing owner' : 'requester'} only`]);
+
+/* v3.4 — comment controls + Wanted page toolbar */
+Object.entries({
+  'ترتيب الطلبات': 'Sort requests', 'اختر كيف تبي تشوف الطلبات': 'Choose how to see requests',
+  'آخر الطلبات المنشورة': 'Most recently posted', 'الأقرب لحيّك': 'Closest to your area',
+  'الأعلى ميزانية': 'Highest budget', 'اللي ميزانيتهم أكبر أول': 'Bigger budgets first',
+  'الأقل ردود': 'Fewest replies', 'فرصتك أكبر إنك أول واحد يرد': 'Better chance to be the first to reply',
+  'ناس يدوّرون على أغراض أو يحتاجون خدمات — إذا عندك، رد عليهم مباشرة.': 'People looking for items or needing services — if you have it, reply directly.',
+  'ما فيه طلبات بهذا الفلتر': 'No requests match this filter', 'اعرض كل الطلبات': 'Show all requests',
+  'خيارات التعليق': 'Comment options', 'تعليقك': 'Your comment',
+  'التعليقات يشوفها الكل — ولو كتبت رقمك تقدر تخليه لصاحب الطلب بس': 'Comments are public — if you add your number you can keep it for the requester only',
+  '🔒 الرقم لك بس': '🔒 Number visible to you only', '(معدّل)': '(edited)', '📌 مثبّت': '📌 Pinned',
+  'تعديل التعليق': 'Edit comment', 'خلّ الرقم يظهر للكل': 'Show the number to everyone',
+  'تثبيت أعلى التعليقات': 'Pin to top', 'إلغاء التثبيت': 'Unpin', 'مثلاً لرد مهم يشوفه الكل أول': 'e.g. an important reply everyone sees first',
+  'حذف التعليق': 'Delete comment', 'بلاغ عن التعليق': 'Report comment', 'مسيء أو احتيال أو إزعاج': 'Abusive, scam or spam',
+  'وصلنا بلاغك 🙏 بنراجعه': 'Report received 🙏 we\'ll review it', 'تم حذف التعليق': 'Comment deleted',
+  '✅ تم تعديل تعليقك': '✅ Your comment was updated', '🌐 رقمك صار يظهر للكل': '🌐 Your number is now visible to everyone',
+  '🔒 رقمك صار خاص': '🔒 Your number is now private', '📌 ثبّتنا التعليق': '📌 Comment pinned', 'ألغينا التثبيت': 'Unpinned',
+  '🔒 رقم خاص': '🔒 private number', '🔒 نشرنا تعليقك — رقمك ما يشوفه غير صاحبها': '🔒 Comment posted — only the owner sees your number',
+  'تعليقك يظهر للكل — بس الرقم مين يشوفه؟': 'Your comment is public — who should see the number?',
+  'الباقين يشوفون تعليقك بدون الرقم': 'Others see your comment without the number', 'الرقم للكل': 'Number for everyone',
+  '📞 تعليقك فيه رقم جوال': '📞 Your comment has a phone number', 'حفظ': 'Save',
+  'خلّ الرقم لصاحب الطلب بس': 'Keep the number for the requester only', 'خلّ الرقم لصاحب الإعلان بس': 'Keep the number for the listing owner only',
+  'الرقم لـصاحب الطلب بس': 'Number for the requester only', 'الرقم لـصاحب الإعلان بس': 'Number for the listing owner only',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^(\d+) طلب$/, m => `${m[1]} request${m[1] === '1' ? '' : 's'}`]);
+EN_RULES.push([/^تعليق (.+)$/, m => `${T(m[1])}'s comment`]);

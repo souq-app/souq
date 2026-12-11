@@ -1689,3 +1689,24 @@ button.chk.on i { background: var(--lime); border-color: var(--lime); }
 .vis-opt:active { border-color: var(--lime-t); }
 .cmt-hidden { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px dashed var(--line2); color: var(--muted); font-size: 13px; }
 .s-tag.priv { background: rgba(96, 165, 250, .15); color: #60a5fa; }
+
+/* ===== v3.4 — شريط العرض يثبت فوق + صفحة مطلوب ===== */
+.home-dock { grid-template-rows: 0fr 0fr 0fr; }
+.deep .home-dock { grid-template-rows: 1fr 1fr 0fr; }
+.deep.vdeep .home-dock { grid-template-rows: 1fr 1fr 1fr; }
+.hd-view { display: flex; align-items: center; gap: 6px; }
+.deep.vdeep .hd-view { padding-top: 8px; }
+.hd-view .views { margin-inline-start: auto; }
+.hd-view .views button { min-width: 32px; min-height: 30px; }
+.w-stick { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 6px; box-shadow: 0 1px 0 var(--line); }
+.w-stick .w-cats { margin: 0; padding: 0 18px 10px; }
+.w-stick .view-bar { padding: 0 18px 10px; }
+.wl-head .sub { padding: 0 18px; margin: 4px 0 8px; color: var(--muted); font-size: 13.5px; }
+.w-count { padding: 12px 18px 8px; color: var(--muted); font-size: 13px; }
+.w-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 18px; }
+.w-grid .wanted { width: auto; min-width: 0; }
+#wlBody .w-list { padding: 0 18px; }
+.ibtn.lime { background: var(--lime); color: var(--lime-ink); }
+.cmt-acts .cmt-more, .rc-acts .cmt-more { order: 9; margin-inline-start: auto; background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 8px; border-radius: 8px; }
+.s-tag.pin { background: rgba(212, 245, 60, .16); color: var(--lime-t); }
+.ed { color: var(--muted); font-size: 11px; }

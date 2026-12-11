@@ -580,15 +580,15 @@ function migrateV9(S) {
   S.v9 = true;
 }
 function reqCommentsHTML(r, keep = '') {
-  const cs = [...(r.comments || [])].sort((a, b) => a.t - b.t);
+  const cs0 = [...(r.comments || [])].sort((a, b) => a.t - b.t), cs = [...cs0.filter(c => c.pinned), ...cs0.filter(c => !c.pinned)];
   return `<div class="d-sec" id="rqC"><h3>الأسئلة والتعليقات <span class="c num">${cs.length}</span></h3>
-    ${cs.length ? cs.map(c => c.private && !r.mine && c.by !== USER.name ? `<div class="cmt-hidden">🔒 تعليق خاص من ${esc(c.by)} — يظهر لصاحب الطلب بس</div>` : `<div class="rc">
-      ${avaHTML(c.by, 'sm')}<div class="rc-b"><div class="rc-top"><b>${esc(c.by)}</b>${c.by === r.name ? '<span class="off-tag">صاحب الطلب</span>' : ''}${c.private ? '<span class="s-tag priv">🔒 خاص</span>' : ''}<span>${timeAgo(c.t)}</span></div>
-      <p>${esc(c.text)}</p>
-      <div class="rc-acts"><button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}">${c.liked ? '♥' : '♡'} <span class="num">${c.likes || ''}</span></button><button data-action="rc-reply" data-name="${esc(c.by)}">رد</button>${c.by === USER.name ? `<button data-action="rc-del" data-id="${r.id}" data-c="${c.id}">حذف</button>` : ''}</div></div></div>`).join('')
+    ${cs.length ? cs.map(c => `<div class="rc">
+      ${avaHTML(c.by, 'sm')}<div class="rc-b"><div class="rc-top"><b>${esc(c.by)}</b>${c.by === r.name ? '<span class="off-tag">صاحب الطلب</span>' : ''}${c.pinned ? '<span class="s-tag pin">📌 مثبّت</span>' : ''}${c.phonePrivate && canSeePhone(r.mine, c) ? '<span class="s-tag priv">🔒 الرقم لك بس</span>' : ''}${c.edited ? '<span class="ed">(معدّل)</span>' : ''}<span>${timeAgo(c.t)}</span></div>
+      <p>${esc(canSeePhone(r.mine, c) ? c.text : maskPhones(c.text))}</p>
+      <div class="rc-acts"><button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}">${c.liked ? '♥' : '♡'} <span class="num">${c.likes || ''}</span></button><button data-action="rc-reply" data-name="${esc(c.by)}">رد</button><button class="cmt-more" data-action="cm-menu" data-k="r" data-p="${r.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button></div></div></div>`).join('')
       : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
     <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="300" placeholder="اسأل عن الطلب أو علّق…" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
-    <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} التعليقات يشوفها الكل — لا تكتب رقمك هنا، استخدم المحادثة</p></div>`;
+    <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} التعليقات يشوفها الكل — ولو كتبت رقمك تقدر تخليه لصاحب الطلب بس</p></div>`;
 }
 const rqOv = id => stack.find(x => x.type === 'wanted' && x.data.id === id);
 function rqRerender(id) { const o = rqOv(id); if (o) OVR_WANTED.render(o); }
@@ -644,4 +644,70 @@ window.addEventListener('DOMContentLoaded', () => {
     if (fromAll) ui.wAllY = $('.sheet .sheet-body')?.scrollTop || 0;
     closeSheet(true); push('wanted', { id: d.id, fromAll });
   };
+});
+
+/* =========================================================
+   v3.4 — صفحة «مطلوب» كاملة بنفس أدوات «أحدث الإعلانات»
+   (الترتيب، يبيه اليوم، طريقة العرض) والشريط يثبت فوق وأنت تنزل
+   ========================================================= */
+const W_SORTS = {
+  new: ['الأحدث', '🆕', 'آخر الطلبات المنشورة', (a, b) => b.createdAt - a.createdAt],
+  near: ['الأقرب', '📍', 'الأقرب لحيّك', (a, b) => reqDist(a) - reqDist(b)],
+  budget: ['الأعلى ميزانية', '💰', 'اللي ميزانيتهم أكبر أول', (a, b) => (b.maxPrice || 0) - (a.maxPrice || 0)],
+  fresh: ['الأقل ردود', '🙋', 'فرصتك أكبر إنك أول واحد يرد', (a, b) => ((a.offers || 0) + a.responses.length) - ((b.offers || 0) + b.responses.length)],
+};
+const wSet = () => { const s = S.settings; s.wSort = W_SORTS[s.wSort] ? s.wSort : 'new'; s.wView = s.wView === 'list' ? 'list' : 'grid'; return s; };
+function wantedListBody(o) {
+  const s = wSet(), f = o.data.f || 'all';
+  const all = (S.buyerRadars || []).filter(r => !r.done);
+  const list = all.filter(r => reqPass(r, f)).filter(r => !s.wToday || r.urgency === 'today').sort(W_SORTS[s.wSort][3]);
+  const chips = [['all', 'الكل'], ['item', '🛍️ أغراض'], ['service', '🛠️ خدمات'], ...CATS.map(c => [c.id, c.name]), ...SVC_CATS.map(x => [x[0], `${x[2]} ${x[1]}`])];
+  return `
+    <div class="w-stick">
+      <div class="chips w-cats">${chips.map(([id, n]) => { const k = all.filter(r => reqPass(r, id)).length; return k || id === f ? `<button class="chip sm ${f === id ? 'on' : ''}" data-action="wanted-cat" data-v="${id}">${n} <span class="cnt num">${k}</span></button>` : ''; }).join('')}</div>
+      <div class="view-bar">
+        <button class="chip sm" data-action="w-sort">${icon('sliders', 'xs')} ${W_SORTS[s.wSort][0]} ${icon('chev', 'xs')}</button>
+        <button class="chip sm ${s.wToday ? 'on' : ''}" data-action="w-today">⚡ يبيه اليوم</button>
+        <div class="views">${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة']].map(([v, ic, lb]) => `<button class="${s.wView === v ? 'on' : ''}" data-action="w-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'sm')}</button>`).join('')}</div>
+      </div>
+    </div>
+    <div class="w-count">${list.length} طلب</div>
+    ${list.length ? (s.wView === 'list'
+      ? `<div class="w-list">${list.map(r => `<div class="w-row" data-action="req-open" data-id="${r.id}" role="button"><span class="w-ico">${reqIco(r)}</span>
+          <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${esc(r.hoodName)} · ${kmOf(reqDist(r))} كم</span><span>${r.urgency === 'today' ? '⚡ يبيه اليوم · ' : ''}${timeAgo(r.createdAt)} · ${(r.offers || 0) + r.responses.length} ردود</span></div>
+          ${icon('chevL', 'xs')}</div>`).join('')}</div>`
+      : `<div class="w-grid">${list.map(wantedCardHTML).join('')}</div>`)
+      : `<div class="empty">ما فيه طلبات بهذا الفلتر${s.wToday ? '<br><button class="link" data-action="w-today">اعرض كل الطلبات</button>' : ''}</div>`}
+    <div style="height:30px"></div>`;
+}
+const OVR_WANTEDLIST = {
+  refresh(o) { this.paint(o); },
+  render(o) {
+    o.el.innerHTML = `
+      <div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>مطلوب</h2>
+        <button class="ibtn" data-action="wmap" aria-label="الخريطة">${icon('map', 'sm')}</button>
+        <button class="ibtn lime" data-action="req-new" aria-label="اطلب شي">${icon('plus', 'sm')}</button></div>
+      <div class="scroll"><div class="wl-head"><p class="sub">ناس يدوّرون على أغراض أو يحتاجون خدمات — إذا عندك، رد عليهم مباشرة.</p></div><div id="wlBody"></div></div>`;
+    this.paint(o);
+  },
+  paint(o) {
+    const sc = $('.scroll', o.el), y = sc.scrollTop, cx = $('.w-cats', o.el)?.scrollLeft || 0;
+    $('#wlBody', o.el).innerHTML = wantedListBody(o);
+    sc.scrollTop = y; const c = $('.w-cats', o.el); if (c) c.scrollLeft = cx;
+  },
+};
+const wlO = () => curOv('wantedlist');
+Object.assign(EXTRA_ACTIONS, {
+  'w-sort': () => {
+    const cur = wSet().wSort;
+    openSheet(`<h3>ترتيب الطلبات</h3><p class="sub">اختر كيف تبي تشوف الطلبات</p>
+      ${Object.entries(W_SORTS).map(([k, [n, e, d]]) => `<button class="opt ${cur === k ? 'on' : ''}" data-action="w-sort-set" data-v="${k}"><span class="e">${e}</span><span><b>${n}</b><span>${d}</span></span>${cur === k ? icon('check', 'sm') : ''}</button>`).join('')}`);
+  },
+  'w-sort-set': d => { S.settings.wSort = d.v; save(); closeSheet(); haptic(6); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
+  'w-today': () => { S.settings.wToday = !S.settings.wToday; save(); haptic(5); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
+  'w-view': d => { S.settings.wView = d.v; save(); haptic(5); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
+});
+window.addEventListener('DOMContentLoaded', () => {
+  ACTIONS['wanted-all'] = d => { closeSheet(true); push('wantedlist', { f: d?.v || 'all' }); };
+  ACTIONS['wanted-cat'] = d => { const o = wlO(); if (!o) return; o.data.f = d.v; haptic(5); OVR_WANTEDLIST.paint(o); };
 });

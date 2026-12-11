@@ -361,7 +361,7 @@ function enableSheetDrag(sheet) {
    Navigation stack — push/pop with parallax + swipe-back
    ========================================================= */
 const stack = [];
-const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS, myreviews: OVR_MYREVIEWS, wanted: OVR_WANTED, wmap: OVR_WMAP, reqnew: OVR_REQNEW };
+const OVR = { seller: OVR_SELLER, imgsearch: OVR_IMGSEARCH, settings: OVR_SETTINGS, myreviews: OVR_MYREVIEWS, wanted: OVR_WANTED, wmap: OVR_WMAP, reqnew: OVR_REQNEW, wantedlist: OVR_WANTEDLIST };
 const baseEl = () => $('#screen');
 const topEl = () => stack.length ? stack.at(-1).el : baseEl();
 
@@ -476,6 +476,8 @@ function onBaseScroll() {
   baseEl().classList.toggle('scrolled', y > 40);
   const ch = ui.tab === 'home' && $('.home-chips', baseEl());
   baseEl().classList.toggle('deep', !!ch && ch.getBoundingClientRect().bottom < 60);
+  const vb = ui.tab === 'home' && $('#homeGrid', baseEl()), ab = $('.appbar', baseEl());
+  baseEl().classList.toggle('vdeep', !!vb && !!ab && vb.getBoundingClientRect().top < ab.getBoundingClientRect().bottom - 20);
 }
 
 /* ───────── فقاعة الشريط السفلي السائلة (spring + تمدد حسب السرعة + سحب بالإصبع) ───────── */

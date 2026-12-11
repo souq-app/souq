@@ -47,15 +47,15 @@ window.addEventListener('DOMContentLoaded', () => {
   EXTRA_FORMS.comment = f => hasPhone(f.c?.value || "") && !f.dataset.vis ? askPhoneVis(f, findL(f.dataset.id)?.mine) : (_cm(f), markPrivate(f, () => findL(f.dataset.id)?.comments, () => { const o = curOv("details"); if (o) OVR.details.render(o); }));
 });
 
-/* رقم الجوال في التعليق: يختار المعلّق يظهر لصاحب الإعلان فقط أو للكل */
+/* رقم الجوال في التعليق: التعليق يظهر للكل، والرقم بس يختار المعلّق يظهر لصاحب الإعلان فقط أو للكل */
 let PHONE_FORM = null;
 function askPhoneVis(f, ownerIsMe, who = 'صاحب الإعلان') {
   if (ownerIsMe) { f.dataset.vis = 'all'; f.requestSubmit(); return; }
   PHONE_FORM = f;
-  openSheet(`<h3>📞 تعليقك فيه رقم جوال</h3><p class="sub">مين تبي يشوفه؟</p>
+  openSheet(`<h3>📞 تعليقك فيه رقم جوال</h3><p class="sub">تعليقك يظهر للكل — بس الرقم مين يشوفه؟</p>
     <div class="vis-opts">
-      <button class="vis-opt" data-action="phone-vis" data-v="owner"><span>🔒</span><b>${who} بس</b><small>الباقين يشوفون «تعليق خاص»</small></button>
-      <button class="vis-opt" data-action="phone-vis" data-v="all"><span>🌐</span><b>الكل</b><small>أي أحد يفتح الصفحة يشوف رقمك</small></button>
+      <button class="vis-opt" data-action="phone-vis" data-v="owner"><span>🔒</span><b>الرقم لـ${who} بس</b><small>الباقين يشوفون تعليقك بدون الرقم</small></button>
+      <button class="vis-opt" data-action="phone-vis" data-v="all"><span>🌐</span><b>الرقم للكل</b><small>أي أحد يفتح الصفحة يشوف رقمك</small></button>
     </div>`);
 }
 EXTRA_ACTIONS['phone-vis'] = d => {
@@ -67,12 +67,54 @@ function markPrivate(f, getList, rerender) {
   const vis = f.dataset.vis; delete f.dataset.vis;
   if (vis !== 'owner') return;
   const c = (getList() || []).filter(x => x.by === USER.name).sort((a, b) => b.t - a.t)[0];
-  if (c) { c.private = true; save(); rerender(); toast('🔒 تعليقك خاص — ما يشوفه غير صاحبها'); }
+  if (c) { c.phonePrivate = true; save(); rerender(); toast('🔒 نشرنا تعليقك — رقمك ما يشوفه غير صاحبها'); }
 }
-const PRIV_HIDDEN = (who) => `<div class="cmt-hidden">🔒 تعليق خاص من ${esc(who)} — يظهر لصاحب الإعلان بس</div>`;
+/* يخفي الرقم بس (عربي أو إنجليزي) ويخلّي باقي الكلام */
+const PHONE_MASK = '🔒 رقم خاص';
+const maskPhones = t => String(t).replace(/[+\d٠-٩][\d٠-٩\s-]{7,}[\d٠-٩]/g, m => m.replace(/[^\d٠-٩]/g, '').length >= 9 ? PHONE_MASK : m);
+const canSeePhone = (ownerMine, c) => ownerMine || c.by === USER.name || !c.phonePrivate;
+
+/* ── التحكم بالتعليقات: صاحب التعليق يعدّل ويحذف، وصاحب الإعلان يحذف ويثبّت ── */
 const _commentHTML = commentHTML;
 commentHTML = (l, c, n) => {
-  if (c.private && !l.mine && c.by !== USER.name) return PRIV_HIDDEN(c.by);
-  const h = _commentHTML(l, c, n);
-  return c.private ? h.replace('<span class="ct">', '<span class="s-tag priv">🔒 خاص</span><span class="ct">') : h;
+  const shown = canSeePhone(l.mine, c) ? c : { ...c, text: maskPhones(c.text || '') };
+  let h = _commentHTML(l, shown, n);
+  const tags = (c.pinned ? '<span class="s-tag pin">📌 مثبّت</span>' : '') + (c.phonePrivate && canSeePhone(l.mine, c) ? '<span class="s-tag priv">🔒 الرقم لك بس</span>' : '') + (c.edited ? '<span class="ed">(معدّل)</span>' : '');
+  if (tags) h = h.replace('<span class="ct">', tags + '<span class="ct">');
+  return h.replace('<div class="cmt-acts">', `<div class="cmt-acts"><button class="cmt-more" data-action="cm-menu" data-k="l" data-p="${l.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button>`);
+};
+
+const cmCtx = d => {
+  if (d.k === 'r') { const r = reqById(d.p); return r && { list: r.comments || [], mine: r.mine, ownerWord: 'الطلب', redraw: () => rqRerender(r.id) }; }
+  const l = findL(d.p); return l && { list: l.comments || [], mine: l.mine, ownerWord: 'الإعلان', redraw: () => { const o = curOv('details'); if (o) OVR.details.render(o); } };
+};
+Object.assign(EXTRA_ACTIONS, {
+  'cm-menu': d => {
+    const x = cmCtx(d); const c = x?.list.find(y => y.id === d.c); if (!c) return;
+    const me = c.by === USER.name;
+    const opt = (act, ico, t, sub, cls = '') => `<button class="opt ${cls}" data-action="${act}" data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"><span class="e">${ico}</span><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span></button>`;
+    openSheet(`<h3>${me ? 'تعليقك' : `تعليق ${esc(c.by)}`}</h3>
+      ${me && !c.audio ? opt('cm-edit', '✏️', 'تعديل التعليق', '') : ''}
+      ${me && c.phonePrivate != null && hasPhone(c.text) ? opt('cm-phone', c.phonePrivate ? '🌐' : '🔒', c.phonePrivate ? 'خلّ الرقم يظهر للكل' : `خلّ الرقم لصاحب ${x.ownerWord} بس`, '') : me && hasPhone(c.text) ? opt('cm-phone', '🔒', `خلّ الرقم لصاحب ${x.ownerWord} بس`, '') : ''}
+      ${x.mine ? opt('cm-pin', '📌', c.pinned ? 'إلغاء التثبيت' : 'تثبيت أعلى التعليقات', c.pinned ? '' : 'مثلاً لرد مهم يشوفه الكل أول') : ''}
+      ${me || x.mine ? opt('cm-del', '🗑️', 'حذف التعليق', me ? '' : `بصفتك صاحب ${x.ownerWord}`, 'danger') : ''}
+      ${!me ? opt('cm-report', '🚩', 'بلاغ عن التعليق', 'مسيء أو احتيال أو إزعاج') : ''}`);
+  },
+  'cm-edit': d => {
+    const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return;
+    openSheet(`<h3>تعديل التعليق</h3><form data-form="cm-edit" data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"><textarea class="input" name="t" rows="4" maxlength="300">${esc(c.text)}</textarea><button class="btn lime block big" style="margin-top:12px">حفظ</button></form>`,
+      { onMount: s => { const t = $('textarea', s); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
+  },
+  'cm-phone': d => { const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return; c.phonePrivate = !c.phonePrivate; save(); closeSheet(true); x.redraw(); toast(c.phonePrivate ? '🔒 رقمك صار خاص' : '🌐 رقمك صار يظهر للكل'); },
+  'cm-pin': d => { const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return; const on = !c.pinned; x.list.forEach(y => { y.pinned = false; }); c.pinned = on; save(); closeSheet(true); x.redraw(); toast(on ? '📌 ثبّتنا التعليق' : 'ألغينا التثبيت'); },
+  'cm-del': d => {
+    const x = cmCtx(d), i = x?.list.findIndex(y => y.id === d.c); if (i == null || i < 0) return;
+    x.list.splice(i, 1); save(); closeSheet(true); haptic(10); x.redraw(); toast('تم حذف التعليق');
+  },
+  'cm-report': () => { closeSheet(true); toast('وصلنا بلاغك 🙏 بنراجعه'); },
+});
+EXTRA_FORMS['cm-edit'] = f => {
+  const x = cmCtx(f.dataset), c = x?.list.find(y => y.id === f.dataset.c), t = f.t.value.trim(); if (!c || !t) return;
+  if (t !== c.text) { c.text = t; c.edited = true; if (hasPhone(t) && c.phonePrivate == null) c.phonePrivate = true; }
+  save(); closeSheet(true); x.redraw(); toast('✅ تم تعديل تعليقك');
 };

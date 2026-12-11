@@ -310,8 +310,8 @@ function migrateV5(S) {
 /* =========================================================
    التعليقات: ترقيم، إعجاب، منشن ورد، وتعليق صوتي
    ========================================================= */
-const cmtSorted = l => l.comments.slice().sort((a, b) => a.t - b.t);
-const cmtNum = (l, id) => cmtSorted(l).findIndex(c => c.id === id) + 1;
+const cmtSorted = l => { const a = l.comments.slice().sort((x, y) => x.t - y.t); return [...a.filter(c => c.pinned), ...a.filter(c => !c.pinned)]; };
+const cmtNum = (l, id) => l.comments.slice().sort((a, b) => a.t - b.t).findIndex(c => c.id === id) + 1;
 function cmtPeople(l) {
   const names = [l.seller?.name, ...l.comments.map(c => c.by)].filter(n => n && n !== USER.name);
   return [...new Set(names)];
@@ -1346,6 +1346,7 @@ function homeDockHTML() {
       <button class="ibtn sm" data-action="go-top" aria-label="للأعلى">${icon('chev', 'xs up')}</button>
     </div>
     <div class="hd-chips">${cats.map(c => `<button class="chip sm ${ui.cat === c.id ? 'on' : ''}" data-action="cat" data-cat="${c.id}">${c.id === 'all' ? icon('all', 'xs') : icon(CAT_ICON[c.id], 'xs')} ${c.name}</button>`).join('')}</div>
+    <div class="hd-view">${homeViewBarInner()}</div>
   </div>`;
 }
 Object.assign(EXTRA_ACTIONS, {
@@ -1707,3 +1708,11 @@ window.addEventListener('DOMContentLoaded', () => {
     refreshVisible();
   };
 });
+
+/* v3.4 — أدوات «أحدث الإعلانات» تثبت فوق وأنت تنزل */
+function homeViewBarInner() {
+  const st = S.settings, sortKey = SORTS[st.homeSort] ? st.homeSort : 'new';
+  return `<button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
+    <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} متوفر اليوم</button>
+    <div class="views">${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة'], ['big', 'photo', 'صور كبيرة']].map(([v, ic, lb]) => `<button class="${(st.homeView || 'grid') === v ? 'on' : ''}" data-action="home-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'sm')}</button>`).join('')}</div>`;
+}
