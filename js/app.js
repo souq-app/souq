@@ -44,6 +44,8 @@ const avaHTML = (name, cls = '', online = false) => name === 'دعم سوق' ? `
 
 /* ───────── Icons ───────── */
 const ICONS = {
+  compare: '<rect x="3" y="4" width="7" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="4" width="7" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',
+  fontsize: '<path d="M4 7V5h16v2M9 19h6M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   spark: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -160,7 +162,7 @@ function seedState() {
       ] },
     ],
     notifications: [
-      { id: 'n1', icon: '🎯', text: 'رادارك «آيفون جديد» لقى إعلان في العقيق بـ 3,900 ر.س', t: now - 2 * H, read: false, listingId: 1 },
+      { id: 'n1', icon: '🎯', text: 'تنبيهك «آيفون جديد» لقى إعلان في العقيق بـ 3,900 ر.س', t: now - 2 * H, read: false, listingId: 1 },
       { id: 'n2', icon: '✅', text: 'أكّد توفر «طاولة طعام رخام» اليوم ليظهر بشارة «متوفر ومؤكد اليوم»', t: now - 5 * H, read: false, listingId: 12 },
       { id: 'n3', icon: '🔥', text: 'سعر لقطة قريب منك: كنب مودرن 7 مقاعد بـ 1,800 ر.س في الياسمين', t: now - 9 * H, read: true, listingId: 11 },
     ],
@@ -170,10 +172,12 @@ function seedState() {
 
 let S;
 try { S = JSON.parse(localStorage.getItem(STORE_KEY)); } catch { S = null; }
-if (!S || !S.listings) S = seedState();
-S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, ...(S.settings || {}) };
+if (!S || !S.listings) { S = seedState(); freshUser(S); } else if (S.onboarded === undefined) S.onboarded = true;
+S.settings = { theme: 'dark', radarAlerts: true, msgAlerts: true, dealAlerts: true, dropAlerts: true, ...(S.settings || {}) };
 S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
+if (S.account.since) USER.since = S.account.since;
+if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
 migrateV4(S); migrateV5(S); migrateV6(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
@@ -243,7 +247,7 @@ function cardHTML(l, i = 0) {
     ${mediaHTML(l, `${isConfirmed(l) ? `<span class="check" title="متوفر ومؤكد اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
     <div class="card-b">
       <h3>${esc(l.title)}</h3>
-      <div class="price num">${fmt(l.price)} ${SAR}</div>
+      <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
       <div class="meta">${icon('pin', 'xs')} ${l.hood} · <span class="km num">${kmTxt(l)} كم</span></div>
     </div></article>`;
 }
@@ -253,7 +257,7 @@ function rowHTML(l, i = 0) {
     ${mediaHTML(l)}
     <div class="row-b">
       <h3>${esc(l.title)}</h3>
-      <div class="price num">${fmt(l.price)} ${SAR}</div>
+      <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
       <div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span>${isConfirmed(l) ? '<span class="pill ok">متوفر ومؤكد اليوم ✓</span>' : ''}</div>
       <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${timeAgo(l.postedAt)}</div>
     </div></button>`;
@@ -621,7 +625,7 @@ function appbarHTML(title, dock = '') {
   return `<header class="appbar">
     <div class="acts"><button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button></div>
     <span class="mini-title">${title}</span>
-    <span class="logo">Souq</span>${dock}
+    <span class="logo">${IS_EN ? 'Souq' : 'سوق'}</span>${dock}
   </header>`;
 }
 
@@ -649,7 +653,7 @@ function renderHome() {
     ${homeSubHTML()}
     <button class="near" data-action="nearby">
       <span class="near-ico">${icon('map', 'sm')}</span>
-      <span><b>الخريطة الحية</b><span>${near5} إعلان خلال 5 كم من حي ${S.hood}</span></span>
+      <span><b>الإعلانات القريبة على الخريطة</b><span>${near5} إعلان خلال 5 كم من حي ${S.hood}</span></span>
       <span class="go">${icon('chevL', 'sm')}</span>
     </button>
     ${ui.cat === 'all' ? wantedHTML() : ''}
@@ -683,7 +687,7 @@ const AS_SUGGEST = IS_EN ? ['Samsung phone around 2000', 'Clean sofa under 2500 
 const countWord = n => n === 1 ? 'خيار واحد' : n === 2 ? 'خيارين' : n <= 10 ? `${n} خيارات` : `${n} خيار`;
 
 function renderAssistant() {
-  if (!ui.assistant.length) ui.assistant.push({ from: 'bot', type: 'text', text: 'هلا والله! 👋 قل لي وش تدور عليه وكم ميزانيتك، وأطلع لك أفضل الإعلانات مع مقارنة الأسعار بالسوق.\nوإذا ما لقيت طلبك، فعّل «رادار الطلب» 🎯 وأبلغك أول ما ينزل.', t: Date.now() });
+  if (!ui.assistant.length) ui.assistant.push({ from: 'bot', type: 'text', text: 'هلا والله! 👋 قل لي وش تدور عليه وكم ميزانيتك، وأطلع لك أفضل الإعلانات مع مقارنة الأسعار بالسوق.\nوإذا ما لقيت طلبك، اضغط «نبّهني إذا نزل» 🎯 وأبلغك أول ما ينزل.', t: Date.now() });
   baseEl().innerHTML = `
     ${appbarHTML('المساعد الذكي')}
     <div class="big-title"><h1>المساعد الذكي</h1><p>ابحث عن أي منتج أو أعلن عنه بالصوت أو النص</p></div>
@@ -691,7 +695,7 @@ function renderAssistant() {
     <div class="composer-wrap">
       <div class="chips">${AS_SUGGEST.map(s => `<button class="chip sm" data-action="as-chip" data-text="${esc(s)}">${esc(s)}</button>`).join('')}</div>
       <form class="composer" data-form="assistant">
-        <button type="button" class="cam" data-action="radar-open" aria-label="رادار جديد">${icon('target', 'sm')}</button>
+        <button type="button" class="cam" data-action="radar-open" aria-label="تنبيه جديد">${icon('target', 'sm')}</button>
         <input id="asInput" name="q" placeholder="اسأل عن أي منتج..." autocomplete="off" enterkeyhint="send">
         <button type="button" class="mic" data-action="voice" data-mode="assistant" aria-label="تكلّم">${icon('mic', 'sm')}</button>
       </form>
@@ -742,7 +746,7 @@ function resultsMsgHTML(m) {
       <button class="chip sm" data-action="nearby" data-q="${esc(m.q)}">${icon('map')} اعرض على الخريطة</button>
       <button class="chip sm" data-action="as-edit" data-text="${esc(m.q)}">${icon('sliders')} عدّل البحث</button>
       ${catName ? `<button class="chip sm" data-action="results" data-q="${esc(catName)}">${icon(CAT_ICON[m.radar.cat])} أظهر ${catName} فقط</button>` : ''}
-      <button class="chip sm outline-lime" data-action="radar-open" data-item="${esc(m.radar.item)}" data-cat="${m.radar.cat || ''}" data-max="${m.radar.maxPrice}" data-hood="${esc(m.radar.hood)}">${icon('target')} تفعيل رادار الطلب</button>
+      <button class="chip sm outline-lime" data-action="radar-open" data-item="${esc(m.radar.item)}" data-cat="${m.radar.cat || ''}" data-max="${m.radar.maxPrice}" data-hood="${esc(m.radar.hood)}">${icon('target')} نبّهني إذا نزل</button>
     </div>
   </div>`;
 }
@@ -766,7 +770,7 @@ function assistantAnswer(text) {
     const rel = pool.filter(l => kwScore(l.title, kws) >= 0.5);
     if (rel.length) pool = rel; else if (cat) exact = false; else pool = [];
   }
-  if (!pool.length) return { from: 'bot', type: 'text', text: `للأسف ما لقيت إعلانات عن «${itemLabel(kws, cat)}» حالياً 😕\nاضغط زر الرادار 🎯 وفعّل طلبك، وأول ما ينزل إعلان أبلغك.` };
+  if (!pool.length) return { from: 'bot', type: 'text', text: `للأسف ما لقيت إعلانات عن «${itemLabel(kws, cat)}» حالياً 😕\nاضغط 🎯 «نبّهني إذا نزل»، وأول ما ينزل إعلان أبلغك.` };
   const prices = pool.map(l => l.price);
   const avgP = Math.round(avg(prices) / 10) * 10;
   let lo = Math.min(...prices), hi = Math.max(...prices);
@@ -781,7 +785,7 @@ function assistantAnswer(text) {
   if (within.length) {
     txt = `${exact ? 'حصلت لك' : 'ما لقيت نفس الطلب بالضبط، بس حصلت لك'} ${countWord(within.length)} من ${label}${budget ? ` بحدود ${fmt(budget)} ر.س` : ''}${hood ? ` قريبة من ${hood}` : ' في الرياض'} 👇`;
   } else {
-    txt = `ما فيه شي حالياً بميزانيتك ${fmt(budget)} ر.س 😕 أرخص خيار موجود بـ ${fmt(Math.min(...prices))} ر.س. فعّل رادار الطلب وأبلغك أول ما ينزل إعلان بسعرك 🎯`;
+    txt = `ما فيه شي حالياً بميزانيتك ${fmt(budget)} ر.س 😕 أرخص خيار موجود بـ ${fmt(Math.min(...prices))} ر.س. اضغط «نبّهني إذا نزل» وأبلغك أول ما ينزل إعلان بسعرك 🎯`;
     within = pool.slice().sort((a, b) => a.price - b.price).slice(0, 3);
   }
   if (budget) {
@@ -816,14 +820,14 @@ function radarMatch(r, l) {
   return true;
 }
 function openRadarSheet(pref = {}) {
-  openSheet(`<h3>🎯 تفعيل رادار الطلب</h3>
+  openSheet(`<h3>🎯 نبّهني إذا نزل</h3>
     <p class="sub">احفظ طلبك، وأول ما يُنشر إعلان يطابقه نبلغك فوراً — ونبلغ البائع إن فيه مشتري جاهز.</p>
     <form data-form="radar">
       <div class="field"><label>وش تدور عليه؟</label><input class="input" name="item" required value="${esc(pref.item || '')}" placeholder="مثلاً: آيفون 14 برو"></div>
       <div class="field"><label>القسم</label><select class="input" name="cat"><option value="">أي قسم</option>${CATS.map(c => `<option value="${c.id}" ${pref.cat === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
       <div class="field"><label>أقصى سعر</label><div class="money"><input class="input" name="max" type="number" inputmode="numeric" min="1" required value="${pref.max || ''}" placeholder="3000"><span>ر.س</span></div></div>
       <div class="field"><label>الحي</label><select class="input" name="hood">${['أي حي', ...Object.keys(HOODS)].map(h => `<option ${pref.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
-      <button class="btn lime block">تفعيل الرادار</button>
+      <button class="btn lime block">تفعيل التنبيه</button>
     </form>`);
 }
 function saveRadar(fd) {
@@ -834,9 +838,9 @@ function saveRadar(fd) {
   S.myRadars.unshift(r);
   const n = active().filter(l => !l.mine && radarMatch(r, l)).length;
   save(); closeSheet(); haptic(14);
-  toast(`🎯 تم تفعيل الرادار${n ? ` — ${n} إعلان يطابق طلبك الحين` : ''}`, 'radar');
+  toast(`🎯 تم تفعيل التنبيه${n ? ` — ${n} إعلان يطابق طلبك الحين` : ''}`, 'radar');
   if (ui.tab === 'assistant' && !stack.length) {
-    ui.assistant.push({ from: 'bot', type: 'text', text: `تم ✅ الرادار شغّال على «${item}» بحد أقصى ${fmt(maxPrice)} ر.س${r.hood !== 'أي حي' ? ` في ${r.hood}` : ''}. تلقاه في «حسابي ← الرادار».` });
+    ui.assistant.push({ from: 'bot', type: 'text', text: `تم ✅ التنبيه شغّال على «${item}» بحد أقصى ${fmt(maxPrice)} ر.س${r.hood !== 'أي حي' ? ` في ${r.hood}` : ''}. تلقاه في «حسابي ← تنبيهاتي».` });
     renderAssistantMsgs();
   } else refreshVisible();
 }
@@ -871,7 +875,7 @@ function renderAdd() {
     <div class="panel" id="draftPanel">
       <div class="panel-h"><h3>${icon('spark', 'sm')} مسودة الإعلان</h3>${d.auto ? `<span class="ai-tag">${icon('check', 'xs')} تم الإنشاء بالمساعد</span>` : ''}</div>
       <div class="photos">
-        <label class="ph-add" aria-label="إضافة صور">${icon('plus')}<input type="file" id="photoInput" accept="image/*" multiple hidden></label>
+        <label class="ph-add" aria-label="إضافة صور">${icon('image', 'sm')}<span>${d.photos.length ? 'صور أكثر' : 'أضف صور'}</span><input type="file" id="photoInput" accept="image/*" multiple hidden></label>
         ${d.photos.map((p, i) => `<div class="ph"><img src="${p}" alt=""><button data-action="photo-rm" data-i="${i}" aria-label="حذف">×</button></div>`).join('')}
       </div>
       ${row('title', 'type', 'عنوان الإعلان', esc(d.title))}
@@ -883,8 +887,9 @@ function renderAdd() {
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('ptype', 'hand', 'طريقة التسعير', d.priceType === 'negotiable' ? `على السوم${d.minOffer ? ` · أقل سوم ${fmt(d.minOffer)} ر.س` : ''}` : 'سعر نهائي')}
       ${row('hood', 'pin', 'الحي', `حي ${d.hood}، الرياض`)}
+      <p class="f-note">${icon('shield', 'xs')} يظهر للناس اسم الحي بس، مو موقعك بالضبط</p>
       ${row('cond', 'badge', 'حالة السلعة', d.condition || '')}
-      <div class="frow" style="cursor:default"><span class="fi">${icon('phone', 'sm')}</span><span class="fb"><span>إظهار رقم جوالي</span><b style="font-size:13px;font-weight:500;color:var(--muted);white-space:normal">${d.showPhone !== false ? 'المشتري يقدر يتصل ويراسلك واتساب' : 'مخفي — التواصل بالمحادثة فقط'}</b></span><button class="switch ${d.showPhone !== false ? 'on' : ''}" role="switch" aria-checked="${d.showPhone !== false}" aria-label="إظهار رقم جوالي" data-action="draft-phone"></button></div>
+      ${contactModeHTML(d)}
     </div>
     <div style="padding:0 18px"><button class="btn lime block" data-action="publish" style="height:54px;font-size:16px">نشر الإعلان</button></div>`;
   $('#photoInput').addEventListener('change', e => addPhotos(e.target.files));
@@ -1020,6 +1025,8 @@ function publish() {
   if (!d.title?.trim()) return openFieldEditor('title');
   if (!d.cat) return openFieldEditor('cat');
   if (!d.price || d.price <= 0) return openFieldEditor('price');
+  if (!S.account.phone) { ui.afterLink = () => publish(); openLinkSheet('phone'); return toast('وثّق جوالك أول عشان تنشر 🔒'); }
+  if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.condition) d.condition = 'مستعمل - ممتاز';
   let minOffer = null;
   if (d.priceType === 'negotiable') {
@@ -1054,7 +1061,7 @@ function showRadarHit(l, matches) {
   openSheet(`<div class="radar-hit">
     <div class="radar-anim">🎯</div>
     <h3>يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!</h3>
-    <p class="sub" style="margin:6px 0 0">إعلانك «${esc(l.title)}» طابق ${matches.length > 1 ? `${matches.length} طلبات رادار` : 'طلب رادار'}</p>
+    <p class="sub" style="margin:6px 0 0">إعلانك «${esc(l.title)}» طابق ${matches.length > 1 ? `${matches.length} طلبات تنبيه` : 'طلب تنبيه'}</p>
     <ul>${matches.map(r => `<li>🛒 ${esc(r.buyer)} يبحث عن «${esc(r.item)}» بحد أقصى <b class="num">${fmt(r.maxPrice)} ر.س</b>${r.hood !== 'أي حي' ? ` في ${r.hood}` : ''}</li>`).join('')}</ul>
     <div class="btn-col">
       <button class="btn lime block" data-action="radar-contact" data-id="${l.id}" data-buyer="${esc(matches[0].buyer)}">${icon('chat', 'sm')} راسل المشتري الآن</button>
@@ -1296,13 +1303,13 @@ function renderProfile() {
     body = act.length ? act.map(mineHTML).join('') : '<div class="empty"><div class="e">📦</div>ما عندك إعلانات نشطة.<br><button class="link" data-action="tab" data-tab="add">أضف إعلانك الأول</button></div>';
     if (sold.length) body += `<div class="sec" style="margin-top:8px"><h2 style="font-size:15px">المؤرشفة (تم البيع)</h2><span class="c">${sold.length}</span></div>` + sold.map(mineHTML).join('');
   } else if (t === 'radar') {
-    body = `<div style="padding:0 18px 12px"><button class="btn block outline" data-action="radar-open">${icon('plus', 'sm')} رادار طلب جديد</button></div>` +
+    body = `<div style="padding:0 18px 12px"><button class="btn block outline" data-action="radar-open">${icon('plus', 'sm')} تنبيه جديد</button></div>` +
       (S.myRadars.length ? S.myRadars.map(r => {
         const n = active().filter(l => !l.mine && radarMatch(r, l)).length;
         return `<div class="radar-item"><span class="radar-ico">${icon('target')}</span>
           <div class="radar-b" data-action="radar-view" data-id="${r.id}"><b>${esc(r.item)}</b><span class="num">حتى ${fmt(r.maxPrice)} ر.س · ${r.hood}</span><span class="match">${n ? `${n} إعلان مطابق الحين ←` : 'يراقب الإعلانات الجديدة…'}</span></div>
           <button class="del" data-action="radar-del" data-id="${r.id}" aria-label="حذف">${icon('trash', 'sm')}</button></div>`;
-      }).join('') : '<div class="empty"><div class="e">🎯</div>ما عندك طلبات رادار.</div>');
+      }).join('') : '<div class="empty"><div class="e">🎯</div>ما عندك طلبات تنبيه.</div>');
   } else if (t === 'following') {
     body = followingHTML();
   } else {
@@ -1314,7 +1321,7 @@ function renderProfile() {
     <div class="pcard">
       <div class="p-top">
         <button class="p-ava" data-action="photo-sheet" aria-label="الصورة الشخصية">${avaHTML(USER.name, 'lg')}<span class="p-cam">${icon('camera', 'xs')}</span></button>
-        <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p>⭐ ${myRating()} · عضو منذ ${USER.since} · حي ${S.hood}</p></div>
+        <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p>${myRating() ? `⭐ ${myRating()}` : '🆕 حساب جديد'} · عضو منذ ${USER.since} · حي ${S.hood}</p></div>
         <button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button>
       </div>
       ${S.account.bio ? `<p class="p-bio">${esc(S.account.bio)}</p>` : ''}
@@ -1326,7 +1333,7 @@ function renderProfile() {
       </div>
       ${profileCompleteHTML()}
     </div>
-    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'الرادار'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
+    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'تنبيهاتي'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
     ${profileMenuHTML()}`;
 }
@@ -1346,12 +1353,15 @@ function settingsHTML() {
     <div class="set-group"><h4>المظهر واللغة</h4><div class="set-card">
       <div class="set-row theme"><span class="si g">${icon('moon', 'sm')}</span><span class="sb"><b>مظهر التطبيق</b><span>ليلي، نهاري، أو حسب إعدادات جهازك</span></span>
         ${segHTML('theme', [['dark', '🌙 ليلي'], ['light', '☀️ نهاري'], ['auto', '⚙️ تلقائي']], st.theme, 'theme')}</div>
+      <div class="set-row theme"><span class="si g">${icon('fontsize', 'sm')}</span><span class="sb"><b>حجم الخط</b><span>كبّر الكلام والأزرار عشان تقرأ براحة</span></span>
+        ${segHTML('fs', [['1', 'عادي'], ['1.15', 'كبير'], ['1.3', 'كبير جداً']], String(st.fontScale || 1), 'font-size')}</div>
       <button class="set-row" data-action="open-lang"><span class="si g">${icon('globe', 'sm')}</span><span class="sb"><b>اللغة</b><span>${lang[2]} ${lang[1]}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
     </div></div>
     <div class="set-group"><h4>الإشعارات</h4><div class="set-card">
-      ${sw('radarAlerts', 'تنبيهات رادار الطلب', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك', 'target')}
+      ${sw('radarAlerts', 'تنبيهات «نبّهني إذا نزل»', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك', 'target')}
       ${sw('msgAlerts', 'الرسائل الجديدة', 'رسائل البائعين والمشترين والسوم', 'chat')}
       ${sw('dealAlerts', 'أسعار اللقطة القريبة', 'عروض أقل من سعر السوق حولك', 'bell')}
+      ${sw('dropAlerts', 'نزول سعر المفضلة', 'نبلغك إذا البائع نزّل سعر إعلان حفظته', 'heart')}
     </div></div>
     <p class="set-foot">إظهار رقمك أو إخفاؤه تتحكم فيه من كل إعلان على حدة (عند النشر أو من صفحة الإعلان).</p>
   </div>`;
@@ -1408,6 +1418,7 @@ OVR.details = {
       <div class="ohead" id="dHead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         <h2>${esc(c.name)}</h2>
+        ${l.mine ? '' : `<button class="ibtn ${(S.compare || []).includes(l.id) ? 'on' : ''}" data-action="cmp-add" data-id="${l.id}" aria-label="قارن">${icon('compare', 'sm')}</button>`}
         <button class="ibtn" data-action="share" data-id="${l.id}" aria-label="مشاركة">${icon('share', 'sm')}</button>
         <button class="ibtn fav ${isFav ? 'on' : ''}" style="position:static;backdrop-filter:none" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart', 'sm')}</button>
       </div>
@@ -1416,14 +1427,14 @@ OVR.details = {
           ${tagsHTML(l)}
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
-            <div class="d-price num">${fmt(l.price)} <small>ر.س</small>${l.priceType === 'negotiable' ? '<em>قابل للسوم</em>' : ''}</div>
-            ${b.cls !== 'high' ? `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>` : ''}
+            <div class="d-price num">${fmt(l.price)} <small>ر.س</small>${l.priceType === 'negotiable' ? '<em class="exp" data-action="explain" data-k="nego" role="button">قابل للسوم ⓘ</em>' : ''}</div>
+            ${b.cls !== 'high' ? `<button class="pill ${b.cls} exp" data-action="explain" data-k="${b.cls}">${b.ico} ${b.text} ⓘ</button>` : ''}
           </div>
           <div class="d-sub">
-            <span>${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b></span>
+            <button class="exp-plain" data-action="explain" data-k="loc">${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
             <span>${icon('clock', 'xs')} ${timeAgo(l.postedAt)}</span>
             <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
-            ${isConfirmed(l) ? '<span class="ok-dot">● متوفر اليوم</span>' : ''}
+            ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● متوفر اليوم ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
           <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
@@ -1455,7 +1466,7 @@ OVR.details = {
               ${origPriceSpec(l)}
               ${spec('الفئة', c.name)}
               ${spec('التسعير', l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي')}
-              ${spec('السعر العادل', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
+              ${spec('<button class="exp-plain" data-action="explain" data-k="fairrange">السعر العادل ⓘ</button>', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
               <button class="spec link-row" data-action="nearby" data-focus="${l.id}"><span>الموقع</span><b>حي ${l.hood} ${icon('chevL', 'xs')}</b></button>
             </div>
           </div>
@@ -2038,6 +2049,7 @@ function linkVerify(f) {
   const code = $$('.otp input', f).map(i => i.value).join('');
   if (!/^\d{4}$/.test(code)) return toast('اكتب الرمز كامل');
   const wasOut = S.account.loggedOut; S.account[f.dataset.k] = f.dataset.v; S.account.loggedOut = false; save(); haptic(16);
+  const after = ui.afterLink; ui.afterLink = null; if (after) setTimeout(after, 380);
   if (wasOut) { closeSheet(); refreshAll(); return toast('أهلاً بعودتك 👋'); }
   closeSheet();
   refreshAll();
@@ -2073,7 +2085,7 @@ function useGps(el) {
   }, () => { lbl.textContent = 'استخدم موقعي الحالي'; toast('ما قدرنا نحدد موقعك — اسمح بالوصول للموقع أو اختر يدوياً'); }, { timeout: 8000, maximumAge: 60000 });
 }
 function openNotifs() {
-  openSheet(`<h3>الإشعارات</h3><p class="sub">تنبيهات الرادار والأسعار والرسائل</p>
+  openSheet(`<h3>الإشعارات</h3><p class="sub">تنبيهات الطلبات والأسعار والرسائل</p>
     ${S.notifications.map(n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}"><span class="e">${n.icon}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`).join('') || '<div class="empty">ما فيه إشعارات</div>'}`);
   S.notifications.forEach(n => { n.read = true; });
   save();
@@ -2206,7 +2218,7 @@ const ACTIONS = {
     $('#minBox', sh).style.display = d.v === 'negotiable' ? '' : 'none';
   },
   'radar-open': d => openRadarSheet({ item: d.item, cat: d.cat, max: d.max, hood: d.hood }),
-  'radar-del': d => { S.myRadars = S.myRadars.filter(r => r.id !== d.id); save(); renderProfile(); layoutSegs(baseEl()); toast('تم حذف الرادار'); },
+  'radar-del': d => { S.myRadars = S.myRadars.filter(r => r.id !== d.id); save(); renderProfile(); layoutSegs(baseEl()); toast('تم حذف التنبيه'); },
   'radar-view': d => {
     const r = S.myRadars.find(x => x.id === d.id);
     push('results', { f: { q: r.item, cat: r.cat || null, hood: r.hood !== 'أي حي' ? r.hood : null, maxPrice: r.maxPrice, kws: (r.keywords || []).slice(), radius: 0, sort: 'deal' }, saved: true });

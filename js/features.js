@@ -182,9 +182,9 @@ function openRateSheet(name) {
   if (name === USER.name) return toast('ما تقدر تقيّم نفسك 🙂');
   if (requireLogin('عشان تقيّم البائعين')) return;
   if ((S.reviews?.[name] || []).some(r => r.by === USER.name)) return toast('قيّمت هذا البائع من قبل — تقييم واحد لكل شخص');
-  const verified = S.convos.some(c => c.with === name);
-  openSheet(`<h3>قيّم ${esc(name)}</h3><p class="sub">تقييمك يساعد المشترين يتعاملون بثقة</p>
-    <p class="rv-note ${verified ? 'ok' : ''}">${verified ? `${icon('check', 'xs')} تقييمك بيظهر «صفقة موثّقة» لأنك تواصلت مع البائع داخل التطبيق`
+  const verified = S.convos.some(c => c.with === name), asBuyer = ui.rateAs === 'buyer';
+  openSheet(`<h3>قيّم ${esc(name)}</h3><p class="sub">${asBuyer ? 'تقييمك يساعد البائعين يعرفون المشتري الجاد' : 'تقييمك يساعد المشترين يتعاملون بثقة'}</p>
+    <p class="rv-note ${verified ? 'ok' : ''}">${verified ? `${icon('check', 'xs')} ${asBuyer ? 'تقييمك بيظهر «صفقة موثّقة» لأنك تواصلت مع المشتري داخل التطبيق' : 'تقييمك بيظهر «صفقة موثّقة» لأنك تواصلت مع البائع داخل التطبيق'}`
       : `${icon('info', 'xs')} ما لقينا تواصل بينك وبين البائع — تقييمك بيظهر «بدون صفقة موثّقة» وما يُحسب بالمعدّل`}</p>
     <form data-form="rate" data-name="${esc(name)}">
       <div class="rate-stars" role="radiogroup">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="rs" data-action="rate-pick" data-v="${i}" aria-label="${i}">★</button>`).join('')}</div>
@@ -236,13 +236,13 @@ function bumpHTML(l) {
 function wantedHTML() {
   const list = (S.buyerRadars || []).filter(r => !r.done);
   if (!list.length) return '';
-  return `<div class="sec"><h2>مطلوب <span class="sec-sub">طلبات المشترين</span></h2><button class="c link" data-action="radar-open">+ أضف طلبك</button></div>
+  return `<div class="sec"><h2>ناس يدوّرون على… <span class="sec-sub blk">عندك منه؟ بيعه لهم</span></h2><button class="c link pad" data-action="radar-open">+ اطلب شي</button></div>
     <div class="hs wanted-row">${list.map(r => `<div class="wanted">
-      <div class="w-top"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span><span class="w-tag">مطلوب</span></div>
+      <div class="w-top"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span><span class="w-tag">يدوّر عليه</span></div>
       <b class="w-item">${esc(r.item)}</b>
       <span class="w-max num">حتى ${fmt(r.maxPrice)} ر.س</span>
       <span class="w-by">${esc(r.buyer)}</span>
-      <button class="btn lime sm" data-action="have-it" data-id="${r.id}">عندي واحد ${icon('chevL', 'xs')}</button>
+      <button class="btn lime sm" data-action="have-it" data-id="${r.id}">عندي وأبي أبيعه ${icon('chevL', 'xs')}</button>
     </div>`).join('')}</div>`;
 }
 
@@ -765,7 +765,7 @@ function reviewCardHTML(r, aboutMe) {
   return `<div class="review" id="rv-${r.id}">
     ${mineReview ? avaHTML(r.by, 'xs') : `<button class="rv-ava" data-action="seller" data-name="${esc(r.by)}" aria-label="ملف المقيّم">${avaHTML(r.by, 'xs')}</button>`}
     <div class="rv-b">
-      <div class="rv-h">${mineReview ? `<b>${esc(r.by)}</b><span class="s-tag me">تقييمك</span>` : `<button class="rv-name" data-action="seller" data-name="${esc(r.by)}">${esc(r.by)}</button>`}${starsHTML(r.stars)}</div>
+      <div class="rv-h">${mineReview ? `<b>${esc(r.by)}</b><span class="s-tag me">تقييمك</span>` : `<button class="rv-name" data-action="seller" data-name="${esc(r.by)}">${esc(r.by)}</button>`}${r.role === 'buyer' ? '<span class="s-tag">كمشتري</span>' : ''}${starsHTML(r.stars)}</div>
       <div class="rv-meta">${r.verified ? `<span class="rv-ver">${icon('check', 'xs')} صفقة موثّقة</span>` : '<span class="rv-unver">بدون صفقة موثّقة</span>'}<span>${timeAgo(r.t)}</span></div>
       <p ${IS_EN ? 'data-raw dir="auto"' : ''}>${esc(r.text)}</p>
       ${tr ? `<div class="tr-box ${tr === '…' ? 'loading' : ''}" data-raw dir="auto">${tr === '…' ? '<span class="typing"><i></i><i></i><i></i></span>' : `<span class="tr-lbl">${icon('globe', 'xs')} ${T('مترجم')}</span><span class="tr-txt" dir="auto">${esc(tr)}</span>`}</div>` : ''}
@@ -1082,8 +1082,8 @@ function openPhotoSheet() {
   </div>`);
 }
 const userReviewsFor = name => (S.reviews?.[name] || []).map(r => ({ id: 'ru' + r.t, verified: S.convos.some(c => c.with === r.by || (r.by === USER.name && c.with === name)), helpful: 0, ...r }));
-const myReviews = () => [...userReviewsFor(USER.name), ...sellerReviews(USER.name, USER.rating)];
-const myRating = () => { const r = myReviews(); return r.length ? Math.round(ratingAvg(r) * 10) / 10 : USER.rating; };
+const myReviews = () => S.newUser ? userReviewsFor(USER.name) : [...userReviewsFor(USER.name), ...sellerReviews(USER.name, USER.rating)];
+const myRating = () => { const r = myReviews(); return r.length ? Math.round(ratingAvg(r) * 10) / 10 : (S.newUser ? 0 : USER.rating); };
 function profileCompleteHTML() {
   const a = S.account;
   const items = [
@@ -1119,7 +1119,7 @@ function profileMenuHTML() {
     <div class="set-group"><div class="set-card">
       ${row('logout', icon('back', 'sm flip'), 'تسجيل الخروج', '', 'danger')}
     </div></div>
-    <p class="set-foot center">Souq · الإصدار 2.7</p>`;
+    <p class="set-foot center">${IS_EN ? 'Souq' : 'سوق'} · الإصدار ${APP_VER}</p>`;
 }
 
 /* ── صفحة الإعدادات (صفحة مستقلة) ── */
@@ -1151,7 +1151,7 @@ const OVR_SETTINGS = {
           <button class="set-row" data-action="reset"><span class="si g">${icon('refresh', 'sm')}</span><span class="sb"><b>إعادة ضبط البيانات التجريبية</b><span>يرجّع الإعلانات والمحادثات لحالتها الأولى</span></span></button>
           <button class="set-row danger" data-action="del-account"><span class="si">${icon('trash', 'sm')}</span><span class="sb"><b>حذف الحساب</b><span>يحذف حسابك وكل بياناته من هذا الجهاز</span></span></button>
         </div></div>
-        <p class="set-foot center">Souq · الإصدار 2.7</p>
+        <p class="set-foot center">${IS_EN ? 'Souq' : 'سوق'} · الإصدار ${APP_VER}</p>
         <div style="height:40px"></div>
       </div>`;
     $('.scroll', o.el).scrollTop = y;
@@ -1162,7 +1162,7 @@ const OVR_SETTINGS = {
 const FAQ = [
   ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
   ['وش يعني «تأكيد التوفر اليوم»؟', 'يطلع على إعلانك شارة «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. أكده كل يوم يظهر أعلى.'],
-  ['وش هو الرادار؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
+  ['وش هو «نبّهني إذا نزل»؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
   ['كيف أخفي رقمي؟', 'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.'],
   ['كيف أبلّغ عن إعلان أو شخص؟', 'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.'],
 ];
@@ -1336,7 +1336,7 @@ Object.assign(EXTRA_ACTIONS, {
 window.addEventListener('DOMContentLoaded', () => {
   const GATED = {
     'chat-start': 'عشان تراسل البائع', offer: 'عشان تقدّم سومك', fav: 'عشان تحفظ بالمفضلة', follow: 'عشان تتابع البائعين',
-    publish: 'عشان تنشر إعلانك', 'radar-open': 'عشان تحفظ طلب بالرادار', 'have-it': 'عشان ترد على الطلب', 'rv-reply': '', 'rv-report': '', 'cmt-rec': 'عشان تعلّق',
+    publish: 'عشان تنشر إعلانك', 'radar-open': 'عشان تفعّل تنبيه', 'have-it': 'عشان ترد على الطلب', 'rv-reply': '', 'rv-report': '', 'cmt-rec': 'عشان تعلّق',
     'support-chat': 'عشان تكلّم الدعم',
   };
   for (const [k, why] of Object.entries(GATED)) {
@@ -1363,3 +1363,283 @@ function homeDockHTML() {
 Object.assign(EXTRA_ACTIONS, {
   'go-top': () => { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); haptic(5); },
 });
+
+/* =========================================================
+   v2.9 — تجربة أول مرة + سهولة الاستخدام
+   ========================================================= */
+const APP_VER = '2.9';
+
+/* ── مستخدم جديد: بدون بيانات تجريبية شخصية ── */
+function freshUser(S) {
+  S.onboarded = false; S.newUser = true;
+  S.listings.forEach(l => { if (l.mine) { l.mine = false; l.seller = { name: 'سلطان', phone: '0551234567', rating: 4.7 }; } });
+  S.favorites = []; S.recent = []; S.myRadars = []; S.convos = []; S.following = []; S.reviews = {};
+  S.notifications = [{ id: 'n0', icon: '👋', text: 'هلا فيك في سوق! جرّب تعلن بصوتك من «أضف إعلان»، أو اسأل المساعد عن أي شي تدوّر عليه.', t: Date.now(), read: false }];
+  S.settings = { ...(S.settings || {}), theme: 'auto', fontScale: 1 };
+  S.account = { phone: null, email: null, since: String(new Date().getFullYear()) };
+}
+
+/* ── حجم الخط ── */
+function applyFontScale() {
+  const k = +(S.settings.fontScale || 1);
+  document.documentElement.dataset.fs = k >= 1.3 ? 'xl' : k >= 1.15 ? 'lg' : '';
+}
+Object.assign(EXTRA_ACTIONS, {
+  'font-size': (d, el) => {
+    S.settings.fontScale = +d.v; save(); applyFontScale(); haptic(6);
+    $$(`.seg[data-seg="fs"] button`).forEach(b => b.classList.toggle('on', b.dataset.v === d.v));
+    $$('.ob-fs').forEach(b => b.classList.toggle('on', b.dataset.v === d.v));
+    requestAnimationFrame(() => { layoutSegs(document); });
+  },
+});
+
+/* ── شرح المصطلحات ── */
+const EXPLAIN = {
+  hot: ['🔥 سعر لقطة', 'سعر هذا الإعلان أقل من سعر السوق بشكل واضح (أرخص من المعتاد بـ 15٪ أو أكثر). نحسب سعر السوق من الإعلانات المشابهة.'],
+  fair: ['✓ سعر عادل', 'السعر قريب من سعر السوق للسلع المشابهة — لا هو غالي ولا رخيص بشكل غريب.'],
+  fairrange: ['📊 السعر العادل', 'نطاق السعر المتوقع لسلعة بنفس النوع والحالة، محسوب من الإعلانات المشابهة. يساعدك تعرف إذا السعر معقول قبل تسوم.'],
+  nego: ['🤝 قابل للسوم', 'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.'],
+  confirmed: ['● متوفر اليوم', 'البائع أكّد اليوم إن السلعة لسا موجودة وما انباعت — يعني احتمال كبير تلقاها إذا تواصلت معه الحين.'],
+  loc: ['📍 الموقع', 'نعرض الحي والمسافة التقريبية من حيّك بس، مو العنوان بالضبط — عشان خصوصية البائع. تتفقون على مكان المعاينة بالمحادثة أو الاتصال.'],
+};
+Object.assign(EXTRA_ACTIONS, {
+  explain: d => { const e = EXPLAIN[d.k]; if (!e) return; openSheet(`<h3>${e[0]}</h3><p class="explain-t">${e[1]}</p><button class="btn lime block" data-action="close-sheet" style="margin-top:14px">فهمت</button>`); },
+});
+
+/* ── طريقة التواصل في الإعلان ── */
+function contactModeHTML(d) {
+  const phoneOn = d.showPhone !== false;
+  return `<div class="cm-box"><div class="cm-h">${icon('chat', 'sm')}<b>كيف يتواصل معك المشتري؟</b></div>
+    <div class="cm-opts">
+      <button type="button" class="cm-opt ${phoneOn ? '' : 'on'}" data-action="contact-mode" data-v="chat"><b>💬 محادثة بس</b><span>رقمك مخفي تماماً</span></button>
+      <button type="button" class="cm-opt ${phoneOn ? 'on' : ''}" data-action="contact-mode" data-v="all"><b>📞 محادثة + اتصال</b><span>${S.account.phone ? `يظهر رقمك <span dir="ltr" class="num">${esc(USER.phone)}</span>` : 'بنطلب توثيق جوالك وقت النشر'}</span></button>
+    </div></div>`;
+}
+Object.assign(EXTRA_ACTIONS, {
+  'contact-mode': (d, el) => { ui.draft.showPhone = d.v === 'all'; haptic(5); $$('.cm-opt', el.parentElement).forEach(b => b.classList.toggle('on', b === el)); },
+});
+
+/* ── تنبيه الإعلان بدون صور ── */
+function askNoPhoto() {
+  openSheet(`<h3>📷 إعلانك بدون صور</h3><p class="sub">الإعلانات اللي فيها صور تنشاف أكثر وتنباع أسرع بكثير. صوّر السلعة من أكثر من زاوية وبإضاءة واضحة.</p>
+    <button class="btn lime block" data-action="np-add">${icon('image', 'sm')} أضف صور</button>
+    <button class="btn block" style="margin-top:8px" data-action="np-skip">انشر بدون صور</button>`);
+}
+Object.assign(EXTRA_ACTIONS, {
+  'np-add': () => { closeSheet(true); $('#photoInput')?.click(); },
+  'np-skip': () => { closeSheet(true); ui.draft.noPhotoOk = true; publish(); },
+});
+
+/* ── مقارنة الإعلانات ── */
+const cmpList = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted');
+function cmpUpdate() {
+  let bar = $('#cmpBar');
+  const list = cmpList();
+  if (!list.length) { bar?.remove(); return; }
+  if (!bar) { bar = document.createElement('button'); bar.id = 'cmpBar'; bar.className = 'cmp-bar'; bar.dataset.action = 'cmp-open'; $('#app').appendChild(bar); }
+  bar.innerHTML = `${icon('compare', 'sm')}<span>${list.length < 2 ? 'اختر إعلان ثاني للمقارنة' : `قارن ${list.length} إعلانات`}</span><span class="cmp-x" data-action="cmp-clear" role="button" aria-label="إلغاء">×</span>`;
+  bar.classList.toggle('ready', list.length >= 2);
+}
+function compareHTML() {
+  const L = cmpList();
+  const rows = [
+    ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`],
+    ['تقييم السعر', l => { const b = priceBadge(l); return `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>`; }],
+    ['السعر العادل', l => { if (!l.market) return '—'; const [a, b] = fairRange(l.market); return `<span class="num">${fmt(a)} – ${fmt(b)}</span>`; }],
+    ['الحالة', l => esc(l.condition || '—')],
+    ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
+    ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
+    ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—'],
+    ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`],
+    ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${l.seller.rating}</small>`],
+    ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
+    ['متوفر اليوم', l => isConfirmed(l) ? '✓' : '—'],
+    ['نُشر', l => timeAgo(l.postedAt)],
+  ];
+  const cheapest = Math.min(...L.map(l => l.price));
+  return `<h3>${icon('compare', 'sm')} مقارنة الإعلانات</h3>
+    <div class="cmp-wrap"><table class="cmp-t" style="--n:${L.length}">
+      <tr><th></th>${L.map(l => `<td><button class="cmp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button><b class="cmp-ti">${esc(l.title)}</b>${l.price === cheapest && L.length > 1 ? '<span class="cmp-best">الأرخص</span>' : ''}<button class="link sm" data-action="cmp-rm" data-id="${l.id}">إزالة</button></td>`).join('')}</tr>
+      ${rows.map(([k, fn]) => `<tr><th>${k}</th>${L.map(l => `<td>${fn(l)}</td>`).join('')}</tr>`).join('')}
+    </table></div>`;
+}
+Object.assign(EXTRA_ACTIONS, {
+  'cmp-add': (d, el) => {
+    const id = +d.id; S.compare = S.compare || [];
+    const i = S.compare.indexOf(id);
+    if (i >= 0) { S.compare.splice(i, 1); toast('انشال من المقارنة'); }
+    else {
+      if (S.compare.length >= 3) return toast('تقدر تقارن 3 إعلانات بالكثير');
+      S.compare.push(id); toast(S.compare.length < 2 ? 'أُضيف للمقارنة — افتح إعلان ثاني واضغط زر المقارنة' : 'أُضيف للمقارنة ✓');
+    }
+    el?.classList.toggle('on', i < 0); save(); haptic(8); cmpUpdate();
+  },
+  'cmp-open': (d, el, e) => { if (e?.target?.closest('.cmp-x')) return; if (cmpList().length < 2) return toast('اختر إعلان ثاني للمقارنة'); openSheet(compareHTML()); },
+  'cmp-clear': (d, el, e) => { e?.stopPropagation(); S.compare = []; save(); cmpUpdate(); $$('[data-action="cmp-add"].on').forEach(b => b.classList.remove('on')); },
+  'cmp-rm': d => { S.compare = (S.compare || []).filter(x => x !== +d.id); save(); cmpUpdate(); $$(`[data-action="cmp-add"][data-id="${d.id}"]`).forEach(b => b.classList.remove('on')); if (cmpList().length < 2) closeSheet(); else openSheet(compareHTML()); },
+});
+
+/* ── تنبيه نزول السعر للمفضلة ── */
+function dropHTML(l) {
+  const was = S.favPrice?.[l.id];
+  return was && l.price < was ? ` <span class="drop num">🔻 كان ${fmt(was)}</span>` : '';
+}
+function simulateDrop(id) {
+  // نسخة تجريبية: بعض البائعين ينزّلون السعر بعد ما تحفظ الإعلان، عشان تشوف التنبيه
+  setTimeout(() => {
+    const l = findL(id);
+    if (!l || l.mine || !S.favorites.includes(id) || S.settings.dropAlerts === false || l.dropped) return;
+    const old = l.price, nu = Math.max(1, Math.round(old * 0.93 / 50) * 50);
+    if (nu >= old) return;
+    l.price = nu; l.dropped = true;
+    S.notifications.unshift({ id: 'n' + uid(), icon: '🔻', text: `نزل سعر «${l.title}» من ${fmt(old)} إلى ${fmt(nu)} ر.س`, t: Date.now(), read: false, listingId: l.id });
+    save(); toast(`🔻 نزل سعر «${l.title}» إلى ${fmt(nu)} ر.س`); refreshVisible();
+  }, 12000);
+}
+
+/* ── تقييم المشتري بعد البيع ── */
+function openRateBuyer(l) {
+  const buyers = [...new Set(S.convos.filter(c => c.listingId === l.id && !c.support).map(c => c.with))];
+  openSheet(`<h3>🎉 مبروك البيع!</h3><p class="sub">لمين بعت «${esc(l.title)}»؟ قيّمه عشان يعرف الباقين كيف كان التعامل معه.</p>
+    <div class="act-list">${buyers.map(b => `<button class="act" data-action="rate-buyer" data-name="${esc(b)}">${avaHTML(b, 'xs')}<span>${esc(b)}</span>${icon('chevL', 'xs')}</button>`).join('')}
+      <button class="act" data-action="close-sheet">${icon('user', 'sm')}<span>${buyers.length ? 'شخص ثاني من خارج التطبيق' : 'بعته لشخص من خارج التطبيق'}</span></button></div>`);
+}
+Object.assign(EXTRA_ACTIONS, {
+  'rate-buyer': d => { closeSheet(true); ui.rateAs = 'buyer'; openRateSheet(d.name); },
+});
+
+/* ── تجربة أول مرة: ترحيب + حجم الخط + الحي + التسجيل ── */
+const OB_SLIDES = [
+  ['🛍️', 'بيع واشترِ قريب منك', 'إعلانات من حيّك والأحياء اللي حولك، مع المسافة وسعر السوق لكل سلعة.'],
+  ['🎙️', 'أعلن بصوتك في ثواني', 'قل وش تبي تبيع وبكم، والتطبيق يكتب الإعلان عنك. وتقدر تدوّر بالصوت أو بالصورة بعد.'],
+  ['🛡️', 'تعامل بثقة', 'تقييمات من صفقات موثّقة، ومؤشر «السعر العادل»، ونصائح أمان — وتقدر تخفي رقمك وتتواصل بالمحادثة بس.'],
+];
+const ob = { step: 0, phone: '' };
+function obHTML() {
+  const s = ob.step, dots = n => `<div class="ob-dots">${[0, 1, 2].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
+  if (s < 3) {
+    const [e, t, p] = OB_SLIDES[s];
+    return `<div class="ob-top"><span class="logo">${IS_EN ? 'Souq' : 'سوق'}</span><button class="link" data-action="ob-go" data-s="3">تخطي</button></div>
+      <div class="ob-mid"><div class="ob-art">${e}</div><h1>${t}</h1><p>${p}</p></div>
+      <div class="ob-bot">${dots(s)}<button class="btn lime block big" data-action="ob-go" data-s="${s + 1}">${s < 2 ? 'التالي' : 'يلا نبدأ'}</button></div>`;
+  }
+  if (s === 3) {
+    const cur = String(S.settings.fontScale || 1);
+    return `<div class="ob-top"><span class="ob-n num" dir="ltr">1 / 3</span></div>
+      <div class="ob-mid left"><h1>اختر حجم الخط المريح لك</h1><p>تقدر تغيّره بعدين من الإعدادات.</p>
+        <div class="ob-fs-list">${[['1', 'عادي'], ['1.15', 'كبير'], ['1.3', 'كبير جداً']].map(([v, t]) => `<button class="ob-fs ${cur === v ? 'on' : ''}" data-action="font-size" data-v="${v}" style="font-size:${15 * +v}px"><b>${t}</b><span>بيع واشترِ قريب منك</span></button>`).join('')}</div>
+        <div class="ob-sub">المظهر</div>
+        <div class="set-row theme ob-theme">${segHTML('theme', [['light', '☀️ نهاري'], ['dark', '🌙 ليلي'], ['auto', '⚙️ تلقائي']], S.settings.theme, 'theme')}</div>
+      </div>
+      <div class="ob-bot"><button class="btn lime block big" data-action="ob-go" data-s="4">التالي</button></div>`;
+  }
+  if (s === 4) {
+    return `<div class="ob-top"><button class="ibtn" data-action="ob-go" data-s="3" aria-label="رجوع">${icon('back', 'sm')}</button><span class="ob-n num" dir="ltr">2 / 3</span></div>
+      <div class="ob-mid left"><h1>وين ساكن؟</h1><p>عشان نوريك الإعلانات القريبة منك أول. ما نعرض موقعك لأحد.</p>
+        <button class="btn block big outline" data-action="ob-gps">${icon('pin', 'sm')} <b>حدّد موقعي تلقائياً</b></button>
+        <div class="ob-sub">أو اختر حيّك</div>
+        <div class="ob-hoods">${Object.keys(HOODS).map(h => `<button class="chip ${S.hood === h ? 'on' : ''}" data-action="ob-hood" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div>
+      </div>
+      <div class="ob-bot"><button class="btn lime block big" data-action="ob-go" data-s="5">التالي — حي ${esc(S.hood)}</button></div>`;
+  }
+  if (s === 5) {
+    return `<div class="ob-top"><button class="ibtn" data-action="ob-go" data-s="4" aria-label="رجوع">${icon('back', 'sm')}</button><span class="ob-n num" dir="ltr">3 / 3</span></div>
+      <div class="ob-mid left"><h1>سجّل برقم جوالك</h1><p>بدون كلمة مرور — نرسل لك رمز تحقق. التسجيل يحمي المشترين والبائعين من الحسابات الوهمية.</p>
+        <form data-form="ob-phone"><div class="phone-in field"><span class="cc">+966</span><input class="input big" name="v" type="tel" inputmode="numeric" placeholder="5X XXX XXXX" maxlength="11" required autocomplete="tel"></div>
+        <button class="btn lime block big">إرسال رمز التحقق</button></form>
+      </div>
+      <div class="ob-bot"><button class="btn block" data-action="ob-guest">أتصفح بدون حساب</button><p class="hint">التصفح متاح للكل، لكن النشر والمحادثة تحتاج تسجيل.</p></div>`;
+  }
+  if (s === 6) {
+    return `<div class="ob-top"><button class="ibtn" data-action="ob-go" data-s="5" aria-label="رجوع">${icon('back', 'sm')}</button></div>
+      <div class="ob-mid left"><h1>اكتب الرمز</h1><p>أرسلنا رمز من 4 أرقام إلى <b dir="ltr" class="num">${esc(ob.phone.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3'))}</b><br><small>(نسخة تجريبية: اكتب أي 4 أرقام)</small></p>
+        <form data-form="ob-otp"><div class="otp big">${[0, 1, 2, 3].map(i => `<input inputmode="numeric" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="الرقم ${i + 1}">`).join('')}</div>
+        <button class="btn lime block big">تأكيد</button></form>
+      </div>`;
+  }
+  return `<div class="ob-top"></div>
+    <div class="ob-mid left"><h1>وش نسميك؟</h1><p>هذا الاسم اللي يشوفه الناس في إعلاناتك ومحادثاتك. تقدر تكتب اسمك أو اسم مستعار، وتغيّره بعدين.</p>
+      <form data-form="ob-name"><input class="input big" name="n" maxlength="24" required placeholder="مثال: أبو محمد" autocomplete="nickname">
+      <button class="btn lime block big" style="margin-top:12px">ابدأ</button></form>
+    </div>`;
+}
+function obRender() {
+  let el = $('#onboard');
+  if (!el) { el = document.createElement('div'); el.id = 'onboard'; $('#app').appendChild(el); }
+  el.innerHTML = obHTML();
+  layoutSegs(el);
+  const ins = $$('.otp input', el);
+  ins.forEach((inp, i) => {
+    inp.addEventListener('input', () => {
+      const v = inp.value.replace(/\D/g, '');
+      if (v.length > 1) [...v].slice(0, ins.length - i).forEach((ch, k) => { ins[i + k].value = ch; }); else inp.value = v;
+      const next = ins.find(x => !x.value); if (next) { if (inp.value) next.focus(); } else inp.form.requestSubmit();
+    });
+    inp.addEventListener('keydown', e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
+  });
+  setTimeout(() => $('input', el)?.focus(), 300);
+}
+function obFinish(msg) {
+  S.onboarded = true; save();
+  const el = $('#onboard'); el?.classList.add('out'); setTimeout(() => el?.remove(), 350);
+  ui.tab = ''; setTab('home'); refreshAll();
+  toast(msg);
+}
+Object.assign(EXTRA_ACTIONS, {
+  'ob-go': d => { ob.step = +d.s; haptic(5); obRender(); },
+  'ob-hood': d => { S.hood = d.v; save(); haptic(5); obRender(); },
+  'ob-gps': () => {
+    if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً');
+    toast('جاري تحديد موقعك…');
+    navigator.geolocation.getCurrentPosition(pos => {
+      const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      const [best, dk] = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], p)]).sort((a, b) => a[1] - b[1])[0];
+      if (dk > 40) return toast('يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏');
+      S.hood = best; save(); obRender(); toast(`📍 حي ${best}`);
+    }, () => toast('ما قدرنا نحدد موقعك — اختر حيّك من القائمة'), { timeout: 8000 });
+  },
+  'ob-guest': () => { S.account.loggedOut = true; obFinish('تقدر تتصفح براحتك — سجّل وقت ما تبي 👋'); },
+});
+Object.assign(EXTRA_FORMS, {
+  'ob-phone': f => {
+    const v = f.v.value.replace(/[^\d]/g, '').replace(/^(966|0)/, '');
+    if (!/^5\d{8}$/.test(v)) return toast('رقم الجوال لازم يبدأ بـ 5 ويتكون من 9 أرقام');
+    ob.phone = '+966' + v; ob.step = 6; obRender();
+  },
+  'ob-otp': f => {
+    if ($$('.otp input', f).map(i => i.value).join('').length !== 4) return toast('اكتب الرمز كامل');
+    S.account.phone = ob.phone; S.account.loggedOut = false; USER.phone = '0' + ob.phone.slice(4); save(); haptic(16);
+    ob.step = 7; obRender();
+  },
+  'ob-name': f => {
+    const n = f.n.value.trim().slice(0, 24); if (!n) return;
+    S.account.name = n; USER.name = n; save();
+    obFinish(`أهلاً ${n} 👋 حسابك جاهز`);
+  },
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  applyFontScale();
+  cmpUpdate();
+  if (S.onboarded === false) { ob.step = 0; obRender(); }
+  const fav = ACTIONS.fav;
+  ACTIONS.fav = (d, el) => {
+    const id = +d.id, adding = !S.favorites.includes(id);
+    fav(d, el);
+    if (adding && !requireLoginSilent()) {
+      const l = findL(id); S.favPrice = S.favPrice || {}; if (l) S.favPrice[id] = l.price; save();
+      if (S.settings.dropAlerts !== false) setTimeout(() => toast('أُضيف للمفضلة 🤍 — بنبلغك إذا نزل سعره'), 50);
+      simulateDrop(id);
+    }
+  };
+  const sold = ACTIONS.sold;
+  ACTIONS.sold = d => { sold(d); const l = findL(+d.id); if (l) setTimeout(() => openRateBuyer(l), 450); };
+  const rate = EXTRA_FORMS.rate;
+  EXTRA_FORMS.rate = f => {
+    const as = ui.rateAs; ui.rateAs = null; const before = (S.reviews[f.dataset.name] || []).length;
+    rate(f);
+    const arr = S.reviews[f.dataset.name] || [];
+    if (as === 'buyer' && arr.length > before) { arr[0].role = 'buyer'; arr[0].verified = true; save(); }
+  };
+});
+const requireLoginSilent = () => isLoggedOut();

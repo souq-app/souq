@@ -87,12 +87,12 @@
     // الخريطة
     'الصورة التالية': 'Next photo', 'الصورة السابقة': 'Previous photo',
     // المساعد
-    'اسأل عن أي منتج...': 'Ask about any product...', 'تكلّم': 'Speak', 'رادار جديد': 'New radar', 'ابحث عن أي منتج أو أعلن عنه بالصوت أو النص': 'Find any product or sell it by voice or text',
-    'هلا والله! 👋 قل لي وش تدور عليه وكم ميزانيتك، وأطلع لك أفضل الإعلانات مع مقارنة الأسعار بالسوق. وإذا ما لقيت طلبك، فعّل «رادار الطلب» 🎯 وأبلغك أول ما ينزل.':
+    'اسأل عن أي منتج...': 'Ask about any product...', 'تكلّم': 'Speak', 'تنبيه جديد': 'New radar', 'ابحث عن أي منتج أو أعلن عنه بالصوت أو النص': 'Find any product or sell it by voice or text',
+    'هلا والله! 👋 قل لي وش تدور عليه وكم ميزانيتك، وأطلع لك أفضل الإعلانات مع مقارنة الأسعار بالسوق. وإذا ما لقيت طلبك، اضغط «نبّهني إذا نزل» 🎯 وأبلغك أول ما ينزل.':
       'Hey there! 👋 Tell me what you’re looking for and your budget, and I’ll find the best listings with market price comparisons. If I can’t find it, turn on “Demand radar” 🎯 and I’ll tell you as soon as one is posted.',
     'ما فهمت عليك زين 😅 وش السلعة اللي تدور عليها؟ مثلاً: «أبي آيفون 14 بحدود 2500» أو «كنب تحت 2000 في الياسمين».':
       'I didn’t quite get that 😅 What item are you looking for? e.g. “iPhone 14 around 2500” or “sofa under 2000 in Al Yasmin”.',
-    'نظرة على الأسعار': 'Price overview', 'تفعيل رادار الطلب': 'Turn on demand radar', '🎯 تفعيل رادار الطلب': '🎯 Turn on demand radar',
+    'نظرة على الأسعار': 'Price overview', 'نبّهني إذا نزل': 'Turn on demand radar', '🎯 نبّهني إذا نزل': '🎯 Turn on demand radar',
     '💡 ميزانيتك أقل من متوسط السوق — ركّز على الإعلانات «على السوم».': '💡 Your budget is below the market average — focus on “Negotiable” listings.',
     '👌 ميزانيتك فوق المتوسط، تقدر تختار براحتك وتفاوض على الأفضل.': '👌 Your budget is above average — pick freely and negotiate for the best.',
     '✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» هي فرصتك.': '✅ Your budget is close to average — “Steal price 🔥” listings are your chance.',
@@ -106,9 +106,9 @@
     'كنب تحت 2500 في العقيق': 'Sofa under 2500 in Al Aqiq', 'أبي جوال سامسونج بحدود 4000': 'Samsung phone around 4000', 'كامري 2020': 'Camry 2020',
     'آيفون 15 برو بـ 1000': 'iPhone 15 Pro for 1000', 'مرحبا': 'Hello',
     // الرادار
-    'الرادار': 'Radar', 'رادارات': 'Radars', 'تفعيل الرادار': 'Turn on radar', 'رادار طلب جديد': 'New demand radar', 'تنبيهات رادار الطلب': 'Demand radar alerts',
+    'الرادار': 'Radar', 'رادارات': 'Radars', 'تفعيل التنبيه': 'Turn on radar', 'تنبيه جديد': 'New demand radar', 'تنبيهات «نبّهني إذا نزل»': 'Demand radar alerts',
     'احفظ طلبك، وأول ما يُنشر إعلان يطابقه نبلغك فوراً — ونبلغ البائع إن فيه مشتري جاهز.': 'Save your request — the moment a matching listing is posted we’ll notify you, and tell the seller there’s a ready buyer.',
-    'مثلاً: آيفون 14 برو': 'e.g. iPhone 14 Pro', 'وش تدور عليه': 'What are you looking for', 'السلعة': 'Item', 'تم حذف الرادار': 'Radar deleted',
+    'مثلاً: آيفون 14 برو': 'e.g. iPhone 14 Pro', 'وش تدور عليه': 'What are you looking for', 'السلعة': 'Item', 'تم حذف التنبيه': 'Radar deleted',
     'عبّ السلعة وأقصى سعر': 'Fill in the item and max price', 'راسل المشتري الآن': 'Message the buyer now', 'عرض إعلاني': 'View my listing',
     'يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!': 'A ready buyer is looking for your exact item at this price!',
     '🎯 يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!': '🎯 A ready buyer is looking for your exact item at this price!',
@@ -180,11 +180,11 @@
     'المظهر واللغة': 'Appearance & language', 'مظهر التطبيق': 'App theme', 'ليلي، نهاري، أو حسب إعدادات جهازك': 'Dark, light, or match your device',
     '🌙 ليلي': '🌙 Dark', '☀️ نهاري': '☀️ Light', '⚙️ تلقائي': '⚙️ Auto', 'اللغة': 'Language', 'لغة التطبيق': 'App language', 'اختر لغة الواجهة': 'Choose the interface language',
     'العربية': 'العربية', 'اردو': 'اردو', 'قريباً': 'Soon', 'قريباً — الترجمة قيد الإعداد': 'Soon — translation in progress',
-    'تنبيهات الرادار والأسعار والرسائل': 'Radar, price and message alerts', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك': 'When a listing matches your request or a buyer wants your item',
+    'تنبيهات الطلبات والأسعار والرسائل': 'Radar, price and message alerts', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك': 'When a listing matches your request or a buyer wants your item',
     'الرسائل الجديدة': 'New messages', 'رسائل البائعين والمشترين والسوم': 'Messages and offers from sellers and buyers', 'أسعار اللقطة القريبة': 'Nearby steal prices',
     'إظهار رقمك أو إخفاؤه تتحكم فيه من كل إعلان على حدة (عند النشر أو من صفحة الإعلان).': 'You control showing or hiding your number per listing (when posting or on the listing page).',
     'إظهار رقم جوالي': 'Show my mobile number', 'إعادة ضبط البيانات التجريبية': 'Reset demo data', 'إعادة ضبط كل البيانات التجريبية؟': 'Reset all demo data?',
-    'تمت إعادة الضبط': 'Reset done', 'تفعيل رادار الطلب ': 'Turn on demand radar',
+    'تمت إعادة الضبط': 'Reset done', 'نبّهني إذا نزل ': 'Turn on demand radar',
     'جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً': 'Your device doesn’t support location — pick a district manually',
     'ما قدرنا نحدد موقعك — اسمح بالوصول للموقع أو اختر يدوياً': 'We couldn’t get your location — allow access or pick manually',
     'يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏': 'Looks like you’re outside Riyadh — pick a district manually 🙏',
@@ -262,20 +262,20 @@
   const cw = s => COUNT[s] ?? s.replace(/^(\d+) (?:خيارات|خيار)$/, '$1 options');
   R(/^(حصلت لك|ما لقيت نفس الطلب بالضبط، بس حصلت لك) (.+?) من (.+?)(?: بحدود ([\d,]+) ر\.س)?(?: قريبة من (.+?)| في الرياض) 👇$/,
     m => `${m[1] === 'حصلت لك' ? 'Found you' : 'Couldn’t find an exact match, but found you'} ${cw(m[2])} for “${W(m[3])}”${m[4] ? ` around ${m[4]} SAR` : ''}${m[5] ? ` near ${noun(m[5])}` : ' in Riyadh'} 👇`);
-  R(/^ما فيه شي حالياً بميزانيتك ([\d,]+) ر\.س 😕 أرخص خيار موجود بـ ([\d,]+) ر\.س\. فعّل رادار الطلب وأبلغك أول ما ينزل إعلان بسعرك 🎯$/,
+  R(/^ما فيه شي حالياً بميزانيتك ([\d,]+) ر\.س 😕 أرخص خيار موجود بـ ([\d,]+) ر\.س\. اضغط «نبّهني إذا نزل» وأبلغك أول ما ينزل إعلان بسعرك 🎯$/,
     m => `Nothing within your ${m[1]} SAR budget right now 😕 The cheapest option is ${m[2]} SAR. Turn on demand radar and I’ll tell you as soon as one is posted at your price 🎯`);
-  R(/^للأسف ما لقيت إعلانات عن «(.+)» حالياً 😕 اضغط زر الرادار 🎯 وفعّل طلبك، وأول ما ينزل إعلان أبلغك\.$/,
+  R(/^للأسف ما لقيت إعلانات عن «(.+)» حالياً 😕 اضغط 🎯 «نبّهني إذا نزل»، وأول ما ينزل إعلان أبلغك\.$/,
     m => `Sorry, no listings for “${W(m[1])}” right now 😕 Tap the radar button 🎯 to save your request and I’ll tell you when one is posted.`);
-  R(/^تم ✅ الرادار شغّال على «(.+)» بحد أقصى ([\d,]+) ر\.س(?: في (.+?))?\. تلقاه في «حسابي ← الرادار»\.$/,
+  R(/^تم ✅ التنبيه شغّال على «(.+)» بحد أقصى ([\d,]+) ر\.س(?: في (.+?))?\. تلقاه في «حسابي ← تنبيهاتي»\.$/,
     m => `Done ✅ Radar is on for “${W(m[1])}” up to ${m[2]} SAR${m[3] ? ` in ${noun(m[3])}` : ''}. Find it under “Profile → Radar”.`);
   R(/^ما لقينا محادثات مطابقة لـ «(.+)»\.$/, m => `No conversations match “${m[1]}”.`);
-  R(/^رادارك «(.+)» لقى إعلان في (.+) بـ ([\d,]+) ر\.س$/, m => `Your radar “${W(m[1])}” found a listing in ${noun(m[2])} for ${m[3]} SAR`);
+  R(/^تنبيهك «(.+)» لقى إعلان في (.+) بـ ([\d,]+) ر\.س$/, m => `Your radar “${W(m[1])}” found a listing in ${noun(m[2])} for ${m[3]} SAR`);
   R(/^سعر لقطة قريب منك: (.+) بـ ([\d,]+) ر\.س في (.+)$/, m => `Steal price near you: ${tr(m[1])} for ${m[2]} SAR in ${noun(m[3])}`);
   R(/^أكّد توفر «(.+)» اليوم ليظهر بشارة «متوفر ومؤكد اليوم»$/, m => `Confirm “${tr(m[1])}” is available today to get the “Confirmed today” badge`);
   R(/^يوجد (مشترٍ جاهز|(\d+) مشترين جاهزين) لإعلانك «(.+)»$/, m => `${m[2] ? m[2] + ' ready buyers' : 'A ready buyer'} for your listing “${tr(m[3])}”`);
-  R(/^إعلانك «(.+)» طابق (?:(\d+) طلبات رادار|طلب رادار)$/, m => `Your listing “${tr(m[1])}” matched ${m[2] ? m[2] + ' radar requests' : 'a radar request'}`);
+  R(/^إعلانك «(.+)» طابق (?:(\d+) طلبات تنبيه|طلب رادار)$/, m => `Your listing “${tr(m[1])}” matched ${m[2] ? m[2] + ' radar requests' : 'a radar request'}`);
   R(/^🛒 (.+?) يبحث عن «(.+)» بحد أقصى$/, m => `🛒 ${noun(m[1])} is looking for “${W(m[2])}” up to`);
-  R(/^🎯 تم تفعيل الرادار(?: — (\d+) إعلان يطابق طلبك الحين)?$/, m => `🎯 Radar on${m[1] ? ` — ${pl(m[1], 'listing matches', 'listings match')} now` : ''}`);
+  R(/^🎯 تم تفعيل التنبيه(?: — (\d+) إعلان يطابق طلبك الحين)?$/, m => `🎯 Radar on${m[1] ? ` — ${pl(m[1], 'listing matches', 'listings match')} now` : ''}`);
   R(/^📍 موقعك الحين: حي (.+)، الرياض$/, m => `📍 Your location: ${noun(m[1])}, Riyadh`);
   R(/^📍 موقعك: حي (.+)$/, m => `📍 Location: ${noun(m[1])}`);
   R(/^✨ تم الاستخراج — كمّل: (.+)$/, m => `✨ Extracted — still need: ${m[1].split(' و ').map(x => ({ 'الفئة': 'category', 'السعر': 'price' })[x] || x).join(' and ')}`);
@@ -475,7 +475,7 @@ Object.entries({
   'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».': 'In “Post”, tap the mic and say what you\'re selling, or type one sentence — the assistant fills in the listing. Review the fields and tap “Publish”.',
   'وش يعني «تأكيد التوفر اليوم»؟': 'What does “Confirm available today” mean?',
   'يطلع على إعلانك شارة «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. أكده كل يوم يظهر أعلى.': 'Your listing gets an “Available today” badge so buyers know it\'s still there. Confirm daily to rank higher.',
-  'وش هو الرادار؟': 'What is Radar?',
+  'وش هو «نبّهني إذا نزل»؟': 'What is Radar?',
   'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.': 'Save a request (e.g. iPhone 15 under 3,500) and we\'ll alert you as soon as a matching listing appears.',
   'كيف أخفي رقمي؟': 'How do I hide my number?',
   'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.': 'On your listing → “Show my number on this listing”, or Settings → Privacy for new listings.',
@@ -555,7 +555,7 @@ Object.entries({
   'للأعلى': 'Back to top',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
 const EN_WHY = { 'عشان تراسل البائع': 'to message the seller', 'عشان تقدّم سومك': 'to make an offer', 'عشان تحفظ بالمفضلة': 'to save favorites', 'عشان تتابع البائعين': 'to follow sellers',
-  'عشان تنشر إعلانك': 'to post your listing', 'عشان تحفظ طلب بالرادار': 'to save a radar request', 'عشان ترد على الطلب': 'to respond to a request', 'عشان تعلّق': 'to comment',
+  'عشان تنشر إعلانك': 'to post your listing', 'عشان تفعّل تنبيه': 'to save a radar request', 'عشان ترد على الطلب': 'to respond to a request', 'عشان تعلّق': 'to comment',
   'عشان تكلّم الدعم': 'to contact support', 'عشان تقيّم البائعين': 'to rate sellers' };
 EN_RULES.push([/^تحتاج تسجيل دخول (.+)$/, m => `You need to log in ${EN_WHY[m[1]] || ''}`.trim()]);
 EN_RULES.push([/^المعدّل محسوب من (\d+) تقييم موثّق فقط$/, m => `Average based on ${m[1]} verified reviews only`]);
@@ -563,3 +563,63 @@ EN_RULES.push([/^الرد على تقييم (.+)$/, m => `Reply to ${T(m[1])}'s 
 EN_RULES.push([/^أضفنا (الصورة|المقطع الصوتي|رسالتك) لتذكرة #(\d+) ✓$/, m => `Added ${{ 'الصورة': 'the photo', 'المقطع الصوتي': 'the voice note', 'رسالتك': 'your message' }[m[1]]} to ticket #${m[2]} ✓`]);
 EN_RULES.push([/^تم فتح تذكرة رقم #(\d+) ✅\s+الموضوع: (.+?)\s+بنراجع طلبك ونرد عليك هنا، ويوصلك إشعار\.$/s, m => `Ticket #${m[1]} opened ✅ Topic: ${T(m[2])}. We'll review it and reply here — you'll get a notification.`]);
 EN_RULES.push([/^حوّلنا تذكرتك #(\S+) لموظف الدعم 👨‍💼.*$/s, m => `We've passed ticket #${m[1]} to a support agent 👨‍💼 They'll reply here in this chat. Any details or photos you add now go into the ticket.`]);
+
+/* v2.9 — onboarding, text size, explanations, compare, price drops, buyer ratings */
+Object.entries({
+  'تخطي': 'Skip', 'بيع واشترِ قريب منك': 'Buy and sell near you', 'إعلانات من حيّك والأحياء اللي حولك، مع المسافة وسعر السوق لكل سلعة.': 'Listings from your neighborhood and the ones around it, with distance and market price for every item.',
+  'أعلن بصوتك في ثواني': 'Post by voice in seconds', 'قل وش تبي تبيع وبكم، والتطبيق يكتب الإعلان عنك. وتقدر تدوّر بالصوت أو بالصورة بعد.': 'Say what you want to sell and for how much — the app writes the listing for you. You can also search by voice or photo.',
+  'تعامل بثقة': 'Deal with confidence', 'تقييمات من صفقات موثّقة، ومؤشر «السعر العادل»، ونصائح أمان — وتقدر تخفي رقمك وتتواصل بالمحادثة بس.': 'Reviews from verified deals, a “fair price” guide and safety tips — and you can hide your number and use chat only.',
+  'يلا نبدأ': "Let's start", 'اختر حجم الخط المريح لك': 'Pick a comfortable text size', 'تقدر تغيّره بعدين من الإعدادات.': 'You can change it later in Settings.',
+  'عادي': 'Normal', 'كبير': 'Large', 'كبير جداً': 'Extra large', 'المظهر': 'Appearance', '⚙️ تلقائي': '⚙️ Auto',
+  'وين ساكن؟': 'Where do you live?', 'عشان نوريك الإعلانات القريبة منك أول. ما نعرض موقعك لأحد.': "So we can show you nearby listings first. We never show your location to anyone.",
+  'حدّد موقعي تلقائياً': 'Detect my location', 'أو اختر حيّك': 'Or pick your neighborhood', 'جاري تحديد موقعك…': 'Detecting your location…',
+  'ما قدرنا نحدد موقعك — اختر حيّك من القائمة': "Couldn't detect your location — pick your neighborhood from the list",
+  'سجّل برقم جوالك': 'Sign up with your phone', 'بدون كلمة مرور — نرسل لك رمز تحقق. التسجيل يحمي المشترين والبائعين من الحسابات الوهمية.': "No password — we'll text you a code. Signing up protects buyers and sellers from fake accounts.",
+  'أتصفح بدون حساب': 'Browse without an account', 'التصفح متاح للكل، لكن النشر والمحادثة تحتاج تسجيل.': 'Anyone can browse, but posting and chatting need an account.',
+  'تقدر تتصفح براحتك — سجّل وقت ما تبي 👋': 'Browse freely — sign up whenever you like 👋',
+  'اكتب الرمز': 'Enter the code', 'أرسلنا رمز من 4 أرقام إلى': 'We sent a 4-digit code to', '(نسخة تجريبية: اكتب أي 4 أرقام)': '(Demo: enter any 4 digits)',
+  'الرقم 1': 'Digit 1', 'الرقم 2': 'Digit 2', 'الرقم 3': 'Digit 3', 'الرقم 4': 'Digit 4',
+  'وش نسميك؟': 'What should we call you?', 'هذا الاسم اللي يشوفه الناس في إعلاناتك ومحادثاتك. تقدر تكتب اسمك أو اسم مستعار، وتغيّره بعدين.': "This is the name people see on your listings and chats. Use your name or a nickname — you can change it later.",
+  'مثال: أبو محمد': 'e.g. Abu Mohammed', 'ابدأ': 'Start',
+  'قارن': 'Compare', 'فهمت': 'Got it',
+  'سعر هذا الإعلان أقل من سعر السوق بشكل واضح (أرخص من المعتاد بـ 15٪ أو أكثر). نحسب سعر السوق من الإعلانات المشابهة.': "This price is clearly below the market price (15% or more cheaper than usual). We calculate the market price from similar listings.",
+  'السعر قريب من سعر السوق للسلع المشابهة — لا هو غالي ولا رخيص بشكل غريب.': "The price is close to the market price for similar items — neither expensive nor suspiciously cheap.",
+  'نطاق السعر المتوقع لسلعة بنفس النوع والحالة، محسوب من الإعلانات المشابهة. يساعدك تعرف إذا السعر معقول قبل تسوم.': "The expected price range for an item of the same type and condition, based on similar listings. It helps you judge the price before you make an offer.",
+  'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.': "The seller accepts lower offers. Tap “Make an offer”, enter your amount, and the seller can accept, decline or counter.",
+  'البائع أكّد اليوم إن السلعة لسا موجودة وما انباعت — يعني احتمال كبير تلقاها إذا تواصلت معه الحين.': "The seller confirmed today that the item is still available — so it's very likely still there if you contact them now.",
+  'نعرض الحي والمسافة التقريبية من حيّك بس، مو العنوان بالضبط — عشان خصوصية البائع. تتفقون على مكان المعاينة بالمحادثة أو الاتصال.': "We only show the neighborhood and approximate distance from yours, not the exact address — for the seller's privacy. Agree on where to meet by chat or call.",
+  '🔥 سعر لقطة': '🔥 Great deal', '✓ سعر عادل': '✓ Fair price', '📊 السعر العادل': '📊 Fair price', '🤝 قابل للسوم': '🤝 Open to offers', '● متوفر اليوم': '● Available today', '📍 الموقع': '📍 Location',
+  'قابل للسوم ⓘ': 'Open to offers ⓘ', '● متوفر اليوم ⓘ': '● Available today ⓘ', 'السعر العادل ⓘ': 'Fair price ⓘ',
+  'مقارنة الإعلانات': 'Compare listings', 'إزالة': 'Remove', 'تقييم السعر': 'Price rating', 'المسافة': 'Distance', 'السوم': 'Offers', 'يقبل السوم': 'Accepts offers', 'نُشر': 'Posted', 'الأرخص': 'Cheapest',
+  'انشال من المقارنة': 'Removed from comparison', 'تقدر تقارن 3 إعلانات بالكثير': 'You can compare up to 3 listings', 'أُضيف للمقارنة — افتح إعلان ثاني واضغط زر المقارنة': 'Added to comparison — open another listing and tap the compare button',
+  'أُضيف للمقارنة ✓': 'Added to comparison ✓', 'اختر إعلان ثاني للمقارنة': 'Pick another listing to compare',
+  '📷 إعلانك بدون صور': '📷 Your listing has no photos', 'الإعلانات اللي فيها صور تنشاف أكثر وتنباع أسرع بكثير. صوّر السلعة من أكثر من زاوية وبإضاءة واضحة.': 'Listings with photos get seen more and sell much faster. Shoot the item from several angles in good light.',
+  'أضف صور': 'Add photos', 'صور أكثر': 'More photos', 'انشر بدون صور': 'Post without photos', 'وثّق جوالك أول عشان تنشر 🔒': 'Verify your phone first to post 🔒',
+  '🎉 مبروك البيع!': '🎉 Congrats on the sale!', 'شخص ثاني من خارج التطبيق': 'Someone else outside the app', 'بعته لشخص من خارج التطبيق': 'I sold it to someone outside the app',
+  'تقييمك يساعد البائعين يعرفون المشتري الجاد': 'Your review helps sellers spot serious buyers', 'كمشتري': 'as buyer',
+  'تقييمك بيظهر «صفقة موثّقة» لأنك تواصلت مع المشتري داخل التطبيق': 'Your review will show “Verified deal” because you contacted the buyer in the app',
+  'يظهر للناس اسم الحي بس، مو موقعك بالضبط': 'People only see your neighborhood, not your exact location',
+  'كيف يتواصل معك المشتري؟': 'How can buyers contact you?', '💬 محادثة بس': '💬 Chat only', 'رقمك مخفي تماماً': 'Your number stays hidden', '📞 محادثة + اتصال': '📞 Chat + calls', 'يظهر رقمك': 'Shows your number',
+  'بنطلب توثيق جوالك وقت النشر': "We'll ask you to verify your phone when posting",
+  'حجم الخط': 'Text size', 'كبّر الكلام والأزرار عشان تقرأ براحة': 'Make text and buttons bigger for easier reading',
+  'نزول سعر المفضلة': 'Price drops on favorites', 'نبلغك إذا البائع نزّل سعر إعلان حفظته': 'We notify you when a seller lowers the price of a saved listing',
+  'أُضيف للمفضلة 🤍 — بنبلغك إذا نزل سعره': "Added to favorites 🤍 — we'll tell you if the price drops",
+  'تنبيهاتي': 'My alerts', 'الإعلانات القريبة على الخريطة': 'Nearby listings on the map', 'ناس يدوّرون على…': 'People looking for…', 'عندك منه؟ بيعه لهم': 'Got one? Sell it to them',
+  '+ اطلب شي': '+ Request something', 'يدوّر عليه': 'Wanted', 'عندي وأبي أبيعه': 'I have one to sell', '🆕 حساب جديد': '🆕 New account',
+  'هلا فيك في سوق! جرّب تعلن بصوتك من «أضف إعلان»، أو اسأل المساعد عن أي شي تدوّر عليه.': 'Welcome to Souq! Try posting by voice from “Post ad”, or ask the assistant about anything you’re looking for.',
+  'نبّهني إذا نزل': 'Alert me when listed', '🎯 نبّهني إذا نزل': '🎯 Alert me when listed', 'تنبيهات «نبّهني إذا نزل»': '“Alert me” notifications', 'تنبيه جديد': 'New alert',
+  'تفعيل التنبيه': 'Turn on alert', 'تم حذف التنبيه': 'Alert deleted', 'تنبيهات الطلبات والأسعار والرسائل': 'Request, price and message alerts', 'ما عندك طلبات تنبيه.': "You don't have any alerts.",
+  'وش هو «نبّهني إذا نزل»؟': 'What is “Alert me when listed”?',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^(.+) · حي (.+)$/, m => `${m[1]} · ${T('حي ' + m[2])}`]);
+EN_RULES.push([/^كم · (.+)$/, m => `km · ${T(m[1])}`]);
+EN_RULES.push([/^🆕 حساب جديد · عضو منذ (\d+) · حي (.+)$/, m => `🆕 New account · member since ${m[1]} · ${T('حي ' + m[2])}`]);
+EN_RULES.push([/^لمين بعت «(.+)»؟ قيّمه عشان يعرف الباقين كيف كان التعامل معه\.$/, m => `Who did you sell “${m[1]}” to? Rate them so others know what dealing with them was like.`]);
+EN_RULES.push([/^Souq · الإصدار (.+)$/, m => `Souq · version ${m[1]}`]);
+EN_RULES.push([/^التالي — حي (.+)$/, m => `Next — ${T('حي ' + m[1])}`]);
+EN_RULES.push([/^أهلاً (.+) 👋 حسابك جاهز$/, m => `Welcome ${m[1]} 👋 your account is ready`]);
+EN_RULES.push([/^نزل سعر «(.+)» من ([\d,]+) إلى ([\d,]+) ر\.س$/, m => `Price of “${T(m[1])}” dropped from ${m[2]} to ${m[3]} SAR`]);
+EN_RULES.push([/^🔻 نزل سعر «(.+)» إلى ([\d,]+) ر\.س$/, m => `🔻 “${T(m[1])}” dropped to ${m[2]} SAR`]);
+EN_RULES.push([/^🔻 كان ([\d,]+)$/, m => `🔻 was ${m[1]}`]);
+EN_RULES.push([/^قارن (\d+) إعلانات$/, m => `Compare ${m[1]} listings`]);
+Object.entries({ 'ما عندك إعلانات نشطة.': "You don't have any active listings.", 'أضف إعلانك الأول': 'Post your first listing', 'المؤرشفة (تم البيع)': 'Archived (sold)', '↺ إعادة نشر': '↺ Repost' }).forEach(([k, v]) => EN_DICT.set(k, v));
