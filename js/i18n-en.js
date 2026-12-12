@@ -1131,3 +1131,4 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
 (() => { EN_DICT.set('عرض الكل', 'View all'); })();
 (() => { EN_DICT.set('هذا الإعلان انحذف أو ما عاد موجود', 'This listing was deleted or is no longer available'); })();
 (() => { EN_DICT.set('اطلب شي تدوّره', 'Request something'); EN_RULES.push([/^(\d+) طلب من ناس قريبين منك$/, m => `${m[1]} requests from people near you`]); })();
+(() => { EN_DICT.set("ناس يدوّرون على هالأغراض", "People are looking for these"); EN_DICT.set("عندك شي منها؟", "Got any of them?"); })();

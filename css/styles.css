@@ -2055,3 +2055,4 @@ html[data-fs="lg"] .w-htx p, html[data-fs="xl"] .w-htx p { white-space: normal; 
 html[data-fs="lg"] .w-hico, html[data-fs="xl"] .w-hico { width: 38px; height: 38px; font-size: 20px; }
 html[data-fs="lg"] .w-home-f, html[data-fs="xl"] .w-home-f { flex-direction: column; }
 html[data-fs="lg"] .w-fb, html[data-fs="xl"] .w-fb { flex: none; width: 100%; height: 46px; }
+.w-htx p { white-space: normal !important; line-height: 1.5; }

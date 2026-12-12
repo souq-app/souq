@@ -70,7 +70,7 @@ function wantedCardHTML(r) {
 function wantedHTML() {
   const list = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
   return `<section class="w-home">
-    <div class="w-home-h"><button class="w-title" data-action="wanted-all"><span class="w-hico">🙋</span><span class="w-htx"><h2>مطلوب حولك</h2><p><b class="num">${list.length}</b> طلب من ناس قريبين منك</p></span></button>
+    <div class="w-home-h"><button class="w-title" data-action="wanted-all"><span class="w-hico">🙋</span><span class="w-htx"><h2>مطلوب حولك</h2><p>ناس يدوّرون على هالأغراض<br>عندك شي منها؟</p></span></button>
       <button class="w-all" data-action="wanted-all">عرض الكل ${icon('chevL', 'xs')}</button></div>
     <div class="hs wanted-row">${list.slice(0, 8).map(wantedCardHTML).join('')}
       <button class="wanted w-more" data-action="wanted-all"><b>كل الطلبات</b><span class="num">${list.length} طلب</span>${icon('chevL', 'sm')}</button></div>
