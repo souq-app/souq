@@ -1,0 +1,240 @@
+/* =========================================================
+   v3.9 — تدفقات أوضح وأأمن:
+   مراجعة قبل النشر، تأكيد للأزرار المهمة، تعديل الإعلان بعد النشر،
+   شاشة «تم البيع» مع حاسبة العمولة
+   ========================================================= */
+
+/* ── نافذة تأكيد عامة ── */
+let CF_FN = null;
+function confirmSheet(title, sub, yes, fn, danger = true) {
+  CF_FN = fn;
+  openSheet(`<div class="cf-sh"><h3>${title}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}
+    <div class="f-actions"><button class="btn" data-action="close-sheet">تراجع</button><button class="btn ${danger ? 'danger' : 'lime'} grow" data-action="cf-yes">${yes}</button></div></div>`);
+}
+
+/* ── مراجعة الإعلان قبل النشر ── */
+function openPublishReview() {
+  const d = ui.draft, c = catById(d.cat), neg = d.priceType === 'negotiable';
+  const row = (k, v) => `<div class="pv-row"><span>${k}</span><b>${v}</b></div>`;
+  openSheet(`<h3>👀 راجع إعلانك قبل النشر</h3><p class="sub">كذا بيشوفه الناس — تأكد إن كل شي صحيح</p>
+    <div class="pv-card">
+      ${d.photos[0] ? `<img src="${d.photos[0]}" alt="">` : `<div class="pv-ph">${c.emoji || '📦'}</div>`}
+      <div class="pv-b"><b>${esc(d.title)}</b>
+        <div class="pv-price num">${fmt(+d.price)} <small>ر.س</small></div>
+        <div class="pv-meta">${neg ? '🤝 على السوم' : '🔒 سعر نهائي'}</div></div>
+    </div>
+    <div class="pv-rows">
+      ${row('القسم', `${c.emoji || ''} ${c.name}`)}
+      ${row('الحالة', esc(d.condition || 'مستعمل - ممتاز'))}
+      ${row('الموقع', esc(hoodLabel(d.hood)))}
+      ${row('الصور', d.photos.length ? `<span class="num">${d.photos.length}</span>` : 'بدون صور')}
+      ${row('رقم جوالك', d.showPhone !== false ? 'يظهر للمشتري' : 'مخفي — محادثة بس')}
+    </div>
+    ${d.desc?.trim() ? `<p class="pv-desc">${esc(d.desc.trim())}</p>` : ''}
+    <div class="f-actions"><button class="btn" data-action="close-sheet">✏️ أبي أعدّل</button><button class="btn lime grow" data-action="pub-confirm">🚀 انشر الإعلان</button></div>`);
+}
+
+/* ── تعديل الإعلان بعد النشر (نفس صفحة الإضافة) ── */
+function startEditListing(id) {
+  const l = findL(id); if (!l || !l.mine) return;
+  ui.draft = {
+    ...newDraft(), editId: l.id, title: l.title, cat: l.cat, price: l.price, hood: l.hood, condition: l.condition,
+    priceType: l.priceType, minOffer: l.minOffer || '', desc: l.desc || '', photos: (l.photos || []).slice(),
+    showPhone: l.showPhone !== false, origPrice: l.origPrice || '', brand: l.brand, model: l.model, year: l.year, noPhotoOk: true,
+  };
+  clearStack(); setTab('add');
+  baseEl().scrollTop = 0;
+}
+function saveEdit(d) {
+  const l = findL(d.editId); if (!l) { ui.draft = null; return renderAdd(); }
+  let minOffer = null;
+  if (d.priceType === 'negotiable') {
+    minOffer = d.minOffer ? +d.minOffer : Math.round(d.price * 0.9);
+    if (minOffer > d.price) return toast('أقل سوم لازم يكون أقل من السعر');
+  }
+  const oldPrice = l.price;
+  Object.assign(l, {
+    title: d.title.trim(), cat: d.cat, price: +d.price, priceType: d.priceType, minOffer, condition: d.condition || l.condition,
+    desc: d.desc?.trim() || d.title.trim(), photos: d.photos.slice(), showPhone: d.showPhone !== false,
+    origPrice: +d.origPrice > d.price ? +d.origPrice : null, editedAt: Date.now(),
+  });
+  if (d.hood && d.hood !== l.hood && HOODS[d.hood]) { const c = HOODS[d.hood]; l.hood = d.hood; l.lat = c.lat + (Math.random() - 0.5) * 0.02; l.lng = c.lng + (Math.random() - 0.5) * 0.02; }
+  l.market = estimateMarket(l.title, l.cat, l.condition) || l.market;
+  const x = detectTaxo(l.cat, l.title + ' ' + l.desc); l.brand = d.brand || x.brand || null; l.model = d.model || x.model || null; l.year = d.year || x.year || null;
+  save(); ui.draft = null; haptic(14);
+  setTab('home');
+  setTimeout(() => { push('details', { id: l.id }); toast(+d.price < oldPrice ? '✅ حفظنا التعديل — ونبّهنا اللي حاطينه بالمفضلة إن السعر نزل' : '✅ حفظنا تعديلات إعلانك'); }, 120);
+}
+
+/* ── «تم البيع»: لمين بعت + حاسبة العمولة ── */
+const COMMISSION = 0.01;
+openRateBuyer = function (l) {
+  const buyers = [...new Set(S.convos.filter(c => c.listingId === l.id && !c.support).map(c => c.with))];
+  const p0 = l.soldPrice || l.price;
+  openSheet(`<div class="sold-sh"><div class="sold-hero">🎉</div><h3>مبروك البيع!</h3><p class="sub">«${esc(l.title)}» انتقل للأرشيف واختفى من البحث.</p>
+    <h4 class="sold-h">لمين بعته؟</h4>
+    <div class="act-list">${buyers.map(b => `<button class="act" data-action="rate-buyer" data-name="${esc(b)}">${avaHTML(b, 'xs')}<span>${esc(b)} <small>— قيّمه</small></span>${icon('chevL', 'xs')}</button>`).join('')}
+      <button class="act" data-action="sold-outside" data-id="${l.id}">${icon('user', 'sm')}<span>بعته لشخص من خارج التطبيق</span>${icon('chevL', 'xs')}</button></div>
+    <div class="comm-box">
+      <h4>🧮 حاسبة العمولة</h4>
+      <p class="sub">عمولة سوق <b class="num">1%</b> من سعر البيع — أمانة في ذمّة البائع</p>
+      <label class="comm-l">بكم بعته؟</label>
+      <div class="comm-in"><input class="input num" id="commP" type="number" inputmode="numeric" value="${p0}"><span>ر.س</span></div>
+      <div class="comm-res"><span>العمولة</span><b class="num" id="commV">${fmt(Math.ceil(p0 * COMMISSION))}</b><small>ر.س</small></div>
+      <button class="btn block" data-action="comm-copy">📋 نسخ مبلغ العمولة</button>
+    </div>
+    <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`, {
+    onMount(sh) {
+      const inp = $('#commP', sh), out = $('#commV', sh);
+      inp.addEventListener('input', () => { const p = Math.max(0, +inp.value || 0); out.textContent = fmt(Math.ceil(p * COMMISSION)); l.soldPrice = p || null; save(); });
+    },
+  });
+};
+
+/* ── تثبيت كل شي بعد ما تجهز الإجراءات ── */
+window.addEventListener('DOMContentLoaded', () => {
+  // مراجعة قبل النشر + حفظ التعديل
+  const _publish = publish;
+  publish = function () {
+    const d = ui.draft;
+    if (d?.editId) {
+      if (!d.title?.trim()) return openFieldEditor('title');
+      if (!d.cat) return openFieldEditor('cat');
+      if (!d.price || d.price <= 0) return openFieldEditor('price');
+      return saveEdit(d);
+    }
+    return _publish();
+  };
+
+  // صفحة الإضافة في وضع التعديل
+  const _renderAdd = renderAdd;
+  renderAdd = function () {
+    _renderAdd();
+    baseEl().classList.toggle('editing', !!ui.draft?.editId);
+    const d = ui.draft; if (!d?.editId) return;
+    const root = baseEl();
+    root.classList.add('editing');
+    const h = $('.big-title', root); if (h) h.innerHTML = `<h1>تعديل الإعلان</h1><p>عدّل اللي تبي — السعر، الصور، الوصف أو الحي — واضغط «حفظ التعديلات»</p>`;
+    $('.voice-hero', root)?.remove(); $('form.composer', root)?.remove();
+    const b = $('[data-action="publish"]', root);
+    if (b) { b.textContent = '💾 حفظ التعديلات'; b.insertAdjacentHTML('afterend', `<button class="btn block" data-action="edit-cancel" style="margin-top:8px">إلغاء التعديل</button>`); }
+  };
+
+  // زر «تعديل الإعلان» داخل صفحة إعلاني
+  const _det = OVR.details.render;
+  OVR.details.render = function (o) {
+    _det.call(this, o);
+    const l = findL(o.data.id), box = $('.d-sec.owner', o.el);
+    if (l?.mine && box && l.status === 'active') $('h3', box).insertAdjacentHTML('afterend', `<button class="btn block edit-l" data-action="l-edit" data-id="${l.id}">✏️ تعديل الإعلان <small>السعر، الصور، الوصف…</small></button>`);
+  };
+
+  // تأكيد قبل الأزرار المهمة
+  const guard = (name, ask) => {
+    const fn = ACTIONS[name]; if (!fn) return;
+    ACTIONS[name] = (d, el) => { const a = ask(d); if (!a) return fn(d, el); confirmSheet(a[0], a[1], a[2], () => fn(d, el)); };
+  };
+  guard('sold', d => { const l = findL(+d.id); return l && [`تم بيع «${esc(l.title)}»؟`, 'بيتأرشف الإعلان ويختفي من البحث. تقدر ترجعه بعدين من «إعادة نشر».', '✓ إيه، تم البيع']; });
+  guard('cm-del', () => ['حذف التعليق؟', 'ما تقدر ترجعه بعد الحذف.', '🗑️ احذف']);
+  guard('rc-del', () => ['حذف التعليق؟', 'ما تقدر ترجعه بعد الحذف.', '🗑️ احذف']);
+  guard('req-del', () => ['حذف الطلب؟', 'بيختفي طلبك والعروض اللي وصلتك عليه، وما تقدر ترجعه.', '🗑️ احذف الطلب']);
+  guard('req-done', () => ['تقفل الطلب؟', 'معناها لقيت اللي تبيه — ما بتوصلك عروض جديدة. تقدر تفتحه بعدين.', '✓ إيه، لقيته']);
+  guard('radar-del', () => ['حذف التنبيه؟', 'ما بنبلغك إذا نزل إعلان يطابقه.', '🗑️ احذف']);
+
+  Object.assign(ACTIONS, {
+    'cf-yes': () => { const f = CF_FN; CF_FN = null; closeSheet(true); if (f) setTimeout(f, 60); },
+    'pub-confirm': () => { closeSheet(true); if (!ui.draft) return; ui.draft.reviewed = true; publish(); },
+    'l-edit': d => startEditListing(+d.id),
+    'edit-cancel': () => confirmSheet('تلغي التعديل؟', 'إعلانك بيبقى مثل ما كان.', 'إيه، ألغِ', () => { const id = ui.draft?.editId; ui.draft = null; baseEl().classList.remove('editing'); renderAdd(); if (id) { setTab('home'); setTimeout(() => push('details', { id }), 100); } }),
+    'sold-outside': d => { const l = findL(+d.id); if (l) { l.soldTo = 'outside'; save(); } toast('تمام 👍 سجّلنا إنك بعته خارج التطبيق'); haptic(6); },
+    'comm-copy': () => { const v = $('#commV')?.textContent || ''; navigator.clipboard?.writeText(v.replace(/[^\d]/g, '')).then(() => toast(`📋 نسخنا المبلغ: ${v} ر.س`), () => toast(`العمولة: ${v} ر.س`)); },
+  });
+});
+
+/* ── المقارنة: بحث وإضافة من داخل صفحة المقارنة + إبراز الأفضل في كل صف ── */
+function cmpSuggest(q) {
+  const L = cmpList(), ids = new Set(L.map(l => l.id)), cat = L[0]?.cat;
+  if (q.trim()) { const f = filtersFromQuery(q); return applyFilters({ ...f, sort: 'auto' }).filter(l => !ids.has(l.id) && !l.mine).slice(0, 6); }
+  return active().filter(l => !ids.has(l.id) && !l.mine && (!cat || l.cat === cat)).sort((a, b) => dist(a) - dist(b)).slice(0, 6);
+}
+function cmpResHTML(q) {
+  const R = cmpSuggest(q);
+  if (!R.length) return `<p class="hint">${q.trim() ? 'ما لقينا إعلان يطابق بحثك' : 'ابحث عن أي إعلان تبي تقارنه'}</p>`;
+  return (q.trim() ? '' : `<p class="cmp-sug">${cmpList().length ? 'مشابهة وقريبة منك' : 'اقتراحات'}</p>`) + R.map(l => `<button class="cmp-r" data-action="cmp-pick" data-id="${l.id}">
+      ${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="" loading="lazy">` : `<span class="cmp-r-e">${l.emoji || '📦'}</span>`}
+      <span class="cmp-r-b"><b>${esc(l.title)}</b><span><b class="num">${fmt(l.price)}</b> ر.س · <span class="num">${kmTxt(l)}</span> كم</span></span>
+      <span class="cmp-r-add">＋</span></button>`).join('');
+}
+compareHTML = function () {
+  const L = cmpList();
+  const best = (vals, pick) => { const v = pick(...vals); return vals.map(x => L.length > 1 && x === v); };
+  const wPrice = best(L.map(l => l.price), Math.min), wDist = best(L.map(l => +dist(l).toFixed(1)), Math.min), wRate = best(L.map(l => +l.seller.rating || 0), Math.max);
+  const rows = [
+    ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`, wPrice],
+    ['تقييم السعر', l => { const b = priceBadge(l); return `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>`; }],
+    ['السعر العادل', l => { if (!l.market) return '—'; const [a, b] = fairRange(l.market); return `<span class="num">${fmt(a)} – ${fmt(b)}</span>`; }],
+    ['الحالة', l => esc(l.condition || '—')],
+    ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
+    ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
+    ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—'],
+    ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`, wDist],
+    ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${l.seller.rating}</small>`, wRate],
+    ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
+    ['متوفر اليوم', l => isConfirmed(l) ? '✓' : '—'],
+    ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
+  ];
+  const table = L.length ? `<div class="cmp-wrap"><table class="cmp-t" style="--n:${L.length}">
+      <tr><th></th>${L.map((l, i) => `<td><button class="cmp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button><b class="cmp-ti">${esc(l.title)}</b>${wPrice[i] ? '<span class="cmp-best">الأرخص</span>' : ''}<button class="link sm" data-action="cmp-rm" data-id="${l.id}">إزالة</button></td>`).join('')}</tr>
+      ${rows.map(([k, fn, w]) => `<tr><th>${k}</th>${L.map((l, i) => `<td class="${w?.[i] ? 'win' : ''}">${fn(l)}</td>`).join('')}</tr>`).join('')}
+    </table></div>${L.length > 1 ? '<p class="cmp-note">🟢 الأخضر = الأفضل في الصف</p>' : ''}` : '';
+  const add = L.length < 3 ? `<div class="cmp-add"><h4>＋ أضف إعلان للمقارنة <small class="num">(${L.length}/3)</small></h4>
+      <div class="f-search">${icon('search', 'xs')}<input class="input" id="cmpQ" placeholder="ابحث: آيفون 14، كامري 2020، كنب…" autocomplete="off"></div>
+      <div class="cmp-res" id="cmpRes">${cmpResHTML('')}</div></div>`
+    : '<p class="hint cmp-full">وصلت الحد: 3 إعلانات — شيل واحد عشان تضيف غيره</p>';
+  return `<h3>${icon('compare', 'sm')} مقارنة الإعلانات</h3>${L.length < 2 ? add + table : table + add}
+    ${L.length ? `<button class="btn block" data-action="cmp-clear-all" style="margin-top:12px">مسح المقارنة</button>` : ''}`;
+};
+function openCompare() {
+  openSheet(compareHTML(), {
+    onMount(sh) {
+      const q = $('#cmpQ', sh), res = $('#cmpRes', sh); if (!q) return;
+      let t; q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res.innerHTML = cmpResHTML(q.value); }, 150); });
+    },
+  });
+}
+const cmpSync = () => { save(); cmpUpdate(); $$('[data-action="cmp-add"]').forEach(b => b.classList.toggle('on', (S.compare || []).includes(+b.dataset.id))); };
+window.addEventListener('DOMContentLoaded', () => {
+  Object.assign(ACTIONS, {
+    'cmp-open': (d, el, e) => { if (e?.target?.closest('.cmp-x')) return; openCompare(); },
+    'cmp-pick': d => { S.compare = S.compare || []; if (S.compare.length >= 3) return toast('تقدر تقارن 3 إعلانات بالكثير'); S.compare.push(+d.id); cmpSync(); haptic(8); openCompare(); },
+    'cmp-rm': d => { S.compare = (S.compare || []).filter(x => x !== +d.id); cmpSync(); haptic(6); openCompare(); },
+    'cmp-clear-all': () => confirmSheet('تمسح المقارنة؟', 'بنشيل كل الإعلانات من المقارنة.', 'امسح', () => { S.compare = []; cmpSync(); }),
+  });
+  // أول إضافة للمقارنة تفتح صفحة المقارنة عشان تختار الثاني منها مباشرة
+  const add = ACTIONS['cmp-add'];
+  ACTIONS['cmp-add'] = (d, el) => { const had = (S.compare || []).includes(+d.id); add(d, el); if (!had && (S.compare || []).length === 1) setTimeout(openCompare, 350); };
+});
+
+/* ── الصفحة الشخصية: تنقّل ناعم بين التبويبات بدون اهتزاز ── */
+window.addEventListener('DOMContentLoaded', () => {
+  const orig = ACTIONS.ptab;
+  ACTIONS.ptab = d => {
+    const root = baseEl(), old = $('#pBody', root);
+    if (!old || ui.profileTab === d.v) return orig(d);
+    const h = old.offsetHeight, y = root.scrollTop;
+    ui.profileTab = d.v; haptic(5);
+    renderProfile(); layoutSegs(root);
+    const nb = $('#pBody', root);
+    nb.classList.remove('screen-enter');
+    nb.style.minHeight = h + 'px';      // ما تنكمش الصفحة فجأة
+    root.scrollTop = y;
+    nb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  };
+});
+
+/* تعليق إنجليزي تجريبي — عشان يبان زر «ترجمة» (يظهر بس للتعليقات بلغة ثانية) */
+window.addEventListener('DOMContentLoaded', () => {
+  if (S.v12) return;
+  const l = findL(4);
+  if (l && !l.comments.some(c => c.id === 'c4_en')) l.comments.push({ id: 'c4_en', by: 'James', text: 'Is the battery original? Can I see it this evening?', t: Date.now() - 5 * 3600e3, likes: 1 });
+  S.v12 = true; save();
+});

@@ -605,11 +605,11 @@ function enableDragScroll() {
       dragJustMoved = true; setTimeout(() => { dragJustMoved = false; }, 80);
       el.classList.remove('grabbing');
       if (performance.now() - lastT > 90) v = 0;
-      el.style.scrollSnapType = ''; el.style.scrollBehavior = '';
-      // زخم + ارتكاز على أقرب عنصر
-      const item = el.firstElementChild?.offsetWidth || 120;
-      const fling = clamp(-v * 300, -item * 3, item * 3);
-      el.scrollBy({ left: Math.abs(fling) < 2 ? (v > 0 ? -1 : 1) : fling, behavior: 'smooth' });
+      // زخم خفيف: يكمل حركة اليد شوي بدون ما يقفز عدة عناصر
+      const speed = Math.abs(v), fling = speed < 0.25 || el.classList.contains('chips') ? 0 : clamp(-v * 140, -el.clientWidth * 0.3, el.clientWidth * 0.3);
+      el.style.scrollBehavior = '';
+      if (fling) el.scrollBy({ left: fling, behavior: 'smooth' });
+      setTimeout(() => { el.style.scrollSnapType = ''; }, fling ? 450 : 0);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -1059,6 +1059,7 @@ function publish() {
   if (!d.price || d.price <= 0) return openFieldEditor('price');
   if (!S.account.phone) { ui.afterLink = () => publish(); openLinkSheet('phone'); return toast('وثّق جوالك أول عشان تنشر 🔒'); }
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
+  if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
   if (!d.condition) d.condition = 'مستعمل - ممتاز';
   let minOffer = null;
   if (d.priceType === 'negotiable') {
@@ -1478,12 +1479,12 @@ OVR.details = {
         </div>
 
         <div class="d-body">
-          <div class="d-sec first">
+          <div class="d-sec first boxed">
             <h3>الوصف</h3>
             <p class="desc">${esc(l.desc)}</p>
           </div>
 
-          ${photos[0] ? `<div class="d-sec">
+          ${photos[0] ? `<div class="d-sec boxed">
             <h3>الصور <span class="c num">${photos.length}</span></h3>
             <div class="d-photos">${photos.map((p, i) => `<button class="d-ph" data-action="zoom-photo" data-i="${i}" aria-label="تكبير الصورة">${mediaHTML({ ...l, photos: [p] })}<span class="d-ph-n num">${icon('zoom', 'xs')} ${i + 1}/${photos.length}</span></button>`).join('')}</div>
           </div>` : ''}
@@ -1748,7 +1749,11 @@ function openFilterSheet(base) {
   openSheet(`<h3>${icon('sliders', 'sm')} فلترة البحث</h3>
     <form data-form="filters" id="fForm">
       <div class="field"><input class="input" name="q" value="${esc(f.q || '')}" placeholder="كلمة البحث (اختياري): آيفون، كامري…" autocomplete="off"></div>
-      ${grp('القسم', 'cat', [[null, 'الكل'], ...CATS.map(c => [c.id, `${c.emoji || ''} ${c.name}`])])}
+      <div class="f-grp"><h4>القسم</h4>
+        <div class="f-search">${icon('search', 'xs')}<input class="input" id="fCatQ" placeholder="ابحث عن قسم… (مثلاً: عقار، ألعاب)" autocomplete="off"></div>
+        <div class="wrap-opts" id="fCats">${[[null, 'الكل'], ...CATS.map(c => [c.id, `${c.emoji || ''} ${c.name}`])].map(([v, t]) => `<button type="button" class="chip sm ${String(f.cat ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="cat" data-fv="${v ?? ''}">${t}</button>`).join('')}</div>
+        <p class="hint" id="fCatNone" hidden>ما فيه قسم بهالاسم</p>
+      </div>
       <div id="fTaxo">${taxoFilterHTML(f)}</div>
       <div class="f-grp"><h4>السعر (ر.س)</h4><div class="f-price">
         <input class="input num" name="minPrice" type="number" inputmode="numeric" placeholder="من" value="${f.minPrice || ''}">
@@ -1756,12 +1761,16 @@ function openFilterSheet(base) {
         <input class="input num" name="maxPrice" type="number" inputmode="numeric" placeholder="إلى" value="${f.maxPrice || ''}">
       </div></div>
       ${grp('المسافة من حي ' + S.hood, 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
-      <div class="f-grp"><h4>اختر المدينة</h4><select class="input" name="city"><option value="">كل المدن</option>${CITIES.map(c => `<option ${f.city === c.id ? 'selected' : ''}>${c.id}</option>`).join('')}</select></div>
-      <div class="f-grp"><h4>الحي</h4><select class="input" name="hood"><option value="">كل الأحياء</option>${hoodSelectOpts(f.hood)}</select></div>
+      <div class="f-grp"><h4>المدينة والحي</h4>
+        <input type="hidden" name="city" value="${esc(f.city || '')}"><input type="hidden" name="hood" value="${esc(f.hood || '')}">
+        <div class="loc-pick" id="fLocSel"></div>
+        <div class="f-search">${icon('search', 'xs')}<input class="input" id="fLocQ" placeholder="اكتب اسم المدينة أو الحي… (مثلاً: جدة، النرجس)" autocomplete="off"></div>
+        <div class="loc-res" id="fLocRes"></div>
+      </div>
       ${grp('حالة السلعة', 'cond', [[null, 'الكل'], ...CONDITIONS.map(c => [c, c])])}
       ${grp('تاريخ النشر', 'age', [[null, 'أي وقت'], ...Object.entries(AGE_LBL)])}
       ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
-      ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, n]))}
+      ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, k === 'auto' ? 'الكل (الأنسب)' : n]))}
       <div class="f-grp"><div class="set-card">
         <div class="set-row"><span class="sb"><b>متوفر ومؤكد اليوم فقط</b></span><button type="button" class="switch ${f.confirmed ? 'on' : ''}" data-fsw="confirmed" role="switch" aria-checked="${f.confirmed}" aria-label="متوفر اليوم فقط"></button></div>
         <div class="set-row"><span class="sb"><b>أسعار اللقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
@@ -1797,7 +1806,39 @@ function openFilterSheet(base) {
         const s = e.target.closest('[data-fsw]');
         if (s) { f[s.dataset.fsw] = !f[s.dataset.fsw]; s.classList.toggle('on', f[s.dataset.fsw]); haptic(6); count(); }
       });
-      form.addEventListener('input', count);
+      form.addEventListener('input', e => { if (e.target.id === 'fCatQ' || e.target.id === 'fLocQ') return; count(); });
+      // بحث يدوي عن القسم
+      const catQ = $('#fCatQ', sh);
+      catQ.addEventListener('input', () => {
+        const q = norm(catQ.value.trim()); let shown = 0;
+        $$('#fCats .chip', sh).forEach(ch => { const ok = !q || !ch.dataset.fv || norm(ch.textContent).includes(q) || norm(T(ch.textContent)).toLowerCase().includes(q.toLowerCase()); ch.hidden = !ok; if (ok && ch.dataset.fv) shown++; });
+        $('#fCatNone', sh).hidden = !q || shown > 0;
+      });
+      // بحث يدوي عن المدينة والحي
+      const locQ = $('#fLocQ', sh), locRes = $('#fLocRes', sh), locSel = $('#fLocSel', sh);
+      const drawSel = () => {
+        locSel.innerHTML = !form.city.value && !form.hood.value ? `<span class="hint">كل المدن والأحياء</span>`
+          : `${form.city.value ? `<button type="button" class="chip sm on" data-loc-x="city">📍 ${esc(form.city.value)} ✕</button>` : ''}${form.hood.value ? `<button type="button" class="chip sm on" data-loc-x="hood">حي ${esc(form.hood.value)} ✕</button>` : ''}`;
+      };
+      const drawRes = () => {
+        const q = norm(locQ.value.trim());
+        if (!q) { locRes.innerHTML = ''; return; }
+        const cities = CITIES.filter(c => norm(c.id).includes(q) || norm(T(c.id)).toLowerCase().includes(q.toLowerCase())).slice(0, 4);
+        const hoods = Object.keys(HOODS).filter(h => norm(h).includes(q) || norm(T(h)).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+        locRes.innerHTML = cities.map(c => `<button type="button" class="opt" data-loc-city="${esc(c.id)}"><span class="e">🏙️</span><span><b>${esc(c.id)}</b><span>كل أحياء ${esc(c.id)}</span></span></button>`).join('')
+          + hoods.map(h => `<button type="button" class="opt" data-loc-hood="${esc(h)}"><span class="e">📍</span><span><b>حي ${esc(h)}</b><span>${esc(cityOf(h))}</span></span></button>`).join('')
+          || `<p class="hint">ما لقينا مدينة أو حي بهالاسم</p>`;
+      };
+      locQ.addEventListener('input', drawRes);
+      sh.addEventListener('click', e => {
+        const c = e.target.closest('[data-loc-city]'), h = e.target.closest('[data-loc-hood]'), x = e.target.closest('[data-loc-x]');
+        if (c) { form.city.value = c.dataset.locCity; if (form.hood.value && cityOf(form.hood.value) !== form.city.value) form.hood.value = ''; }
+        else if (h) { form.hood.value = h.dataset.locHood; form.city.value = cityOf(h.dataset.locHood); }
+        else if (x) { form[x.dataset.locX].value = ''; if (x.dataset.locX === 'city') form.hood.value = ''; }
+        else return;
+        locQ.value = ''; drawRes(); drawSel(); haptic(5); count();
+      });
+      drawSel();
       $('#fReset', sh).addEventListener('click', () => { closeSheet(true); openFilterSheet({ q: f.q, kws: f.kws }); });
       form._read = read;
       count();
@@ -1922,7 +1963,7 @@ OVR.map = {
       o.circle = L.circle([c.lat, c.lng], { radius: 1000, color: '#d4f53c', weight: 1.5, fillColor: '#d4f53c', fillOpacity: .1 }).addTo(map);
       o.layer = L.layerGroup().addTo(map);
       o.map = map;
-      o.destroy = () => { try { map.remove(); } catch { } o.map = null; };
+      o.destroy = () => { o.map = null; try { map.stop(); } catch { } setTimeout(() => { try { map.remove(); } catch { } }, 450); };
       setTimeout(() => { if (o.map) { map.invalidateSize(); this.fit(o, false); } }, 520);
     } catch { o.map = null; }
   },
