@@ -110,6 +110,7 @@ function extractPrice(text) {
     const before = t.slice(Math.max(0, mm.index - 8), mm.index);
     const after = t.slice(mm.index + mm[0].length, mm.index + mm[0].length + 10);
     if (/ممشي|ماشي|ممشا/.test(before) || /^\s*(كم|كيلو)/.test(after)) continue;
+    if (/^\s*(وحده|وحدات|btu)/i.test(after)) continue; // قدرة المكيف مو سعر
     if (/^\s*(جيجا|gb|تيرا|tb|مقاعد|مقعد|كراسي|كرسي|%|ملم|mm|انش|بوصه|لتر|سم|قطع)/.test(after)) continue;
     if (/^(19|20)\d\d$/.test(mm[1]) && !mm[2] && (carish || /موديل|سنه|صنع|شراء|من عام|عام\s*$/.test(before))) continue;
     const v = val(mm[1], mm[2]);
@@ -150,6 +151,11 @@ function buildTitle(text, priceMatch, cat, condition) {
   const mil = t.match(/(?:ممشي|ماشي)\s*(\d[\d,]*)\s*(الاف|الف|كم|كيلو)?/);
   if (mil) { mileage = ` — ممشى ${mil[1]}${mil[2] === "الف" || mil[2] === "الاف" ? " ألف" : ""} كم`; t = t.replace(mil[0], " "); }
   if (priceMatch) t = t.replace(priceMatch, ' ');
+  // قدرة المكيف «24 الف وحده» جزء من المواصفات — نحفظها قبل ما نشيل أرقام السعر
+  const units = [];
+  t = t.replace(/(\d[\d,]*)\s*(?:الف|الاف)\s*(وحده|وحدات|btu)/gi, (_, n) => { units.push(`${n} ألف وحدة`); return ` §${units.length - 1}§ `; });
+  // مدة الاستخدام «مستعمل سنه» مكانها الوصف مو العنوان
+  t = t.replace(/(مستعمل|مستخدم|استخدام|استعمال)\s+(لمده\s+|مده\s+)?(\d+\s*)?(سنه|سنتين|سنوات|شهر|شهرين|شهور|اشهر|اسبوع|اسبوعين|يوم|ايام)(?=\s|$)/g, ' $1 ');
   t = t.replace(/(\d[\d,]*)\s*(?:ريال|الف|الاف)/g, ' ');
   t = t.replace(/(?:اقل سوم|ما انزل عن)\s*\d[\d,]*/g, ' ');
   for (const h of Object.keys(HOODS)) t = t.replace(new RegExp('(^|\\s)(حي |في |ب)?(ال)?' + norm(h).replace(/^ال/, '') + '(?=\\s|$)', 'g'), ' ');
@@ -162,6 +168,7 @@ function buildTitle(text, priceMatch, cat, condition) {
   // نرجّع الكلمات لإملائها الأصلي (ة، أ، ى…) بدل النسخة المبسّطة
   const orig = new Map(); String(text).split(/\s+/).forEach(w => { const c = w.replace(/[.,،!؟?]+$/, ''); const k = norm(c); if (k && !orig.has(k)) orig.set(k, c); });
   t = t.split(' ').map(w => orig.get(w) ?? w).join(' ');
+  t = t.replace(/§(\d+)§/g, (_, i) => units[+i] || '').replace(/\s+/g, ' ').trim();
   if (!t) t = cat ? (CATS.find(c => c.id === cat)?.name || 'سلعة') : 'سلعة للبيع';
   const suffix = condition === 'جديد' ? ' — جديد بالكرتون' : condition === 'مستعمل' ? (/ممتاز|نظيف|شبه جديد|كالجديد/.test(norm(text)) ? ' — بحالة ممتازة' : ' — مستعمل') : '';
   return t + mileage + suffix;

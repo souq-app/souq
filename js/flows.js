@@ -816,8 +816,13 @@ window.addEventListener('DOMContentLoaded', () => {
   const lv = linkVerify;
   linkVerify = function (f) {
     const was = S.account.loggedOut || !(S.account.phone || S.account.email);
+    const needName = () => !S.account.name || NAME_LEAKS(S.account.name);
+    // لو بيطلب الاسم الظاهر، نأجّل «كمّل اللي كنت تبيه» لين يختار اسمه
+    const after = was && needName() ? ui.afterLink : null;
+    if (after) ui.afterLink = null;
     lv(f);
-    if (!S.account.loggedOut && was && (!S.account.name || NAME_LEAKS(S.account.name))) setTimeout(() => openDisplayNameSheet(), 450);
+    if (!S.account.loggedOut && was && needName()) setTimeout(() => openDisplayNameSheet(after), 450);
+    else if (after) setTimeout(after, 380);
   };
   Object.assign(EXTRA_FORMS, {
     dname: f => {
@@ -913,4 +918,41 @@ window.addEventListener('DOMContentLoaded', () => {
     // المدينة المختارة تبان في الشريط
     const on = $('.ob-cities .chip.on', el); if (on) $('.ob-cities', el).scrollLeft = on.offsetLeft - $('.ob-cities', el).clientWidth / 2 + on.offsetWidth / 2;
   };
+});
+
+/* ───────── v4.6 من اختبار تجربة المستخدم ───────── */
+document.addEventListener('DOMContentLoaded', () => {
+  // 1) بعد تسجيل الدخول نكمّل الضغطة اللي طلبت الدخول (محادثة، سوم، تعليق…)
+  let lastTap = null;
+  document.addEventListener('click', e => {
+    const el = e.target.closest?.('[data-action]');
+    if (el && !el.closest('.sheet')) lastTap = { el, act: el.dataset.action, id: el.dataset.id || '', t: Date.now() };
+  }, true);
+  const SKIP_RESUME = new Set(['tab', 'link-open', 'contact-login', 'login-help']);
+  const rl = requireLogin;
+  requireLogin = function (why) {
+    const blocked = rl(why);
+    const tap = lastTap;
+    if (blocked && tap && Date.now() - tap.t < 1500 && !SKIP_RESUME.has(tap.act) && !ui.afterLink) {
+      const resume = (n = 0) => {
+        if (isLoggedOut()) return;
+        // ننتظر شيت الدخول يقفل تماماً، عشان ما يقفل معه الشيت الجديد (السوم مثلاً)
+        if ($("#sheet-root").children.length && n < 12) return setTimeout(() => resume(n + 1), 120);
+        let el = tap.el.isConnected ? tap.el : null;
+        if (!el) el = [...document.querySelectorAll(`[data-action="${CSS.escape(tap.act)}"]${tap.id ? `[data-id="${CSS.escape(tap.id)}"]` : ''}`)].find(x => x.offsetParent);
+        if (el) el.click();
+      };
+      ui.afterLink = () => resume();
+    }
+    return blocked;
+  };
+
+  // 2) عنوان الطلب: نشيل «ابي / ابغى / أدور على…» من أوله
+  const REQ_LEAD = /^\s*(?:(?:انا|أنا)\s+)?(?:ابي|أبي|ابغى|أبغى|ابغي|أبغي|ابيه|ودي|ودّي|احتاج|أحتاج|محتاج|مطلوب|اطلب|أطلب|ادور|أدور|دوري|ابحث|أبحث|نبي|نبغى)(?:\s+(?:على|عن|لي|ل))?\s+/;
+  const cleanReq = s => { let t = String(s || '').trim(), prev; do { prev = t; t = t.replace(REQ_LEAD, '').trim(); } while (t !== prev); return t; };
+  document.addEventListener('submit', e => {
+    const f = e.target; if (!f.matches?.('form.rq-form') || !f.item) return;
+    const c = cleanReq(f.item.value); if (c && c.length >= 2 && c !== f.item.value.trim()) f.item.value = c;
+  }, true);
+  window.cleanReq = cleanReq;
 });
