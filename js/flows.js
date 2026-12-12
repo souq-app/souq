@@ -185,7 +185,7 @@ compareHTML = function () {
     ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`, wDist],
     ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${l.seller.rating}</small>`, wRate],
     ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
-    ['متوفر اليوم', l => isConfirmed(l) ? '✓' : '—'],
+    ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
     ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
   ];
   const table = L.length ? `<div class="cmp-wrap"><table class="cmp-t" style="--n:${L.length}">
@@ -955,4 +955,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const c = cleanReq(f.item.value); if (c && c.length >= 2 && c !== f.item.value.trim()) f.item.value = c;
   }, true);
   window.cleanReq = cleanReq;
+});
+
+/* ───────── v4.7 تراجع بعد «بعته خارج التطبيق» + تنظيف المفضلة ───────── */
+// رسالة فيها زر «تراجع» تبقى كم ثانية
+let UNDO_FN = null;
+function undoToast(text, undo, ms = 6000) {
+  toast(text);
+  const el = $('#toast'); UNDO_FN = undo;
+  el.textContent = ''; el.classList.add('has-undo');
+  el.append(Object.assign(document.createElement('span'), { textContent: IS_EN ? T(text) : text }));
+  el.append(Object.assign(document.createElement('button'), { className: 't-undo', textContent: IS_EN ? 'Undo' : 'تراجع', type: 'button' }));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.toggle('show', false); setTimeout(() => el.classList.toggle('has-undo', false), 400); UNDO_FN = null; }, ms);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  $('#toast').addEventListener('click', e => {
+    if (!e.target.closest('.t-undo') || !UNDO_FN) return;
+    const f = UNDO_FN; UNDO_FN = null; clearTimeout(toastTimer);
+    const el = $('#toast'); el.classList.toggle('show', false); el.classList.toggle('has-undo', false); f(); haptic(8);
+  });
+  ACTIONS['sold-outside'] = d => {
+    if (requireLogin('')) return; const l = findL(+d.id); if (!l) return;
+    const prev = l.soldTo; l.soldTo = 'outside'; save(); haptic(6);
+    $$('.sold-sh [data-action="sold-outside"]').forEach(b => b.classList.toggle('on', true));
+    undoToast('تمام 👍 سجّلنا إنك بعته خارج التطبيق', () => {
+      l.soldTo = prev; save();
+      $$('.sold-sh [data-action="sold-outside"]').forEach(b => b.classList.toggle('on', false));
+      toast('رجّعناه — اختر لمين بعته');
+    });
+  };
+  // إعلاناتك ما تنحفظ بالمفضلة — نشيلها لو انحفظت قبل
+  const before = S.favorites.length;
+  S.favorites = S.favorites.filter(id => !findL(id)?.mine);
+  if (S.favorites.length !== before) save();
 });
