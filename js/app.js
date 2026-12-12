@@ -167,7 +167,7 @@ function seedState() {
     ],
     notifications: [
       { id: 'n1', icon: '🎯', text: 'تنبيهك «آيفون جديد» لقى إعلان في العقيق بـ 3,900 ر.س', t: now - 2 * H, read: false, listingId: 1 },
-      { id: 'n2', icon: '✅', text: 'أكّد توفر «طاولة طعام رخام» اليوم ليظهر بشارة «متوفر ومؤكد اليوم»', t: now - 5 * H, read: false, listingId: 12 },
+      { id: 'n2', icon: '✅', text: '«طاولة طعام رخام» لسّا موجودة؟ أكّدها عشان تطلع عليها شارة «موجود للحين»', t: now - 5 * H, read: false, listingId: 12 },
       { id: 'n3', icon: '🔥', text: 'سعر لقطة قريب منك: كنب مودرن 7 مقاعد بـ 1,800 ر.س في الياسمين', t: now - 9 * H, read: true, listingId: 11 },
     ],
     nextId: 100,
@@ -214,6 +214,10 @@ applyTheme();
 const active = () => S.listings.filter(l => l.status === 'active');
 const findL = id => S.listings.find(l => l.id === +id);
 const isConfirmed = l => l.status === 'active' && l.confirmed === todayStr();
+// زر «موجود للحين»: يتأكد مرة باليوم — بعد النشر أو التأكيد يصير معطّل لين بكرة
+const confirmBtnHTML = l => isConfirmed(l)
+  ? `<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين — أكّدته اليوم</button>`
+  : `<button class="btn ok" data-action="confirm" data-id="${l.id}">لسّا موجود؟ أكّد ✓</button>`;
 
 function priceBadge(l) {
   const r = l.price / l.market;
@@ -245,7 +249,9 @@ function mediaHTML(l, extra = '', idx = 0) {
     ? `<img src="${esc(src)}" class="${LOADED.has(src) ? "ok" : ""}" alt="" loading="lazy" decoding="async" onload="imgOk(this)" onerror="imgFail(this)">`
     : `<span class="emo">${emo}</span>`}${extra}</div>`;
 }
-const favBtn = l => `<button class="fav ${S.favorites.includes(l.id) ? 'on' : ''}" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart')}</button>`;
+// المفضلة لإعلانات غيرك النشطة بس — إعلانك أو المباع ما ينحفظ (إلا لو محفوظ من قبل عشان تقدر تشيله)
+const canFav = l => !l.mine && (l.status === 'active' || S.favorites.includes(l.id));
+const favBtn = l => !canFav(l) ? '' : `<button class="fav ${S.favorites.includes(l.id) ? 'on' : ''}" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart')}</button>`;
 const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
 
 // صور الكرت تتحرك يمين ويسار من برى لو فيه أكثر من صورة
@@ -264,7 +270,7 @@ document.addEventListener('scroll', e => {
 }, true);
 function cardHTML(l, i = 0) {
   return `<article class="card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, `${isConfirmed(l) ? `<span class="check" title="متوفر ومؤكد اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
+    ${mediaMultiHTML(l, `${isConfirmed(l) ? `<span class="check" title="موجود للحين — أكّده البائع اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
     <div class="card-b">
       <h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
@@ -278,7 +284,7 @@ function rowHTML(l, i = 0) {
     <div class="row-b">
       <h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
-      <div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span>${isConfirmed(l) ? '<span class="pill ok">متوفر ومؤكد اليوم ✓</span>' : ''}</div>
+      <div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span>${isConfirmed(l) ? '<span class="pill ok">موجود للحين ✓</span>' : ''}</div>
       <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${timeAgo(l.createdAt || l.postedAt)}${wasBumped(l) ? ' <span class="bumped">· حُدّث</span>' : ''}</div>
     </div></button>`;
 }
@@ -686,16 +692,15 @@ function renderHome() {
       <span><b>الإعلانات القريبة على الخريطة</b><span>${near5 ? `${near5} إعلان خلال 5 كم من حي ${S.hood}` : inCity ? `${inCity} إعلان في ${myCity} · أقربها على بعد ${Math.max(1, Math.round(nearest))} كم` : `أقرب إعلان لك على بعد ${Math.round(nearest)} كم`}</span></span>
       <span class="go">${icon('chevL', 'sm')}</span>
     </button>
-    ${ui.cat === 'all' ? wantedHTML() : ''}
     <div class="sec"><h2>${ui.cat === 'all' ? (sortKey === 'new' ? 'أحدث الإعلانات' : 'الإعلانات') : homePathTitle()}</h2><span class="c">${list.length} إعلان</span></div>
     <div class="view-bar">
       <button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
-      <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} متوفر اليوم</button>
+      <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} موجود للحين</button>
       <div class="views">
         ${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة'], ['big', 'photo', 'صور كبيرة']].map(([v, ic, lb]) => `<button class="${(st.homeView || 'grid') === v ? 'on' : ''}" data-action="home-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'xs')}</button>`).join('')}
       </div>
     </div>
-    <div class="${homeListClass()} ${ui.animate ? 'stagger' : ''}" id="homeGrid">${list.map((l, i) => homeItemHTML(l, i)).join('') || '<div class="empty" style="grid-column:1/-1">ما فيه إعلانات هنا حالياً</div>'}</div>`;
+    <div class="${homeListClass()} ${ui.animate ? 'stagger' : ''}" id="homeGrid">${homeItemsWithWanted(list) || '<div class="empty" style="grid-column:1/-1">ما فيه إعلانات هنا حالياً</div>'}</div>`;
 }
 const homeListClass = () => ({ list: 'rows', big: 'grid big' })[S.settings.homeView] || 'grid';
 const homeItemHTML = (l, i) => S.settings.homeView === 'list' ? rowHTML(l, i) : cardHTML(l, i);
@@ -1254,7 +1259,7 @@ function sellerReply(c, text) {
     return v && v >= l.minOffer ? `أبشر، موافق على ${fmt(v)} 🤝 متى تبي تمر؟` : 'السوم قليل شوي 😅 قرّب للسعر ونتفق إن شاء الله';
   }
   if (/اخر|كم تبي|ينقص|تنزل|خصم/.test(t)) return l?.priceType === 'negotiable' ? `آخر شي ${fmt(Math.round(l.price * 0.97 / 50) * 50)} ولا تكسر خاطري 😄` : 'السعر نهائي يا غالي والسلعة نظيفة 👌';
-  if (/متوفر|موجود|باقي|للحين/.test(t)) return l && isConfirmed(l) ? 'إي متوفر ومؤكد اليوم ✓' : 'إي متوفر للحين 👍';
+  if (/متوفر|موجود|باقي|للحين/.test(t)) return l && isConfirmed(l) ? 'إي موجود للحين — أكّدته اليوم ✓' : 'إي متوفر للحين 👍';
   if (/وين|موقع|لوكيشن|مكان/.test(t)) return `في حي ${l?.hood || ''}، ${cityOf(l?.hood)}، أرسل لك اللوكيشن على الواتساب 📍`;
   if (/صور|صوره/.test(t)) return 'أبشر، أرسل لك صور زيادة الحين 📸';
   if (/السلام/.test(t)) return 'وعليكم السلام ورحمة الله، حياك الله 🌹';
@@ -1338,13 +1343,17 @@ function renderProfile() {
     body = act.length ? act.map(mineHTML).join('') : '<div class="empty"><div class="e">📦</div>ما عندك إعلانات نشطة.<br><button class="link" data-action="tab" data-tab="add">أضف إعلانك الأول</button></div>';
     if (sold.length) body += `<div class="sec" style="margin-top:8px"><h2 style="font-size:15px">المؤرشفة (تم البيع)</h2><span class="c">${sold.length}</span></div>` + sold.map(mineHTML).join('');
   } else if (t === 'radar') {
-    body = myRequestsHTML() + `<div style="padding:0 18px 12px"><button class="btn block outline" data-action="radar-open">${icon('plus', 'sm')} تنبيه جديد</button></div>` +
+    body = myRequestsHTML();
+  } else if (t === 'alerts') {
+    body = `<div class="sec" style="margin-top:0"><h2 style="font-size:16px">تنبيهاتي</h2><span class="c">${S.myRadars.length || ''}</span></div>
+      <p class="al-sub">نبلغك أول ما ينزل إعلان يطابق اللي تدوّر عليه — ما يشوفه أحد غيرك.</p>
+      <div style="padding:0 18px 12px"><button class="btn block outline" data-action="radar-open">${icon('plus', 'sm')} تنبيه جديد</button></div>` +
       (S.myRadars.length ? S.myRadars.map(r => {
         const n = active().filter(l => !l.mine && radarMatch(r, l)).length;
         return `<div class="radar-item"><span class="radar-ico">${icon('target')}</span>
           <div class="radar-b" data-action="radar-view" data-id="${r.id}"><b>${esc(r.item)}</b><span class="num">حتى ${fmt(r.maxPrice)} ر.س · ${r.hood}</span><span class="match">${n ? `${n} إعلان مطابق الحين ←` : 'يراقب الإعلانات الجديدة…'}</span></div>
           <button class="del" data-action="radar-del" data-id="${r.id}" aria-label="حذف">${icon('trash', 'sm')}</button></div>`;
-      }).join('') : '<div class="empty"><div class="e">🎯</div>ما عندك طلبات تنبيه.</div>');
+      }).join('') : '<div class="empty"><div class="e">🔔</div>ما عندك تنبيهات.<br>سوّ تنبيه وبنبلغك أول ما ينزل اللي تبيه.</div>');
   } else if (t === 'following') {
     body = followingHTML();
   } else {
@@ -1368,7 +1377,7 @@ function renderProfile() {
       </div>
       ${profileCompleteHTML()}
     </div>
-    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'طلباتي'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
+    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'طلباتي'], ['alerts', 'تنبيهاتي'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
     ${profileMenuHTML()}`;
 }
@@ -1410,7 +1419,7 @@ function mineHTML(l) {
         <div class="meta">${icon('eye', 'xs')} ${l.views} مشاهدة · ${timeAgo(l.postedAt)} ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}</div></div>
     </div>
     ${l.status === 'active' ? `<div class="mine-actions">
-      <button class="btn ok ${conf ? 'done' : ''}" data-action="confirm" data-id="${l.id}">${conf ? 'مؤكد اليوم ✓' : 'تأكيد التوفر اليوم ✓'}</button>
+      ${confirmBtnHTML(l)}
       <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div><div class="mine-bump">${bumpHTML(l)}</div>`
       : `<div class="mine-actions" style="grid-template-columns:1fr"><button class="btn" data-action="relist" data-id="${l.id}">↺ إعادة نشر</button></div>`}
   </div>`;
@@ -1441,7 +1450,7 @@ OVR.details = {
     const ownerBox = l.mine ? `<div class="d-sec owner">
         <h3>إدارة إعلانك</h3>
         ${l.status === 'active' ? `<div class="mine-actions">
-          <button class="btn ok ${isConfirmed(l) ? 'done' : ''}" data-action="confirm" data-id="${l.id}">${isConfirmed(l) ? 'مؤكد اليوم ✓' : 'تأكيد التوفر اليوم ✓'}</button>
+          ${confirmBtnHTML(l)}
           <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div>`
         : `<button class="btn block" data-action="relist" data-id="${l.id}">↺ إعادة نشر الإعلان</button>`}
         ${bumpHTML(l)}
@@ -1455,7 +1464,7 @@ OVR.details = {
         <h2>${esc(c.name)}</h2>
         ${l.mine ? '' : `<button class="ibtn ${(S.compare || []).includes(l.id) ? 'on' : ''}" data-action="cmp-add" data-id="${l.id}" aria-label="قارن">${icon('compare', 'sm')}</button>`}
         <button class="ibtn" data-action="share" data-id="${l.id}" aria-label="مشاركة">${icon('share', 'sm')}</button>
-        <button class="ibtn fav ${isFav ? 'on' : ''}" style="position:static;backdrop-filter:none" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart', 'sm')}</button>
+        ${canFav(l) ? `<button class="ibtn fav ${isFav ? 'on' : ''}" style="position:static;backdrop-filter:none" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart', 'sm')}</button>` : ''}
       </div>
       <div class="scroll" id="dScroll">
         <div class="d-body d-head-body">
@@ -1470,7 +1479,7 @@ OVR.details = {
             <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
             ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
             <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
-            ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● متوفر اليوم ⓘ</button>' : ''}
+            ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● موجود للحين ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
           <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
@@ -1774,7 +1783,7 @@ function openFilterSheet(base) {
       ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
       ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, k === 'auto' ? 'الكل (الأنسب)' : n]))}
       <div class="f-grp"><div class="set-card">
-        <div class="set-row"><span class="sb"><b>متوفر ومؤكد اليوم فقط</b></span><button type="button" class="switch ${f.confirmed ? 'on' : ''}" data-fsw="confirmed" role="switch" aria-checked="${f.confirmed}" aria-label="متوفر اليوم فقط"></button></div>
+        <div class="set-row"><span class="sb"><b>اللي أكّد البائع إنه موجود للحين</b></span><button type="button" class="switch ${f.confirmed ? 'on' : ''}" data-fsw="confirmed" role="switch" aria-checked="${f.confirmed}" aria-label="متوفر اليوم فقط"></button></div>
         <div class="set-row"><span class="sb"><b>أسعار اللقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
       </div></div>
       <div class="f-actions"><button type="button" class="btn" id="fReset">مسح الكل</button><button class="btn lime grow" id="fApply">عرض النتائج</button></div>
@@ -1893,7 +1902,7 @@ OVR.results = {
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
     if (f.cond) chips.push(['cond', esc(f.cond)]);
     if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي']);
-    if (f.confirmed) chips.push(['confirmed', 'متوفر اليوم']);
+    if (f.confirmed) chips.push(['confirmed', 'موجود للحين']);
     if (f.deals) chips.push(['deals', '🔥 لقطة']);
     if (f.age) chips.push(['age', '🗓️ ' + AGE_LBL[f.age]]);
     $('#rChips', o.el).innerHTML =
@@ -2200,7 +2209,7 @@ const ACTIONS = {
   back: () => pop(),
   'close-sheet': () => closeSheet(),
   fav: (d, el) => {
-    const id = +d.id, i = S.favorites.indexOf(id);
+    const id = +d.id, i = S.favorites.indexOf(id); const L0 = findL(id); if (i < 0 && L0 && !canFav(L0)) return toast(L0.mine ? 'هذا إعلانك 🙂' : 'هذا الإعلان انباع — ما ينحفظ بالمفضلة');
     if (i >= 0) S.favorites.splice(i, 1); else S.favorites.push(id);
     save(); haptic(10);
     $$(`.fav[data-id="${id}"]`).forEach(b => { b.classList.toggle('on', i < 0); b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); });
@@ -2305,7 +2314,7 @@ const ACTIONS = {
   'link-email': () => openLinkSheet('email'),
   'unlink': d => { S.account[d.k] = null; save(); closeSheet(); refreshAll(); toast(d.k === 'phone' ? 'تم فك ربط الجوال' : 'تم فك ربط الإيميل'); },
   'go-settings': () => push('settings'),
-  confirm: d => { const l = findL(d.id); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تم تأكيد التوفر اليوم'); },
+  confirm: d => { const l = findL(d.id); if (!l) return; if (isConfirmed(l)) return toast('أكّدته اليوم ✓ — تقدر تأكده مرة ثانية بكرة'); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تمام — إعلانك عليه «موجود للحين» اليوم'); },
   sold: d => { const l = findL(d.id); l.status = 'sold'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
   relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = l.createdAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
   ptab: d => {

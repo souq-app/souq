@@ -58,23 +58,33 @@ const reqPhone = r => '05' + String(10000000 + hashStr(r.id + r.name) % 89999999
 /* ── بطاقات الرئيسية ── */
 function wantedCardHTML(r) {
   const m = r.type === 'item' && wantedMine(r), sent = r.sentBy?.includes(USER.name);
+  const when = r.urgency === 'today' ? '<b class="w-hot">⚡ يبيه اليوم</b>' : timeAgo(r.createdAt);
   return `<div class="wanted" data-action="req-open" data-id="${r.id}" role="button" tabindex="0">
-    <div class="w-top"><span class="w-ico">${reqIco(r)}</span><span class="w-type ${r.type}">${r.type === 'service' ? 'خدمة' : 'غرض'}</span></div>
-    <b class="w-item">${esc(r.item)}</b>
-    <span class="w-max num">${reqBudget(r)}</span>
-    ${reqSpecShort(r)}
-    <span class="w-by">${icon('pin', 'xs')} ${esc(r.hoodName)} · <span class="num">${kmOf(reqDist(r))}</span> كم</span>
-    <span class="w-offers">${r.urgency === 'today' ? '⚡ يبيه اليوم' : timeAgo(r.createdAt)}${m && !sent ? ' · 🎯 يطابق إعلانك' : ''}</span>
+    <div class="w-head"><span class="w-ico">${reqIco(r)}</span>
+      <span class="w-tt"><b class="w-item">${esc(r.item)}</b><span class="w-max num">${reqBudget(r)}</span></span></div>
+    <span class="w-by">${icon('pin', 'xs')} ${esc(r.hoodName)} · <span class="num">${kmOf(reqDist(r))}</span> كم · ${when}</span>
+    ${m && !sent ? '<span class="w-match">🎯 يطابق إعلانك</span>' : ''}
     ${reqMine(r) ? `<span class="btn sm">طلبك · ${r.responses.length} عروض</span>` : `<button class="btn ${sent ? '' : 'lime'} sm" data-action="req-offer" data-id="${r.id}">${sent ? '✓ أرسلت عرض' : r.type === 'service' ? 'أقدر أخدمه' : 'عندي واحد'}</button>`}
   </div>`;
 }
 function wantedHTML() {
   const list = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
-  return `<div class="sec"><h2>مطلوب</h2><div class="sec-acts"><button class="c link pad" data-action="wmap">${icon('map', 'xs')} الخريطة</button><button class="c link pad" data-action="wanted-all">عرض الكل (${list.length}) ${icon('chevL', 'xs')}</button></div></div>
-    <div class="hs wanted-row">
-      <button class="wanted w-add" data-action="req-new"><span class="w-ico">${icon('plus', 'sm')}</span><b>اطلب شي</b><span>غرض تبي تشتريه أو خدمة تحتاجها — وخلّ الناس يجونك</span></button>
-      ${list.slice(0, 8).map(wantedCardHTML).join('')}
-    </div>`;
+  return `<section class="w-home">
+    <div class="w-home-h"><div><h2>🙋 مطلوب حولك</h2><p>ناس يدوّرون على هالأغراض — عندك شي منها؟</p></div>
+      <button class="w-ask" data-action="req-new">${icon('plus', 'xs')} اطلب شي</button></div>
+    <div class="hs wanted-row">${list.slice(0, 8).map(wantedCardHTML).join('')}
+      <button class="wanted w-more" data-action="wanted-all"><b>كل الطلبات</b><span class="num">${list.length} طلب</span>${icon('chevL', 'sm')}</button></div>
+    <div class="w-home-f"><button class="c link" data-action="wanted-all">عرض الكل (${list.length}) ${icon('chevL', 'xs')}</button><button class="c link" data-action="wmap">${icon('map', 'xs')} على الخريطة</button></div>
+  </section>`;
+}
+// «مطلوب» ينحط بعد أول صفين من الإعلانات — عشان أول شي تشوفه إعلانات، وبعدها اللي يدوّرون عليه
+function homeItemsWithWanted(list) {
+  const items = list.map((l, i) => homeItemHTML(l, i));
+  if (ui.cat === 'all' && items.length && (S.buyerRadars || []).some(r => !r.done)) {
+    const at = S.settings.homeView === 'list' ? 3 : S.settings.homeView === 'big' ? 2 : 4;
+    items.splice(Math.min(at, items.length), 0, wantedHTML());
+  }
+  return items.join('');
 }
 const reqPass = (r, f) => f === 'all' || (f === 'item' && r.type === 'item') || (f === 'service' && r.type === 'service') || r.cat === f || r.scat === f;
 function wantedAllHTML(f = 'all') {
@@ -265,8 +275,7 @@ function myRequestsHTML() {
   return `<div class="sec" style="margin-top:0"><h2 style="font-size:16px">طلباتي المنشورة</h2><button class="c link pad" data-action="req-new">+ طلب جديد</button></div>
     ${mine.length ? `<div class="w-list mine">${mine.map(r => `<div class="w-row" data-action="req-open" data-id="${r.id}" role="button"><span class="w-ico">${reqIco(r)}</span>
       <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${timeAgo(r.createdAt)}</span><span class="${r.responses.length && !r.done ? 'w-match' : ''}">${r.done ? '✓ مغلق' : r.responses.length ? `📨 ${r.responses.length} عروض وصلتك` : 'بانتظار العروض…'}</span></div>${icon('chevL', 'xs')}</div>`).join('')}</div>`
-      : `<div class="empty" style="padding:14px 18px">ما رفعت طلبات. تدوّر على شي أو تحتاج خدمة؟<br><button class="link" data-action="req-new">اطلبه الحين</button></div>`}
-    <div class="sec" style="margin-top:18px"><h2 style="font-size:16px">تنبيهاتي</h2></div>`;
+      : `<div class="empty" style="padding:14px 18px">ما رفعت طلبات. تدوّر على شي أو تحتاج خدمة؟<br><button class="link" data-action="req-new">اطلبه الحين</button></div>`}`;
 }
 
 /* ── الطلبات على الخريطة ── */

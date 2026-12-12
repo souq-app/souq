@@ -473,8 +473,8 @@ Object.entries({
   'مثال: أبيع أجهزة أصلية مع الفاتورة، والمعاينة في العقيق': 'e.g. Genuine devices with receipts, viewings in Al Aqiq',
   'كيف أنشر إعلان؟': 'How do I post a listing?',
   'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».': 'In “Post”, tap the mic and say what you\'re selling, or type one sentence — the assistant fills in the listing. Review the fields and tap “Publish”.',
-  'وش يعني «تأكيد التوفر اليوم»؟': 'What does “Confirm available today” mean?',
-  'يطلع على إعلانك علامة ✓ «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».': 'Your listing gets a ✓ “Available today” mark so buyers know it\'s still there. It expires at the end of the day, so confirm it daily — confirmed listings show before others in the “Best match” sort and appear for buyers filtering by “Available today”.',
+  'وش يعني «لسّا موجود؟ أكّد»؟': 'What does “Still available? Confirm” mean?',
+  'يطلع على إعلانك علامة ✓ «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «موجود للحين».': 'Your listing gets a ✓ “Still available” mark so buyers know it\'s still there. It expires at the end of the day, so confirm it daily — confirmed listings show before others in the “Best match” sort and appear for buyers filtering by “Still available”.',
   'وش هو «نبّهني إذا نزل»؟': 'What is Radar?',
   'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.': 'Save a request (e.g. iPhone 15 under 3,500) and we\'ll alert you as soon as a matching listing appears.',
   'كيف أخفي رقمي؟': 'How do I hide my number?',
@@ -1088,4 +1088,23 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
 })();
 (() => {
   Object.entries({ 'ابحث عن مدينتك أو حيّك… مثال: النرجس': 'Search your city or neighborhood… e.g. An Narjis', 'ما لقينا مدينة أو حي بهالاسم — جرّب كلمة ثانية': 'No city or neighborhood found — try another word', 'مدينة': 'City' }).forEach(([k, v]) => EN_DICT.set(k, v));
+})();
+(() => {
+  Object.entries({
+    'موجود للحين': 'Still available', 'موجود للحين ✓': 'Still available ✓', '● موجود للحين': '● Still available', '● موجود للحين ⓘ': '● Still available ⓘ',
+    'موجود للحين — أكّده البائع اليوم': 'Still available — seller confirmed today', 'اللي أكّد البائع إنه موجود للحين': 'Seller confirmed still available',
+    'لسّا موجود؟ أكّد ✓': 'Still available? Confirm ✓', '✓ موجود للحين — أكّدته اليوم': '✓ Still available — confirmed today',
+    'أكّدته اليوم ✓ — تقدر تأكده مرة ثانية بكرة': 'Confirmed today ✓ — you can confirm again tomorrow', '✓ تمام — إعلانك عليه «موجود للحين» اليوم': '✓ Done — your listing shows “Still available” today',
+    'إي موجود للحين — أكّدته اليوم ✓': 'Yes, still available — confirmed today ✓', 'هذا إعلانك 🙂': 'This is your listing 🙂', 'هذا الإعلان انباع — ما ينحفظ بالمفضلة': 'This listing is sold — it can’t be saved',
+    '🙋 مطلوب حولك': '🙋 Wanted near you', 'ناس يدوّرون على هالأغراض — عندك شي منها؟': 'People are looking for these — got one?', 'كل الطلبات': 'All requests', 'على الخريطة': 'On the map', '🎯 يطابق إعلانك': '🎯 Matches your listing',
+    'نبلغك أول ما ينزل إعلان يطابق اللي تدوّر عليه — ما يشوفه أحد غيرك.': 'We’ll tell you as soon as a matching listing is posted — only you can see this.',
+    'ما عندك تنبيهات.': 'You have no alerts.', 'سوّ تنبيه وبنبلغك أول ما ينزل اللي تبيه.': 'Create an alert and we’ll tell you when what you want is posted.',
+    'رجّعناه — اختر لمين بعته': 'Undone — pick who you sold it to', 'تراجع': 'Undo',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push(
+    [/^تقدر تحدّثه بعد (\d+) ساعة — إعلانك لسّا فوق$/, m => `You can bump it in ${m[1]}h — it’s still near the top`],
+    [/^تقدر تحدّثه بعد ساعة — إعلانك لسّا فوق$/, () => 'You can bump it in 1h — it’s still near the top'],
+    [/^إعلانك لسّا جديد بأول القائمة — تقدر تحدّثه بعد (\d+) ساعة$/, m => `Your listing is new and near the top — you can bump it in ${m[1]}h`],
+    [/^(\d+) طلب$/, m => `${m[1]} requests`],
+    [/^«(.+)» لسّا موجودة؟ أكّدها عشان تطلع عليها شارة «موجود للحين»$/, m => `Is “${T(m[1])}” still available? Confirm it to show the “Still available” badge`]);
 })();
