@@ -2007,3 +2007,13 @@ html[data-fs="lg"] .ob-acts .btn:first-child, html[data-fs="xl"] .ob-acts .btn:f
 .pa-link { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(234, 179, 8, .12); border: 1px solid rgba(234, 179, 8, .4); font-size: 13px; line-height: 1.7; display: grid; gap: 4px; }
 .pa-link[hidden] { display: none; }
 .pa-link .pa-l2 { color: var(--muted); font-size: 12.5px; }
+
+/* ── v5.3 رأس «مطلوب حولك»: العنوان يفتح القسم، و«عرض الكل» واضح فوق ── */
+.w-title { all: unset; cursor: pointer; flex: 1; min-width: 0; text-align: start; }
+.w-title h2 { display: inline-flex; align-items: center; gap: 4px; }
+.w-title h2 svg { opacity: .7; }
+.w-all { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--lime); color: var(--lime-ink); font-weight: 700; font-size: 13.5px; border: 0; cursor: pointer; }
+.w-all .num { background: rgba(0, 0, 0, .14); border-radius: 999px; padding: 1px 7px; font-size: 12px; }
+.w-home-f { align-items: center; }
+.w-home-f .w-ask { height: 36px; }
+.w-home-f .w-ask { background: transparent; color: var(--lime-t); border: 1px solid currentColor; }
