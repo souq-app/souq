@@ -955,3 +955,13 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     Q(new RegExp(`\\b(?:(?:al|an|as|ar|ad|ash|az|ath)[\\s-]?)?${core.replace(/\s+/g, '[\\s-]?')}\\b(?:\\s+district)?`, 'g'), ar);
   }));
 })();
+/* v3.8 — dates & listing page */
+(() => {
+  EN_RULES.push([/^منذ أسبوع$/, () => '1w ago'], [/^منذ أسبوعين$/, () => '2w ago'], [/^منذ (\d+) أسابيع$/, m => `${m[1]}w ago`],
+    [/^منذ شهر$/, () => '1mo ago'], [/^منذ شهرين$/, () => '2mo ago'], [/^منذ (\d+) (?:شهور|شهر)$/, m => `${m[1]}mo ago`],
+    [/^منذ سنة$/, () => '1y ago'], [/^منذ سنتين$/, () => '2y ago'], [/^منذ (\d+) سنوات$/, m => `${m[1]}y ago`],
+    [/^نُشر (.+)$/, m => `Posted ${T(m[1])}`], [/^حُدّث (.+)$/, m => `Bumped ${T(m[1])}`]);
+  Object.entries({ 'الصور': 'Photos', 'تاريخ النشر': 'Posted', 'أي وقت': 'Any time', 'آخر 24 ساعة': 'Last 24 hours', 'آخر أسبوع': 'Last week',
+    'آخر شهر': 'Last month', 'آخر 3 شهور': 'Last 3 months', 'آخر 6 شهور': 'Last 6 months', '· حُدّث': '· bumped', 'تكبير الصورة': 'Zoom photo', 'الأحدث نشراً': 'Newest posted', 'يوازن بين السعر والقرب والتوفر': 'Balances price, distance and availability', 'آخر الإعلانات المنشورة أو المحدّثة': 'Latest posted or bumped', 'حسب تاريخ النشر الأصلي — التحديث ما يقدّمها': 'By original post date — bumping doesn’t move them up' }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^🗓️ (.+)$/, m => `🗓️ ${T(m[1])}`]);
+})();
