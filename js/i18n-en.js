@@ -1126,3 +1126,4 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   EN_RULES.push([/^تحذف «(.+)»؟$/, m => `Delete “${T(m[1])}”?`]);
 })();
 (() => { Object.entries({ 'بيختفي من البحث ومن حسابك مع صوره وتعليقاته.': 'It will disappear from search and your account, with its photos and comments.', 'لو انباع': 'If it sold', '، الأفضل تضغط «تم البيع» بداله عشان يبقى في أرشيفك.': ', tap “Sold” instead so it stays in your archive.' }).forEach(([k, v]) => EN_DICT.set(k, v)); })();
+(() => { Object.entries({ 'مشاهدة': 'views', 'تعليق': 'comments', 'محادثة': 'Chat', 'تعديل': 'Edit', '✓ موجود للحين': '✓ Still available', 'لسّا موجود؟ ✓': 'Still available? ✓', 'تم البيع — في أرشيفك': 'Sold — in your archive', '⚙️ إعدادات إعلانك': '⚙️ Listing settings' }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); }); })();

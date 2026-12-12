@@ -1070,3 +1070,32 @@ window.addEventListener('DOMContentLoaded', () => {
       });
   };
 });
+
+/* ───────── v5.1 صفحة إعلاني: شريط إدارة صغير فوق، الإعلان كامل بعده، والإعدادات والحذف آخر الصفحة ───────── */
+window.addEventListener('DOMContentLoaded', () => {
+  const _det = OVR.details.render;
+  OVR.details.render = function (o) {
+    _det.call(this, o);
+    const l = findL(o.data.id), box = $('.d-sec.owner', o.el);
+    if (!l?.mine || !box) return;
+    const chats = S.convos.filter(c => c.listingId === l.id && !c.support).length;
+    const cmts = (l.comments || []).length, active = l.status === 'active';
+    const stat = (ic, n, lb) => `<span class="ob-st">${ic} <b class="num">${fmt(n)}</b> ${lb}</span>`;
+    const bar = `<div class="own-bar">
+      <div class="ob-stats">${stat('👁', l.views || 0, 'مشاهدة')}${stat('💬', cmts, 'تعليق')}${stat('📨', chats, 'محادثة')}</div>
+      ${active ? `<div class="ob-acts">
+        <button class="btn" data-action="l-edit" data-id="${l.id}">${icon('edit', 'sm')} تعديل</button>
+        ${isConfirmed(l) ? `<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين</button>` : `<button class="btn ok" data-action="confirm" data-id="${l.id}">لسّا موجود؟ ✓</button>`}
+        <button class="btn" data-action="sold" data-id="${l.id}">تم البيع</button></div>`
+      : `<div class="ob-sold"><span class="sold-tag">تم البيع — في أرشيفك</span><button class="btn lime" data-action="relist" data-id="${l.id}">↺ إعادة نشر</button></div>`}
+    </div>`;
+    box.insertAdjacentHTML('beforebegin', bar);
+
+    // الصندوق الكبير ينتقل لآخر الإعلان (بعد التعليقات) ويصير «إعدادات إعلانك»
+    $$('.edit-big, .mine-actions, [data-action="relist"]', box).forEach(e => e.remove());
+    const h = $('h3', box); if (h) h.textContent = '⚙️ إعدادات إعلانك';
+    box.classList.add('owner-settings');
+    const body = $('.d-body', o.el), cm = $('#cmtSec', o.el)?.closest('.d-sec') || $('#cmtSec', o.el);
+    if (cm && cm.parentNode) cm.after(box); else if (body) body.append(box);
+  };
+});
