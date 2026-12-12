@@ -339,12 +339,12 @@ function commentHTML(l, c, n) {
     <div class="cmt-b">
       <div class="cmt-h"><b>${esc(c.by)}</b>${isSeller ? '<span class="s-tag">البائع</span>' : ''}${isMe && !isSeller ? '<span class="s-tag me">أنت</span>' : ''}<span class="cn num">#${n}</span><span class="ct">${timeAgo(c.t)}</span></div>
       ${c.replyTo ? `<button class="reply-ref" data-action="cmt-jump" data-c="${c.replyTo.id}">↩ رد على <b>@${esc(c.replyTo.by)}</b> <span class="num">#${cmtNum(l, c.replyTo.id) || '–'}</span></button>` : ''}
-      ${c.audio ? voiceHTML(c) : `<p ${IS_EN ? 'data-raw dir="auto"' : ''}>${mentionize(c.text, l)}</p>`}
+      ${c.audio ? voiceHTML(c) : `<p dir="auto" ${IS_EN ? 'data-raw' : ''}>${mentionize(c.text, l)}</p>`}
       ${!c.audio && TR_STATE[c.id] ? `<div class="tr-box ${TR_STATE[c.id] === '…' ? 'loading' : ''}" data-raw dir="auto">${TR_STATE[c.id] === '…' ? `<span class="typing"><i></i><i></i><i></i></span>` : `<span class="tr-lbl">${icon('globe', 'xs')} ${T('مترجم')}</span><span class="tr-txt" dir="auto">${esc(TR_STATE[c.id])}</span>`}</div>` : ''}
       <div class="cmt-acts">
         <button class="cmt-like ${c.liked ? 'on' : ''}" data-action="cmt-like" data-l="${l.id}" data-c="${c.id}" aria-label="إعجاب">${icon('heart', 'xs')} <span class="num">${c.likes || ''}</span></button>
         <button class="cmt-rep" data-action="cmt-reply" data-c="${c.id}">${icon('reply', 'xs flip')} رد</button>
-        ${c.audio ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
+        ${c.audio || !needsTr(c.text) ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
       </div>
     </div>
   </div>`;

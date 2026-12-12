@@ -1769,3 +1769,69 @@ button.chk.on i { background: var(--lime); border-color: var(--lime); }
 .logo small { font-size: 11px; letter-spacing: 1.6px; padding-inline-start: 1.6px; margin-top: 2px; color: var(--lime-t); }
 #cmtSec .cmt2 { padding: 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card2); }
 #cmtSec .cmt2:first-child { margin-top: 0; }
+
+/* ===== v3.9 — أزرار التعليقات أوضح + إطارات صفحة الإعلان ===== */
+.cmt-acts, .rc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.cmt-acts button, .rc-acts button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--text2); font-size: 12px; font-weight: 600; cursor: pointer; transition: transform .15s var(--spring), background .2s; }
+.cmt-acts button:active, .rc-acts button:active { transform: scale(.92); }
+.cmt-acts .cmt-like.on, .rc-acts button.on { color: #ff4d67; background: rgba(255, 77, 103, .12); border-color: rgba(255, 77, 103, .35); }
+.cmt-acts .cmt-more, .rc-acts .cmt-more { margin-inline-start: auto; font-size: 16px; padding: 0 12px; letter-spacing: 1px; }
+.d-sec.boxed { margin-top: 14px; padding: 16px 14px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line2); }
+.d-sec.boxed > h3 { padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px dashed var(--line2); display: flex; align-items: center; gap: 8px; }
+.d-sec.boxed .desc { white-space: pre-line; line-height: 1.9; }
+.d-sec.boxed .d-photos .d-ph { border-radius: 14px; }
+/* صفوف الأقسام: بدون ارتكاز إجباري عشان السحب يكون سلس */
+.chips { scroll-snap-type: none; }
+.f-search { position: relative; margin-bottom: 10px; }
+.f-search > svg { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.f-search .input { padding-inline-start: 38px; height: 42px; }
+.loc-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 22px; align-items: center; }
+.loc-res { display: flex; flex-direction: column; gap: 6px; }
+.loc-res .opt { margin: 0; }
+/* مراجعة قبل النشر */
+.pv-card { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: var(--r); background: var(--card2); border: 1px solid var(--line); margin: 12px 0; }
+.pv-card img, .pv-ph { width: 84px; height: 84px; border-radius: 12px; object-fit: cover; flex: none; }
+.pv-ph { display: grid; place-items: center; font-size: 38px; background: var(--surface); }
+.pv-b { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pv-b > b { font-size: 15px; line-height: 1.5; }
+.pv-price { font-weight: 800; font-size: 17px; color: var(--lime-t); }
+.pv-price small, .pv-meta { font-size: 12px; color: var(--muted); font-weight: 600; }
+.pv-rows { border-radius: var(--r); border: 1px solid var(--line); overflow: hidden; }
+.pv-row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; font-size: 13px; border-top: 1px solid var(--line); }
+.pv-row:first-child { border-top: 0; }
+.pv-row span { color: var(--muted); }
+.pv-desc { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); font-size: 13px; color: var(--text2); line-height: 1.8; max-height: 110px; overflow: auto; white-space: pre-line; }
+/* تم البيع + العمولة */
+.sold-hero { font-size: 46px; text-align: center; line-height: 1; margin-bottom: 4px; animation: heart .6s var(--spring); }
+.sold-sh > h3, .sold-sh > .sub { text-align: center; }
+.sold-h, .comm-box h4 { font-size: 14px; margin: 14px 0 8px; }
+.act small { color: var(--muted); font-weight: 500; }
+.comm-box { margin-top: 14px; padding: 14px; border-radius: var(--r-lg); border: 1px dashed var(--line2); background: var(--card2); }
+.comm-box h4 { margin-top: 0; }
+.comm-box .sub { margin: 0 0 10px; }
+.comm-l { font-size: 12px; color: var(--muted); font-weight: 600; }
+.comm-in { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.comm-in .input { flex: 1; font-size: 16px; font-weight: 700; }
+.comm-res { display: flex; align-items: baseline; gap: 6px; justify-content: center; padding: 10px; border-radius: 12px; background: var(--lime-soft); margin-bottom: 10px; }
+.comm-res span { color: var(--text2); font-weight: 600; font-size: 13px; }
+.comm-res b { font-size: 24px; color: var(--lime-t); }
+.comm-res small { color: var(--muted); }
+/* زر التعديل في صفحة إعلاني */
+.btn.edit-l { margin: 4px 0 10px; gap: 6px; }
+.btn.edit-l small { color: var(--muted); font-weight: 500; font-size: 11.5px; }
+/* المقارنة */
+.cmp-t td.win { background: rgba(52, 199, 89, .13); box-shadow: inset 0 0 0 1px rgba(52, 199, 89, .35); }
+.cmp-note { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; }
+.cmp-add { margin-top: 14px; padding: 14px; border-radius: var(--r-lg); background: var(--card2); border: 1px dashed var(--line2); }
+.cmp-add h4 { margin: 0 0 10px; font-size: 14px; }
+.cmp-add h4 small { color: var(--muted); font-weight: 600; }
+.cmp-res { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+.cmp-sug { font-size: 12px; color: var(--muted); margin: 0 0 2px; font-weight: 600; }
+.cmp-r { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); text-align: start; cursor: pointer; width: 100%; }
+.cmp-r img, .cmp-r-e { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex: none; display: grid; place-items: center; font-size: 22px; background: var(--surface); }
+.cmp-r-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cmp-r-b > b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-r-b > span { font-size: 12px; color: var(--muted); }
+.cmp-r-add { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink); font-weight: 800; flex: none; }
+.cmp-t[style*="--n:1"] .cmp-ph { max-width: 110px; margin-inline: auto; }
+.cmt-b p[dir="auto"] { text-align: start; unicode-bidi: plaintext; }

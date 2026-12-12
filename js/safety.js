@@ -99,6 +99,8 @@ Object.assign(EXTRA_ACTIONS, {
       ${me && c.phonePrivate != null && hasPhone(c.text) ? opt('cm-phone', c.phonePrivate ? '🌐' : '🔒', c.phonePrivate ? 'خلّ الرقم يظهر للكل' : `خلّ الرقم لصاحب ${x.ownerWord} بس`, '') : me && hasPhone(c.text) ? opt('cm-phone', '🔒', `خلّ الرقم لصاحب ${x.ownerWord} بس`, '') : ''}
       ${x.mine ? opt('cm-pin', '📌', c.pinned ? 'إلغاء التثبيت' : 'تثبيت أعلى التعليقات', c.pinned ? '' : 'مثلاً لرد مهم يشوفه الكل أول') : ''}
       ${me || x.mine ? opt('cm-del', '🗑️', 'حذف التعليق', me ? '' : `بصفتك صاحب ${x.ownerWord}`, 'danger') : ''}
+      ${opt('cm-reply', '↩️', 'رد على التعليق', '')}
+      ${c.audio ? '' : opt('cm-copy', '📋', 'نسخ نص التعليق', '')}
       ${!me ? opt('cm-report', '🚩', 'بلاغ عن التعليق', 'مسيء أو احتيال أو إزعاج') : ''}`);
   },
   'cm-edit': d => {
@@ -113,6 +115,8 @@ Object.assign(EXTRA_ACTIONS, {
     x.list.splice(i, 1); save(); closeSheet(true); haptic(10); x.redraw(); toast('تم حذف التعليق');
   },
   'cm-report': () => { closeSheet(true); toast('وصلنا بلاغك 🙏 بنراجعه'); },
+  'cm-reply': d => { closeSheet(true); const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return; if (d.k === 'r') EXTRA_ACTIONS['rc-reply']({ name: c.by }); else EXTRA_ACTIONS['cmt-reply']({ c: c.id }); },
+  'cm-copy': d => { closeSheet(true); const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return; const t = canSeePhone(x.mine, c) ? c.text : maskPhones(c.text); navigator.clipboard?.writeText(t).then(() => toast('📋 نسخنا التعليق'), () => toast('تعذّر النسخ')); },
 });
 EXTRA_FORMS['cm-edit'] = f => {
   const x = cmCtx(f.dataset), c = x?.list.find(y => y.id === f.dataset.c), t = f.t.value.trim(); if (!c || !t) return;

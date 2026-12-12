@@ -965,3 +965,46 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     'آخر شهر': 'Last month', 'آخر 3 شهور': 'Last 3 months', 'آخر 6 شهور': 'Last 6 months', '· حُدّث': '· bumped', 'تكبير الصورة': 'Zoom photo', 'الأحدث نشراً': 'Newest posted', 'يوازن بين السعر والقرب والتوفر': 'Balances price, distance and availability', 'آخر الإعلانات المنشورة أو المحدّثة': 'Latest posted or bumped', 'حسب تاريخ النشر الأصلي — التحديث ما يقدّمها': 'By original post date — bumping doesn’t move them up' }).forEach(([k, v]) => EN_DICT.set(k, v));
   EN_RULES.push([/^🗓️ (.+)$/, m => `🗓️ ${T(m[1])}`]);
 })();
+
+/* v3.9 — review, edit, sold & commission, compare search, filter search */
+(() => {
+  Object.entries({
+    'الكل (الأنسب)': 'All (best match)', 'المدينة والحي': 'City & district', 'كل المدن والأحياء': 'All cities & districts',
+    'اكتب اسم المدينة أو الحي… (مثلاً: جدة، النرجس)': 'Type a city or district… (e.g. Jeddah, An Narjis)', 'ابحث عن قسم… (مثلاً: عقار، ألعاب)': 'Search a category… (e.g. real estate, games)',
+    'ما فيه قسم بهالاسم': 'No category with that name', 'ما لقينا مدينة أو حي بهالاسم': 'No city or district with that name',
+    'رد على التعليق': 'Reply to comment', 'نسخ نص التعليق': 'Copy comment text', '📋 نسخنا التعليق': '📋 Comment copied', 'تعذّر النسخ': 'Couldn’t copy',
+    '👀 راجع إعلانك قبل النشر': '👀 Review your listing before posting', 'كذا بيشوفه الناس — تأكد إن كل شي صحيح': 'This is how people will see it — make sure everything is right',
+    'بدون صور': 'No photos', 'رقم جوالك': 'Your phone number', 'يظهر للمشتري': 'Visible to buyers', 'مخفي — محادثة بس': 'Hidden — chat only',
+    '✏️ أبي أعدّل': '✏️ Edit first', '🚀 انشر الإعلان': '🚀 Post listing', 'الموقع': 'Location',
+    'تعديل الإعلان': 'Edit listing', 'عدّل اللي تبي — السعر، الصور، الوصف أو الحي — واضغط «حفظ التعديلات»': 'Change what you want — price, photos, description or district — then tap “Save changes”',
+    '💾 حفظ التعديلات': '💾 Save changes', 'إلغاء التعديل': 'Cancel editing', '✏️ تعديل الإعلان': '✏️ Edit listing', 'السعر، الصور، الوصف…': 'price, photos, description…',
+    'تلغي التعديل؟': 'Cancel editing?', 'إعلانك بيبقى مثل ما كان.': 'Your listing stays as it was.', 'إيه، ألغِ': 'Yes, cancel',
+    '✅ حفظنا تعديلات إعلانك': '✅ Your changes are saved', '✅ حفظنا التعديل — ونبّهنا اللي حاطينه بالمفضلة إن السعر نزل': '✅ Saved — people who favorited it will see the lower price',
+    'تراجع': 'Go back', 'بيتأرشف الإعلان ويختفي من البحث. تقدر ترجعه بعدين من «إعادة نشر».': 'The listing will be archived and hidden from search. You can bring it back later with “Relist”.',
+    '✓ إيه، تم البيع': '✓ Yes, it’s sold', 'حذف التعليق؟': 'Delete comment?', 'ما تقدر ترجعه بعد الحذف.': 'You can’t undo this.', '🗑️ احذف': '🗑️ Delete',
+    'حذف الطلب؟': 'Delete request?', 'بيختفي طلبك والعروض اللي وصلتك عليه، وما تقدر ترجعه.': 'Your request and its offers will be removed for good.', '🗑️ احذف الطلب': '🗑️ Delete request',
+    'تقفل الطلب؟': 'Close the request?', 'معناها لقيت اللي تبيه — ما بتوصلك عروض جديدة. تقدر تفتحه بعدين.': 'It means you found what you wanted — no new offers will come. You can reopen it later.',
+    '✓ إيه، لقيته': '✓ Yes, found it', 'حذف التنبيه؟': 'Delete alert?', 'ما بنبلغك إذا نزل إعلان يطابقه.': 'We won’t notify you about matching listings.',
+    'مبروك البيع!': 'Congrats on the sale!', 'لمين بعته؟': 'Who did you sell it to?', '— قيّمه': '— rate them', 'بعته لشخص من خارج التطبيق': 'I sold it to someone outside the app',
+    '🧮 حاسبة العمولة': '🧮 Commission calculator', 'بكم بعته؟': 'Sold for how much?', 'العمولة': 'Commission', '📋 نسخ مبلغ العمولة': '📋 Copy commission amount', 'تم': 'Done',
+    'تمام 👍 سجّلنا إنك بعته خارج التطبيق': 'Got it 👍 marked as sold outside the app',
+    'مقارنة الإعلانات': 'Compare listings', 'ابحث: آيفون 14، كامري 2020، كنب…': 'Search: iPhone 14, Camry 2020, sofa…', 'مشابهة وقريبة منك': 'Similar & near you', 'اقتراحات': 'Suggestions',
+    'ما لقينا إعلان يطابق بحثك': 'No listing matches your search', 'ابحث عن أي إعلان تبي تقارنه': 'Search any listing to compare', '🟢 الأخضر = الأفضل في الصف': '🟢 Green = best in the row',
+    'وصلت الحد: 3 إعلانات — شيل واحد عشان تضيف غيره': 'Limit reached: 3 listings — remove one to add another', 'مسح المقارنة': 'Clear comparison',
+    'تمسح المقارنة؟': 'Clear the comparison?', 'بنشيل كل الإعلانات من المقارنة.': 'All listings will be removed from the comparison.', 'امسح': 'Clear', 'إزالة': 'Remove',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push(
+    [/^تم بيع «(.+)»؟$/, m => `Sold “${T(m[1])}”?`],
+    [/^«(.+)» انتقل للأرشيف واختفى من البحث\.$/, m => `“${T(m[1])}” moved to the archive and is hidden from search.`],
+    [/^عمولة سوق 1% من سعر البيع — أمانة في ذمّة البائع$/, () => 'Souq commission: 1% of the sale price — on the seller’s honor'],
+    [/^📋 نسخنا المبلغ: (.+) ر\.س$/, m => `📋 Copied: ${m[1]} SAR`],
+    [/^＋ أضف إعلان للمقارنة$/, () => '＋ Add a listing to compare'],
+    [/^📍 (.+) ✕$/, m => `📍 ${noun(m[1])} ✕`], [/^حي (.+) ✕$/, m => `${noun(m[1])} ✕`],
+    [/^كل أحياء (.+)$/, m => `All districts in ${noun(m[1])}`],
+  );
+})();
+(() => {
+  Object.entries({ 'عمولة سوق': 'Souq commission', 'من سعر البيع — أمانة في ذمّة البائع': 'of the sale price — on the seller’s honor', 'ما فيه تعليقات — اسأل البائع 👋': 'No comments yet — ask the seller 👋', '↺ إعادة نشر الإعلان': '↺ Relist' }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^إعلانك «(.+)» طابق (\d+ )?(?:طلب تنبيه|طلبات تنبيه)$/, m => `Your listing “${T(m[1])}” matched ${m[2] ? m[2] + 'alerts' : 'an alert'}`],
+    [/^🛒 (.+?) (?:في (.+?) )?is looking for “(.+)” up to$/, m => `🛒 ${noun(m[1])}${m[2] ? ' in ' + T(m[2]) : ''} is looking for “${T(m[3])}” up to`]);
+})();

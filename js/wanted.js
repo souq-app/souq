@@ -301,7 +301,7 @@ const OVR_WMAP = {
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
       L.marker([c.lat, c.lng], { icon: L.divIcon({ className: 'me-pin', html: '<span></span>', iconSize: null }), interactive: false }).addTo(map);
       o.layer = L.layerGroup().addTo(map); o.map = map;
-      o.destroy = () => { try { map.remove(); } catch { } o.map = null; };
+      o.destroy = () => { o.map = null; try { map.stop(); } catch { } setTimeout(() => { try { map.remove(); } catch { } }, 450); };
       setTimeout(() => { if (o.map) { map.invalidateSize(); this.fit(o); } }, 520);
     } catch { o.map = null; }
   },
