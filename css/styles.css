@@ -1951,3 +1951,36 @@ html[data-theme="light"] .wanted .w-hot { color: #c2410c; }
 .btn.signup-btn, .btn.outline.signup-btn { border: 1.5px solid var(--lime-t); color: var(--text); font-weight: 700; }
 .su-alt { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--muted); }
 .su-alt .link { font-size: 13px; }
+
+.edit-big { margin: 4px 0 10px; gap: 6px; }
+
+/* ── v4.9 وضع التعديل: نخفي اللي ما له علاقة (لصق إعلان، أمثلة، المسودات) ── */
+#screen.editing .paste-cta, #screen.editing .examples, #screen.editing .drafts-strip { display: none !important; }
+/* شريط المقارنة ما يطلع في صفحات النشر والرسائل وحسابي — يغطي النموذج */
+#app:has(.tabbar .tab.active:is([data-tab="add"], [data-tab="messages"], [data-tab="profile"], [data-tab="assistant"])):not(:has(#stack > .layer:not(.base))) #cmpBar { display: none; }
+
+/* ── v4.9 أزرار النص الصغيرة: مساحة ضغط أكبر للإصبع (بدون ما يتغير شكلها) ── */
+button.link, button.c.link, button.more, .exp-plain, [data-action="explain"], .cmt-more, .rp-to, [data-action="report"].link {
+  position: relative;
+}
+button.link::after, button.c.link::after, button.more::after, .exp-plain::after, [data-action="explain"]::after, .cmt-more::after {
+  content: ''; position: absolute; inset: -10px -6px; min-height: 40px;
+}
+.d-tax .chip, .chips.tax .chip { min-height: 32px; }
+
+/* ── v4.9 الخط الكبير جداً: شريط الأزرار تحت الإعلان ما يطلع برا الشاشة ── */
+.d-bar .btn.grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-fs="xl"] .d-bar .inner, html[data-fs="lg"] .d-bar .inner { gap: 6px; }
+html[data-fs="xl"] .d-bar .btn { font-size: 16px; padding-inline: 8px; }
+html[data-fs="xl"] .d-bar .btn.ic { width: 46px; }
+.d-price .exp { white-space: nowrap; }
+.d-bar .btn.ic { flex: 0 0 50px; }
+html[data-fs="lg"] .d-bar .btn.ic, html[data-fs="xl"] .d-bar .btn.ic { flex-basis: 44px; width: 44px; }
+html[data-fs="lg"] .d-bar .bem, html[data-fs="xl"] .d-bar .bem { display: none; }
+/* الخط الكبير: الأزرار صفّين — الاتصال والواتساب فوق، السوم والمحادثة تحت، كل زر واضح وكامل */
+html[data-fs="lg"] .d-bar .inner, html[data-fs="xl"] .d-bar .inner { flex-wrap: wrap; }
+html[data-fs="lg"] .d-bar .inner > *, html[data-fs="xl"] .d-bar .inner > * { flex: 1 1 calc(50% - 6px) !important; width: auto !important; }
+html[data-fs="lg"] .d-bar .btn, html[data-fs="xl"] .d-bar .btn { height: 48px; }
+html[data-fs="lg"] .d-bar .bem, html[data-fs="xl"] .d-bar .bem { display: inline; }
+html[data-fs="lg"] #dScroll, html[data-fs="xl"] #dScroll { padding-bottom: 64px; }
+.d-bar .btn.grow { padding-inline: 10px; gap: 5px; }

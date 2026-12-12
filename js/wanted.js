@@ -669,24 +669,24 @@ const wSet = () => { const s = S.settings; s.wSort = W_SORTS[s.wSort] ? s.wSort 
 function wantedListBody(o) {
   const s = wSet(), f = o.data.f || 'all';
   const all = (S.buyerRadars || []).filter(r => !r.done);
-  const list = all.filter(r => reqPass(r, f)).filter(r => !s.wToday || r.urgency === 'today').sort(W_SORTS[s.wSort][3]);
+  const list = all.filter(r => reqPass(r, f)).filter(r => !ui.wToday || r.urgency === 'today').sort(W_SORTS[s.wSort][3]);
   const chips = [['all', 'الكل'], ['item', '🛍️ أغراض'], ['service', '🛠️ خدمات'], ...CATS.map(c => [c.id, c.name]), ...SVC_CATS.map(x => [x[0], `${x[2]} ${x[1]}`])];
   return `
     <div class="w-stick">
       <div class="chips w-cats">${chips.map(([id, n]) => { const k = all.filter(r => reqPass(r, id)).length; return k || id === f ? `<button class="chip sm ${f === id ? 'on' : ''}" data-action="wanted-cat" data-v="${id}">${n} <span class="cnt num">${k}</span></button>` : ''; }).join('')}</div>
       <div class="view-bar">
         <button class="chip sm" data-action="w-sort">${icon('sliders', 'xs')} ${W_SORTS[s.wSort][0]} ${icon('chev', 'xs')}</button>
-        <button class="chip sm ${s.wToday ? 'on' : ''}" data-action="w-today">⚡ يبيه اليوم</button>
+        <button class="chip sm ${ui.wToday ? 'on' : ''}" data-action="w-today">⚡ يبيه اليوم</button>
         <div class="views">${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة']].map(([v, ic, lb]) => `<button class="${s.wView === v ? 'on' : ''}" data-action="w-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'sm')}</button>`).join('')}</div>
       </div>
     </div>
-    <div class="w-count">${list.length} طلب</div>
+    <div class="w-count">${list.length < all.length ? `يظهر ${list.length} من ${all.length} طلب <button class="link" data-action="w-reset">اعرض الكل</button>` : `${list.length} طلب`}</div>
     ${list.length ? (s.wView === 'list'
       ? `<div class="w-list">${list.map(r => `<div class="w-row" data-action="req-open" data-id="${r.id}" role="button"><span class="w-ico">${reqIco(r)}</span>
           <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${esc(r.hoodName)} · ${kmOf(reqDist(r))} كم</span><span>${r.urgency === 'today' ? '⚡ يبيه اليوم · ' : ''}${timeAgo(r.createdAt)} · ${(r.offers || 0) + r.responses.length} ردود</span></div>
           ${icon('chevL', 'xs')}</div>`).join('')}</div>`
       : `<div class="w-grid">${list.map(wantedCardHTML).join('')}</div>`)
-      : `<div class="empty">ما فيه طلبات بهذا الفلتر${s.wToday ? '<br><button class="link" data-action="w-today">اعرض كل الطلبات</button>' : ''}</div>`}
+      : `<div class="empty">ما فيه طلبات بهذا الفلتر${ui.wToday ? '<br><button class="link" data-action="w-today">اعرض كل الطلبات</button>' : ''}</div>`}
     <div style="height:30px"></div>`;
 }
 const OVR_WANTEDLIST = {
@@ -713,10 +713,12 @@ Object.assign(EXTRA_ACTIONS, {
       ${Object.entries(W_SORTS).map(([k, [n, e, d]]) => `<button class="opt ${cur === k ? 'on' : ''}" data-action="w-sort-set" data-v="${k}"><span class="e">${e}</span><span><b>${n}</b><span>${d}</span></span>${cur === k ? icon('check', 'sm') : ''}</button>`).join('')}`);
   },
   'w-sort-set': d => { S.settings.wSort = d.v; save(); closeSheet(); haptic(6); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
-  'w-today': () => { S.settings.wToday = !S.settings.wToday; save(); haptic(5); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
+  'w-reset': () => { ui.wToday = false; const o = wlO(); if (o) { o.data.f = 'all'; OVR_WANTEDLIST.paint(o); } },
+  'w-today': () => { ui.wToday = !ui.wToday; haptic(5); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
   'w-view': d => { S.settings.wView = d.v; save(); haptic(5); const o = wlO(); if (o) OVR_WANTEDLIST.paint(o); },
 });
 window.addEventListener('DOMContentLoaded', () => {
-  ACTIONS['wanted-all'] = d => { closeSheet(true); push('wantedlist', { f: d?.v || 'all' }); };
+  // الفلاتر تبدأ من جديد كل ما تفتح الصفحة — عشان «عرض الكل (13)» يعرض الـ13 فعلاً
+  ACTIONS['wanted-all'] = d => { closeSheet(true); ui.wToday = false; delete S.settings.wToday; push('wantedlist', { f: d?.v || 'all' }); };
   ACTIONS['wanted-cat'] = d => { const o = wlO(); if (!o) return; o.data.f = d.v; haptic(5); OVR_WANTEDLIST.paint(o); };
 });
