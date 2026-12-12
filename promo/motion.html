@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سوق — فيديو تعريفي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #050506; color: #eee; font-family: 'IBM Plex Sans Arabic', sans-serif; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px; min-height: 100vh; }
+  canvas { height: min(78vh, 900px); aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: 0 10px 60px rgba(0,0,0,.6); background: #0a0a0b; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button { font: 600 15px 'IBM Plex Sans Arabic', sans-serif; height: 46px; padding: 0 20px; border-radius: 999px; border: 1px solid #333; background: #17171a; color: #eee; cursor: pointer; }
+  button.main { background: #d4f53c; color: #0b0d02; border: 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  .note { font-size: 13px; color: #9a9aa2; text-align: center; max-width: 520px; line-height: 1.7; }
+  input[type=range] { width: min(520px, 90vw); accent-color: #d4f53c; }
+</style>
+</head>
+<body>
+<canvas id="cv" width="1080" height="1920"></canvas>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="مكان الفيديو">
+<div class="bar">
+  <button id="play" class="main">▶ تشغيل</button>
+  <button id="rec">⬇ تنزيل الفيديو</button>
+</div>
+<p class="note" id="note">«تنزيل الفيديو» يسجّل المقطع كامل (حوالي 45 ثانية) وينزّله كملف — خل الصفحة مفتوحة وقدامك لين يخلص.</p>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = 1080, H = 1920;
+const LIME = '#d4f53c', INK = '#0b0d02', BG = '#0a0a0b', CARD = '#16161a', LINE = '#2a2a30', MUTED = '#9a9aa2', TXT = '#f4f4f5';
+const AR = "'IBM Plex Sans Arabic', sans-serif", LZ = "'Lalezar', 'IBM Plex Sans Arabic', sans-serif";
+
+/* ── أدوات ── */
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const win = (t, s, d = .5) => clamp((t - s) / d); // تقدم 0→1 يبدأ عند s
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function txt(s, x, y, size, color = TXT, { font = AR, weight = 600, align = 'center', alpha = 1, maxW } = {}) {
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.font = `${weight} ${size}px ${font}`;
+  ctx.textAlign = align; ctx.direction = 'rtl'; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y, maxW); ctx.restore();
+}
+function lines(arr, x, y, size, gap, color, opt) { arr.forEach((s, i) => txt(s, x, y + i * gap, size, color, opt)); }
+function pill(x, y, w, h, fill, label, color, size = 34, opt = {}) {
+  rr(x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = fill; ctx.fill();
+  if (opt.stroke) { ctx.strokeStyle = opt.stroke; ctx.lineWidth = 3; ctx.stroke(); }
+  txt(label, x, y + 2, size, color, { weight: 700 });
+}
+function inScene(t, d, fn) { // دخول وخروج ناعم لكل مشهد
+  const a = Math.min(easeOut(t / .45), easeOut((d - t) / .35));
+  ctx.save(); ctx.globalAlpha = clamp(a); ctx.translate(0, (1 - clamp(a)) * 50); fn(); ctx.restore();
+}
+function phone(cx, cy, w, h, draw) {
+  ctx.save();
+  rr(cx - w / 2 - 14, cy - h / 2 - 14, w + 28, h + 28, 78); ctx.fillStyle = '#1d1d22'; ctx.fill();
+  rr(cx - w / 2, cy - h / 2, w, h, 64); ctx.fillStyle = '#0e0e11'; ctx.fill(); ctx.clip();
+  draw(cx - w / 2, cy - h / 2, w, h);
+  ctx.restore();
+  rr(cx - 70, cy - h / 2 + 18, 140, 34, 17); ctx.fillStyle = '#000'; ctx.fill();
+}
+function heading(t, a, b, y = 250) {
+  txt(a, W / 2, y, 74, TXT, { weight: 700, alpha: easeOut(win(t, .1, .5)) });
+  if (b) txt(b, W / 2, y + 96, 74, LIME, { weight: 700, alpha: easeOut(win(t, .35, .5)) });
+}
+
+/* ── الخلفية ── */
+function background(T) {
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+  const blobs = [[.2, .18, 520, .10], [.85, .6, 620, .07], [.3, .92, 480, .06]];
+  blobs.forEach(([bx, by, r, o], i) => {
+    const x = bx * W + Math.sin(T * .35 + i * 2) * 60, y = by * H + Math.cos(T * .3 + i) * 70;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(212,245,60,${o})`); g.addColorStop(1, 'rgba(212,245,60,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  });
+  ctx.fillStyle = 'rgba(255,255,255,.035)';
+  for (let x = 60; x < W; x += 90) for (let y = 60; y < H; y += 90) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); }
+}
+function logo(x, y, s = 1, alpha = 1) {
+  txt('سوق', x, y, 150 * s, LIME, { font: LZ, weight: 400, alpha });
+  txt('S O U Q', x, y + 92 * s, 34 * s, MUTED, { font: 'Inter, sans-serif', weight: 800, alpha });
+}
+
+/* ── المشاهد ── */
+const SCENES = [
+  { d: 4, draw(t) { // 1 الشعار
+    const s = back(win(t, .1, .8));
+    ctx.save(); ctx.translate(W / 2, H / 2 - 120); ctx.scale(s, s);
+    rr(-170, -170, 340, 340, 90); ctx.fillStyle = LIME; ctx.fill();
+    txt('سوق', 0, 10, 150, INK, { font: LZ, weight: 400 }); ctx.restore();
+    txt('سوق', W / 2, H / 2 + 160, 120, TXT, { font: LZ, weight: 400, alpha: easeOut(win(t, .8)) });
+    txt('سوق ذكي للمستعمل والجديد', W / 2, H / 2 + 280, 54, MUTED, { weight: 500, alpha: easeOut(win(t, 1.3)) });
+    // لمعات
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + t * .8, r = 300 + Math.sin(t * 2 + i) * 20, p = easeOut(win(t, .5 + i * .08));
+      ctx.save(); ctx.globalAlpha = p * .9; ctx.translate(W / 2 + Math.cos(a) * r, H / 2 - 120 + Math.sin(a) * r); star(0, 0, 20 + (i % 2) * 10); ctx.restore(); }
+  } },
+  { d: 4.5, draw(t) { // 2 المشكلة
+    heading(t, 'عندك غرض تبي تبيعه؟', null, 520);
+    const qs = ['تكتب الوصف كامل؟ 😩', 'تحتار في السعر؟ 🤔', 'وتدوّر عن المشتري؟ 😮‍💨'];
+    qs.forEach((q, i) => { const p = easeOut(win(t, .7 + i * .55, .5));
+      ctx.save(); ctx.globalAlpha = p; ctx.translate((1 - p) * -80, 0);
+      rr(150, 700 + i * 190 - 65, W - 300, 130, 36); ctx.fillStyle = CARD; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 3; ctx.stroke();
+      txt(q, W / 2, 700 + i * 190, 52, TXT, { weight: 600 }); ctx.restore(); });
+    const p = back(win(t, 2.9, .6));
+    ctx.save(); ctx.translate(W / 2, 1420); ctx.scale(p, p); pill(0, 0, 640, 130, LIME, 'في «سوق» صار أسهل ✨', INK, 54); ctx.restore();
+  } },
+  { d: 7.5, draw(t) { // 3 جملة وحدة تعبّي الإعلان
+    heading(t, 'قل جملة وحدة…', 'ونكتب إعلانك 🎙️', 200);
+    phone(W / 2, 1150, 680, 1260, (x, y, w) => {
+      txt('أضف إعلان', x + w / 2, y + 120, 44, TXT, { weight: 700 });
+      const full = 'ايفون 14 برو 256 نظيف بطارية 90% بـ 2900 في النرجس';
+      const n = Math.floor(full.length * clamp((t - .8) / 2.2)), shown = full.slice(0, n);
+      rr(x + 40, y + 190, w - 80, 230, 36); ctx.fillStyle = '#1b1b20'; ctx.fill(); ctx.strokeStyle = t > 3.2 ? LIME : LINE; ctx.lineWidth = 4; ctx.stroke();
+      ctx.save(); ctx.font = `500 38px ${AR}`; ctx.fillStyle = TXT; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+      wrap(shown + (t < 3.1 && Math.floor(t * 3) % 2 ? '|' : ''), x + w - 75, y + 220, w - 150, 56); ctx.restore();
+      // زر المايك
+      const mp = 1 + Math.sin(t * 8) * .06 * (t < 3 ? 1 : 0);
+      ctx.save(); ctx.translate(x + 110, y + 470); ctx.scale(mp, mp); ctx.beginPath(); ctx.arc(0, 0, 46, 0, 7); ctx.fillStyle = LIME; ctx.fill(); txt('🎙️', 0, 4, 40); ctx.restore();
+      if (t > 3.2) txt('✨ فهمنا إعلانك', x + w - 60, y + 470, 36, LIME, { align: 'right', weight: 700, alpha: easeOut(win(t, 3.2)) });
+      const rows = [['الفئة', '📱 جوالات'], ['العنوان', 'آيفون 14 برو 256'], ['السعر', '2,900 ر.س'], ['الحي', 'النرجس'], ['الحالة', 'مستعمل · بطارية 90%']];
+      rows.forEach(([k, v], i) => { const p = easeOut(win(t, 3.6 + i * .4, .45)); if (!p) return;
+        const ry = y + 570 + i * 118;
+        ctx.save(); ctx.globalAlpha = p; ctx.translate((1 - p) * 60, 0);
+        rr(x + 40, ry, w - 80, 98, 26); ctx.fillStyle = CARD; ctx.fill();
+        ctx.save(); ctx.globalAlpha *= clamp(1 - (t - (3.6 + i * .4)) / .8) * .8; rr(x + 40, ry, w - 80, 98, 26); ctx.fillStyle = 'rgba(212,245,60,.25)'; ctx.fill(); ctx.restore();
+        txt('✓', x + w - 75, ry + 50, 34, LIME, { align: 'right', weight: 700 });
+        txt(k, x + w - 118, ry + 50, 32, MUTED, { align: 'right', weight: 500 });
+        txt(v, x + 75, ry + 50, 36, TXT, { align: 'left', weight: 700 }); ctx.restore(); });
+    });
+  } },
+  { d: 4.5, draw(t) { // 4 الصق إعلانك
+    heading(t, 'عندك إعلان جاهز؟', 'الصقه ونعبّيه لك 📋', 380);
+    const p = easeOut(win(t, .6, .7));
+    ctx.save(); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 80);
+    rr(140, 740, W - 280, 380, 40); ctx.fillStyle = CARD; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); ctx.font = `500 36px ${AR}`; ctx.fillStyle = '#c9c9cf'; ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    wrap('جمس سييرا 2013 فل كامل قير اوتماتيك بنزين كفرات جديدة والسعر على السوم…', W - 200, 790, W - 400, 58); ctx.restore(); ctx.restore();
+    const a = easeOut(win(t, 1.6, .5)); txt('⬇', W / 2, 1210, 80, LIME, { alpha: a });
+    const tags = ['🚗 سيارات', 'جي إم سي', 'سييرا', '2013', 'مستعمل'];
+    let tx = W - 150; ctx.save(); ctx.font = `700 36px ${AR}`;
+    const ws = tags.map(s => ctx.measureText(s).width + 70); ctx.restore();
+    let row = 0, rx = W - 150; const pos = ws.map(w => { if (rx - w < 150) { row++; rx = W - 150; } const c = [rx - w / 2, 1340 + row * 120]; rx -= w + 24; return c; });
+    tags.forEach((s, i) => { const q = back(win(t, 2 + i * .2, .45)); if (!q) return; ctx.save(); ctx.translate(pos[i][0], pos[i][1]); ctx.scale(q, q); pill(0, 0, ws[i], 92, i ? CARD : LIME, s, i ? TXT : INK, 36, { stroke: i ? LIME : null }); ctx.restore(); });
+  } },
+  { d: 5, draw(t) { // 5 القريب منك
+    heading(t, 'إعلانات قريبة منك', 'في حيّك وبالكيلو 📍', 220);
+    const cx = W / 2, cy = 1130, R = 430, p = easeOut(win(t, .4, .6));
+    ctx.save(); ctx.globalAlpha = p; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fillStyle = '#121216'; ctx.fill(); ctx.clip();
+    ctx.strokeStyle = '#22222a'; ctx.lineWidth = 16;
+    [[-400, -120, 400, -60], [-400, 160, 400, 210], [-150, -400, -90, 400], [180, -400, 120, 400], [-400, 400, 400, -300]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.moveTo(cx + a, cy + b); ctx.lineTo(cx + c, cy + d); ctx.stroke(); });
+    for (let i = 0; i < 3; i++) { const k = ((t * .6 + i / 3) % 1); ctx.beginPath(); ctx.arc(cx, cy, k * R, 0, 7); ctx.strokeStyle = `rgba(212,245,60,${.35 * (1 - k)})`; ctx.lineWidth = 5; ctx.stroke(); }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, 26, 0, 7); ctx.fillStyle = '#3b82f6'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = '#fff'; ctx.stroke();
+    const pins = [[-230, -200, '📱', '1.2 كم'], [210, -150, '🛋️', '2.5 كم'], [-180, 220, '🚗', '3.1 كم'], [240, 230, '⌚', '0.8 كم']];
+    pins.forEach(([dx, dy, e, km], i) => { const q = back(win(t, 1 + i * .3, .5)); if (!q) return;
+      ctx.save(); ctx.translate(cx + dx, cy + dy); ctx.scale(q, q);
+      ctx.beginPath(); ctx.moveTo(0, 40); ctx.arc(0, -10, 50, Math.PI * .75, Math.PI * .25); ctx.closePath(); ctx.fillStyle = LIME; ctx.fill();
+      txt(e, 0, -8, 46); pill(0, 90, 150, 56, '#0a0a0b', km, TXT, 28, { stroke: LINE }); ctx.restore(); });
+    txt('وتشوفها على الخريطة 🗺️', W / 2, 1700, 50, MUTED, { weight: 600, alpha: easeOut(win(t, 2.5)) });
+  } },
+  { d: 4.5, draw(t) { // 6 السعر العادل
+    heading(t, 'تعرف السعر العادل', 'قبل ما تشتري 💰', 330);
+    const bx = 160, bw = W - 320, by = 900;
+    const g = ctx.createLinearGradient(bx + bw, 0, bx, 0); g.addColorStop(0, '#22c55e'); g.addColorStop(.5, '#eab308'); g.addColorStop(1, '#ef4444');
+    rr(bx, by, bw, 50, 25); ctx.fillStyle = g; ctx.globalAlpha = easeOut(win(t, .5)); ctx.fill(); ctx.globalAlpha = 1;
+    txt('رخيص', bx + bw, by + 100, 34, MUTED, { align: 'right', weight: 500, alpha: easeOut(win(t, .6)) });
+    txt('غالي', bx, by + 100, 34, MUTED, { align: 'left', weight: 500, alpha: easeOut(win(t, .6)) });
+    const m = easeInOut(win(t, .9, 1.4)), mx = bx + bw - (.5 - Math.sin(m * Math.PI) * .25 + m * (-.3)) * bw;
+    const mxx = bx + bw * (1 - (.5 * (1 - m) + .2 * m));
+    ctx.beginPath(); ctx.arc(mxx, by + 25, 44, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 10; ctx.strokeStyle = BG; ctx.stroke();
+    const q = back(win(t, 2.4, .5));
+    ctx.save(); ctx.translate(W / 2, 1220); ctx.scale(q, q);
+    rr(-340, -110, 680, 220, 50); ctx.fillStyle = CARD; ctx.fill(); ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 4; ctx.stroke();
+    txt('🔥 سعر لقطة', 0, -38, 58, '#4ade80', { weight: 700 }); txt('أرخص من السوق بـ 18%', 0, 48, 40, MUTED, { weight: 500 }); ctx.restore();
+    txt('نقارنه بإعلانات مشابهة حولك', W / 2, 1480, 44, MUTED, { weight: 500, alpha: easeOut(win(t, 3)) });
+  } },
+  { d: 5, draw(t) { // 7 مطلوب
+    heading(t, 'ما لقيت اللي تبيه؟', 'اطلبه… والبائع يجيك 🙋', 300);
+    const cards = [['📱', 'آيفون 14 برو', 'حق 3,000 ر.س', 'النرجس · 10 كم'], ['🛋️', 'كنب مجلس', 'حق 2,500 ر.س', 'العقيق · 16 كم'], ['🚲', 'سيكل أطفال', 'حق 300 ر.س', 'الملقا · 4 كم']];
+    const slide = Math.sin(t * 1.6) * 10;
+    cards.forEach(([e, n, b, l], i) => { const p = easeOut(win(t, .7 + i * .3, .5)); if (!p) return;
+      const x = W - 140 - i * 600 + (1 - p) * 120 + slide, y = 820;
+      ctx.save(); ctx.globalAlpha = p;
+      rr(x - 540, y, 540, 560, 44); ctx.fillStyle = CARD; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 3; ctx.stroke();
+      rr(x - 130, y + 50, 90, 90, 26); ctx.fillStyle = '#222228'; ctx.fill(); txt(e, x - 85, y + 98, 48);
+      txt('🙋 مطلوب', x - 170, y + 96, 32, LIME, { align: 'right', weight: 700 });
+      txt(n, x - 50, y + 220, 50, TXT, { align: 'right', weight: 700 });
+      txt(b, x - 50, y + 300, 42, LIME, { align: 'right', weight: 700 });
+      txt('📍 ' + l, x - 50, y + 370, 32, MUTED, { align: 'right', weight: 500 });
+      pill(x - 270, y + 470, 460, 96, LIME, 'عندي واحد ✋', INK, 38); ctx.restore(); });
+  } },
+  { d: 6, draw(t) { // 8 المحادثة والسوم
+    heading(t, 'تفاهم وقدّم سومك', 'من داخل التطبيق 🤝', 200);
+    phone(W / 2, 1160, 680, 1220, (x, y, w) => {
+      rr(x, y, w, 150, 0); ctx.fillStyle = '#141418'; ctx.fill();
+      txt('أبو فهد · آيفون 14 برو', x + w / 2, y + 100, 36, TXT, { weight: 700 });
+      const bub = (s, me, yy, st) => { const p = easeOut(win(t, st, .4)); if (!p) return; ctx.save(); ctx.globalAlpha = p; ctx.translate(0, (1 - p) * 30);
+        ctx.font = `500 36px ${AR}`; const bw = ctx.measureText(s).width + 70, bx = me ? x + w - 40 - bw : x + 40;
+        rr(bx, yy, bw, 92, 36); ctx.fillStyle = me ? LIME : '#23232a'; ctx.fill(); txt(s, bx + bw / 2, yy + 48, 36, me ? INK : TXT, { weight: 500 }); ctx.restore(); };
+      bub('السلام عليكم، لسّا موجود؟', true, y + 210, .6);
+      bub('هلا، موجود 👍', false, y + 330, 1.3);
+      const op = back(win(t, 2.1, .5));
+      if (op) { ctx.save(); ctx.translate(x + w / 2, y + 640); ctx.scale(op, op);
+        rr(-260, -150, 520, 300, 40); ctx.fillStyle = '#1b1b20'; ctx.fill(); ctx.strokeStyle = LIME; ctx.lineWidth = 4; ctx.stroke();
+        txt('🤝 سوم جديد', 0, -95, 34, MUTED, { weight: 600 }); txt('2,700 ر.س', 0, -20, 64, LIME, { weight: 700 });
+        const acc = t > 3.6;
+        if (!acc) { pill(-120, 85, 200, 80, LIME, 'قبول', INK, 32); pill(120, 85, 200, 80, '#2a2a30', 'رفض', TXT, 32); }
+        else { const z = back(win(t, 3.6, .4)); ctx.save(); ctx.scale(z, z); pill(0, 85, 400, 80, '#22c55e', '✓ قبلت السوم', '#04210f', 34); ctx.restore(); }
+        ctx.restore(); }
+      const sp = easeOut(win(t, 4.2, .5));
+      if (sp) { ctx.save(); ctx.globalAlpha = sp; rr(x + 40, y + 900, w - 80, 120, 30); ctx.fillStyle = 'rgba(34,197,94,.12)'; ctx.fill();
+        txt('🛡️ رقمك مخفي ونصائح أمان', x + w / 2, y + 962, 34, '#4ade80', { weight: 600 }); ctx.restore(); }
+    });
+  } },
+  { d: 6, draw(t) { // 9 الخاتمة
+    const s = back(win(t, .1, .7));
+    ctx.save(); ctx.translate(W / 2, 620); ctx.scale(s, s); rr(-150, -150, 300, 300, 80); ctx.fillStyle = LIME; ctx.fill(); txt('سوق', 0, 10, 130, INK, { font: LZ, weight: 400 }); ctx.restore();
+    txt('بيع واشترِ بذكاء', W / 2, 900, 84, TXT, { weight: 700, alpha: easeOut(win(t, .6)) });
+    const feats = ['🎙️ إعلانك بجملة', '📍 القريب منك', '💰 السعر العادل', '🙋 مطلوب حولك'];
+    feats.forEach((f, i) => { const p = easeOut(win(t, 1 + i * .2, .4)); const col = i % 2, row = Math.floor(i / 2);
+      ctx.save(); ctx.globalAlpha = p; pill(W / 2 + (col ? -215 : 215), 1060 + row * 120, 400, 96, CARD, f, TXT, 36, { stroke: LINE }); ctx.restore(); });
+    const q = back(win(t, 2.2, .5));
+    ctx.save(); ctx.translate(W / 2, 1440); ctx.scale(q, q); pill(0, 0, 720, 140, LIME, 'جرّبه الحين — مجاناً', INK, 54); ctx.restore();
+    txt('souq-app.github.io/souq', W / 2, 1600, 46, LIME, { font: 'Inter, sans-serif', weight: 700, alpha: easeOut(win(t, 2.7)) });
+  } },
+];
+function star(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fillStyle = LIME; ctx.fill(); }
+function wrap(s, x, y, maxW, lh) { const words = s.split(' '); let line = '', yy = y;
+  for (const w of words) { const test = line ? line + ' ' + w : w; if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, yy); line = w; yy += lh; } else line = test; }
+  if (line) ctx.fillText(line, x, yy); }
+
+const TOTAL = SCENES.reduce((a, s) => a + s.d, 0);
+function render(T) {
+  background(T);
+  let acc = 0;
+  for (const s of SCENES) { if (T < acc + s.d || s === SCENES.at(-1)) { const t = Math.min(T - acc, s.d); inScene(t, s === SCENES.at(-1) ? s.d + 9 : s.d, () => s.draw(t)); break; } acc += s.d; }
+  if (T > SCENES[0].d) { // الشعار الصغير فوق + شريط التقدم
+    txt('سوق', W - 90, 90, 64, LIME, { font: LZ, weight: 400, align: 'right' });
+    rr(60, H - 40, W - 120, 8, 4); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
+    rr(W - 60 - (W - 120) * (T / TOTAL), H - 40, (W - 120) * (T / TOTAL), 8, 4); ctx.fillStyle = LIME; ctx.fill();
+  }
+}
+
+/* ── التشغيل والتسجيل ── */
+let start = null, playing = false, pos = 0;
+const seek = document.getElementById('seek'), playBtn = document.getElementById('play'), recBtn = document.getElementById('rec'), note = document.getElementById('note');
+function loop(now) {
+  if (!playing) return;
+  if (start === null) start = now - pos * 1000;
+  pos = (now - start) / 1000;
+  if (pos >= TOTAL) { pos = TOTAL; render(pos); stop(); return; }
+  render(pos); seek.value = pos / TOTAL * 1000; requestAnimationFrame(loop);
+}
+function play() { if (pos >= TOTAL) pos = 0; playing = true; start = null; playBtn.textContent = '⏸ إيقاف'; requestAnimationFrame(loop); }
+function stop() { playing = false; playBtn.textContent = '▶ تشغيل'; if (window.__onEnd) window.__onEnd(); }
+playBtn.onclick = () => playing ? stop() : play();
+seek.oninput = () => { pos = seek.value / 1000 * TOTAL; start = null; render(pos); };
+window.seekTo = s => { pos = s; render(s); };
+
+recBtn.onclick = () => {
+  const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) { note.textContent = 'متصفحك ما يدعم التسجيل — جرّب كروم على الكمبيوتر.'; return; }
+  const rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: 12_000_000 }), chunks = [];
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const ext = type.includes('mp4') ? 'mp4' : 'webm', a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks, { type })); a.download = `souq-promo.${ext}`; a.click();
+    recBtn.disabled = playBtn.disabled = false; recBtn.textContent = '⬇ تنزيل الفيديو';
+    note.textContent = ext === 'mp4' ? '✅ نزل الفيديو (MP4) — جاهز للنشر.' : '✅ نزل الفيديو (WebM). إذا تطبيق النشر ما قبله، حوّله لـ MP4 بأي موقع تحويل.';
+  };
+  recBtn.disabled = playBtn.disabled = true; recBtn.textContent = '⏺ يسجّل…'; note.textContent = 'يسجّل الحين — خل الصفحة مفتوحة وقدامك لين يخلص (حوالي 45 ثانية).';
+  pos = 0; render(0); window.__onEnd = () => { window.__onEnd = null; setTimeout(() => rec.stop(), 300); };
+  rec.start(250); play();
+};
+
+document.fonts.load(`700 40px ${AR}`).then(() => document.fonts.load(`400 40px ${LZ}`)).finally(() => render(0));
+</script>
+</body>
+</html>
