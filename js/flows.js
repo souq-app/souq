@@ -1033,3 +1033,40 @@ window.addEventListener('DOMContentLoaded', () => {
 window.addEventListener('DOMContentLoaded', () => {
   if (S.settings.homeConfirmed || S.settings.wToday) { S.settings.homeConfirmed = false; delete S.settings.wToday; save(); if (ui.tab === 'home') renderTab?.(); }
 });
+
+/* ───────── v5.0 حذف الإعلان (بتأكيد + تراجع لكم ثانية) ───────── */
+window.addEventListener('DOMContentLoaded', () => {
+  const delBtn = l => `<button class="btn block del-l" data-action="l-delete" data-id="${l.id}">${icon('trash', 'sm')} حذف الإعلان</button>`;
+  // داخل صفحة إعلاني: آخر «إدارة إعلانك»
+  const _det = OVR.details.render;
+  OVR.details.render = function (o) {
+    _det.call(this, o);
+    const l = findL(o.data.id), box = $('.d-sec.owner', o.el);
+    if (l?.mine && box && !$('.del-l', box)) box.insertAdjacentHTML('beforeend', delBtn(l));
+  };
+  // في «إعلاناتي» بحسابي: رابط صغير تحت أزرار الإعلان
+  const _mine = mineHTML;
+  mineHTML = l => _mine(l).replace(/<\/div>\s*$/, `<button class="link del-mini" data-action="l-delete" data-id="${l.id}">${icon('trash', 'xs')} حذف</button></div>`);
+
+  ACTIONS['l-delete'] = d => {
+    if (requireLogin('')) return;
+    const l = findL(+d.id); if (!l?.mine) return;
+    const sold = l.status === 'sold';
+    confirmSheet(`تحذف «${esc(l.title.length > 40 ? l.title.slice(0, 40) + '…' : l.title)}»؟`,
+      sold ? 'بيختفي من أرشيفك مع صوره.' : 'بيختفي من البحث ومن حسابك مع صوره وتعليقاته. <b>لو انباع</b>، الأفضل تضغط «تم البيع» بداله عشان يبقى في أرشيفك.',
+      '🗑️ احذف', () => {
+        const i = S.listings.indexOf(l); if (i < 0) return;
+        const favHad = S.favorites.includes(l.id), cmpHad = (S.compare || []).includes(l.id);
+        S.listings.splice(i, 1);
+        S.favorites = S.favorites.filter(x => x !== l.id); S.compare = (S.compare || []).filter(x => x !== l.id);
+        save(); haptic(12);
+        if (curOv('details')?.data.id === l.id) clearStack();
+        refreshAll(); cmpUpdate?.();
+        undoToast('🗑️ حذفنا إعلانك', () => {
+          S.listings.splice(Math.min(i, S.listings.length), 0, l);
+          if (favHad) S.favorites.push(l.id); if (cmpHad) (S.compare = S.compare || []).push(l.id);
+          save(); refreshAll(); cmpUpdate?.(); toast('↺ رجّعنا إعلانك');
+        }, 7000);
+      });
+  };
+});

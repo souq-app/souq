@@ -1121,3 +1121,8 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   Object.entries({ 'اعرض الكل': 'Show all', 'تعديل الإعلان (السعر، الصور، الوصف)': 'Edit listing (price, photos, description)' }).forEach(([k, v]) => EN_DICT.set(k, v));
   EN_RULES.push([/^يظهر (\d+) من (\d+) طلب$/, m => `Showing ${m[1]} of ${m[2]} requests`]);
 })();
+(() => {
+  Object.entries({ 'حذف الإعلان': 'Delete listing', 'حذف': 'Delete', '🗑️ احذف': '🗑️ Delete', '🗑️ حذفنا إعلانك': '🗑️ Listing deleted', '↺ رجّعنا إعلانك': '↺ Listing restored', 'بيختفي من أرشيفك مع صوره.': 'It will be removed from your archive with its photos.' }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^تحذف «(.+)»؟$/, m => `Delete “${T(m[1])}”?`]);
+})();
+(() => { Object.entries({ 'بيختفي من البحث ومن حسابك مع صوره وتعليقاته.': 'It will disappear from search and your account, with its photos and comments.', 'لو انباع': 'If it sold', '، الأفضل تضغط «تم البيع» بداله عشان يبقى في أرشيفك.': ', tap “Sold” instead so it stays in your archive.' }).forEach(([k, v]) => EN_DICT.set(k, v)); })();
