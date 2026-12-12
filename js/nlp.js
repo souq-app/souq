@@ -48,6 +48,12 @@ function detectCat(text) {
   const carStrong = /ممشي|ممشى|موديل\s*20|كيلو متر/.test(t);
   // الترتيب مهم: الأخص أول
   for (const cat of ['games', 'watches', 'realestate']) if (cat === 'watches' ? CAT_KEYWORDS.watches.some(k => t.includes(k)) : hasCatWord(t, cat)) return cat;
+  // سيارة للبيع (مو قطعة): مواصفات بيع سيارة، أو ماركة/موديل في أول الإعلان وما قبلها اسم قطعة
+  const explicitParts = /قطع غيار|قطعه غيار|تشليح|مشلح/.test(t);
+  const carSale = /قير\s*(اوتوماتيك|اوتماتيك|عادي|تماتيك)|(^|\s)(اوتوماتيك|اوتماتيك|بنزين|ديزل|نص فل|فل كامل|ستاندر|استاندر|فحص دوري|استماره|سته سلندر|ثمان سلندر|اربع سلندر)(\s|$)/.test(t);
+  const head = t.split(' ').slice(0, 4).join(' ');
+  const carHead = typeof detectTaxo === 'function' && !!detectTaxo('cars', head).brand && !hasCatWord(head, 'parts');
+  if (!explicitParts && (carStrong || carSale || carHead)) return 'cars';
   if (!carStrong && hasCatWord(t, 'parts')) return 'parts';
   if (/(^|\s)(خيمه|خيام|كشته|مخيم|تخييم|عده رحلات)/.test(t)) return 'sports';
   if (hasCatWord(t, 'appliances')) return 'appliances';
@@ -76,7 +82,7 @@ function detectHood(text) {
 function detectCondition(text) {
   const t = norm(text);
   // بطارية أقل من 100% أو «مستعمل» = مستعمل أكيد — حتى لو معه الكرتون
-  if (/بطاريه\s*(\d{1,2})\s*%|بطاريه\s*%\s*\d{1,2}(?!\d)|مستعمل|استخدام/.test(t)) return 'مستعمل';
+  if (/بطاريه\s*(\d{1,2})\s*%|بطاريه\s*%\s*\d{1,2}(?!\d)|مستعمل|مستخدم|استخدام/.test(t)) return 'مستعمل';
   if (/شبه جديد|كالجديد|زي الجديد|نظيف جدا|ممتاز|نظيف|استخدام خفيف/.test(t)) return 'مستعمل';
   // «مع الكرتون» يعني معه ملحقاته — ما يعني إنه جديد
   if (/جديد|مغلف|مختوم|بكرتونه|بكرتونها|لم يستخدم|ما استخدم|ما انفتح|لم يفتح/.test(t)) return 'جديد';
