@@ -1101,3 +1101,47 @@ window.addEventListener('DOMContentLoaded', () => {
     if (cm && cm.parentNode) cm.after(box); else if (body) body.append(box);
   };
 });
+
+/* ───────── v5.2 «الصق إعلانك»: الروابط — ناخذ العنوان من الرابط ونشرح كيف ينسخ النص ───────── */
+const URL_RE = /https?:\/\/[^\s]+|(?:www\.)?[a-z0-9-]+\.(?:com|sa|net|org)(?:\.sa)?\/[^\s]*/gi;
+function titleFromUrl(u) {
+  try {
+    const p = decodeURIComponent(u.replace(/^(?:https?:\/\/)?[^/]+/i, '')).split(/[?#]/)[0];
+    const segs = p.split('/').filter(Boolean).map(s => s.replace(/[_+\-]+/g, ' ').replace(/\.html?$/i, '').trim())
+      .filter(s => /[؀-ۿ]/.test(s) || (/[a-z]{3,}/i.test(s) && s.includes(' ')));
+    const t = segs.sort((a, b) => b.length - a.length)[0];
+    return t && t.length >= 3 ? t.slice(0, 70) : null;
+  } catch { return null; }
+}
+window.addEventListener('DOMContentLoaded', () => {
+  // وصف الزر أوضح: النص مو الرابط
+  const _ra = renderAdd;
+  renderAdd = () => { _ra(); const s = $('.paste-cta .pc-b span'); if (s) s.textContent = 'انسخ نص إعلانك (مو الرابط) والصقه هنا مع صوره، ونعبّي لك كل شي'; };
+
+  // داخل النافذة: أول ما يلصق رابط نشرح له
+  const _pa = EXTRA_ACTIONS['paste-ad'];
+  EXTRA_ACTIONS['paste-ad'] = (...a) => {
+    _pa(...a);
+    const ta = $('.sheet textarea[name=t]'); if (!ta) return;
+    ta.insertAdjacentHTML('afterend', `<div class="pa-link" hidden>
+      <b>🔗 هذا رابط — ما نقدر نفتح صفحات المواقع الثانية</b>
+      <span>عشان نعبّي كل شي: افتح إعلانك هناك ← <b>اضغط مطوّل على الوصف</b> ← «تحديد الكل» ← «نسخ»، وارجع الصقه هنا. والصور احفظها من هناك وأضفها تحت.</span>
+      <span class="pa-l2">أو اضغط «عبّي الإعلان» وناخذ العنوان من الرابط وتكمّل الباقي.</span></div>`);
+    const box = ta.nextElementSibling;
+    const chk = () => { const v = ta.value.trim(), noUrl = v.replace(URL_RE, '').trim(); box.hidden = !(URL_RE.test(v) && noUrl.length < 25); URL_RE.lastIndex = 0; };
+    ta.addEventListener('input', chk); ta.addEventListener('paste', () => setTimeout(chk, 30));
+    const clip = $('.sheet [data-action="paste-clip"]'); clip?.addEventListener('click', () => setTimeout(chk, 300));
+  };
+
+  // عند «عبّي»: نشيل الروابط من الوصف، ولو النص رابط بس ناخذ العنوان منه
+  const _f = EXTRA_FORMS['paste-ad'];
+  EXTRA_FORMS['paste-ad'] = f => {
+    const raw = f.t.value.trim(), urls = raw.match(URL_RE) || [], rest = raw.replace(URL_RE, ' ').replace(/[ \t]+/g, ' ').trim();
+    if (!urls.length) return _f(f);
+    if (rest.length >= 25) { f.t.value = rest; return _f(f); }
+    const t = urls.map(titleFromUrl).find(Boolean);
+    if (!t) return toast('الرابط ما فيه معلومات — انسخ نص الإعلان نفسه والصقه', 'err');
+    f.t.value = t; _f(f);
+    setTimeout(() => { if (ui.draft) { ui.draft.desc = ''; ui.draft.title = t; renderAdd(); } toast('🔗 أخذنا العنوان من الرابط — كمّل السعر والوصف والصور'); }, 800);
+  };
+});
