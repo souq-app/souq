@@ -1737,3 +1737,13 @@ button.chk.on i { background: var(--lime); border-color: var(--lime); }
 .as-refine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
 .as-refine > span { font-size: 13px; color: var(--muted); margin-inline-end: 2px; }
 .ph-mask { display: inline-block; white-space: nowrap; font-size: .88em; padding: 1px 8px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); color: var(--muted); vertical-align: 1px; }
+
+/* ===== v3.6 — الصق إعلانك ===== */
+.paste-cta { display: flex; align-items: center; gap: 12px; width: calc(100% - 36px); margin: 4px 18px 14px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--card); border: 1px dashed var(--line); text-align: start; color: inherit; }
+.paste-cta .pc-i { font-size: 22px; }
+.paste-cta .pc-b { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.paste-cta .pc-b b { font-size: 14px; }
+.paste-cta .pc-b span { font-size: 12.5px; color: var(--muted); }
+.pa-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pa-ph { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; }
+.pa-ph img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex: none; }

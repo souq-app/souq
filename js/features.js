@@ -261,8 +261,8 @@ const EXTRA_ACTIONS = {
   report: d => openReportSheet({ id: d.id, seller: d.seller }),
   bump: d => {
     const l = findL(d.id); if (!l) return;
-    l.postedAt = Date.now(); l.bumpedAt = Date.now(); save(); haptic(14);
-    refreshVisible(); toast('⬆️ تم تحديث إعلانك — صار في أول القائمة');
+    l.postedAt = Date.now(); l.bumpedAt = Date.now(); l.confirmed = todayStr(); save(); haptic(14);
+    refreshVisible(); toast('⬆️ إعلانك صار أول القائمة — وتأكّد توفره اليوم ✓');
   },
   'have-it': d => {
     const r = S.buyerRadars.find(x => x.id === d.id); if (!r) return;
@@ -1773,3 +1773,70 @@ Object.assign(EXTRA_ACTIONS, {
   'as-img-all': d => { const m = ui.assistant[+d.i]; if (m?.src) startImgSearch(m.src); },
   'as-img-cat': d => { const m = ui.assistant[+d.i]; if (!m?.src) return; m.asked = true; assistantPhotoSend(m.src, catById(d.cat).name, d.cat); },
 });
+
+/* =========================================================
+   v3.6 — «الصق إعلانك»: انسخ إعلانك من أي مكان والتطبيق يعبّيه لحاله
+   ========================================================= */
+const PASTE_PHONE = /(?:\+?966|0)?5[\d\s-]{7,}\d|[٠-٩]{9,}/g;
+const CONTACT_TAIL = /[\s\-—:：،,]*(?:(?:لل|ال)?تواصل|واتس(?:اب)?|جوال|(?:لل)?اتصال|رقمي)(?:\s*(?:او|أو|و|\/)?\s*(?:واتس(?:اب)?|جوال|اتصال))*[\s:：\-—]*$/;
+// نص للاستخراج بس: نشيل السوم الحالي (عشان ما يحسبه السعر) وكلمة «للبيع»
+const extractText = t => t.replace(/(?:السوم|سوم)\s*(?:وصل|واصل|الحالي)?\s*(?:على|الى|إلى)?\s*\d[\d,]*\s*(?:الف|ألف|ريال)?/g, ' ').replace(/(^|\s)للبيع(?=\s)/g, ' ').replace(/(?:والحد|الحد|المطلوب|السعر)\s*[:：]?\s*(?=\d)/g, 'بـ ');
+function cleanPasted(t) {
+  return String(t).replace(PASTE_PHONE, ' ').split('\n').map(s => s.replace(CONTACT_TAIL, '')).join('\n')
+    .split('\n').map(s => s.trim())
+    .filter(s => s && !/^(?:(?:لل|ال)?تواصل|واتس(?:اب)?|جوال|(?:لل)?اتصال|رقمي|على|ع|او|أو|[\s:：\-\/])+$/.test(s) && !/https?:\/\//.test(s))
+    .join('\n').replace(/[ \t]{2,}/g, ' ').trim();
+}
+function pastedTitle(t) {
+  const first = t.split('\n').map(s => s.replace(/[*#_~|•▪✅🔥⭐💥📍📞☎️]+/gu, '').replace(/^\s*(?:للبيع|للبيع\s*[:：\-])\s*/, '').trim()).find(s => s.length >= 4);
+  return first && first.length <= 70 ? first : null;
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const _renderAdd = renderAdd;
+  renderAdd = () => {
+    _renderAdd();
+    $('.quick-in')?.insertAdjacentHTML('afterend', `<button class="paste-cta" data-action="paste-ad">
+      <span class="pc-i">📋</span><span class="pc-b"><b>عندك إعلان جاهز في مكان ثاني؟</b><span>الصقه هنا مع صوره، ونعبّي لك كل شي بثواني</span></span>${icon('chevL', 'sm')}</button>`);
+  };
+});
+Object.assign(EXTRA_ACTIONS, {
+  'paste-ad': () => {
+    ui.pastePh = [];
+    openSheet(`<h3>الصق إعلانك</h3><p class="sub">انسخ نص إعلانك من أي تطبيق أو موقع والصقه هنا — نطلع منه العنوان والقسم والسعر والحي والحالة.</p>
+      <form data-form="paste-ad">
+        <textarea class="input" name="t" rows="7" placeholder="مثلاً:&#10;آيفون 14 برو 256 بنفسجي&#10;نظيف جداً بطارية 90%&#10;السعر 2900 في النرجس قابل للتفاوض"></textarea>
+        <div class="pa-row">
+          <button type="button" class="chip sm" data-action="paste-clip">📋 الصق من الحافظة</button>
+          <label class="chip sm">${icon('image', 'xs')} أضف الصور<input type="file" id="paPh" accept="image/*" multiple hidden></label>
+        </div>
+        <div class="pa-ph" id="paPhs"></div>
+        <p class="hint">${icon('shield', 'xs')} لو فيه رقم جوال بالنص نشيله، وتختار أنت طريقة التواصل.</p>
+        <button class="btn lime block" style="margin-top:10px">✨ عبّي الإعلان</button>
+      </form>`, {
+      onMount(sh) {
+        $('#paPh', sh).addEventListener('change', async e => {
+          for (const f of [...e.target.files].slice(0, 6 - ui.pastePh.length)) { try { ui.pastePh.push(await shrinkImage(f, 720)); } catch { } }
+          $('#paPhs', sh).innerHTML = ui.pastePh.map(p => `<img src="${p}" alt="">`).join('');
+        });
+      },
+    });
+  },
+  'paste-clip': async () => {
+    try { const t = await navigator.clipboard.readText(); const ta = $('.sheet textarea[name=t]'); if (t && ta) { ta.value = t; ta.focus(); } else toast('الحافظة فاضية — انسخ إعلانك أول'); }
+    catch { toast('اضغط مطوّل داخل المربع واختر «لصق»'); }
+  },
+});
+EXTRA_FORMS['paste-ad'] = f => {
+  const raw = f.t.value.trim();
+  if (raw.length < 6) return toast('الصق نص الإعلان أول');
+  const clean = cleanPasted(raw), title = pastedTitle(clean);
+  closeSheet();
+  const d = ui.draft = { ...(ui.draft || newDraft()), desc: clean.slice(0, 800), photos: [...(ui.draft?.photos || []), ...(ui.pastePh || [])].slice(0, 6) };
+  ui.pastePh = [];
+  runExtraction(extractText(clean.replace(/\n/g, ' ')));
+  setTimeout(() => {
+    if (title) d.title = title;
+    d.raw = ''; renderAdd();
+    $$('.frow').forEach((r, i) => setTimeout(() => r.classList.add('flash'), i * 60));
+  }, 760);
+};
