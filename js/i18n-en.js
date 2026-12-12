@@ -1060,3 +1060,29 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     [/^حتى (\d+)$/, m => `up to ${m[1]}`]);
   EN_DICT.set('صور أكثر', 'More photos');
 })();
+/* v4.4 */
+(() => {
+  Object.entries({
+    'ترجمة التعليق': 'Translate comment', 'عرض النص الأصلي': 'Show original', 'عربي ↔ English — ما تحتاج تسجيل دخول': 'Arabic ↔ English — no login needed',
+    'نسيت كلمة السر أو ما وصلك الرمز؟': 'Forgot password or didn’t get the code?', '🔑 ما تقدر تدخل؟': '🔑 Can’t log in?',
+    'ادخل برقم الجوال': 'Log in with phone', 'نطلب لك رمز تحقق جديد': 'We’ll request a new code', 'ادخل بالإيميل بدل الجوال': 'Use email instead of phone', 'لو ما عندك جوالك الحين': 'If you don’t have your phone now',
+    'غيّرت رقمك أو فقدت جوالك؟': 'Changed your number or lost your phone?', 'امسح بيانات الدخول المحفوظة على هذا الجهاز وسجّل برقم جديد — إعلاناتك واسمك تبقى': 'Clear the login details saved on this device and sign up with a new number — your listings and name stay',
+    'استرجاع الحساب من جهاز ثاني عن طريق الدعم بعد التحقق من هويتك يتوفر مع النسخة الكاملة.': 'Recovering your account from another device via support (after verifying your identity) comes with the full version.',
+    'تمسح بيانات الدخول من هذا الجهاز؟': 'Clear login details from this device?', 'بنمسح رقم الجوال والإيميل المحفوظين هنا عشان تسجّل برقم جديد. إعلاناتك واسمك الظاهر يبقون مثل ما هم.': 'We’ll clear the phone and email saved here so you can register a new number. Your listings and display name stay.',
+    '🔄 امسح وسجّل من جديد': '🔄 Clear and sign up again', 'مسحنا بيانات الدخول — سجّل برقمك الجديد': 'Login details cleared — sign up with your new number',
+    '⚠️ نسخة تجريبية: ما أرسلنا رسالة حقيقية — اكتب أي 4 أرقام': '⚠️ Demo version: no real message was sent — enter any 4 digits',
+    'وش الاسم اللي يشوفه الناس؟': 'What name should people see?', 'حفظ الاسم': 'Save name', 'اكتب اسم من حرفين أو أكثر': 'Enter at least 2 characters',
+    'الاسم الظاهر ما يكون رقم جوال أو إيميل — عشان خصوصيتك اختر اسم أو كنية': 'Your display name can’t be a phone number or email — pick a name or nickname for your privacy',
+    'الاسم الظاهر هو اللي يشوفه الناس في إعلاناتك وتعليقاتك ومحادثاتك.': 'Your display name is what people see on your listings, comments and chats.',
+    'الاسم الظاهر': 'Display name', 'يشوفه الكل': 'visible to everyone', '🔒 بيانات الدخول': '🔒 Login details', 'لك بس — ما تظهر لأي أحد': 'only you — never shown to anyone', 'مستخدم سوق': 'Souq user',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^تمام — الناس بيشوفونك باسم «(.+)» 👋$/, m => `Done — people will see you as “${m[1]}” 👋`],
+    [/^في النسخة الكاملة يوصلك رمز من 4 أرقام على (.+)$/, m => `In the full version a 4-digit code is sent to ${m[1]}`]);
+})();
+(() => {
+  Object.entries({
+    'سوق ما يستخدم كلمة سر أصلاً — الدخول دايماً': 'Souq doesn’t use passwords at all — you always log in', 'برمز تحقق': 'with a verification code', 'على جوالك أو إيميلك، فما فيه كلمة سر تنساها.': 'sent to your phone or email, so there’s no password to forget.',
+    'نسخة تجريبية:': 'Demo version:', 'حالياً ما نرسل رسائل SMS ولا إيميلات حقيقية. لما تطلب رمز، اكتب أي 4 أرقام. الإرسال الحقيقي يشتغل لما نربط التطبيق بالسيرفر.': 'We don’t send real SMS or emails yet. When asked for a code, enter any 4 digits. Real sending starts once the app is connected to a server.',
+    'في النسخة الكاملة يوصلك رمز من 4 أرقام على': 'In the full version a 4-digit code is sent to', 'هذا': 'This is your', 'في إعلاناتك وتعليقاتك ومحادثاتك. رقم جوالك وإيميلك للدخول بس — ما يظهرون لأي أحد.': 'on your listings, comments and chats. Your phone and email are only for logging in — never shown to anyone.',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+})();

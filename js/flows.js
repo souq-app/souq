@@ -766,3 +766,118 @@ window.addEventListener('DOMContentLoaded', () => {
     const inp = $('#photoInput'); if (inp && n >= max) inp.disabled = true;
   };
 });
+
+/* =========================================================
+   v4.4 — ترجمة من قائمة ⋯ للكل، «نسيت كلمة السر؟» بصدق، والاسم الظاهر منفصل عن بيانات الدخول
+   ========================================================= */
+
+/* ── الاسم الظاهر: ما يكون رقم جوال أو إيميل ── */
+const NAME_LEAKS = n => /@/.test(n) || (String(n).replace(/[^\d٠-٩]/g, '').length >= 6);
+const NAME_LEAK_MSG = 'الاسم الظاهر ما يكون رقم جوال أو إيميل — عشان خصوصيتك اختر اسم أو كنية';
+function openDisplayNameSheet(after) {
+  ui.afterName = after || null;
+  openSheet(`<div class="dn-sh"><div class="cf-ico">🪪</div><h3>وش الاسم اللي يشوفه الناس؟</h3>
+    <p class="sub">هذا <b>الاسم الظاهر</b> في إعلاناتك وتعليقاتك ومحادثاتك. رقم جوالك وإيميلك للدخول بس — ما يظهرون لأي أحد.</p>
+    <form data-form="dname"><input class="input big" name="n" maxlength="24" required placeholder="مثال: أبو محمد" autocomplete="nickname" value="${esc(S.account.name || '')}">
+    <button class="btn lime block big" style="margin-top:12px">حفظ الاسم</button></form></div>`,
+    { onMount: sh => setTimeout(() => $('input', sh)?.focus(), 350) });
+}
+
+/* ── «نسيت كلمة السر؟» — صادقة مع النسخة التجريبية ── */
+const LOGIN_HELP_LINK = `<button type="button" class="link login-help" data-action="login-help">نسيت كلمة السر أو ما وصلك الرمز؟</button>`;
+function openLoginHelp() {
+  openSheet(`<div class="lh-sh"><h3>🔑 ما تقدر تدخل؟</h3>
+    <p class="sub">سوق ما يستخدم كلمة سر أصلاً — الدخول دايماً <b>برمز تحقق</b> على جوالك أو إيميلك، فما فيه كلمة سر تنساها.</p>
+    <div class="demo-note">⚠️ <b>نسخة تجريبية:</b> حالياً ما نرسل رسائل SMS ولا إيميلات حقيقية. لما تطلب رمز، اكتب أي 4 أرقام. الإرسال الحقيقي يشتغل لما نربط التطبيق بالسيرفر.</div>
+    <button class="opt" data-action="login" data-k="phone"><span class="e">📱</span><span><b>ادخل برقم الجوال</b><span>نطلب لك رمز تحقق جديد</span></span></button>
+    <button class="opt" data-action="login" data-k="email"><span class="e">✉️</span><span><b>ادخل بالإيميل بدل الجوال</b><span>لو ما عندك جوالك الحين</span></span></button>
+    <button class="opt" data-action="login-reset"><span class="e">🔄</span><span><b>غيّرت رقمك أو فقدت جوالك؟</b><span>امسح بيانات الدخول المحفوظة على هذا الجهاز وسجّل برقم جديد — إعلاناتك واسمك تبقى</span></span></button>
+    <p class="f-note" style="margin:12px 0 0">${icon('shield', 'xs')} استرجاع الحساب من جهاز ثاني عن طريق الدعم بعد التحقق من هويتك يتوفر مع النسخة الكاملة.</p></div>`);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  /* 1) الترجمة من قائمة ⋯ — متاحة للكل بدون تسجيل دخول */
+  const menu = ACTIONS['cm-menu'];
+  ACTIONS['cm-menu'] = (d, el) => {
+    menu(d, el);
+    const x = cmCtx(d), c = x?.list.find(y => y.id === d.c), sh = $('.sheet');
+    if (!c || c.audio || !c.text || !sh) return;
+    const on = TR_STATE[c.id] && TR_STATE[c.id] !== '…';
+    const html = `<button class="opt" data-action="cm-tr" data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"><span class="e">🌐</span><span><b>${on ? 'عرض النص الأصلي' : 'ترجمة التعليق'}</b>${on ? '' : '<span>عربي ↔ English — ما تحتاج تسجيل دخول</span>'}</span></button>`;
+    const copy = $('[data-action="cm-copy"]', sh);
+    if (copy) copy.insertAdjacentHTML('beforebegin', html); else $('h3', sh)?.insertAdjacentHTML('afterend', html);
+  };
+
+  /* 2) الاسم الظاهر */
+  const sp = window.saveProfile;
+  window.saveProfile = fd => NAME_LEAKS(String(fd.get('name') || '')) ? toast(NAME_LEAK_MSG) : sp(fd);
+  const obn = EXTRA_FORMS['ob-name'];
+  if (obn) EXTRA_FORMS['ob-name'] = f => NAME_LEAKS(f.n.value) ? toast(NAME_LEAK_MSG) : obn(f);
+  const ops = openProfileSheet;
+  openProfileSheet = function () {
+    ops();
+    const sh = $('.sheet'); if (!sh) return;
+    const sub = $('.sub', sh); if (sub) sub.innerHTML = 'الاسم الظاهر هو اللي يشوفه الناس في إعلاناتك وتعليقاتك ومحادثاتك.';
+    const lbl = $('input[name=name]', sh)?.closest('.field')?.querySelector('label'); if (lbl) lbl.innerHTML = 'الاسم الظاهر <small>يشوفه الكل</small>';
+    $('input[name=name]', sh)?.setAttribute('maxlength', '24');
+    $('.set-card', sh)?.insertAdjacentHTML('beforebegin', `<h4 class="pe-h">🔒 بيانات الدخول <small>لك بس — ما تظهر لأي أحد</small></h4>`);
+  };
+  // بعد تسجيل الدخول: لو ما اختار اسم ظاهر، نطلبه منه
+  const lv = linkVerify;
+  linkVerify = function (f) {
+    const was = S.account.loggedOut || !(S.account.phone || S.account.email);
+    lv(f);
+    if (!S.account.loggedOut && was && (!S.account.name || NAME_LEAKS(S.account.name))) setTimeout(() => openDisplayNameSheet(), 450);
+  };
+  Object.assign(EXTRA_FORMS, {
+    dname: f => {
+      const n = f.n.value.trim().slice(0, 24);
+      if (n.length < 2) return toast('اكتب اسم من حرفين أو أكثر');
+      if (NAME_LEAKS(n)) return toast(NAME_LEAK_MSG);
+      if (RESERVED_NAME.test(n)) return toast(RESERVED_MSG);
+      S.account.name = n; USER.name = n; save(); closeSheet(true); refreshAll(); haptic(10);
+      toast(`تمام — الناس بيشوفونك باسم «${n}» 👋`);
+      const a = ui.afterName; ui.afterName = null; if (a) setTimeout(a, 350);
+    },
+  });
+  // بيانات قديمة: لو الاسم كان رقم أو إيميل نخفيه ونطلب اسم جديد
+  if (S.account.name && NAME_LEAKS(S.account.name)) { S.account.name = null; USER.name = 'مستخدم سوق'; save(); if (!S.account.loggedOut) setTimeout(() => openDisplayNameSheet(), 1200); }
+
+  /* 3) «نسيت كلمة السر؟» في كل أماكن الدخول + نصوص صادقة عن الرمز */
+  const lp = loginPromptHTML;
+  loginPromptHTML = (t, s) => lp(t, s).replace('<p class="hint">', `${LOGIN_HELP_LINK}<p class="hint">`);
+  const ol = openLinkSheet;
+  openLinkSheet = function (kind) {
+    ol(kind);
+    const f = $('#linkForm'); if (f && (S.account.loggedOut || !S.account[kind])) f.insertAdjacentHTML('beforeend', LOGIN_HELP_LINK);
+  };
+  const ls = linkStart;
+  linkStart = function (kind, raw) {
+    ls(kind, raw);
+    const f = $('.sheet form[data-form="link-verify"]'); if (!f) return;
+    const to = $('.hint-s b', f)?.outerHTML || '';
+    const h = $('.hint-s', f); if (h) h.innerHTML = `في النسخة الكاملة يوصلك رمز من 4 أرقام على ${to}<br><small class="demo-inline">⚠️ نسخة تجريبية: ما أرسلنا رسالة حقيقية — اكتب أي 4 أرقام</small>`;
+    f.insertAdjacentHTML('beforeend', LOGIN_HELP_LINK);
+  };
+  const orr = obRender;
+  obRender = function () {
+    orr();
+    const el = $('#onboard'); if (!el) return;
+    if (ob.step === 5) $('form[data-form="ob-phone"]', el)?.insertAdjacentHTML('beforeend', LOGIN_HELP_LINK);
+    if (ob.step === 6) {
+      const p = $('.ob-mid p', el), to = $('b', p)?.outerHTML || '';
+      if (p) p.innerHTML = `في النسخة الكاملة يوصلك رمز من 4 أرقام على ${to}<br><small class="demo-inline">⚠️ نسخة تجريبية: ما أرسلنا رسالة حقيقية — اكتب أي 4 أرقام</small>`;
+      $('form[data-form="ob-otp"]', el)?.insertAdjacentHTML('beforeend', LOGIN_HELP_LINK);
+    }
+  };
+
+  Object.assign(ACTIONS, {
+    'cm-tr': d => { closeSheet(true); return d.k === 'r' ? ACTIONS['rc-tr']({ id: d.p, c: d.c }) : ACTIONS['cmt-tr']({ c: d.c }); },
+    'login-help': () => { closeSheet(true); setTimeout(openLoginHelp, 200); },
+    'login-reset': () => confirmSheet('تمسح بيانات الدخول من هذا الجهاز؟', 'بنمسح رقم الجوال والإيميل المحفوظين هنا عشان تسجّل برقم جديد. إعلاناتك واسمك الظاهر يبقون مثل ما هم.', '🔄 امسح وسجّل من جديد', () => {
+      S.account.phone = null; S.account.email = null; S.account.loggedOut = true; USER.phone = ''; save(); refreshAll();
+      toast('مسحنا بيانات الدخول — سجّل برقمك الجديد');
+      setTimeout(() => openLinkSheet('phone'), 300);
+    }),
+  });
+});
