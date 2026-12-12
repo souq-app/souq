@@ -584,7 +584,7 @@ function reqCommentsHTML(r, keep = '') {
   return `<div class="d-sec" id="rqC"><h3>الأسئلة والتعليقات <span class="c num">${cs.length}</span></h3>
     ${cs.length ? cs.map(c => `<div class="rc">
       ${avaHTML(c.by, 'sm')}<div class="rc-b"><div class="rc-top"><b>${esc(c.by)}</b>${c.by === r.name ? '<span class="off-tag">صاحب الطلب</span>' : ''}${c.pinned ? '<span class="s-tag pin">📌 مثبّت</span>' : ''}${c.phonePrivate && canSeePhone(r.mine, c) ? '<span class="s-tag priv">🔒 الرقم لك بس</span>' : ''}${c.edited ? '<span class="ed">(معدّل)</span>' : ''}<span>${timeAgo(c.t)}</span></div>
-      <p>${esc(canSeePhone(r.mine, c) ? c.text : maskPhones(c.text))}</p>
+      <p>${esc(canSeePhone(r.mine, c) ? c.text : maskPhones(c.text)).split(PHONE_MASK).join('<span class="ph-mask">' + PHONE_MASK + '</span>')}</p>
       <div class="rc-acts"><button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}">${c.liked ? '♥' : '♡'} <span class="num">${c.likes || ''}</span></button><button data-action="rc-reply" data-name="${esc(c.by)}">رد</button><button class="cmt-more" data-action="cm-menu" data-k="r" data-p="${r.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button></div></div></div>`).join('')
       : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
     <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="300" placeholder="اسأل عن الطلب أو علّق…" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>

@@ -1149,7 +1149,7 @@ const OVR_SETTINGS = {
 
 const FAQ = [
   ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
-  ['وش يعني «تأكيد التوفر اليوم»؟', 'يطلع على إعلانك شارة «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. أكده كل يوم يظهر أعلى.'],
+  ['وش يعني «تأكيد التوفر اليوم»؟', 'يطلع على إعلانك علامة ✓ «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».'],
   ['وش هو «نبّهني إذا نزل»؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
   ['كيف أخفي رقمي؟', 'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.'],
   ['كيف أبلّغ عن إعلان أو شخص؟', 'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.'],
@@ -1508,7 +1508,7 @@ function obHTML() {
   const s = ob.step, dots = n => `<div class="ob-dots">${[0, 1, 2].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
   if (s < 3) {
     const [e, t, p] = OB_SLIDES[s];
-    return `<div class="ob-top"><span class="logo">${IS_EN ? 'Souq' : 'سوق'}</span><button class="link" data-action="ob-go" data-s="3">تخطي</button></div>
+    return `<div class="ob-top"><span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span><button class="link" data-action="ob-go" data-s="3">تخطي</button></div>
       <div class="ob-mid"><div class="ob-art">${e}</div><h1>${t}</h1><p>${p}</p></div>
       <div class="ob-bot">${dots(s)}<button class="btn lime block big" data-action="ob-go" data-s="${s + 1}">${s < 2 ? 'التالي' : 'يلا نبدأ'}</button></div>`;
   }
@@ -1716,3 +1716,60 @@ function homeViewBarInner() {
     <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} متوفر اليوم</button>
     <div class="views">${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة'], ['big', 'photo', 'صور كبيرة']].map(([v, ic, lb]) => `<button class="${(st.homeView || 'grid') === v ? 'on' : ''}" data-action="home-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'sm')}</button>`).join('')}</div>`;
 }
+
+/* =========================================================
+   v3.5 — المساعد: أرفق صورة وقل «دوّر لي زي هذا»
+   ========================================================= */
+function asAttHTML() {
+  return ui.asAtt ? `<div class="as-att-prev"><img src="${ui.asAtt}" alt=""><span>اكتب وش تبي أو أرسلها كذا — أدوّر لك على شي يشبهها</span>
+    <button type="button" class="ibtn" data-action="as-att-x" aria-label="شيل الصورة">${icon('x', 'sm')}</button></div>` : '';
+}
+function paintAsAtt() {
+  const b = $('#asAtt'); if (b) b.innerHTML = asAttHTML();
+  const i = $('#asInput'); if (i) i.placeholder = ui.asAtt ? 'مثلاً: دوّر لي زي هذا (اختياري)' : 'اسأل عن أي منتج...';
+}
+async function assistantPhotoSend(src, text = '', forceCat = null) {
+  text = text.trim(); ui.asAtt = null; paintAsAtt();
+  ui.assistant.push({ from: 'me', img: src, text, t: Date.now() });
+  ui.assistant.push({ type: 'typing' });
+  renderAssistantMsgs(); haptic(6);
+  const q0 = enQueryToAr(text), cat = forceCat || (text ? detectCat(q0) : null), kws = text && !forceCat ? keywords(q0, null) : [];
+  let reply;
+  try {
+    const q = imgFeat(await loadImg(src));
+    const pool = active().filter(l => !l.mine && l.photos?.[0] && (!cat || l.cat === cat));
+    const scored = (await Promise.all(pool.map(async l => {
+      const f = await listingFeat(l); if (!f) return null;
+      return { l, s: Math.min(0.99, featSim(q, f) + (kws.length ? kwScore(l.title, kws) * 0.15 : 0)) };
+    }))).filter(Boolean).sort((a, b) => b.s - a.s).slice(0, 6);
+    const votes = {}; scored.slice(0, 3).forEach((r, i) => { votes[r.l.cat] = (votes[r.l.cat] || 0) + (3 - i) * r.s; });
+    const guess = cat || Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    reply = scored.length
+      ? { from: 'bot', type: 'photores', src, ids: scored.map(r => r.l.id), pct: scored.map(r => Math.round(r.s * 100)), cat: guess, asked: !!cat,
+          text: `هذي أقرب ${countWord(scored.length)} تشبه صورتك 👇${guess && !cat ? `\nيبان لي إنها من قسم «${catById(guess).name}».` : ''}\nأقارن بالألوان والشكل، فلو كتبت اسم الغرض مع الصورة تطلع النتائج أدق.` }
+      : { from: 'bot', type: 'text', text: 'ما لقيت إعلانات تشبه صورتك حالياً 😕\nاضغط 🎯 «نبّهني إذا نزل» وأبلغك أول ما ينزل شي قريب.' };
+  } catch { reply = { from: 'bot', type: 'text', text: 'ما قدرت أقرأ الصورة 😅 جرّب صورة ثانية بصيغة JPG أو PNG.' }; }
+  setTimeout(() => {
+    ui.assistant = ui.assistant.filter(m => m.type !== 'typing');
+    ui.assistant.push(reply);
+    if (ui.tab === 'assistant') renderAssistantMsgs();
+  }, 500);
+}
+function photoResHTML(m) {
+  const items = m.ids.map(findL).filter(Boolean), item = m.cat ? catById(m.cat).name : 'غرض';
+  return `<div class="bub bot"><span class="si">${icon('spark', 'sm')}</span><span class="pre">${esc(m.text)}</span></div>
+  <div class="bub wide">
+    <div class="hs" style="margin:0 -18px">${items.map((l, i) => `<div class="is-card"><span class="is-pct num">${m.pct[i]}%</span>${miniHTML(l)}</div>`).join('')}</div>
+    <div class="as-actions">
+      ${m.asked ? '' : `<div class="as-refine"><span>وش هو بالضبط؟</span>${CATS.map(c => `<button class="chip sm" data-action="as-img-cat" data-i="${ui.assistant.indexOf(m)}" data-cat="${c.id}">${icon(CAT_ICON[c.id] || 'all', 'xs')} ${c.name}</button>`).join('')}</div>`}
+      <button class="chip sm" data-action="as-img-all" data-i="${ui.assistant.indexOf(m)}">${icon('image')} كل الإعلانات المشابهة</button>
+      <button class="chip sm outline-lime" data-action="radar-open" data-item="${esc(item)}" data-cat="${m.cat || ''}">${icon('target')} نبّهني إذا نزل</button>
+    </div>
+  </div>`;
+}
+Object.assign(EXTRA_ACTIONS, {
+  'as-photo': () => pickImage(async src => { try { ui.asAtt = await shrinkDataUrl(src, 700); } catch { ui.asAtt = src; } paintAsAtt(); haptic(5); $('#asInput')?.focus(); }),
+  'as-att-x': () => { ui.asAtt = null; paintAsAtt(); },
+  'as-img-all': d => { const m = ui.assistant[+d.i]; if (m?.src) startImgSearch(m.src); },
+  'as-img-cat': d => { const m = ui.assistant[+d.i]; if (!m?.src) return; m.asked = true; assistantPhotoSend(m.src, catById(d.cat).name, d.cat); },
+});

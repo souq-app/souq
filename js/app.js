@@ -222,7 +222,7 @@ const shortPrice = p => p >= 1000 ? (p >= 100000 ? Math.round(p / 1000) : +(p / 
 
 /* ───────── Media (with shimmer + graceful fallback) ───────── */
 const LOADED = new Set();
-window.imgOk = img => { LOADED.add(img.getAttribute("src")); img.classList.add("ok"); img.parentNode?.classList.add("loaded"); };
+window.imgOk = img => { LOADED.add(img.getAttribute("src")); img.classList.add("ok"); img.parentNode?.classList.add("loaded"); img.closest(".media")?.classList.add("loaded"); };
 const FAILED = new Set();
 window.imgFail = img => {
   FAILED.add(img.getAttribute("src"));
@@ -242,9 +242,23 @@ function mediaHTML(l, extra = '', idx = 0) {
 const favBtn = l => `<button class="fav ${S.favorites.includes(l.id) ? 'on' : ''}" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart')}</button>`;
 const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
 
+// صور الكرت تتحرك يمين ويسار من برى لو فيه أكثر من صورة
+function mediaMultiHTML(l, extra = '') {
+  const ph = (l.photos || []).filter(p => !FAILED.has(p)).slice(0, 6);
+  if (ph.length < 2) return mediaHTML(l, extra);
+  const emo = l.emoji || catById(l.cat)?.emoji || '🛍️';
+  return `<div class="media multi ${LOADED.has(ph[0]) ? 'loaded' : 'shimmer'}" data-emo="${emo}">
+    <div class="m-track">${ph.map((p, i) => `<div class="m-slide" data-emo="${emo}"><img src="${esc(p)}" class="${LOADED.has(p) ? 'ok' : ''}" alt="" draggable="false" loading="${i ? 'lazy' : 'eager'}" decoding="async" onload="imgOk(this)" onerror="imgFail(this)"></div>`).join('')}</div>
+    <div class="m-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>${extra}</div>`;
+}
+document.addEventListener('scroll', e => {
+  const t = e.target; if (!t.classList?.contains('m-track')) return;
+  const i = Math.round(Math.abs(t.scrollLeft) / (t.clientWidth || 1));
+  t.parentNode.querySelectorAll('.m-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+}, true);
 function cardHTML(l, i = 0) {
   return `<article class="card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaHTML(l, `${isConfirmed(l) ? `<span class="check" title="متوفر ومؤكد اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
+    ${mediaMultiHTML(l, `${isConfirmed(l) ? `<span class="check" title="متوفر ومؤكد اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
     <div class="card-b">
       <h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
@@ -635,7 +649,7 @@ function appbarHTML(title, dock = '') {
   return `<header class="appbar">
     <div class="acts"><button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button></div>
     <span class="mini-title">${title}</span>
-    <span class="logo">${IS_EN ? 'Souq' : 'سوق'}</span>${dock}
+    <span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span>${dock}
   </header>`;
 }
 
@@ -704,8 +718,10 @@ function renderAssistant() {
     <div class="chat" id="asChat"></div>
     <div class="composer-wrap">
       <div class="chips">${AS_SUGGEST.map(s => `<button class="chip sm" data-action="as-chip" data-text="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+      <div id="asAtt">${asAttHTML()}</div>
       <form class="composer" data-form="assistant">
         <button type="button" class="cam" data-action="radar-open" aria-label="تنبيه جديد">${icon('target', 'sm')}</button>
+        <button type="button" class="cam att" data-action="as-photo" aria-label="أرفق صورة">${icon('image', 'sm')}</button>
         <input id="asInput" name="q" placeholder="اسأل عن أي منتج..." autocomplete="off" enterkeyhint="send">
         <button type="button" class="mic" data-action="voice" data-mode="assistant" aria-label="تكلّم">${icon('mic', 'sm')}</button>
       </form>
@@ -728,6 +744,8 @@ function renderAssistantMsgs(scroll = true) {
   if (!box) return;
   box.innerHTML = ui.assistant.map(m => {
     if (m.type === 'typing') return `<div class="bub bot"><span class="typing"><i></i><i></i><i></i></span></div>`;
+    if (m.from === 'me' && m.img) return `<div class="bub me ph"><img src="${m.img}" alt="">${m.text ? `<span>${esc(m.text)}</span>` : ''}</div>`;
+    if (m.type === 'photores') return photoResHTML(m);
     if (m.from === 'me') return `<div class="bub me"><span class="mi">${icon('mic', 'xs')}</span><span>${esc(m.text)}</span></div>`;
     if (m.type === 'results') return resultsMsgHTML(m);
     return `<div class="bub bot"><span class="si">${icon('spark', 'sm')}</span><span class="pre">${esc(m.text)}</span></div>`;
@@ -1091,7 +1109,7 @@ function openVoice(mode) {
     closeSheet();
     if (!text.trim()) return;
     if (vmode === 'publish') { if (ui.tab !== 'add') { ui.draft = ui.draft || newDraft(); setTab('add'); } ui.draft.raw = text; renderAdd(); runExtraction(text); }
-    else if (vmode === 'assistant') { if (ui.tab !== 'assistant') setTab('assistant'); assistantSend(text); }
+    else if (vmode === 'assistant') { if (ui.tab !== 'assistant') setTab('assistant'); if (ui.asAtt) assistantPhotoSend(ui.asAtt, text); else assistantSend(text); }
     else { addRecent(text); push('results', { f: filtersFromQuery(text) }); }
   };
   openSheet(`<div class="voice">
@@ -2272,7 +2290,7 @@ document.addEventListener('submit', e => {
   if (EXTRA_FORMS[f.dataset.form]) return EXTRA_FORMS[f.dataset.form](f);
   switch (f.dataset.form) {
     case 'search': { const q = fd.get('q').trim(); if (q) { addRecent(q); push('results', { f: filtersFromQuery(q) }); } break; }
-    case 'assistant': { const inp = f.querySelector('input'); assistantSend(inp.value); inp.value = ''; break; }
+    case 'assistant': { const inp = f.querySelector('input'); if (ui.asAtt) assistantPhotoSend(ui.asAtt, inp.value); else assistantSend(inp.value); inp.value = ''; break; }
     case 'quick': runExtraction(fd.get('t')); break;
     case 'chat': { if (rec.mr) { stopRec(true); break; } const o = curOv('chat'); const inp = f.querySelector('input'); OVR.chat.send(o, inp.value); inp.value = ''; f.querySelector('.send').classList.remove('ready'); f.classList.remove('typing'); break; }
     case 'radar': saveRadar(fd); break;

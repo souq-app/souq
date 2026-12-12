@@ -474,7 +474,7 @@ Object.entries({
   'كيف أنشر إعلان؟': 'How do I post a listing?',
   'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».': 'In “Post”, tap the mic and say what you\'re selling, or type one sentence — the assistant fills in the listing. Review the fields and tap “Publish”.',
   'وش يعني «تأكيد التوفر اليوم»؟': 'What does “Confirm available today” mean?',
-  'يطلع على إعلانك شارة «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. أكده كل يوم يظهر أعلى.': 'Your listing gets an “Available today” badge so buyers know it\'s still there. Confirm daily to rank higher.',
+  'يطلع على إعلانك علامة ✓ «متوفر اليوم» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».': 'Your listing gets a ✓ “Available today” mark so buyers know it\'s still there. It expires at the end of the day, so confirm it daily — confirmed listings show before others in the “Best match” sort and appear for buyers filtering by “Available today”.',
   'وش هو «نبّهني إذا نزل»؟': 'What is Radar?',
   'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.': 'Save a request (e.g. iPhone 15 under 3,500) and we\'ll alert you as soon as a matching listing appears.',
   'كيف أخفي رقمي؟': 'How do I hide my number?',
@@ -789,3 +789,14 @@ Object.entries({
 }).forEach(([k, v]) => EN_DICT.set(k, v));
 EN_RULES.push([/^(\d+) طلب$/, m => `${m[1]} request${m[1] === '1' ? '' : 's'}`]);
 EN_RULES.push([/^تعليق (.+)$/, m => `${T(m[1])}'s comment`]);
+
+/* v3.5 — assistant photo search, private-number badge */
+Object.entries({
+  'اكتب وش تبي أو أرسلها كذا — أدوّر لك على شي يشبهها': 'Add a note or just send it — I\'ll look for something similar',
+  'شيل الصورة': 'Remove photo', 'أرفق صورة': 'Attach a photo', 'مثلاً: دوّر لي زي هذا (اختياري)': 'e.g. find me one like this (optional)',
+  'وش هو بالضبط؟': 'What is it exactly?', 'كل الإعلانات المشابهة': 'All similar listings',
+  'ما لقيت إعلانات تشبه صورتك حالياً 😕 اضغط 🎯 «نبّهني إذا نزل» وأبلغك أول ما ينزل شي قريب.': 'No listings look like your photo right now 😕 Tap 🎯 “Alert me” and I\'ll tell you when something similar is posted.',
+  'ما قدرت أقرأ الصورة 😅 جرّب صورة ثانية بصيغة JPG أو PNG.': 'I couldn\'t read the photo 😅 Try another JPG or PNG.',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_RULES.push([/^هذي أقرب (.+?) تشبه صورتك 👇(?: يبان لي إنها من قسم «(.+?)»\.)? أقارن بالألوان والشكل، فلو كتبت اسم الغرض مع الصورة تطلع النتائج أدق\.$/,
+  m => `Here are the ${({ "خيار واحد": "1 option", "خيارين": "2 options" })[m[1]] || m[1].replace(/ خيارات?$/, " options")} closest to your photo 👇${m[2] ? ` Looks like it's in “${T(m[2])}”.` : ''} I compare colors and shape — add the item name for sharper results.`]);
