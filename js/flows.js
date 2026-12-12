@@ -1090,6 +1090,8 @@ window.addEventListener('DOMContentLoaded', () => {
       : `<div class="ob-sold"><span class="sold-tag">تم البيع — في أرشيفك</span><button class="btn lime" data-action="relist" data-id="${l.id}">↺ إعادة نشر</button></div>`}
     </div>`;
     box.insertAdjacentHTML('beforebegin', bar);
+    // التعديل صار زر واضح في الشريط — نشيل القلم اللي فوق عشان ما يتكرر
+    if (active) $('#dHead .edit-h', o.el)?.remove();
 
     // الصندوق الكبير ينتقل لآخر الإعلان (بعد التعليقات) ويصير «إعدادات إعلانك»
     $$('.edit-big, .mine-actions, [data-action="relist"]', box).forEach(e => e.remove());
