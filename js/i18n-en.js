@@ -20,7 +20,7 @@
   N({
     'الرياض': 'Riyadh',
     'جوالات': 'Phones', 'سيارات': 'Cars', 'أثاث': 'Furniture', 'ساعات': 'Watches',
-    'جديد': 'New', 'مستعمل - ممتاز': 'Used - Excellent', 'مستعمل - جيد': 'Used - Good',
+    'جديد': 'New', 'مستعمل - ممتاز': 'Used - Excellent', 'مستعمل - جيد': 'Used - Good', 'مستعمل': 'Used',
     'أبو خالد': 'Abu Khalid', 'أبو ريان': 'Abu Rayan', 'أم عبدالله': 'Umm Abdullah', 'بندر': 'Bandar', 'تركي': 'Turki',
     'خالد الشمري': 'Khalid Al-Shammari', 'خالد العنزي': 'Khalid Al-Anazi', 'ريم': 'Reem', 'سارة': 'Sarah', 'سلطان': 'Sultan',
     'عبدالرحمن': 'Abdulrahman', 'عبدالعزيز': 'Abdulaziz', 'عبدالله': 'Abdullah', 'فهد': 'Fahad', 'فيصل العتيبي': 'Faisal Al-Otaibi',
@@ -283,7 +283,7 @@
   R(/^أبشر، موافق على ([\d,]+) 🤝 متى تبي تمر؟$/, m => `Deal, I accept ${m[1]} 🤝 When can you come?`);
   R(/^آخر شي ([\d,]+) ولا تكسر خاطري 😄$/, m => `${m[1]} is my last price 😄`);
   R(/^في حي (.*)، (.+)، أرسل لك اللوكيشن على الواتساب 📍$/, m => `In ${noun(m[1])}, ${noun(m[2])} — I’ll send the location on WhatsApp 📍`);
-  R(/^(.+?)، (جديد|مستعمل - ممتاز|مستعمل - جيد)\. متوفر في حي (.+)، (.+)\.$/, m => `${tr(m[1])}, ${noun(m[2]).toLowerCase()}. Available in ${noun(m[3])}, ${noun(m[4])}.`);
+  R(/^(.+?)، (جديد|مستعمل|مستعمل - ممتاز|مستعمل - جيد)\. متوفر في حي (.+)، (.+)\.$/, m => `${tr(m[1])}, ${noun(m[2]).toLowerCase()}. Available in ${noun(m[3])}, ${noun(m[4])}.`);
   R(/^سومك (\d[\d,]*)$/, m => `Offer ${m[1]}`);
   R(/^💬 (.+)$/, m => { const x = lookupDeep(m[1]); return x == null ? null : `💬 ${x}`; });
   R(/^منذ (\d+)$/, m => `since ${m[1]}`);
@@ -1007,4 +1007,21 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   Object.entries({ 'عمولة سوق': 'Souq commission', 'من سعر البيع — أمانة في ذمّة البائع': 'of the sale price — on the seller’s honor', 'ما فيه تعليقات — اسأل البائع 👋': 'No comments yet — ask the seller 👋', '↺ إعادة نشر الإعلان': '↺ Relist' }).forEach(([k, v]) => EN_DICT.set(k, v));
   EN_RULES.push([/^إعلانك «(.+)» طابق (\d+ )?(?:طلب تنبيه|طلبات تنبيه)$/, m => `Your listing “${T(m[1])}” matched ${m[2] ? m[2] + 'alerts' : 'an alert'}`],
     [/^🛒 (.+?) (?:في (.+?) )?is looking for “(.+)” up to$/, m => `🛒 ${noun(m[1])}${m[2] ? ' in ' + T(m[2]) : ''} is looking for “${T(m[3])}” up to`]);
+})();
+
+/* v4.0 */
+(() => {
+  Object.entries({
+    'مستعمل': 'Used', 'سجّل دخولك عشان تعلّق': 'Log in to comment', 'تعديل الإعلان': 'Edit listing', 'طريقة التسعير': 'Pricing', 'سعر الشراء الأصلي': 'Original purchase price', 'السعر العادل': 'Fair price', 'الوصف': 'Description',
+    'عندك إعلان ما كمّلته': 'You have an unfinished listing', 'عندك تعديل ما حفظته': 'You have unsaved edits', '✏️ كمّل إعلاني': '✏️ Continue my listing', '✏️ كمّل التعديل': '✏️ Continue editing',
+    '🆕 ابدأ إعلان جديد': '🆕 Start a new listing', 'ألغِ التعديل': 'Discard edits', 'إعلان بدون عنوان': 'Untitled listing', 'إلغاء ومسح البيانات': 'Cancel and clear',
+    'تلغي الإعلان؟': 'Cancel this listing?', 'بنمسح كل البيانات والصور اللي عبّيتها.': 'Everything you filled in, including photos, will be cleared.', '🗑️ إيه، امسح': '🗑️ Yes, clear',
+    'مسحنا بيانات الإعلان': 'Listing data cleared', '🆕 بدينا إعلان جديد': '🆕 Started a new listing', 'ألغينا التعديل — إعلانك مثل ما كان': 'Edits discarded — your listing is unchanged',
+    '＋ قارن': '＋ Compare', '＋ أضفه للمقارنة': '＋ Add to comparison', '↩ رجوع للمقارنة': '↩ Back to comparison', 'ما فيه إعلانات ثانية في هالقسم': 'No other listings in this category', 'شوف الإعلان': 'View listing',
+    'عشان تتفاعل مع التعليقات': 'to react to comments', 'عشان ترد على التعليقات': 'to reply to comments', 'عشان تعدّل تعليقك': 'to edit your comment', 'عشان تحذف التعليق': 'to delete the comment',
+    'عشان تثبّت التعليق': 'to pin the comment', 'عشان ترسل بلاغ': 'to send a report', 'عشان تشوف رقم البائع': 'to see the seller’s number', 'عشان تنشر طلبك': 'to post your request',
+    'عشان تعدّل إعلانك': 'to edit your listing', 'عشان تقيّم': 'to rate', 'عشان تنشر إعلانك': 'to post your listing', 'عشان تعلّق': 'to comment', 'عشان تقدّم سومك': 'to make an offer', 'عشان تراسل': 'to send messages', 'عشان ترد على الطلب': 'to respond to the request',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^عندك (إعلان|إعلانين|\d+ إعلانات) في المقارنة — افتح المقارنة$/, m => `You have ${m[1] === 'إعلان' ? 'one listing' : m[1] === 'إعلانين' ? 'two listings' : m[1].replace(/\D/g, '') + ' listings'} in comparison — open it`],
+    [/^تحتاج تسجيل دخول (.+)$/, m => `You need to log in ${EN_DICT.get(m[1]) || T(m[1])}`]);
 })();

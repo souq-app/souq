@@ -25,12 +25,17 @@ function openPublishReview() {
     </div>
     <div class="pv-rows">
       ${row('القسم', `${c.emoji || ''} ${c.name}`)}
-      ${row('الحالة', esc(d.condition || 'مستعمل - ممتاز'))}
+      ${(() => { const x = detectTaxo(d.cat, d.title + ' ' + (d.desc || '')); return extraSpecs({ ...d, brand: d.brand || x.brand, model: d.model || x.model, year: d.year || x.year, title: d.title, desc: d.desc || '' }).map(([k, v]) => row(k, esc(v))).join(''); })()}
+      ${row('الحالة', esc(d.condition || 'مستعمل'))}
+      ${row('طريقة التسعير', neg ? `على السوم${d.minOffer ? ` · أقل سوم <span class="num">${fmt(+d.minOffer)}</span> ر.س` : ''}` : 'سعر نهائي')}
+      ${+d.origPrice > +d.price ? row('سعر الشراء الأصلي', `<span class="num">${fmt(+d.origPrice)}</span> ر.س`) : ''}
+      ${(() => { const m = estimateMarket(d.title, d.cat, d.condition); if (!m) return ''; const [a, b] = fairRange(m); return row('السعر العادل', `<span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س`); })()}
       ${row('الموقع', esc(hoodLabel(d.hood)))}
       ${row('الصور', d.photos.length ? `<span class="num">${d.photos.length}</span>` : 'بدون صور')}
       ${row('رقم جوالك', d.showPhone !== false ? 'يظهر للمشتري' : 'مخفي — محادثة بس')}
     </div>
-    ${d.desc?.trim() ? `<p class="pv-desc">${esc(d.desc.trim())}</p>` : ''}
+    <h4 class="pv-h">الوصف</h4>
+    <p class="pv-desc">${esc(d.desc?.trim() || d.title)}</p>
     <div class="f-actions"><button class="btn" data-action="close-sheet">✏️ أبي أعدّل</button><button class="btn lime grow" data-action="pub-confirm">🚀 انشر الإعلان</button></div>`);
 }
 
@@ -125,7 +130,8 @@ window.addEventListener('DOMContentLoaded', () => {
   OVR.details.render = function (o) {
     _det.call(this, o);
     const l = findL(o.data.id), box = $('.d-sec.owner', o.el);
-    if (l?.mine && box && l.status === 'active') $('h3', box).insertAdjacentHTML('afterend', `<button class="btn block edit-l" data-action="l-edit" data-id="${l.id}">✏️ تعديل الإعلان <small>السعر، الصور، الوصف…</small></button>`);
+    if (l?.mine && l.status === 'active') { const fv = $('#dHead .ibtn.fav', o.el); if (fv) fv.outerHTML = `<button class="ibtn edit-h" data-action="l-edit" data-id="${l.id}" aria-label="تعديل الإعلان" title="تعديل الإعلان">${icon('edit', 'sm')}</button>`; }
+    if (isLoggedOut()) { const i = $('#cmtSec input[name=c]', o.el); if (i) i.placeholder = 'سجّل دخولك عشان تعلّق'; }
   };
 
   // تأكيد قبل الأزرار المهمة
@@ -144,7 +150,7 @@ window.addEventListener('DOMContentLoaded', () => {
     'cf-yes': () => { const f = CF_FN; CF_FN = null; closeSheet(true); if (f) setTimeout(f, 60); },
     'pub-confirm': () => { closeSheet(true); if (!ui.draft) return; ui.draft.reviewed = true; publish(); },
     'l-edit': d => startEditListing(+d.id),
-    'edit-cancel': () => confirmSheet('تلغي التعديل؟', 'إعلانك بيبقى مثل ما كان.', 'إيه، ألغِ', () => { const id = ui.draft?.editId; ui.draft = null; baseEl().classList.remove('editing'); renderAdd(); if (id) { setTab('home'); setTimeout(() => push('details', { id }), 100); } }),
+    'edit-cancel': () => confirmSheet('تلغي التعديل؟', 'إعلانك بيبقى مثل ما كان.', 'إيه، ألغِ', () => { const id = ui.draft?.editId; clearDraft(); baseEl().classList.remove('editing'); renderAdd(); if (id) { setTab('home'); setTimeout(() => push('details', { id }), 100); } }),
     'sold-outside': d => { const l = findL(+d.id); if (l) { l.soldTo = 'outside'; save(); } toast('تمام 👍 سجّلنا إنك بعته خارج التطبيق'); haptic(6); },
     'comm-copy': () => { const v = $('#commV')?.textContent || ''; navigator.clipboard?.writeText(v.replace(/[^\d]/g, '')).then(() => toast(`📋 نسخنا المبلغ: ${v} ر.س`), () => toast(`العمولة: ${v} ر.س`)); },
   });
@@ -237,4 +243,154 @@ window.addEventListener('DOMContentLoaded', () => {
   const l = findL(4);
   if (l && !l.comments.some(c => c.id === 'c4_en')) l.comments.push({ id: 'c4_en', by: 'James', text: 'Is the battery original? Can I see it this evening?', t: Date.now() - 5 * 3600e3, likes: 1 });
   S.v12 = true; save();
+});
+
+/* ── بعد تسجيل الخروج: التصفح مسموح، أي تفاعل يطلب تسجيل دخول ── */
+const GATED_ACTS = {
+  'cmt-like': 'عشان تتفاعل مع التعليقات', 'cmt-reply': 'عشان ترد على التعليقات', 'cm-reply': 'عشان ترد على التعليقات', 'rc-reply': 'عشان ترد على التعليقات',
+  'cm-edit': 'عشان تعدّل تعليقك', 'cm-del': 'عشان تحذف التعليق', 'cm-pin': 'عشان تثبّت التعليق', 'cm-phone': '', 'cm-report': 'عشان ترسل بلاغ',
+  call: 'عشان تشوف رقم البائع', 'req-new': 'عشان تنشر طلبك', 'l-edit': 'عشان تعدّل إعلانك', sold: '', bump: '', confirm: '', relist: '',
+  'rate-buyer': 'عشان تقيّم', 'sold-outside': '', 'paste-ad': 'عشان تنشر إعلانك', 'req-done': '', 'req-del': '', 'req-reopen': '', 'radar-del': '',
+};
+const GATED_FORMS = { comment: 'عشان تعلّق', rc: 'عشان تعلّق', offer: 'عشان تقدّم سومك', chat: 'عشان تراسل', 'req-new': 'عشان تنشر طلبك', 'req-offer': 'عشان ترد على الطلب', rate: 'عشان تقيّم', report: 'عشان ترسل بلاغ', 'cm-edit': '', 'rv-reply': '', 'paste-ad': 'عشان تنشر إعلانك' };
+window.addEventListener('DOMContentLoaded', () => {
+  for (const [k, why] of Object.entries(GATED_ACTS)) {
+    const fn = ACTIONS[k]; if (!fn) continue;
+    ACTIONS[k] = (...a) => (requireLogin(why) ? undefined : fn(...a));
+  }
+  document.addEventListener('submit', e => {
+    const f = e.target, k = f?.dataset?.form;
+    if (!(k in GATED_FORMS) || !isLoggedOut()) return;
+    e.preventDefault(); e.stopImmediatePropagation(); requireLogin(GATED_FORMS[k]);
+  }, true);
+  // الضغط على خانة التعليق وأنت طالع من حسابك يطلب تسجيل دخول على طول
+  document.addEventListener('focusin', e => {
+    const f = e.target.closest?.('form[data-form="comment"], form[data-form="rc"]');
+    if (f && isLoggedOut()) { e.target.blur(); requireLogin('عشان تعلّق'); }
+  });
+});
+
+/* حالة السلعة صارت: جديد / مستعمل بس — نحوّل البيانات القديمة */
+window.addEventListener('DOMContentLoaded', () => {
+  let ch = false;
+  (S.listings || []).forEach(l => { if (/^مستعمل - /.test(l.condition || '')) { l.condition = 'مستعمل'; ch = true; } });
+  if (ch) save();
+});
+
+/* ── مسودة الإعلان: زر إلغاء + «عندك إعلان ما كمّلته» ── */
+const draftHasContent = d => !!d && !!(d.title?.trim() || +d.price || d.photos?.length || d.desc?.trim() || d.raw?.trim());
+function keepDraft() {
+  const d = ui.draft;
+  if (draftHasContent(d)) {
+    S.savedDraft = { ...d };
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+    catch { S.savedDraft = { ...d, photos: [] }; save(); } // لو الصور كبيرة نحفظ البيانات بدونها
+  } else if (S.savedDraft) { S.savedDraft = null; save(); }
+}
+function clearDraft() { ui.draft = null; S.savedDraft = null; save(); }
+function openResumeDraft() {
+  const d = ui.draft; if (!draftHasContent(d)) return;
+  const c = d.cat ? catById(d.cat) : null;
+  openSheet(`<div class="resume-sh"><div class="sold-hero">📝</div><h3>${d.editId ? 'عندك تعديل ما حفظته' : 'عندك إعلان ما كمّلته'}</h3>
+    <div class="pv-card">${d.photos?.[0] ? `<img src="${d.photos[0]}" alt="">` : `<div class="pv-ph">${c?.emoji || '📦'}</div>`}
+      <div class="pv-b"><b>${esc(d.title || d.raw || 'إعلان بدون عنوان')}</b>${+d.price ? `<div class="pv-price num">${fmt(+d.price)} <small>ر.س</small></div>` : ''}${c ? `<div class="pv-meta">${c.name}</div>` : ''}</div></div>
+    <div class="btn-col"><button class="btn lime block big" data-action="draft-resume">✏️ ${d.editId ? 'كمّل التعديل' : 'كمّل إعلاني'}</button>
+      <button class="btn block" data-action="draft-new">${d.editId ? 'ألغِ التعديل' : '🆕 ابدأ إعلان جديد'}</button></div></div>`);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  // بعد إعادة فتح التطبيق: نرجّع المسودة المحفوظة
+  if (!ui.draft && draftHasContent(S.savedDraft)) { ui.draft = { ...S.savedDraft }; ui.draftAway = true; }
+
+  const _setTab = setTab;
+  setTab = function (tab, ...rest) {
+    const from = ui.tab;
+    if (from === 'add' && tab !== 'add') { keepDraft(); ui.draftAway = draftHasContent(ui.draft); }
+    const r = _setTab(tab, ...rest);
+    if (tab === 'add' && from !== 'add' && ui.draftAway && draftHasContent(ui.draft)) { ui.draftAway = false; setTimeout(openResumeDraft, 250); }
+    return r;
+  };
+
+  // بعد النشر أو حفظ التعديل نمسح المسودة المحفوظة
+  const _pub = publish;
+  publish = function () { const r = _pub(); if (!ui.draft && S.savedDraft) { S.savedDraft = null; save(); } return r; };
+
+  // زر «إلغاء» في صفحة الإضافة
+  const _ra = renderAdd;
+  renderAdd = function () {
+    _ra();
+    const d = ui.draft, b = $('[data-action="publish"]', baseEl());
+    if (b && !d?.editId && draftHasContent(d) && !$('[data-action="draft-cancel"]', baseEl())) b.insertAdjacentHTML('afterend', `<button class="btn block" data-action="draft-cancel" style="margin-top:8px">إلغاء ومسح البيانات</button>`);
+  };
+
+  Object.assign(ACTIONS, {
+    'draft-resume': () => { closeSheet(true); haptic(5); },
+    'draft-new': () => { const ed = ui.draft?.editId; closeSheet(true); clearDraft(); renderAdd(); baseEl().scrollTop = 0; toast(ed ? 'ألغينا التعديل — إعلانك مثل ما كان' : '🆕 بدينا إعلان جديد'); },
+    'draft-cancel': () => confirmSheet('تلغي الإعلان؟', 'بنمسح كل البيانات والصور اللي عبّيتها.', '🗑️ إيه، امسح', () => { clearDraft(); renderAdd(); baseEl().scrollTop = 0; toast('مسحنا بيانات الإعلان'); }),
+  });
+});
+
+/* ── المقارنة v2: تصفّح مصغّر بالأقسام + بطاقات إعلانات + بحث ── */
+cmpSuggest = function (q) {
+  const L = cmpList(), ids = new Set(L.map(l => l.id));
+  if (q.trim()) { const f = filtersFromQuery(q); return applyFilters({ ...f, sort: 'auto' }).filter(l => !ids.has(l.id) && !l.mine).slice(0, 12); }
+  const cat = ui.cmpCat === undefined ? (L[0]?.cat || 'all') : ui.cmpCat;
+  return active().filter(l => !ids.has(l.id) && !l.mine && (cat === 'all' || l.cat === cat)).sort((a, b) => dist(a) - dist(b)).slice(0, 12);
+};
+cmpResHTML = function (q) {
+  const R = cmpSuggest(q);
+  if (!R.length) return `<p class="hint">${q.trim() ? 'ما لقينا إعلان يطابق بحثك' : 'ما فيه إعلانات ثانية في هالقسم'}</p>`;
+  return `<div class="cmp-grid">${R.map(l => `<div class="cmp-card">
+      <button class="cmp-c-ph" data-action="cmp-peek" data-id="${l.id}" aria-label="شوف الإعلان">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="" loading="lazy">` : `<span>${l.emoji || '📦'}</span>`}</button>
+      <b class="cmp-c-t">${esc(l.title)}</b>
+      <span class="cmp-c-p"><b class="num">${fmt(l.price)}</b> ر.س · <span class="num">${kmTxt(l)}</span> كم</span>
+      <button class="cmp-c-add" data-action="cmp-pick" data-id="${l.id}">＋ قارن</button></div>`).join('')}</div>`;
+};
+function cmpCatsHTML() {
+  const L = cmpList(), cur = ui.cmpCat === undefined ? (L[0]?.cat || 'all') : ui.cmpCat;
+  return `<div class="chips cmp-cats">${[{ id: 'all', name: 'الكل', emoji: '✨' }, ...CATS].map(c => `<button type="button" class="chip sm ${cur === c.id ? 'on' : ''}" data-action="cmp-cat" data-c="${c.id}">${c.emoji || ''} ${c.name}</button>`).join('')}</div>`;
+}
+const _cmpHTML = compareHTML;
+compareHTML = function () {
+  return _cmpHTML().replace('<div class="cmp-res" id="cmpRes">', `${cmpCatsHTML()}<div class="cmp-res" id="cmpRes">`);
+};
+openCompare = function () {
+  openSheet(compareHTML(), {
+    onMount(sh) {
+      const q = $('#cmpQ', sh), res = $('#cmpRes', sh), cats = $('.cmp-cats', sh); if (!q) return;
+      let t; q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { res.innerHTML = cmpResHTML(q.value); if (cats) cats.style.display = q.value.trim() ? 'none' : ''; }, 150); });
+      const on = cats && $('.chip.on', cats); if (on) cats.scrollLeft = on.offsetLeft - cats.clientWidth / 2 + on.offsetWidth / 2;
+    },
+  });
+};
+window.addEventListener('DOMContentLoaded', () => {
+  Object.assign(ACTIONS, {
+    'cmp-cat': (d, el) => {
+      ui.cmpCat = d.c; haptic(4);
+      $$('.cmp-cats .chip').forEach(c => c.classList.toggle('on', c === el));
+      const res = $('#cmpRes'); if (res) res.innerHTML = cmpResHTML('');
+    },
+    // نظرة سريعة على الإعلان بدون ما تطلع من المقارنة
+    'cmp-peek': d => {
+      const l = findL(+d.id); if (!l) return;
+      const [a, b] = l.market ? fairRange(l.market) : [0, 0];
+      openSheet(`<div class="peek">${l.photos?.[0] ? `<img class="peek-ph" src="${l.photos[0]}" alt="">` : ''}
+        <h3>${esc(l.title)}</h3><div class="pv-price num">${fmt(l.price)} <small>ر.س</small></div>
+        <div class="pv-rows" style="margin-top:10px">
+          <div class="pv-row"><span>الحالة</span><b>${esc(l.condition)}</b></div>
+          ${extraSpecs(l).map(([k, v]) => `<div class="pv-row"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
+          ${l.market ? `<div class="pv-row"><span>السعر العادل</span><b><span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س</b></div>` : ''}
+          <div class="pv-row"><span>الموقع</span><b><span>${esc(hoodLabel(l.hood))}</span> · <span class="num">${kmTxt(l)}</span> كم</b></div>
+        </div>
+        <p class="pv-desc">${esc(l.desc || '')}</p>
+        <div class="f-actions"><button class="btn" data-action="cmp-back">↩ رجوع للمقارنة</button><button class="btn lime grow" data-action="cmp-pick" data-id="${l.id}">＋ أضفه للمقارنة</button></div></div>`);
+    },
+    'cmp-back': () => openCompare(),
+  });
+  // لما تفتح إعلان من جدول المقارنة وترجع، تقدر تكمل
+  const det = OVR.details.render;
+  OVR.details.render = function (o) {
+    det.call(this, o);
+    const n = cmpList().length;
+    if (n && !$('.cmp-inline', o.el)) $('.d-body.d-head-body', o.el)?.insertAdjacentHTML('beforeend', `<button class="cmp-inline" data-action="cmp-open">${icon('compare', 'xs')} عندك ${n === 1 ? 'إعلان' : n === 2 ? 'إعلانين' : n + ' إعلانات'} في المقارنة — افتح المقارنة</button>`);
+  };
 });
