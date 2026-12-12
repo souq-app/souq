@@ -103,6 +103,7 @@ function extractPrice(text) {
   if (m) return { value: val(m[1], m[2]), match: m[0].trim() };
 
   // 3) أي رقم مناسب (مع تجاهل الممشى والسعة والسنوات)
+  const carish = ['cars', 'parts', 'sports', 'watches'].includes(typeof detectCat === 'function' ? detectCat(text) : '');
   const re = new RegExp(NUM, 'g');
   let best = null, mm;
   while ((mm = re.exec(t))) {
@@ -110,7 +111,7 @@ function extractPrice(text) {
     const after = t.slice(mm.index + mm[0].length, mm.index + mm[0].length + 10);
     if (/ممشي|ماشي|ممشا/.test(before) || /^\s*(كم|كيلو)/.test(after)) continue;
     if (/^\s*(جيجا|gb|تيرا|tb|مقاعد|مقعد|كراسي|كرسي|%|ملم|mm|انش|بوصه|لتر|سم|قطع)/.test(after)) continue;
-    if (/^(19|20)\d\d$/.test(mm[1]) && !mm[2]) continue;
+    if (/^(19|20)\d\d$/.test(mm[1]) && !mm[2] && (carish || /موديل|سنه|صنع|شراء|من عام|عام\s*$/.test(before))) continue;
     const v = val(mm[1], mm[2]);
     if (v < 50) continue;
     if (mm[2]) return { value: v, match: mm[0].trim() };

@@ -234,6 +234,8 @@ window.addEventListener('DOMContentLoaded', () => {
     nb.style.minHeight = h + 'px';      // ما تنكمش الصفحة فجأة
     root.scrollTop = y;
     nb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    // بعدها تتقلص الخانة بنعومة لحجم محتواها الحقيقي — بدون فراغ
+    requestAnimationFrame(() => { nb.style.transition = 'min-height .3s ease'; const real = [...nb.children].reduce((s, c) => s + c.offsetHeight, 0); nb.style.minHeight = real + 'px'; setTimeout(() => { nb.style.minHeight = ''; nb.style.transition = ''; }, 340); });
   };
 });
 
@@ -392,5 +394,166 @@ window.addEventListener('DOMContentLoaded', () => {
     det.call(this, o);
     const n = cmpList().length;
     if (n && !$('.cmp-inline', o.el)) $('.d-body.d-head-body', o.el)?.insertAdjacentHTML('beforeend', `<button class="cmp-inline" data-action="cmp-open">${icon('compare', 'xs')} عندك ${n === 1 ? 'إعلان' : n === 2 ? 'إعلانين' : n + ' إعلانات'} في المقارنة — افتح المقارنة</button>`);
+  };
+});
+
+/* =========================================================
+   v4.1 — صفحة الطلب بنفس شكل الإعلان، تعليقات الطلبات بنفس المزايا،
+   صفحة النشر بإطارات، وأرشفة الإعلان/الطلب كمسودة
+   ========================================================= */
+
+/* ── تعليقات الطلبات: نفس أزرار تعليقات الإعلانات (لايك، رد، ترجمة، ⋯) ── */
+reqCommentsHTML = function (r, keep = '') {
+  const cs0 = [...(r.comments || [])].sort((a, b) => a.t - b.t), cs = [...cs0.filter(c => c.pinned), ...cs0.filter(c => !c.pinned)];
+  const body = c => esc(canSeePhone(r.mine, c) ? c.text : maskPhones(c.text)).split(PHONE_MASK).join('<span class="ph-mask">' + PHONE_MASK + '</span>');
+  const trv = c => TR_STATE[c.id];
+  return `<div class="d-sec" id="rqC"><h3>الأسئلة والتعليقات <span class="c num">${cs.length}</span></h3>
+    ${cs.length ? cs.map(c => `<div class="rc" id="rc-${c.id}">
+      ${avaHTML(c.by, 'sm')}<div class="rc-b"><div class="rc-top"><b>${esc(c.by)}</b>${c.by === r.name ? '<span class="off-tag">صاحب الطلب</span>' : ''}${c.pinned ? '<span class="s-tag pin">📌 مثبّت</span>' : ''}${c.phonePrivate && canSeePhone(r.mine, c) ? '<span class="s-tag priv">🔒 الرقم لك بس</span>' : ''}${c.edited ? '<span class="ed">(معدّل)</span>' : ''}<span>${timeAgo(c.t)}</span></div>
+      <p dir="auto">${body(c)}</p>
+      ${trv(c) ? `<div class="tr-box ${trv(c) === '…' ? 'loading' : ''}" data-raw dir="auto">${trv(c) === '…' ? '<span class="typing"><i></i><i></i><i></i></span>' : `<span class="tr-lbl">${icon('globe', 'xs')} ${T('مترجم')}</span>${esc(trv(c))}`}</div>` : ''}
+      <div class="rc-acts">
+        <button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}" aria-label="إعجاب">${icon('heart', 'xs')} <span class="num">${c.likes || ''}</span></button>
+        <button data-action="rc-reply" data-name="${esc(c.by)}">${icon('reply', 'xs flip')} رد</button>
+        ${needsTr(c.text) ? `<button data-action="rc-tr" data-id="${r.id}" data-c="${c.id}">${icon('globe', 'xs')} ${trv(c) && trv(c) !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>` : ''}
+        <button class="cmt-more" data-action="cm-menu" data-k="r" data-p="${r.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button></div></div></div>`).join('')
+      : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
+    <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="300" placeholder="${isLoggedOut() ? 'سجّل دخولك عشان تعلّق' : 'اسأل عن الطلب أو علّق…'}" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
+    <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} التعليقات يشوفها الكل — ولو كتبت رقمك تقدر تخليه لصاحب الطلب بس</p></div>`;
+};
+
+/* ── أرشيف المسودات (إعلانات وطلبات) ── */
+const draftsOf = kind => (S.drafts || []).filter(x => x.kind === kind);
+function storeDraft(kind, data, title) {
+  S.drafts = S.drafts || [];
+  const item = { id: 'dr' + uid(), kind, data: JSON.parse(JSON.stringify(data)), title: title || 'بدون عنوان', t: Date.now() };
+  S.drafts.unshift(item);
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch { item.data.photos = []; item.data.photo = null; save(); toast('حفظناها بدون الصور — المساحة ما تكفي'); }
+}
+function draftsStripHTML(kind) {
+  const n = draftsOf(kind).length; if (!n) return '';
+  return `<button class="drafts-strip" data-action="drafts-open" data-k="${kind}">📥 <span>${n === 1 ? 'عندك مسودة محفوظة' : n === 2 ? 'عندك مسودتين محفوظة' : `عندك <b class="num">${n}</b> مسودات محفوظة`} — كمّلها</span>${icon('chevL', 'xs')}</button>`;
+}
+function openDrafts(kind) {
+  const L = draftsOf(kind);
+  if (!L.length) return closeSheet(true);
+  openSheet(`<h3>📥 ${kind === 'request' ? 'طلبات محفوظة' : 'إعلانات محفوظة'}</h3><p class="sub">كمّل اللي تبي وانشره متى ما جهزت</p>
+    <div class="dr-list">${L.map(x => `<div class="dr-item">
+      ${x.data.photos?.[0] || x.data.photo ? `<img src="${x.data.photos?.[0] || x.data.photo}" alt="">` : `<span class="dr-e">${kind === 'request' ? '🔎' : (x.data.cat ? catById(x.data.cat).emoji : '📦')}</span>`}
+      <span class="dr-b"><b>${esc(x.title)}</b><span>${+(x.data.price || x.data.maxPrice) ? `<span class="num">${fmt(+(x.data.price || x.data.maxPrice))}</span> ر.س · ` : ''}${timeAgo(x.t)}</span></span>
+      <button class="btn lime sm" data-action="draft-load" data-id="${x.id}">كمّل</button>
+      <button class="ibtn sm" data-action="draft-del" data-id="${x.id}" aria-label="حذف">${icon('trash', 'xs')}</button></div>`).join('')}</div>`);
+}
+
+/* ── صفحة النشر: نقسّمها إطارات واضحة ── */
+function boxAddPanel(root) {
+  const p = $('#draftPanel', root); if (!p || p.dataset.boxed) return;
+  p.dataset.boxed = 1;
+  const groups = [['photos', '📷 الصور'], ['text', '📝 العنوان والوصف'], ['cat', '🏷️ القسم والتفاصيل'], ['price', '💰 السعر'], ['loc', '📍 الموقع والحالة'], ['contact', '📞 التواصل']];
+  const box = {}; groups.forEach(([k, t]) => { box[k] = document.createElement('div'); box[k].className = 'add-box'; box[k].innerHTML = `<h4>${t}</h4>`; });
+  const pick = el => {
+    if (el.classList.contains('photos')) return 'photos';
+    const id = el.id || '';
+    if (/^fr-(title|desc)$/.test(id)) return 'text';
+    if (/^fr-(cat|brand|model|year|km|specs?)/.test(id)) return 'cat';
+    if (/^fr-(price|orig|ptype)$/.test(id) || id === 'fairBox') return 'price';
+    if (/^fr-(hood|cond)$/.test(id) || el.classList.contains('f-note')) return 'loc';
+    return /^fr-/.test(id) ? 'cat' : 'contact';
+  };
+  [...p.children].forEach(el => { if (el.classList.contains('panel-h')) return; box[pick(el)].appendChild(el); });
+  groups.forEach(([k]) => { if (box[k].children.length > 1) p.appendChild(box[k]); });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  // صفحة الطلب: إطارات مثل صفحة الإعلان + الصورة في إطار «الصور»
+  const _wr = OVR_WANTED.render;
+  OVR_WANTED.render = function (o) {
+    _wr.call(this, o);
+    const body = $('.rq-body', o.el); if (!body) return;
+    $$(':scope > .d-sec', body).forEach(s => { if (s.id !== 'rqC' && !s.querySelector('.tips-box')) s.classList.add('boxed'); });
+    const ph = $(':scope > .rq-photo', body);
+    if (ph) { const sec = document.createElement('div'); sec.className = 'd-sec boxed'; sec.innerHTML = '<h3>الصور</h3>'; ph.replaceWith(sec); sec.appendChild(ph); ph.dataset.action = 'rq-zoom'; }
+  };
+
+  // صفحة نشر الإعلان: إطارات + زر «احفظ كمسودة» + شريط المسودات
+  const _ra = renderAdd;
+  renderAdd = function () {
+    _ra();
+    const root = baseEl(), d = ui.draft;
+    boxAddPanel(root);
+    const b = $('[data-action="publish"]', root);
+    if (b && !d?.editId && draftHasContent(d)) b.insertAdjacentHTML('afterend', `<button class="btn block outline" data-action="draft-store" style="margin-top:8px">📥 احفظ كمسودة وكمّل بعدين</button>`);
+    const strip = draftsStripHTML('listing');
+    if (strip && !d?.editId) $('.big-title', root)?.insertAdjacentHTML('afterend', `<div style="padding:0 18px">${strip}</div>`);
+  };
+
+  // صفحة نشر الطلب: نفس الإطارات + أرشفة
+  const _rn = OVR_REQNEW.render;
+  OVR_REQNEW.render = function (o) {
+    _rn.call(this, o);
+    const f = $('form.rq-form', o.el); if (!f) return;
+    if (!o.data.edit) {
+      const pub = $('button.btn.lime.block.big', f);
+      pub?.insertAdjacentHTML('afterend', `<button type="button" class="btn block outline" data-action="req-store" style="margin-top:8px">📥 احفظ كمسودة وكمّل بعدين</button>`);
+      const strip = draftsStripHTML('request'); if (strip) f.insertAdjacentHTML('afterbegin', strip);
+    }
+  };
+
+  const readReq = () => {
+    const o = curOv('reqnew'); if (!o) return null;
+    const d = o.data.d, f = $('form.rq-form', o.el);
+    if (f) { d.item = f.item?.value ?? d.item; d.note = f.note?.value ?? d.note; if (f.max && !d.open) d.maxPrice = +f.max.value || ''; if (f.hood) d.hood = f.hood.value; }
+    return d;
+  };
+
+  Object.assign(ACTIONS, {
+    'draft-store': () => {
+      const d = ui.draft; if (!draftHasContent(d)) return toast('ما فيه شي تحفظه');
+      storeDraft('listing', d, d.title || d.raw || 'إعلان بدون عنوان');
+      ui.draft = null; S.savedDraft = null; save(); renderAdd(); baseEl().scrollTop = 0; haptic(8);
+      toast('📥 حفظنا إعلانك كمسودة — تلقاه فوق صفحة «أضف إعلان»');
+    },
+    'req-store': () => {
+      const d = readReq(); if (!d || !(d.item?.trim() || d.note?.trim())) return toast('اكتب وش تدوّر عليه أول');
+      storeDraft('request', d, d.item || 'طلب بدون عنوان'); haptic(8); pop();
+      toast('📥 حفظنا طلبك كمسودة — تلقاه أول ما تفتح «اطلب شي»');
+    },
+    'drafts-open': d => openDrafts(d.k),
+    'draft-load': d => {
+      const x = (S.drafts || []).find(y => y.id === d.id); if (!x) return;
+      const go = () => {
+        S.drafts = S.drafts.filter(y => y !== x); save(); closeSheet(true);
+        if (x.kind === 'listing') { ui.draft = { ...newDraft(), ...x.data }; if (ui.tab !== 'add') setTab('add'); else renderAdd(); baseEl().scrollTop = 0; }
+        else { const o = curOv('reqnew'); if (o) { o.data.d = { ...x.data }; OVR_REQNEW.render(o); } else push('reqnew', { d: { ...x.data } }); }
+        toast('✏️ رجعنا لمسودتك — كمّل من وين ما وقفت');
+      };
+      // لو عنده إعلان مفتوح فيه بيانات، نحفظه بالأرشيف بدل ما يضيع
+      if (x.kind === 'listing' && draftHasContent(ui.draft) && !ui.draft.editId) { storeDraft('listing', ui.draft, ui.draft.title || 'إعلان بدون عنوان'); toast('حفظنا اللي كنت تكتبه بالمسودات'); }
+      go();
+    },
+    'draft-del': d => confirmSheet('تحذف المسودة؟', 'ما تقدر ترجعها بعد الحذف.', '🗑️ احذف', () => {
+      const x = (S.drafts || []).find(y => y.id === d.id); S.drafts = (S.drafts || []).filter(y => y.id !== d.id); save();
+      if (x) { if (ui.tab === 'add' && !stack.length) renderAdd(); const o = curOv('reqnew'); if (o) OVR_REQNEW.render(o); if (draftsOf(x.kind).length) openDrafts(x.kind); }
+      toast('حذفنا المسودة');
+    }),
+    'rc-tr': async d => {
+      const r = reqById(d.id), c = r?.comments?.find(x => x.id === d.c); if (!c?.text) return;
+      if (TR_STATE[c.id] && TR_STATE[c.id] !== '…') { delete TR_STATE[c.id]; return rqRerender(r.id); }
+      if (TR_STATE[c.id] === '…') return;
+      TR_STATE[c.id] = '…'; rqRerender(r.id); haptic(5);
+      const out = await translateText(c.text);
+      if (out) TR_STATE[c.id] = out; else { delete TR_STATE[c.id]; toast('تعذّرت الترجمة — تأكد من اتصالك بالإنترنت'); }
+      rqRerender(r.id);
+    },
+    'rq-zoom': (d, el) => { const src = el?.getAttribute('src'); if (src) openSheet(`<img src="${src}" alt="" style="width:100%;border-radius:16px;display:block">`); },
+  });
+
+  // قائمة ⋯ وأنت طالع من حسابك: نسخ متاح، والرد والبلاغ يطلبون دخول، وما نعرض تعديل/حذف
+  const menu = ACTIONS['cm-menu'];
+  ACTIONS['cm-menu'] = (d, el) => {
+    if (!isLoggedOut()) return menu(d, el);
+    const opt = (act, ico, t, sub = '') => `<button class="opt" data-action="${act}" data-k="${d.k}" data-p="${d.p}" data-c="${d.c}"><span class="e">${ico}</span><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span></button>`;
+    openSheet(`<h3>خيارات التعليق</h3>${opt('cm-copy', '📋', 'نسخ نص التعليق')}${opt('cm-reply', '↩️', 'رد على التعليق', 'يحتاج تسجيل دخول')}${opt('cm-report', '🚩', 'بلاغ عن التعليق', 'يحتاج تسجيل دخول')}`);
   };
 });
