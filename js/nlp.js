@@ -26,18 +26,48 @@ const CAT_KEYWORDS = {
   furniture: ['كنب', 'كنبه', 'طاوله', 'سرير', 'دولاب', 'مجلس', 'كرسي', 'مكتب', 'خزانه', 'اثاث', 'طقم', 'غرفه نوم', 'جلسه', 'مرتبه', 'تسريحه', 'كنبات'],
 };
 
+// كلمات الأقسام الجديدة — تطابق بداية الكلمة (عشان «ارض» ما تطابق «ارضيه»)
+const CAT_WORDS = {
+  games: ['بلايستيشن', 'بلاستيشن', 'بلي ستيشن', 'بلي 5', 'بلي5', 'بلي 4', 'ps5', 'ps4', 'اكس بوكس', 'اكسبوكس', 'xbox', 'نينتندو', 'سويتش', 'يد تحكم', 'قيمنق', 'قيمينق', 'العاب فيديو'],
+  realestate: ['شقه', 'شقق', 'فيلا', 'فله', 'فلل', 'ارض$', 'اراضي', 'عماره', 'ملحق', 'استراحه', 'استراحات', 'عقار', 'للايجار', 'ايجار', 'محل تجاري', 'مستودع', 'شاليه', 'دبلكس', 'مخطط'],
+  electronics: ['لابتوب', 'لاب توب', 'ماك بوك', 'ماكبوك', 'macbook', 'كمبيوتر', 'حاسب', 'ايباد', 'ipad', 'تابلت', 'تلفزيون', 'تلفاز', 'شاشه سامسونج', 'شاشه ال جي', 'شاشه 4k', 'كاميرا', 'كانون', 'نيكون', 'سماعه', 'سماعات', 'ايربودز', 'airpods', 'طابعه', 'بروجكتر', 'راوتر', 'درون', 'سوني a', 'جي بي اس'],
+  parts: ['قطع غيار', 'قطعه غيار', 'تشليح', 'جنوط', 'جنط', 'رنجات', 'كفرات', 'كفر سياره', 'اطارات', 'صدام', 'شمعات', 'دبه', 'رديتر', 'قير$', 'شاشه اندرويد', 'شاشه سياره'],
+  appliances: ['ثلاجه', 'ثلاجات', 'غساله', 'نشافه', 'مكيف', 'مكيفات', 'فريزر', 'فرن', 'ميكرويف', 'مايكرويف', 'دفايه', 'مكنسه', 'قلايه', 'خلاط', 'براده', 'سخان', 'غساله صحون'],
+  animals: ['غنم', 'خروف', 'خرفان', 'طلي', 'نعجه', 'ماعز', 'تيس', 'حاشي', 'ناقه', 'بعير', 'جمل$', 'حصان', 'خيل', 'فرس', 'قطه', 'قطط', 'بسه', 'كلب', 'جرو', 'طيور', 'ببغاء', 'حمام$', 'دجاج', 'سمك', 'نعيمي', 'نجدي', 'حري$', 'سواكني', 'شيرازي', 'هيمالايا'],
+  fashion: ['عطر', 'عطور', 'بخور', 'دهن عود', 'شنطه', 'شنط', 'حقيبه', 'ثوب', 'ثياب', 'شماغ', 'عبايه', 'عبايات', 'فستان', 'جزمه', 'حذاء', 'نظاره', 'مجوهرات', 'ذهب$', 'خاتم', 'قلاده', 'جاكيت', 'بشت'],
+  kids: ['عربيه اطفال', 'عربيه بيبي', 'كرسي سياره', 'العاب اطفال', 'لعبه اطفال', 'بيبي', 'رضاعه', 'حفاضات', 'مشايه', 'سياره كهربائيه للاطفال', 'سياره اطفال', 'للاطفال'],
+  sports: ['دراجه', 'سيكل', 'دباب', 'دبابات', 'جهاز جري', 'سير مشي', 'اوزان', 'دمبل', 'خيمه', 'خيام', 'كشته', 'كشتات', 'مخيم', 'عده رحلات', 'كوره', 'رياضه', 'قارب', 'جت سكي', 'بايك', 'صيد', 'رياضي'],
+  equipment: ['معدات', 'مولد', 'مولدات', 'ضاغط', 'كمبروسر', 'حفار', 'شيول', 'رافعه', 'بوكلين', 'دينا', 'لوري', 'تريلا', 'مكينه لحام', 'دريل', 'منشار', 'عده نجاره', 'عده بناء', 'سقاله'],
+};
+const catWordRe = {};
+for (const [c, ws] of Object.entries(CAT_WORDS)) catWordRe[c] = ws.map(w => new RegExp('(^|\\s)(ال|و|بال|لل)?' + w.replace('$', '') + (w.endsWith('$') ? '(\\s|$)' : '')));
+const hasCatWord = (t, c) => catWordRe[c].some(re => re.test(t));
+
 function detectCat(text) {
   const t = norm(text);
-  for (const cat of ['watches', 'phones', 'cars', 'furniture'])
-    for (const k of CAT_KEYWORDS[cat]) if (t.includes(k)) return cat;
+  const carStrong = /ممشي|ممشى|موديل\s*20|كيلو متر/.test(t);
+  // الترتيب مهم: الأخص أول
+  for (const cat of ['games', 'watches', 'realestate']) if (cat === 'watches' ? CAT_KEYWORDS.watches.some(k => t.includes(k)) : hasCatWord(t, cat)) return cat;
+  if (!carStrong && hasCatWord(t, 'parts')) return 'parts';
+  if (hasCatWord(t, 'appliances')) return 'appliances';
+  if (CAT_KEYWORDS.phones.some(k => t.includes(k)) && !hasCatWord(t, 'electronics')) return 'phones';
+  if (hasCatWord(t, 'electronics')) return 'electronics';
+  if (CAT_KEYWORDS.phones.some(k => t.includes(k))) return 'phones';
+  if (hasCatWord(t, 'kids')) return 'kids';
+  if (hasCatWord(t, 'sports') && !carStrong) return 'sports';
+  if (hasCatWord(t, 'equipment')) return 'equipment';
+  if (CAT_KEYWORDS.cars.some(k => t.includes(k))) return 'cars';
+  if (CAT_KEYWORDS.furniture.some(k => t.includes(k))) return 'furniture';
+  for (const cat of ['animals', 'fashion']) if (hasCatWord(t, cat)) return cat;
   return null;
 }
 
 function detectHood(text) {
   const t = norm(text);
-  for (const h of Object.keys(HOODS)) {
+  // الأطول أول (عشان «الشاطئ الغربي» قبل «الشاطئ»)، وكلمة كاملة بس
+  for (const h of Object.keys(HOODS).sort((a, b) => b.length - a.length)) {
     const core = norm(h).replace(/^ال/, '');
-    if (t.includes(core)) return h;
+    if (new RegExp('(^|\\s)(حي |في |ب|بال)?(ال)?' + core + '(\\s|$)').test(t)) return h;
   }
   return null;
 }
@@ -120,7 +150,7 @@ function buildTitle(text, priceMatch, cat, condition) {
   if (priceMatch) t = t.replace(priceMatch, ' ');
   t = t.replace(/(\d[\d,]*)\s*(?:ريال|الف|الاف)/g, ' ');
   t = t.replace(/(?:اقل سوم|ما انزل عن)\s*\d[\d,]*/g, ' ');
-  for (const h of Object.keys(HOODS)) t = t.replace(new RegExp('(ال)?' + norm(h).replace(/^ال/, ''), 'g'), ' ');
+  for (const h of Object.keys(HOODS)) t = t.replace(new RegExp('(^|\\s)(حي |في |ب)?(ال)?' + norm(h).replace(/^ال/, '') + '(?=\\s|$)', 'g'), ' ');
   for (let i = 0; i < 3; i++) t = t.replace(FILLER, ' ').replace(COND_WORDS, ' ');
   t = t.replace(/\s+/g, ' ').trim();
   t = t.replace(/(^|\s)(64|128|256|512)(?!\s*جيجا)(?=\s|$)/g, '$1$2 جيجا');
@@ -176,6 +206,10 @@ function estimateMarket(text, cat, condition) {
     const items = [['رولكس', 55000], ['اوميغا', 19000], ['اوميجا', 19000], ['تاغ', 9000], ['الترا', 2900], ['ابل واتش', 1300], ['واتش', 1300], ['جي شوك', 650], ['كاسيو', 350], ['سيكو', 1400], ['جارمن', 1800]];
     v = 800;
     for (const [k, b] of items) if (t.includes(k)) { v = b; break; }
+  } else if (CAT_PRICES[cat]) {
+    const [def, items] = CAT_PRICES[cat];
+    v = def;
+    for (const [k, b] of items) if (t.includes(k)) { v = b; break; }
   } else {
     return null;
   }
@@ -199,7 +233,7 @@ function keywords(text, budget) {
   return base.split(/[\s,]+/)
     .map(w => (w.length > 4 && w.startsWith('ال') && !/^الترا/.test(w) ? w.slice(2) : w))
     .map(w => w.replace(/^ب(?=\d)/, ''))
-    .filter(w => w.length >= 2 && !STOPWORDS.has(w) && !hoodCores.some(h => w.includes(h)))
+    .filter(w => w.length >= 2 && !STOPWORDS.has(w) && !hoodCores.includes(w) && !(typeof CITIES !== 'undefined' && CITIES.some(c => norm(c.id).replace(/^ال/, '') === w)))
     .filter(w => !(/^\d+$/.test(w) && (+w >= 300 || (budget && +w === budget))));
 }
 
@@ -210,3 +244,18 @@ function kwScore(title, kws) {
   if (kws.some(k => /^\d+$/.test(k) && !words.includes(k))) return 0; // أرقام الموديل يجب أن تتطابق
   return kws.filter(k => t.includes(k)).length / kws.length;
 }
+
+// متوسطات أسعار تقريبية للأقسام الجديدة (للمؤشر العادل)
+const CAT_PRICES = {
+  realestate: [40000, [['فيلا', 1500000], ['فله', 1500000], ['ارض', 900000], ['عماره', 3500000], ['استراحه', 1000], ['شاليه', 1200], ['شقه', 35000], ['ملحق', 18000], ['محل', 45000], ['مستودع', 60000]]],
+  electronics: [1200, [['ماك بوك', 6500], ['ماكبوك', 6500], ['لابتوب', 3000], ['ايباد', 2200], ['تلفزيون', 1800], ['شاشه', 1600], ['كاميرا', 5000], ['كانون', 5500], ['ايربودز', 800], ['سماع', 450], ['طابعه', 500], ['درون', 2800]]],
+  appliances: [900, [['ثلاجه', 2300], ['غساله صحون', 1500], ['غساله', 1000], ['مكيف', 1700], ['فريزر', 1300], ['فرن', 900], ['ميكرويف', 300], ['قلايه', 250], ['دفايه', 200], ['سخان', 400]]],
+  games: [800, [['بلايستيشن 5', 1800], ['بلي 5', 1800], ['ps5', 1800], ['بلايستيشن', 1100], ['اكس بوكس', 1500], ['سويتش', 1050], ['يد تحكم', 220]]],
+  parts: [600, [['جنوط', 3000], ['كفرات', 1400], ['شاشه', 500], ['قير', 4000], ['صدام', 700], ['رديتر', 600]]],
+  animals: [1500, [['حاشي', 10000], ['ناقه', 14000], ['حصان', 20000], ['خيل', 20000], ['طلي', 1900], ['نعيمي', 2000], ['نجدي', 2400], ['خروف', 1800], ['قطه', 650], ['شيرازي', 700], ['ببغاء', 1200], ['كلب', 1500]]],
+  fashion: [500, [['توم فورد', 900], ['عطر', 450], ['دهن عود', 800], ['شنطه', 600], ['بشت', 1500], ['عبايه', 400], ['ذهب', 3000], ['نظاره', 700]]],
+  kids: [500, [['عربيه', 900], ['كرسي سياره', 600], ['سرير', 700], ['سياره', 500]]],
+  sports: [800, [['دباب', 28000], ['جت سكي', 35000], ['قارب', 60000], ['سير مشي', 1400], ['دراجه', 1200], ['سيكل', 1200], ['كشته', 1500], ['خيمه', 700]]],
+  equipment: [2500, [['حفار', 180000], ['شيول', 200000], ['بوكلين', 220000], ['دينا', 60000], ['لوري', 90000], ['مولد', 3800], ['ضاغط', 1800], ['عده', 1400]]],
+  other: [400, []],
+};

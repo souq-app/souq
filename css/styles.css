@@ -1747,3 +1747,7 @@ button.chk.on i { background: var(--lime); border-color: var(--lime); }
 .pa-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .pa-ph { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; }
 .pa-ph img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex: none; }
+
+/* ===== v3.7 — المدن ===== */
+.hood-cities { margin: 4px -4px 10px; padding: 0 4px 4px; }
+.ob-cities { margin: 6px 0 10px; }
