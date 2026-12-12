@@ -2032,3 +2032,26 @@ html[data-theme="light"] .w-home { border-color: rgba(69, 92, 0, .35) !important
 .w-home-h, .w-home .wanted-row, .w-home-f { padding-inline: 14px !important; }
 .w-home-h { padding-top: 8px; }
 html[lang="en"] .w-home::before { content: "Requests"; }
+
+/* ── v5.6 ترتيب «مطلوب حولك» ── */
+.w-home::before { display: none !important; }
+.w-home { padding: 14px 0 14px !important; }
+.w-home-h { display: flex; align-items: center !important; justify-content: space-between; gap: 10px; padding-top: 0 !important; padding-bottom: 12px !important; }
+.w-title { display: flex !important; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.w-hico { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgba(212, 245, 60, .16); }
+html[data-theme="light"] .w-hico { background: rgba(69, 92, 0, .1); }
+.w-htx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.w-htx h2 { font-size: 17px !important; line-height: 1.3; margin: 0 !important; white-space: nowrap; }
+.w-htx p { margin: 0 !important; font-size: 12.5px !important; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w-htx p b { color: var(--lime-t); font-weight: 700; }
+.w-all { height: 34px !important; padding: 0 12px 0 10px !important; font-size: 13px !important; gap: 2px !important; }
+.w-home .wanted-row { padding-bottom: 12px !important; }
+.w-home .wanted::before { display: none; }
+.w-home .wanted { border: 1px solid var(--line); box-shadow: none; }
+.w-home-f { display: flex !important; gap: 8px; justify-content: stretch !important; }
+.w-fb { flex: 1; height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; border: 1px solid var(--line2, var(--line)); background: var(--card); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.w-fb svg { color: var(--lime-t); }
+html[data-fs="lg"] .w-htx p, html[data-fs="xl"] .w-htx p { white-space: normal; line-height: 1.45; }
+html[data-fs="lg"] .w-hico, html[data-fs="xl"] .w-hico { width: 38px; height: 38px; font-size: 20px; }
+html[data-fs="lg"] .w-home-f, html[data-fs="xl"] .w-home-f { flex-direction: column; }
+html[data-fs="lg"] .w-fb, html[data-fs="xl"] .w-fb { flex: none; width: 100%; height: 46px; }
