@@ -81,6 +81,7 @@ commentHTML = (l, c, n) => {
   let h = _commentHTML(l, shown, n);
   const tags = (c.pinned ? '<span class="s-tag pin">📌 مثبّت</span>' : '') + (c.phonePrivate && canSeePhone(l.mine, c) ? '<span class="s-tag priv">🔒 الرقم لك بس</span>' : '') + (c.edited ? '<span class="ed">(معدّل)</span>' : '');
   if (tags) h = h.replace('<span class="ct">', tags + '<span class="ct">');
+  h = h.split(PHONE_MASK).join('<span class="ph-mask">' + PHONE_MASK + '</span>');
   return h.replace('<div class="cmt-acts">', `<div class="cmt-acts"><button class="cmt-more" data-action="cm-menu" data-k="l" data-p="${l.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button>`);
 };
 
