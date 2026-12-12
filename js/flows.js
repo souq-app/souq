@@ -1145,3 +1145,56 @@ window.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => { if (ui.draft) { ui.draft.desc = ''; ui.draft.title = t; renderAdd(); } toast('🔗 أخذنا العنوان من الرابط — كمّل السعر والوصف والصور'); }, 800);
   };
 });
+
+/* ───────── v5.4 الخرائط: زر «موقعي» بالـGPS الحقيقي + خريطة مطلوب بكل الأقسام ───────── */
+function gpsLocate(o, el, fitFn) {
+  if (!o?.map) return;
+  haptic(8);
+  if (el.classList.contains('on')) { el.classList.remove('on'); fitFn(o); return; } // الضغطة الثانية: يرجع يعرض الكل
+  el.classList.add('on', 'busy');
+  const go = (lat, lng, real) => {
+    el.classList.remove('busy');
+    if (!o.map) return;
+    o.map.flyTo([lat, lng], real ? 15 : 14, { duration: 0.8 });
+    if (real) {
+      if (o.gps) o.gps.setLatLng([lat, lng]);
+      else o.gps = L.marker([lat, lng], { icon: L.divIcon({ className: 'gps-dot', html: '<span></span>', iconSize: null }), interactive: false, zIndexOffset: 900 }).addTo(o.map);
+    }
+  };
+  const c = here();
+  if (!navigator.geolocation) { go(c.lat, c.lng, false); return toast(`📍 نعرض حيّك: ${S.hood}`); }
+  navigator.geolocation.getCurrentPosition(
+    p => { go(p.coords.latitude, p.coords.longitude, true); toast('📍 هذا موقعك الحين'); },
+    () => { go(c.lat, c.lng, false); toast(`ما قدرنا نحدد موقعك — نعرض حيّك (${S.hood}). اسمح بالموقع من إعدادات المتصفح`); },
+    { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  ACTIONS['map-locate'] = (d, el) => { const o = curOv('map'); if (o) gpsLocate(o, el, x => OVR.map.fit(x)); };
+  ACTIONS['wm-locate'] = (d, el) => { const o = curOv('wmap'); if (o) gpsLocate(o, el, x => OVR_WMAP.fit(x)); };
+
+  // خريطة مطلوب: نفس أقسام صفحة «مطلوب» كاملة، وتبدأ بنفس القسم اللي كنت فيه
+  const W_CHIPS = () => [['all', 'الكل'], ['item', '🛍️ أغراض'], ['service', '🛠️ خدمات'], ...CATS.map(c => [c.id, c.name]), ...SVC_CATS.map(s => [s[0], `${s[2]} ${s[1]}`])];
+  OVR_WMAP.list = o => (S.buyerRadars || []).filter(r => !r.done && reqPass(r, o.data.f || 'all')).sort((a, b) => reqDist(a) - reqDist(b));
+  const _upd = OVR_WMAP.update.bind(OVR_WMAP);
+  OVR_WMAP.update = o => {
+    _upd(o);
+    const all = (S.buyerRadars || []).filter(r => !r.done), f = o.data.f || 'all', box = $('#wmCats', o.el);
+    if (box) {
+      box.innerHTML = W_CHIPS().map(([k, t]) => { const n = all.filter(r => reqPass(r, k)).length; return n || k === f ? `<button class="chip ${f === k ? 'on' : ''}" data-action="wm-f" data-v="${k}">${t} <span class="n">${n}</span></button>` : ''; }).join('');
+      $('.chip.on', box)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+  };
+  const _rnd = OVR_WMAP.render.bind(OVR_WMAP);
+  OVR_WMAP.render = o => {
+    _rnd(o);
+    $('#wmSheet', o.el)?.insertAdjacentHTML('afterbegin', `<button class="locate" data-action="wm-locate" aria-label="موقعي الحالي">${icon('locate', 'sm')}</button>`);
+  };
+  OVR.wmap = OVR_WMAP;
+  const _wm = ACTIONS.wmap;
+  ACTIONS.wmap = (d = {}, el) => {
+    const f = d.f || curOv('wantedlist')?.data.f || 'all';
+    closeSheet(true); push('wmap', { focus: d.focus || null, f });
+  };
+  ACTIONS['wm-f'] = d => { const o = curOv('wmap'); if (!o) return; o.data.f = d.v; haptic(5); OVR_WMAP.update(o); OVR_WMAP.fit(o); };
+});

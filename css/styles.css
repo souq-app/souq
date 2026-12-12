@@ -2017,3 +2017,18 @@ html[data-fs="lg"] .ob-acts .btn:first-child, html[data-fs="xl"] .ob-acts .btn:f
 .w-home-f { align-items: center; }
 .w-home-f .w-ask { height: 36px; }
 .w-home-f .w-ask { background: transparent; color: var(--lime-t); border: 1px solid currentColor; }
+
+/* ── v5.4 نقطة موقعي (GPS) + زر الموقع ── */
+.gps-dot span { display: block; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #3b82f6; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(59, 130, 246, .25), 0 2px 8px rgba(0, 0, 0, .35); animation: gpsPulse 2s infinite; }
+@keyframes gpsPulse { 0%, 100% { box-shadow: 0 0 0 6px rgba(59, 130, 246, .3), 0 2px 8px rgba(0,0,0,.35); } 50% { box-shadow: 0 0 0 14px rgba(59, 130, 246, .08), 0 2px 8px rgba(0,0,0,.35); } }
+.locate.busy svg { animation: spin 1s linear infinite; }
+#wmSheet .locate { top: -62px; left: 14px; width: 48px; height: 48px; box-shadow: 0 8px 22px rgba(0, 0, 0, .4); }
+.map-cats { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+
+/* ── v5.4 «مطلوب حولك» في الرئيسية: صندوق بإطار واضح يبيّن إنه قسم مستقل ── */
+.w-home { margin: 14px 0 12px !important; padding: 16px 0 12px !important; border: 1.5px solid rgba(212, 245, 60, .45) !important; border-radius: 26px; background: rgba(212, 245, 60, .06) !important; overflow: hidden; position: relative; }
+html[data-theme="light"] .w-home { border-color: rgba(69, 92, 0, .35) !important; background: rgba(69, 92, 0, .05) !important; }
+.w-home::before { content: 'قسم الطلبات'; position: absolute; top: 0; left: 50%; transform: translateX(-50%); padding: 2px 12px 3px; border-radius: 0 0 10px 10px; background: var(--lime); color: var(--lime-ink); font-size: 11px; font-weight: 700; }
+.w-home-h, .w-home .wanted-row, .w-home-f { padding-inline: 14px !important; }
+.w-home-h { padding-top: 8px; }
+html[lang="en"] .w-home::before { content: "Requests"; }
