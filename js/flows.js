@@ -816,11 +816,14 @@ window.addEventListener('DOMContentLoaded', () => {
   const lv = linkVerify;
   linkVerify = function (f) {
     const was = S.account.loggedOut || !(S.account.phone || S.account.email);
-    const needName = () => !S.account.name || NAME_LEAKS(S.account.name);
+    // حساب جديد: نسأله عن اسمه الظاهر دايماً، حتى لو فيه اسم قديم على الجهاز
+    const isSignup = !!ui.signup; ui.signup = false;
+    const needName = () => isSignup || !S.account.name || NAME_LEAKS(S.account.name);
     // لو بيطلب الاسم الظاهر، نأجّل «كمّل اللي كنت تبيه» لين يختار اسمه
     const after = was && needName() ? ui.afterLink : null;
     if (after) ui.afterLink = null;
     lv(f);
+    if (isSignup && !S.account.loggedOut) toast('🎉 حيّاك في سوق! باقي خطوة: اختر اسمك');
     if (!S.account.loggedOut && was && needName()) setTimeout(() => openDisplayNameSheet(after), 450);
     else if (after) setTimeout(after, 380);
   };
@@ -989,4 +992,32 @@ window.addEventListener('DOMContentLoaded', () => {
   const before = S.favorites.length;
   S.favorites = S.favorites.filter(id => !findL(id)?.mine);
   if (S.favorites.length !== before) save();
+});
+
+/* ───────── v4.8 «ما عندك حساب؟ سجّل حساب جديد» في كل نوافذ الدخول ───────── */
+const SIGNUP_BLOCK = `<div class="lg-or"><span>ما عندك حساب؟</span></div>
+  <button type="button" class="btn block outline signup-btn" data-action="signup" data-k="phone">🆕 سجّل حساب جديد — مجاناً</button>`;
+window.addEventListener('DOMContentLoaded', () => {
+  const lp = loginPromptHTML;
+  loginPromptHTML = (t, s) => { const h = lp(t, s); return h.includes(LOGIN_HELP_LINK) ? h.replace(LOGIN_HELP_LINK, SIGNUP_BLOCK + LOGIN_HELP_LINK) : h.replace('<p class="hint">', SIGNUP_BLOCK + '<p class="hint">'); };
+
+  // صفحة التسجيل: نفس الدخول برمز (بدون كلمة سر)، بس بعنوان وشرح واضح، وبعدها نطلب الاسم الظاهر
+  const ol = openLinkSheet;
+  openLinkSheet = function (kind) {
+    ol(kind);
+    if (!ui.signup) return;
+    const sh = $('#linkForm')?.closest('.sheet'); if (!sh) return;
+    const isPhone = kind === 'phone';
+    const h = $('h3', sh); if (h) h.textContent = '🆕 حساب جديد في سوق';
+    const p = $('.sub', sh); if (p) p.textContent = isPhone ? 'اكتب رقم جوالك ونرسل لك رمز تحقق — بدون كلمة سر. بعدها تختار اسمك اللي يشوفه الناس.' : 'اكتب إيميلك ونرسل لك رمز تحقق — بدون كلمة سر. بعدها تختار اسمك اللي يشوفه الناس.';
+    $('.login-help', sh)?.remove();
+    $('#linkForm', sh)?.insertAdjacentHTML('beforeend', `<div class="su-alt">
+      <button type="button" class="link" data-action="signup" data-k="${isPhone ? 'email' : 'phone'}">${isPhone ? 'أفضّل أسجّل بالإيميل' : 'أفضّل أسجّل برقم الجوال'}</button>
+      <span>·</span><button type="button" class="link" data-action="login" data-k="${kind}">عندي حساب — سجّل دخول</button></div>`);
+  };
+  const login0 = ACTIONS.login;
+  Object.assign(ACTIONS, {
+    signup: d => { ui.signup = true; closeSheet(true); openLinkSheet(d.k === 'email' ? 'email' : 'phone'); },
+    login: (...a) => { ui.signup = false; return login0(...a); },
+  });
 });

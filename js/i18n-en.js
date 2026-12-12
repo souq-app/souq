@@ -1108,3 +1108,12 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     [/^(\d+) طلب$/, m => `${m[1]} requests`],
     [/^«(.+)» لسّا موجودة؟ أكّدها عشان تطلع عليها شارة «موجود للحين»$/, m => `Is “${T(m[1])}” still available? Confirm it to show the “Still available” badge`]);
 })();
+(() => {
+  Object.entries({
+    'ما عندك حساب؟': 'Don’t have an account?', '🆕 سجّل حساب جديد — مجاناً': '🆕 Create a new account — free', '🆕 حساب جديد في سوق': '🆕 New Souq account',
+    'اكتب رقم جوالك ونرسل لك رمز تحقق — بدون كلمة سر. بعدها تختار اسمك اللي يشوفه الناس.': 'Enter your mobile number and we’ll send a code — no password. Then pick the name people will see.',
+    'اكتب إيميلك ونرسل لك رمز تحقق — بدون كلمة سر. بعدها تختار اسمك اللي يشوفه الناس.': 'Enter your email and we’ll send a code — no password. Then pick the name people will see.',
+    'أفضّل أسجّل بالإيميل': 'Sign up with email instead', 'أفضّل أسجّل برقم الجوال': 'Sign up with mobile instead', 'عندي حساب — سجّل دخول': 'I have an account — log in',
+    '🎉 حيّاك في سوق! باقي خطوة: اختر اسمك': '🎉 Welcome to Souq! One more step: pick your name',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+})();
