@@ -1054,3 +1054,9 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     [/^باقي لك (\d+) محاولات اليوم$/, m => `${m[1]} attempts left today`], [/^تجاهلنا (\d+) ملفات مو صور$/, m => `Skipped ${m[1]} files that aren’t images`],
     [/^أضفنا (\d+) بس — الحد 6 صور للإعلان$/, m => `Added only ${m[1]} — limit is 6 photos`]);
 })();
+/* v4.3 */
+(() => {
+  EN_RULES.push([/^وصلت الحد: (\d+) صورة للإعلان$/, m => `Limit reached: ${m[1]} photos per listing`], [/^أضفنا (\d+) بس — الحد (\d+) صورة للإعلان$/, m => `Added only ${m[1]} — limit is ${m[2]} photos`],
+    [/^حتى (\d+)$/, m => `up to ${m[1]}`]);
+  EN_DICT.set('صور أكثر', 'More photos');
+})();

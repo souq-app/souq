@@ -105,7 +105,7 @@ Object.assign(EXTRA_ACTIONS, {
   },
   'cm-edit': d => {
     const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return;
-    openSheet(`<h3>تعديل التعليق</h3><form data-form="cm-edit" data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"><textarea class="input" name="t" rows="4" maxlength="300">${esc(c.text)}</textarea><button class="btn lime block big" style="margin-top:12px">حفظ</button></form>`,
+    openSheet(`<h3>تعديل التعليق</h3><form data-form="cm-edit" data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"><textarea class="input" name="t" rows="4" maxlength="1000">${esc(c.text)}</textarea><button class="btn lime block big" style="margin-top:12px">حفظ</button></form>`,
       { onMount: s => { const t = $('textarea', s); t.focus(); t.setSelectionRange(t.value.length, t.value.length); } });
   },
   'cm-phone': d => { const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return; c.phonePrivate = !c.phonePrivate; save(); closeSheet(true); x.redraw(); toast(c.phonePrivate ? '🔒 رقمك صار خاص' : '🌐 رقمك صار يظهر للكل'); },
