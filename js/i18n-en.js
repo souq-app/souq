@@ -1086,3 +1086,6 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     'في النسخة الكاملة يوصلك رمز من 4 أرقام على': 'In the full version a 4-digit code is sent to', 'هذا': 'This is your', 'في إعلاناتك وتعليقاتك ومحادثاتك. رقم جوالك وإيميلك للدخول بس — ما يظهرون لأي أحد.': 'on your listings, comments and chats. Your phone and email are only for logging in — never shown to anyone.',
   }).forEach(([k, v]) => EN_DICT.set(k, v));
 })();
+(() => {
+  Object.entries({ 'ابحث عن مدينتك أو حيّك… مثال: النرجس': 'Search your city or neighborhood… e.g. An Narjis', 'ما لقينا مدينة أو حي بهالاسم — جرّب كلمة ثانية': 'No city or neighborhood found — try another word', 'مدينة': 'City' }).forEach(([k, v]) => EN_DICT.set(k, v));
+})();
