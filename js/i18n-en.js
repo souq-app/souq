@@ -800,3 +800,19 @@ Object.entries({
 }).forEach(([k, v]) => EN_DICT.set(k, v));
 EN_RULES.push([/^هذي أقرب (.+?) تشبه صورتك 👇(?: يبان لي إنها من قسم «(.+?)»\.)? أقارن بالألوان والشكل، فلو كتبت اسم الغرض مع الصورة تطلع النتائج أدق\.$/,
   m => `Here are the ${({ "خيار واحد": "1 option", "خيارين": "2 options" })[m[1]] || m[1].replace(/ خيارات?$/, " options")} closest to your photo 👇${m[2] ? ` Looks like it's in “${T(m[2])}”.` : ''} I compare colors and shape — add the item name for sharper results.`]);
+
+/* v3.6 — paste your ad, bump confirms availability */
+Object.entries({
+  'عندك إعلان جاهز في مكان ثاني؟': 'Already listed it somewhere else?',
+  'الصقه هنا مع صوره، ونعبّي لك كل شي بثواني': 'Paste it here with the photos — we fill everything in seconds',
+  'الصق إعلانك': 'Paste your ad',
+  'انسخ نص إعلانك من أي تطبيق أو موقع والصقه هنا — نطلع منه العنوان والقسم والسعر والحي والحالة.': 'Copy your ad text from any app or site and paste it here — we pull out the title, category, price, area and condition.',
+  '📋 الصق من الحافظة': '📋 Paste from clipboard', 'أضف الصور': 'Add photos',
+  'لو فيه رقم جوال بالنص نشيله، وتختار أنت طريقة التواصل.': 'Any phone number in the text is removed — you choose how buyers contact you.',
+  '✨ عبّي الإعلان': '✨ Fill my listing',
+  'الحافظة فاضية — انسخ إعلانك أول': 'Clipboard is empty — copy your ad first',
+  'اضغط مطوّل داخل المربع واختر «لصق»': 'Long-press inside the box and choose “Paste”',
+  'الصق نص الإعلان أول': 'Paste the ad text first',
+  '⬆️ إعلانك صار أول القائمة — وتأكّد توفره اليوم ✓': '⬆️ Your listing is back on top — and confirmed available today ✓',
+}).forEach(([k, v]) => EN_DICT.set(k, v));
+EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً بطارية 90% السعر 2900 في النرجس قابل للتفاوض', 'e.g. iPhone 14 Pro 256 purple, very clean, battery 90%, price 2900 in An Narjis, negotiable');
