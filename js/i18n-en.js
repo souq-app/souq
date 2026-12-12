@@ -1039,3 +1039,18 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   }).forEach(([k, v]) => EN_DICT.set(k, v));
   EN_RULES.push([/^عندك (مسودة|مسودتين|(\d+) مسودات) محفوظة — كمّلها$/, m => `You have ${m[1] === 'مسودة' ? 'a saved draft' : m[1] === 'مسودتين' ? '2 saved drafts' : m[2] + ' saved drafts'} — continue`]);
 })();
+/* v4.2 */
+(() => {
+  Object.entries({
+    'آخر تحديث': 'Recently updated', 'وصلت حد السوم لهالإعلان اليوم': 'You’ve reached today’s offer limit for this listing', 'تمام': 'OK', 'راسل البائع': 'Message seller',
+    'باقي لك محاولة وحدة اليوم': 'One attempt left today', 'اكتب سوم صحيح': 'Enter a valid offer', 'سومك أعلى من السعر المطلوب — تقدر تشتري بالسعر مباشرة': 'Your offer is above the asking price — you can just buy at that price',
+    'تجاهلنا ملف مو صورة': 'Skipped a file that isn’t an image', 'وصلت الحد: 6 صور للإعلان': 'Limit reached: 6 photos per listing', 'لحظة… المساعد يكمل قراءة إعلانك': 'One moment… the assistant is still reading your listing',
+    'السعر لازم يكون بين 1 و 100 مليون': 'Price must be between 1 and 100 million', 'اكتب سعر صحيح بين 1 و 100 مليون ريال': 'Enter a valid price between 1 and 100 million SAR', 'الميزانية لازم تكون بين 1 و 100 مليون': 'Budget must be between 1 and 100 million',
+    'المساحة ما تكفي للصور': 'Not enough space for the photos', 'جهازك ما فيه مكان يكفي لصور هالإعلان. احذف صورة أو أكثر، أو احذف إعلانات قديمة ما تحتاجها، وبعدها انشر.': 'Your device doesn’t have room for this listing’s photos. Remove a photo or delete old listings, then post.',
+    'ما قدرنا نحفظ الإعلان': 'We couldn’t save the listing', 'مساحة جهازك امتلت. احذف صورة أو أكثر، أو احذف إعلانات قديمة، وبعدها انشر — بياناتك ما راحت.': 'Your device storage is full. Remove a photo or delete old listings, then post — your data is safe.',
+    'عشان تتواصل مع صاحب الإعلان': 'to contact the owner', 'تواصل': 'Contact',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^جرّبت (\d+) مرات\. تقدر تراسل البائع وتتفاهم معه مباشرة، أو ترجع تسوم بكرة\.$/, m => `You tried ${m[1]} times. Message the seller directly, or try again tomorrow.`],
+    [/^باقي لك (\d+) محاولات اليوم$/, m => `${m[1]} attempts left today`], [/^تجاهلنا (\d+) ملفات مو صور$/, m => `Skipped ${m[1]} files that aren’t images`],
+    [/^أضفنا (\d+) بس — الحد 6 صور للإعلان$/, m => `Added only ${m[1]} — limit is 6 photos`]);
+})();
