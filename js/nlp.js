@@ -49,6 +49,7 @@ function detectCat(text) {
   // الترتيب مهم: الأخص أول
   for (const cat of ['games', 'watches', 'realestate']) if (cat === 'watches' ? CAT_KEYWORDS.watches.some(k => t.includes(k)) : hasCatWord(t, cat)) return cat;
   if (!carStrong && hasCatWord(t, 'parts')) return 'parts';
+  if (/(^|\s)(خيمه|خيام|كشته|مخيم|تخييم|عده رحلات)/.test(t)) return 'sports';
   if (hasCatWord(t, 'appliances')) return 'appliances';
   if (CAT_KEYWORDS.phones.some(k => t.includes(k)) && !hasCatWord(t, 'electronics')) return 'phones';
   if (hasCatWord(t, 'electronics')) return 'electronics';
@@ -74,9 +75,9 @@ function detectHood(text) {
 
 function detectCondition(text) {
   const t = norm(text);
-  if (/شبه جديد|كالجديد|زي الجديد|نظيف جدا|ممتاز|نظيف|استخدام خفيف/.test(t)) return 'مستعمل - ممتاز';
+  if (/شبه جديد|كالجديد|زي الجديد|نظيف جدا|ممتاز|نظيف|استخدام خفيف/.test(t)) return 'مستعمل';
   if (/جديد|كرتون|مغلف|لم يستخدم|ما استخدم/.test(t)) return 'جديد';
-  if (/مستعمل|يحتاج|خدوش|خدش|جيد/.test(t)) return 'مستعمل - جيد';
+  if (/مستعمل|يحتاج|خدوش|خدش|جيد/.test(t)) return 'مستعمل';
   return null;
 }
 
@@ -151,13 +152,17 @@ function buildTitle(text, priceMatch, cat, condition) {
   t = t.replace(/(\d[\d,]*)\s*(?:ريال|الف|الاف)/g, ' ');
   t = t.replace(/(?:اقل سوم|ما انزل عن)\s*\d[\d,]*/g, ' ');
   for (const h of Object.keys(HOODS)) t = t.replace(new RegExp('(^|\\s)(حي |في |ب)?(ال)?' + norm(h).replace(/^ال/, '') + '(?=\\s|$)', 'g'), ' ');
+  if (typeof CITIES !== 'undefined') for (const c of CITIES) t = t.replace(new RegExp('(^|\\s)(في |ب)?' + norm(c.id) + '(?=\\s|$)', 'g'), ' ');
   for (let i = 0; i < 3; i++) t = t.replace(FILLER, ' ').replace(COND_WORDS, ' ');
   t = t.replace(/\s+/g, ' ').trim();
   t = t.replace(/(^|\s)(64|128|256|512)(?!\s*جيجا)(?=\s|$)/g, '$1$2 جيجا');
   TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); });
   t = t.replace(/\s+/g, ' ').trim();
+  // نرجّع الكلمات لإملائها الأصلي (ة، أ، ى…) بدل النسخة المبسّطة
+  const orig = new Map(); String(text).split(/\s+/).forEach(w => { const c = w.replace(/[.,،!؟?]+$/, ''); const k = norm(c); if (k && !orig.has(k)) orig.set(k, c); });
+  t = t.split(' ').map(w => orig.get(w) ?? w).join(' ');
   if (!t) t = cat ? (CATS.find(c => c.id === cat)?.name || 'سلعة') : 'سلعة للبيع';
-  const suffix = condition === 'جديد' ? ' — جديد بالكرتون' : condition === 'مستعمل - ممتاز' ? ' — بحالة ممتازة' : condition === 'مستعمل - جيد' ? ' — بحالة جيدة' : '';
+  const suffix = condition === 'جديد' ? ' — جديد بالكرتون' : condition === 'مستعمل' ? (/ممتاز|نظيف|شبه جديد|كالجديد/.test(norm(text)) ? ' — بحالة ممتازة' : ' — مستعمل') : '';
   return t + mileage + suffix;
 }
 
@@ -213,7 +218,7 @@ function estimateMarket(text, cat, condition) {
   } else {
     return null;
   }
-  if (condition === 'جديد') v *= 1.12; else if (condition === 'مستعمل - جيد') v *= 0.85;
+  if (condition === 'جديد') v *= 1.12;
   return Math.round(v / 50) * 50;
 }
 

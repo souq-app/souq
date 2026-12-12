@@ -1035,7 +1035,7 @@ function runExtraction(text) {
     const d = ui.draft;
     Object.assign(d, {
       raw: text, auto: true, title: p.title || d.title, cat: p.cat || d.cat, price: p.price ?? d.price,
-      hood: p.hood || d.hood, condition: p.condition || d.condition || 'مستعمل - ممتاز',
+      hood: p.hood || d.hood, condition: p.condition || d.condition || 'مستعمل',
       priceType: p.priceType || d.priceType, minOffer: p.minOffer ?? d.minOffer,
     });
     const tx = detectTaxo(d.cat, text + ' ' + enQueryToAr(text));
@@ -1060,7 +1060,7 @@ function publish() {
   if (!S.account.phone) { ui.afterLink = () => publish(); openLinkSheet('phone'); return toast('وثّق جوالك أول عشان تنشر 🔒'); }
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
-  if (!d.condition) d.condition = 'مستعمل - ممتاز';
+  if (!d.condition) d.condition = 'مستعمل';
   let minOffer = null;
   if (d.priceType === 'negotiable') {
     minOffer = d.minOffer ? +d.minOffer : Math.round(d.price * 0.9);
