@@ -21,7 +21,7 @@ const TAXO = {
   phones: {
     level1: 'الشركة', level2: 'الموديل',
     brands: [
-      { id: 'apple', n: ['آيفون', 'iPhone', 'ايفون', 'أبل'], models: [['ip15pm', 'آيفون 15 برو ماكس', 'iPhone 15 Pro Max'], ['ip15p', 'آيفون 15 برو', 'iPhone 15 Pro'], ['ip15', 'آيفون 15', 'iPhone 15'], ['ip14p', 'آيفون 14 برو', 'iPhone 14 Pro'], ['ip14', 'آيفون 14', 'iPhone 14'], ['ip13', 'آيفون 13', 'iPhone 13']] },
+      { id: 'apple', n: ['آيفون', 'iPhone', 'ايفون', 'أبل'], models: [['ip17pm', 'آيفون 17 برو ماكس', 'iPhone 17 Pro Max'], ['ip17p', 'آيفون 17 برو', 'iPhone 17 Pro'], ['ip17', 'آيفون 17', 'iPhone 17'], ['ip16pm', 'آيفون 16 برو ماكس', 'iPhone 16 Pro Max'], ['ip16p', 'آيفون 16 برو', 'iPhone 16 Pro'], ['ip16', 'آيفون 16', 'iPhone 16'], ['ip15pm', 'آيفون 15 برو ماكس', 'iPhone 15 Pro Max'], ['ip15p', 'آيفون 15 برو', 'iPhone 15 Pro'], ['ip15', 'آيفون 15', 'iPhone 15'], ['ip14pm', 'آيفون 14 برو ماكس', 'iPhone 14 Pro Max'], ['ip14p', 'آيفون 14 برو', 'iPhone 14 Pro'], ['ip14', 'آيفون 14', 'iPhone 14'], ['ip13pm', 'آيفون 13 برو ماكس', 'iPhone 13 Pro Max'], ['ip13p', 'آيفون 13 برو', 'iPhone 13 Pro'], ['ip13', 'آيفون 13', 'iPhone 13'], ['ip12', 'آيفون 12', 'iPhone 12'], ['ip11', 'آيفون 11', 'iPhone 11']] },
       { id: 'samsung', n: ['سامسونج', 'Samsung'], models: [['s24u', 'جالكسي S24 ألترا', 'Galaxy S24 Ultra', 'S24 الترا'], ['s23', 'جالكسي S23', 'Galaxy S23'], ['fold', 'جالكسي Z فولد', 'Galaxy Z Fold', 'فولد'], ['a54', 'جالكسي A54', 'Galaxy A54']], alias: ['جالكسي'] },
       { id: 'google', n: ['جوجل بكسل', 'Google Pixel', 'بكسل'], models: [['p8p', 'بكسل 8 برو', 'Pixel 8 Pro'], ['p8', 'بكسل 8', 'Pixel 8']] },
       { id: 'huawei', n: ['هواوي', 'Huawei'], models: [['p60', 'P60', 'P60'], ['mate', 'ميت 60', 'Mate 60']] },

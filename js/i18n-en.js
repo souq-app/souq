@@ -241,7 +241,7 @@
   R(/^(\d+) إعلان خلال (\d+) كم$/, m => `${pl(m[1], 'listing', 'listings')} within ${m[2]} km`);
   R(/^(\d+) إعلان خلال (\d+) كم من حي (.+)$/, m => `${pl(m[1], 'listing', 'listings')} within ${m[2]} km of ${noun(m[3])}`);
   R(/^(\d+) إعلان مطابق الحين ←$/, m => `${pl(m[1], 'matching listing', 'matching listings')} now →`);
-  R(/^حي (.+?)(?:، الرياض)?$/, m => (HOODS_EN[m[1]] ? HOODS_EN[m[1]] + (m[0].includes('الرياض') ? ', Riyadh' : '') : null));
+  R(/^حي (.+?)(?:، (.+))?$/, m => (HOODS_EN[m[1]] ? HOODS_EN[m[1]] + (m[2] ? ', ' + noun(m[2]) : '') : null));
   R(/^المسافة من حي (.+)$/, m => `Distance from ${noun(m[1])}`);
   R(/^الأقرب لحي (.+)$/, m => `Nearest to ${noun(m[1])}`);
   R(/^عرض كل التعليقات \((\d+)\)$/, m => `View all comments (${m[1]})`);
@@ -257,11 +257,11 @@
   R(/^عضو منذ (\d+)$/, m => `Member since ${m[1]}`);
   R(/^في (.+)$/, m => (EN_NOUNS.has(m[1]) ? `in ${EN_NOUNS.get(m[1])}` : null));
   R(/^أنت: (.+)$/, m => `You: ${tr(m[1])}`);
-  R(/^متوسط سعر (.+) المطابقة لطلبك في الرياض حوالي$/, m => `Average price for matching “${W(m[1])}” in Riyadh is about`);
+  R(/^متوسط سعر (.+) المطابقة لطلبك حوالي$/, m => `Average price for matching “${W(m[1])}” is about`);
   const COUNT = { 'خيار واحد': 'one option', 'خيارين': 'two options' };
   const cw = s => COUNT[s] ?? s.replace(/^(\d+) (?:خيارات|خيار)$/, '$1 options');
-  R(/^(حصلت لك|ما لقيت نفس الطلب بالضبط، بس حصلت لك) (.+?) من (.+?)(?: بحدود ([\d,]+) ر\.س)?(?: قريبة من (.+?)| في الرياض) 👇$/,
-    m => `${m[1] === 'حصلت لك' ? 'Found you' : 'Couldn’t find an exact match, but found you'} ${cw(m[2])} for “${W(m[3])}”${m[4] ? ` around ${m[4]} SAR` : ''}${m[5] ? ` near ${noun(m[5])}` : ' in Riyadh'} 👇`);
+  R(/^(حصلت لك|ما لقيت نفس الطلب بالضبط، بس حصلت لك) (.+?) من (.+?)(?: بحدود ([\d,]+) ر\.س)?(?: قريبة من (.+?)| في (.+?))? 👇$/,
+    m => `${m[1] === 'حصلت لك' ? 'Found you' : 'Couldn’t find an exact match, but found you'} ${cw(m[2])} for “${W(m[3])}”${m[4] ? ` around ${m[4]} SAR` : ''}${m[5] ? ` near ${noun(m[5])}` : m[6] ? ` in ${noun(m[6])}` : ''} 👇`);
   R(/^ما فيه شي حالياً بميزانيتك ([\d,]+) ر\.س 😕 أرخص خيار موجود بـ ([\d,]+) ر\.س\. اضغط «نبّهني إذا نزل» وأبلغك أول ما ينزل إعلان بسعرك 🎯$/,
     m => `Nothing within your ${m[1]} SAR budget right now 😕 The cheapest option is ${m[2]} SAR. Turn on demand radar and I’ll tell you as soon as one is posted at your price 🎯`);
   R(/^للأسف ما لقيت إعلانات عن «(.+)» حالياً 😕 اضغط 🎯 «نبّهني إذا نزل»، وأول ما ينزل إعلان أبلغك\.$/,
@@ -276,14 +276,14 @@
   R(/^إعلانك «(.+)» طابق (?:(\d+) طلبات تنبيه|طلب رادار)$/, m => `Your listing “${tr(m[1])}” matched ${m[2] ? m[2] + ' radar requests' : 'a radar request'}`);
   R(/^🛒 (.+?) يبحث عن «(.+)» بحد أقصى$/, m => `🛒 ${noun(m[1])} is looking for “${W(m[2])}” up to`);
   R(/^🎯 تم تفعيل التنبيه(?: — (\d+) إعلان يطابق طلبك الحين)?$/, m => `🎯 Radar on${m[1] ? ` — ${pl(m[1], 'listing matches', 'listings match')} now` : ''}`);
-  R(/^📍 موقعك الحين: حي (.+)، الرياض$/, m => `📍 Your location: ${noun(m[1])}, Riyadh`);
+  R(/^📍 موقعك الحين: حي (.+)، (.+)$/, m => `📍 Your location: ${noun(m[1])}, ${noun(m[2])}`);
   R(/^📍 موقعك: حي (.+)$/, m => `📍 Location: ${noun(m[1])}`);
   R(/^✨ تم الاستخراج — كمّل: (.+)$/, m => `✨ Extracted — still need: ${m[1].split(' و ').map(x => ({ 'الفئة': 'category', 'السعر': 'price' })[x] || x).join(' and ')}`);
   R(/^(.+) قريباً — بنبلغك أول ما تتوفر$/, m => `${m[1]} coming soon — we’ll let you know`);
   R(/^أبشر، موافق على ([\d,]+) 🤝 متى تبي تمر؟$/, m => `Deal, I accept ${m[1]} 🤝 When can you come?`);
   R(/^آخر شي ([\d,]+) ولا تكسر خاطري 😄$/, m => `${m[1]} is my last price 😄`);
-  R(/^في حي (.*) بالرياض، أرسل لك اللوكيشن على الواتساب 📍$/, m => `In ${noun(m[1])}, Riyadh — I’ll send the location on WhatsApp 📍`);
-  R(/^(.+?)، (جديد|مستعمل - ممتاز|مستعمل - جيد)\. متوفر في حي (.+) بالرياض\.$/, m => `${tr(m[1])}, ${noun(m[2]).toLowerCase()}. Available in ${noun(m[3])}, Riyadh.`);
+  R(/^في حي (.*)، (.+)، أرسل لك اللوكيشن على الواتساب 📍$/, m => `In ${noun(m[1])}, ${noun(m[2])} — I’ll send the location on WhatsApp 📍`);
+  R(/^(.+?)، (جديد|مستعمل - ممتاز|مستعمل - جيد)\. متوفر في حي (.+)، (.+)\.$/, m => `${tr(m[1])}, ${noun(m[2]).toLowerCase()}. Available in ${noun(m[3])}, ${noun(m[4])}.`);
   R(/^سومك (\d[\d,]*)$/, m => `Offer ${m[1]}`);
   R(/^💬 (.+)$/, m => { const x = lookupDeep(m[1]); return x == null ? null : `💬 ${x}`; });
   R(/^منذ (\d+)$/, m => `since ${m[1]}`);
@@ -816,3 +816,142 @@ Object.entries({
   '⬆️ إعلانك صار أول القائمة — وتأكّد توفره اليوم ✓': '⬆️ Your listing is back on top — and confirmed available today ✓',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
 EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً بطارية 90% السعر 2900 في النرجس قابل للتفاوض', 'e.g. iPhone 14 Pro 256 purple, very clean, battery 90%, price 2900 in An Narjis, negotiable');
+
+/* v3.7 — all cities, more categories, new sample listings */
+(() => {
+  const places = {
+    'جدة': 'Jeddah', 'مكة': 'Makkah', 'المدينة': 'Madinah', 'الدمام': 'Dammam', 'الخبر': 'Khobar', 'الأحساء': 'Al Ahsa', 'الجبيل': 'Jubail',
+    'الطائف': 'Taif', 'أبها': 'Abha', 'خميس مشيط': 'Khamis Mushait', 'تبوك': 'Tabuk', 'بريدة': 'Buraidah', 'عنيزة': 'Unaizah', 'حائل': 'Hail',
+    'جازان': 'Jazan', 'نجران': 'Najran', 'ينبع': 'Yanbu', 'الخرج': 'Al Kharj', 'الباحة': 'Al Baha', 'الجوف': 'Al Jouf', 'عرعر': 'Arar',
+  };
+  const hoods = {
+    'الحمراء': 'Al Hamra', 'الشاطئ': 'Ash Shati', 'الصفا': 'As Safa', 'النعيم': 'An Naeem', 'السلامة': 'As Salamah', 'المروة': 'Al Marwah', 'أبحر الشمالية': 'North Obhur', 'الزهراء': 'Az Zahra', 'البوادي': 'Al Bawadi', 'الرحاب': 'Ar Rehab',
+    'العزيزية': 'Al Aziziyah', 'الشوقية': 'Ash Shawqiyah', 'العوالي': 'Al Awali', 'النسيم': 'An Naseem', 'الزاهر': 'Az Zaher', 'الششة': 'Ash Shisha',
+    'قباء': 'Quba', 'العيون': 'Al Uyun', 'شوران': 'Shuran', 'الحرة الشرقية': 'Eastern Harrah', 'سلطانة': 'Sultanah', 'الدفاع': 'Ad Difa',
+    'الشاطئ الغربي': 'West Shati', 'الفيصلية': 'Al Faisaliyah', 'النور': 'An Noor', 'الجلوية': 'Al Jalawiyah', 'المزروعية': 'Al Mazruiyah', 'الفيحاء': 'Al Fayha',
+    'العقربية': 'Al Aqrabiyah', 'الراكة': 'Ar Rakah', 'الثقبة': 'Ath Thuqbah', 'الحزام الذهبي': 'Golden Belt', 'الخبر الشمالية': 'North Khobar', 'الجسر': 'Al Jisr',
+    'المبرز': 'Al Mubarraz', 'الهفوف': 'Al Hofuf', 'محاسن': 'Mahasin', 'المزروع': 'Al Mazrua', 'الفناتير': 'Al Fanateer', 'الدفي': 'Ad Dafi', 'جلمودة': 'Jalmudah',
+    'الحوية': 'Al Hawiyah', 'شهار': 'Shihar', 'الشفا': 'Ash Shafa', 'القمرية': 'Al Qamariyah', 'الوشحاء': 'Al Washha',
+    'المنسك': 'Al Mansak', 'الخالدية': 'Al Khalidiyah', 'السد': 'As Sadd', 'المفتاحة': 'Al Muftaha', 'الراقي': 'Ar Raqi', 'ضمك': 'Dhamak', 'الموسى': 'Al Mousa',
+    'المصيف': 'Al Masif', 'الأخضر': 'Al Akhdar', 'المروج الشمالي': 'North Muruj', 'الإسكان': 'Al Iskan', 'الريان': 'Ar Rayyan', 'الخليج': 'Al Khaleej', 'النقع': 'An Naqa',
+    'الشبيلي': 'Ash Shubaili', 'الفاخرية': 'Al Fakhiriyah', 'المنتزه': 'Al Muntazah', 'النقرة': 'An Nuqrah', 'الزبارة': 'Az Zubarah',
+    'الروابي': 'Ar Rawabi', 'السويس': 'As Suways', 'المطار': 'Al Matar', 'الفهد': 'Al Fahd', 'الضيافة': 'Ad Diyafah', 'أبا السعود': 'Aba As Saud',
+    'الصريف': 'As Sarif', 'السميري': 'As Sumairi', 'ينبع الصناعية': 'Yanbu Industrial', 'السيح': 'As Sih', 'الخزامى': 'Al Khuzama',
+    'الحاوية': 'Al Hawiyah (Baha)', 'شهبة': 'Shahbah', 'سكاكا': 'Sakaka', 'دومة الجندل': 'Dumat Al Jandal', 'المساعدية': 'Al Musaadiyah', 'الناصرية': 'An Nasiriyah',
+  };
+  Object.assign(window.HOODS_EN, hoods);
+  [places, hoods].forEach(o => Object.entries(o).forEach(([k, v]) => EN_NOUNS.set(k, v)));
+  Object.entries({
+    'عقارات': 'Real estate', 'إلكترونيات': 'Electronics', 'أجهزة منزلية': 'Home appliances', 'ألعاب فيديو': 'Video games', 'قطع غيار': 'Car parts',
+    'حيوانات ومواشي': 'Animals & livestock', 'أزياء وعطور': 'Fashion & perfumes', 'مستلزمات أطفال': 'Kids & baby', 'رياضة وكشتات': 'Sports & camping', 'معدات': 'Equipment', 'أخرى': 'Other',
+  }).forEach(([k, v]) => EN_NOUNS.set(k, v));
+  Object.entries({
+    'اختر المدينة': 'City', 'كل المدن': 'All cities', 'أو اختر مدينتك وحيّك': 'Or pick your city and district',
+    'ابحث عن حي أو مدينة… (مثلاً: حطين، جدة)': 'Search a district or city… (e.g. Hittin, Jeddah)',
+    'اختر المدينة والحي — يظهر للناس اسم الحي بس': 'Pick the city and district — people only see the district name',
+    'ما لقينا حي مسجّل قريب منك — اختر حيّك يدوياً 🙏': "We couldn't find a listed district near you — pick yours manually 🙏",
+    // sample listings
+    'شقة للإيجار 3 غرف وصالة — دور ثاني': 'Apartment for rent, 3 bedrooms + living room — 2nd floor',
+    'شقة نظيفة في عمارة جديدة، 3 غرف نوم وصالة ومطبخ راكب و2 دورة مياه. الإيجار سنوي يدفع على دفعتين. قريبة من الخدمات.': 'Clean apartment in a new building: 3 bedrooms, living room, fitted kitchen and 2 bathrooms. Yearly rent paid in two installments. Close to services.',
+    'فيلا درج داخلي مع ملحق — للبيع': 'Villa with internal stairs and annex — for sale',
+    'مساحة 375م، شارع 15 جنوبي، مع ملحق خارجي ومسبح صغير. الصك إلكتروني وجاهزة للإفراغ.': '375 m², south-facing 15 m street, outdoor annex and small pool. Electronic deed, ready for transfer.',
+    'استراحة للإيجار اليومي — مسبح وملعب': 'Rest house for daily rent — pool and pitch',
+    'مجلس رجال ومجلس نساء، مسبح بفلتر، ملعب صناعي وجلسات خارجية. السعر لليلة في أيام الأسبوع.': "Men's and women's majlis, filtered pool, artificial pitch and outdoor seating. Price per weekday night.",
+    'ماك بوك برو 14 M3 — 16 رام 512': 'MacBook Pro 14 M3 — 16GB RAM, 512GB',
+    'دورات البطارية 61، معه الشاحن والكرتون. استخدام مكتبي خفيف وما فيه أي خدوش.': '61 battery cycles, with charger and box. Light office use, no scratches.',
+    'شاشة سامسونج 65 بوصة 4K سمارت': 'Samsung 65" 4K smart TV',
+    'موديل 2023 مع الريموت والقاعدة. السبب: ركّبت شاشة أكبر.': '2023 model with remote and stand. Selling because I got a bigger one.',
+    'كاميرا كانون R6 مع عدسة 24-105': 'Canon R6 camera with 24-105 lens',
+    'عدد الشتر 18 ألف، مع بطاريتين وشنطة. نظيفة جداً.': '18k shutter count, two batteries and a bag. Very clean.',
+    'سماعات ايربودز برو 2 — جديدة مغلفة': 'AirPods Pro 2 — new, sealed',
+    'هدية وما احتجتها، مغلفة بالكرتون مع الفاتورة.': "A gift I didn't need, sealed in box with receipt.",
+    'ثلاجة إل جي بابين 24 قدم — انفرتر': 'LG two-door fridge 24 ft — inverter',
+    'استخدام سنة ونص، تبريد ممتاز وموفرة للكهرباء. البيع بسبب النقل.': 'Used 1.5 years, cools great and saves power. Selling because of a move.',
+    'غسالة سامسونج أوتوماتيك 9 كيلو': 'Samsung automatic washer 9 kg',
+    'شغالة 100% بدون أي مشاكل، فيها خدش بسيط من الجنب.': 'Works 100% with no issues, small scratch on the side.',
+    'مكيف سبليت جري 24 ألف وحدة — حار بارد': 'Gree split AC 24k BTU — hot & cold',
+    'مستعمل صيف واحد، مع الريموت. يحتاج فك وتركيب على حساب المشتري.': 'Used one summer, with remote. Buyer covers removal and installation.',
+    'بلايستيشن 5 مع يدين و3 ألعاب': 'PlayStation 5 with two controllers and 3 games',
+    'نسخة السي دي، معه يد أصلية ثانية وألعاب: فيفا، كول اوف ديوتي، سبايدر مان.': 'Disc edition, with a second original controller and games: FIFA, Call of Duty, Spider-Man.',
+    'نينتندو سويتش OLED — أبيض': 'Nintendo Switch OLED — white',
+    'مع ماريو كارت وزيلدا، والكرتون كامل.': 'With Mario Kart and Zelda, full box.',
+    'جنوط لاندكروزر 20 بوصة مع كفرات': 'Land Cruiser 20" rims with tires',
+    'جنوط وكالة مع كفرات ميشلان ممشى بسيط، أربع حبات.': 'Original dealer rims with low-mileage Michelin tires, set of four.',
+    'شاشة أندرويد لكامري 2015-2017': 'Android screen for Camry 2015–2017',
+    'تدعم كاربلاي وأندرويد أوتو، مع الإطار والأسلاك.': 'Supports CarPlay and Android Auto, with frame and wiring.',
+    'طلي نعيمي عمر 8 شهور': 'Naimi lamb, 8 months old',
+    'طلي سمين ومربى على الشعير والبرسيم، سليم من العيوب.': 'Well-fed lamb raised on barley and alfalfa, no defects.',
+    'قطة شيرازي أنثى — مطعمة': 'Female Persian cat — vaccinated',
+    'عمرها 4 شهور، أليفة ومتعودة على الرمل، معها جوازها والتطعيمات.': '4 months old, friendly and litter-trained, with passport and vaccinations.',
+    'حاشي مجهم عمر سنتين': 'Mujaham young camel, 2 years old',
+    'حاشي مجهم سليم، مناسب للتربية أو الذبح.': 'Healthy Mujaham camel, good for breeding or slaughter.',
+    'عطر توم فورد عود وود 100 مل': 'Tom Ford Oud Wood perfume 100 ml',
+    'أصلي من الوكيل، مغلف. أقدر أرسل الفاتورة.': 'Original from the dealer, sealed. I can send the receipt.',
+    'شنطة كوتش أصلية — بني': 'Original Coach bag — brown',
+    'استخدام مرتين، مع الكيس والكرت.': 'Used twice, with dust bag and card.',
+    'عربية أطفال ماماز آند باباز مع كرسي سيارة': 'Mamas & Papas stroller with car seat',
+    'نظيفة جداً، تنطوي بسهولة، مع غطاء المطر.': 'Very clean, folds easily, with rain cover.',
+    'سيارة كهربائية للأطفال — ريموت': "Kids' electric car — remote control",
+    'البطارية تحتاج شحن ساعة وتكفي ساعتين لعب.': 'Battery charges in an hour and lasts two hours of play.',
+    'سير مشي كهربائي — يتحمل 120 كيلو': 'Electric treadmill — up to 120 kg',
+    'استخدام خفيف، ينطوي ويوفر مساحة.': 'Lightly used, folds to save space.',
+    'عدة كشتة كاملة — خيمة وكراسي وشواية': 'Full camping kit — tent, chairs and grill',
+    'خيمة 4×4، 6 كراسي، شواية فحم، مطبخ متنقل وإضاءة.': '4×4 tent, 6 chairs, charcoal grill, portable kitchen and lighting.',
+    'دباب ياماها رابتر 700 — 2021': 'Yamaha Raptor 700 ATV — 2021',
+    'نظيف جداً مع استمارة، صيانة دورية.': 'Very clean with registration, regularly serviced.',
+    'مولد كهرباء هوندا 7 كيلو': 'Honda 7 kW generator',
+    'ساعات تشغيل قليلة، يشتغل من أول ضغطة.': 'Low running hours, starts first time.',
+    'عدة نجارة كاملة — منشار ودريل وصاروخ': 'Full carpentry tool set — saw, drill and grinder',
+    'ماركة ديوالت وبوش، كلها شغالة.': 'DeWalt and Bosch, all working.',
+    'مجموعة كتب روايات عربية — 40 كتاب': 'Arabic novels collection — 40 books',
+    'روايات ومجموعات قصصية بحالة ممتازة.': 'Novels and short-story collections in excellent condition.',
+    'هايلكس 2022 غمارتين — ممشى 60 ألف': 'Hilux 2022 double cab — 60k km',
+    'فل كامل دبل، بدون حوادث، صيانة الوكالة.': 'Fully loaded 4x4, no accidents, dealer-serviced.',
+    'هيونداي سوناتا 2020 — نظيفة': 'Hyundai Sonata 2020 — clean',
+    'ممشى 110 ألف، كل الصيانات عند الوكالة، بدون رش.': '110k km, all services at the dealer, original paint.',
+    'آيفون 15 — 128 جيجا أزرق': 'iPhone 15 — 128GB blue',
+    'البطارية 93%، مع كفر وشاحن.': 'Battery 93%, with case and charger.',
+    'سامسونج جالكسي A55 — جديد': 'Samsung Galaxy A55 — new',
+    'جديد مغلف بالضمان.': 'New, sealed, with warranty.',
+    'مجلس عربي مودرن 12 متر': 'Modern Arabic majlis, 12 m',
+    'مجلس مع مساند وطاولات، استخدام سنة.': 'Majlis with cushions and tables, used one year.',
+    'ساعة كاسيو إديفيس — كرونو': 'Casio Edifice chronograph watch',
+    'نظيفة مع العلبة.': 'Clean, with box.',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  Object.entries({
+    'مكتب الديار العقاري': 'Al Diyar Real Estate', 'استراحات الواحة': 'Al Waha Rest Houses', 'عبدالله الغامدي': 'Abdullah Al-Ghamdi', 'مصور مكة': 'Makkah Photographer',
+    'أم فهد': 'Umm Fahad', 'نواف': 'Nawaf', 'سعد': 'Saad', 'بدر': 'Badr', 'يزن': 'Yazan', 'تشليح القصيم': 'Qassim Scrapyard', 'محل الصوتيات': 'Car Audio Shop',
+    'أبو مشعل': 'Abu Mishal', 'مزرعة حائل': 'Hail Farm', 'أم ريان': 'Umm Rayan', 'خالد': 'Khalid', 'هشام': 'Hisham', 'أبو عبدالعزيز': 'Abu Abdulaziz',
+    'فهد الثبيتي': 'Fahad Al-Thubaiti', 'مؤسسة البناء': 'Al Binaa Est.', 'أبو علي': 'Abu Ali', 'معرض القصيم': 'Qassim Motors', 'أبو سلطان': 'Abu Sultan',
+    'حسن': 'Hassan', 'مازن': 'Mazen',
+  }).forEach(([k, v]) => EN_NOUNS.set(k, v));
+  EN_RULES.push([/^(\d+) إعلان في (.+) · أقربها على بعد (\d+) كم$/, m => `${m[1]} listing${m[1] === '1' ? '' : 's'} in ${noun(m[2])} · nearest is ${m[3]} km away`]);
+  EN_RULES.push([/^أقرب إعلان لك على بعد (\d+) كم$/, m => `The nearest listing is ${m[1]} km away`]);
+  EN_RULES.push([/^ما لقينا حي أو مدينة باسم «(.+)»$/, m => `No district or city called “${m[1]}”`]);
+  EN_RULES.push([/^📍 (.+)$/, m => (EN_NOUNS.has(m[1]) ? `📍 ${EN_NOUNS.get(m[1])}` : null)]);
+})();
+/* v3.7 — English search words for cities, new districts and categories */
+(() => {
+  const Q = (re, ar) => EN_QUERY.unshift([re, ` ${ar} `]);
+  const words = [
+    [/\b(apartments?|flats?)\b/g, 'شقه'], [/\bvillas?\b/g, 'فيلا'], [/\b(land|plot)\b/g, 'ارض'], [/\bfor rent|rent(al)?\b/g, 'للايجار'], [/\brest ?house\b/g, 'استراحه'],
+    [/\b(laptops?|macbook)\b/g, 'لابتوب'], [/\b(tvs?|television)\b/g, 'تلفزيون'], [/\bcameras?\b/g, 'كاميرا'], [/\bairpods\b/g, 'ايربودز'], [/\b(headphones|earbuds)\b/g, 'سماعات'], [/\bipad\b/g, 'ايباد'],
+    [/\b(fridges?|refrigerators?)\b/g, 'ثلاجه'], [/\bwashing machines?|washers?\b/g, 'غساله'], [/\b(ac|air ?conditioners?)\b/g, 'مكيف'], [/\bmicrowaves?\b/g, 'ميكرويف'],
+    [/\b(playstation|ps5|ps4)\b/g, 'بلايستيشن'], [/\bxbox\b/g, 'اكس بوكس'], [/\b(nintendo|switch)\b/g, 'سويتش'],
+    [/\b(rims?|wheels?)\b/g, 'جنوط'], [/\btires?|tyres?\b/g, 'كفرات'], [/\b(car )?parts\b/g, 'قطع غيار'],
+    [/\b(sheep|lambs?)\b/g, 'غنم'], [/\bcamels?\b/g, 'حاشي'], [/\bhorses?\b/g, 'حصان'], [/\bcats?\b/g, 'قطه'], [/\bdogs?\b/g, 'كلب'], [/\bbirds?|parrots?\b/g, 'طيور'],
+    [/\b(perfumes?|fragrances?|oud)\b/g, 'عطر'], [/\b(bags?|handbags?)\b/g, 'شنطه'], [/\b(abaya|abayas)\b/g, 'عبايه'],
+    [/\b(strollers?|prams?)\b/g, 'عربيه اطفال'], [/\b(kids|baby|toys?)\b/g, 'للاطفال'],
+    [/\b(bikes?|bicycles?)\b/g, 'دراجه'], [/\b(atv|quad)\b/g, 'دباب'], [/\btreadmills?\b/g, 'سير مشي'], [/\b(tents?|camping)\b/g, 'خيمه'],
+    [/\bgenerators?\b/g, 'مولد'], [/\b(tools?|drill)\b/g, 'دريل'], [/\b(excavators?|equipment)\b/g, 'معدات'],
+  ];
+  const cityEn = { 'جدة': 'jedd?ah', 'مكة': 'mecca|makkah', 'المدينة': 'madinah|medina', 'الدمام': 'dammam', 'الخبر': 'khobar', 'الأحساء': 'al ?ahsa|hofuf', 'الجبيل': 'jubail',
+    'الطائف': 'taif', 'أبها': 'abha', 'خميس مشيط': 'khamis(?: mushait)?', 'تبوك': 'tabuk', 'بريدة': 'buraid?ah', 'عنيزة': 'unaizah', 'حائل': 'hail', 'جازان': 'jazan|jizan',
+    'نجران': 'najran', 'ينبع': 'yanbu', 'الخرج': 'kharj', 'الباحة': 'baha', 'الجوف': 'jouf', 'عرعر': 'arar', 'الرياض': 'riyadh' };
+  for (const [ar, en] of Object.entries(cityEn)) Q(new RegExp(`\\b(?:al[\\s-]?)?(?:${en})\\b`, 'g'), ar);
+  words.forEach(([re, ar]) => Q(re, ar));
+  window.addEventListener('DOMContentLoaded', () => Object.entries(HOODS_EN).filter(([ar]) => HOODS[ar] && HOODS[ar].city !== 'الرياض').forEach(([ar, en]) => {
+    const core = en.toLowerCase().replace(/ \(.*\)$/, '').replace(/^(al|an|as|ar|ad|ash|az|ath)\s+/, '');
+    Q(new RegExp(`\\b(?:(?:al|an|as|ar|ad|ash|az|ath)[\\s-]?)?${core.replace(/\s+/g, '[\\s-]?')}\\b(?:\\s+district)?`, 'g'), ar);
+  }));
+})();

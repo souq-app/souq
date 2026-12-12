@@ -1188,7 +1188,7 @@ Object.assign(EXTRA_ACTIONS, {
     const v = ($('#delConfirm')?.value || '').trim().toLowerCase();
     if (v !== 'حذف' && v !== 'delete') return toast('اكتب «حذف» للتأكيد');
     closeSheet(true); clearStack();
-    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S);
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S);
     S.account = { phone: null, email: null };
     USER.name = 'عبدالرحمن'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
   },
@@ -1526,8 +1526,9 @@ function obHTML() {
     return `<div class="ob-top"><button class="ibtn" data-action="ob-go" data-s="3" aria-label="رجوع">${icon('back', 'sm')}</button><span class="ob-n num" dir="ltr">2 / 3</span></div>
       <div class="ob-mid left"><h1>وين ساكن؟</h1><p>عشان نوريك الإعلانات القريبة منك أول. ما نعرض موقعك لأحد.</p>
         <button class="btn block big outline" data-action="ob-gps">${icon('pin', 'sm')} <b>حدّد موقعي تلقائياً</b></button>
-        <div class="ob-sub">أو اختر حيّك</div>
-        <div class="ob-hoods">${Object.keys(HOODS).map(h => `<button class="chip ${S.hood === h ? 'on' : ''}" data-action="ob-hood" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div>
+        <div class="ob-sub">أو اختر مدينتك وحيّك</div>
+        <div class="chips ob-cities">${CITIES.map(c => `<button class="chip sm ${(ui.obCity || cityOf(S.hood)) === c.id ? 'on' : ''}" data-action="ob-city" data-c="${c.id}">${c.id}</button>`).join('')}</div>
+        <div class="ob-hoods">${hoodsOf(ui.obCity || cityOf(S.hood)).map(h => `<button class="chip ${S.hood === h ? 'on' : ''}" data-action="ob-hood" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div>
       </div>
       <div class="ob-bot"><button class="btn lime block big" data-action="ob-go" data-s="5">التالي — حي ${esc(S.hood)}</button></div>`;
   }
@@ -1577,13 +1578,14 @@ function obFinish(msg) {
 Object.assign(EXTRA_ACTIONS, {
   'ob-go': d => { ob.step = +d.s; haptic(5); obRender(); },
   'ob-hood': d => { S.hood = d.v; save(); haptic(5); obRender(); },
+  'ob-city': d => { ui.obCity = d.c; const x = $('.ob-cities')?.scrollLeft || 0; haptic(4); obRender(); const c = $('.ob-cities'); if (c) c.scrollLeft = x; },
   'ob-gps': () => {
     if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً');
     toast('جاري تحديد موقعك…');
     navigator.geolocation.getCurrentPosition(pos => {
       const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       const [best, dk] = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], p)]).sort((a, b) => a[1] - b[1])[0];
-      if (dk > 40) return toast('يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏');
+      if (dk > 40) return toast('ما لقينا حي مسجّل قريب منك — اختر حيّك يدوياً 🙏');
       S.hood = best; save(); obRender(); toast(`📍 حي ${best}`);
     }, () => toast('ما قدرنا نحدد موقعك — اختر حيّك من القائمة'), { timeout: 8000 });
   },

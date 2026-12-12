@@ -112,8 +112,9 @@ const ICONS = {
   zoom: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   eyeOff: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.5 9.5 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
+Object.assign(ICONS, ICONS_EXTRA);
 const icon = (n, cls = '') => { if (IS_EN && (n === 'back' || n === 'chevL')) n = n === 'back' ? 'chevL' : 'back'; return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`; };
-const CAT_ICON = { phones: 'mobile', cars: 'car', furniture: 'sofa', watches: 'watch' };
+const CAT_ICON = { phones: 'mobile', cars: 'car', furniture: 'sofa', watches: 'watch', ...CAT_ICON_EXTRA };
 
 /* ───────── State ───────── */
 const STORE_KEY = 'souq_state_v2';
@@ -178,7 +179,7 @@ S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
 if (S.account.since) USER.since = S.account.since;
 if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
-migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S);
+migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -657,13 +658,13 @@ function renderHome() {
   const st = S.settings, sortKey = SORTS[st.homeSort] ? st.homeSort : 'new';
   const list = active().filter(l => ui.cat === 'all' || (l.cat === ui.cat && homeSubFilter(l)))
     .filter(l => !st.homeConfirmed || isConfirmed(l)).sort(SORTS[sortKey][1]);
-  const near5 = active().filter(l => dist(l) <= 5).length;
+  const near5 = active().filter(l => dist(l) <= 5).length, myCity = cityOf(S.hood), inCity = active().filter(l => cityOf(l.hood) === myCity).length, nearest = Math.min(...active().map(dist));
   baseEl().innerHTML = `
     <div class="ptr" id="ptr">${icon('refresh', 'sm')}</div>
     ${appbarHTML('الرئيسية', homeDockHTML())}
     <div class="big-title">
       <h1>الرئيسية</h1>
-      <button class="loc-btn" data-action="pick-hood">${icon("pin", "xs")} <span><b>حي ${S.hood}</b>، الرياض</span> ${icon("chev", "xs")}</button>
+      <button class="loc-btn" data-action="pick-hood">${icon("pin", "xs")} <span><b>حي ${S.hood}</b>، ${cityOf(S.hood)}</span> ${icon("chev", "xs")}</button>
     </div>
     <div class="search fake" data-action="open-search" role="button" tabindex="0">
       ${icon('search', 'sm')}<span class="sph">ابحث أو اسأل المساعد</span>
@@ -677,7 +678,7 @@ function renderHome() {
     ${homeSubHTML()}
     <button class="near" data-action="nearby">
       <span class="near-ico">${icon('map', 'sm')}</span>
-      <span><b>الإعلانات القريبة على الخريطة</b><span>${near5} إعلان خلال 5 كم من حي ${S.hood}</span></span>
+      <span><b>الإعلانات القريبة على الخريطة</b><span>${near5 ? `${near5} إعلان خلال 5 كم من حي ${S.hood}` : inCity ? `${inCity} إعلان في ${myCity} · أقربها على بعد ${Math.max(1, Math.round(nearest))} كم` : `أقرب إعلان لك على بعد ${Math.round(nearest)} كم`}</span></span>
       <span class="go">${icon('chevL', 'sm')}</span>
     </button>
     ${ui.cat === 'all' ? wantedHTML() : ''}
@@ -763,7 +764,7 @@ function resultsMsgHTML(m) {
     ${items.length ? `<div class="hs" style="margin:0 -18px">${items.map(miniHTML).join('')}</div>` : ''}
     <div class="insight">
       <div class="insight-top">
-        <div><h4>نظرة على الأسعار</h4><p>متوسط سعر ${esc(m.radar.item)} المطابقة لطلبك في الرياض حوالي <b class="num">${fmt(avgP)} ر.س</b></p></div>
+        <div><h4>نظرة على الأسعار</h4><p>متوسط سعر ${esc(m.radar.item)} المطابقة لطلبك حوالي <b class="num">${fmt(avgP)} ر.س</b></p></div>
         ${sparkSVG(series)}
       </div>
       <div class="range-bar"><i class="avg" style="${IS_EN ? "left" : "right"}:${pos(avgP)}%" data-l="${T("المتوسط")}"></i>${budget ? `<i class="bud" style="${IS_EN ? "left" : "right"}:${pos(clamp(budget, lo, hi))}%" data-l="${T("ميزانيتك")}"></i>` : ''}</div>
@@ -789,10 +790,10 @@ function assistantAnswer(text) {
   text = enQueryToAr(text);
   const cat = detectCat(text);
   const budget = extractPrice(text)?.value || null;
-  const hood = detectHood(text);
+  const hood = detectHood(text), city = hood ? null : detectCity(text);
   const kws = keywords(text, budget);
   if (!cat && !kws.length) return { from: 'bot', type: 'text', text: 'ما فهمت عليك زين 😅\nوش السلعة اللي تدور عليها؟ مثلاً: «أبي آيفون 14 بحدود 2500» أو «كنب تحت 2000 في الياسمين».' };
-  let pool = active().filter(l => !cat || l.cat === cat);
+  let pool = active().filter(l => (!cat || l.cat === cat) && (!city || cityOf(l.hood) === city));
   let exact = true;
   if (kws.length) {
     const rel = pool.filter(l => kwScore(l.title, kws) >= 0.5);
@@ -811,7 +812,7 @@ function assistantAnswer(text) {
   const label = itemLabel(kws, cat);
   let txt, tip = '';
   if (within.length) {
-    txt = `${exact ? 'حصلت لك' : 'ما لقيت نفس الطلب بالضبط، بس حصلت لك'} ${countWord(within.length)} من ${label}${budget ? ` بحدود ${fmt(budget)} ر.س` : ''}${hood ? ` قريبة من ${hood}` : ' في الرياض'} 👇`;
+    txt = `${exact ? 'حصلت لك' : 'ما لقيت نفس الطلب بالضبط، بس حصلت لك'} ${countWord(within.length)} من ${label}${budget ? ` بحدود ${fmt(budget)} ر.س` : ''}${hood ? ` قريبة من ${hood}` : city ? ` في ${city}` : ''} 👇`;
   } else {
     txt = `ما فيه شي حالياً بميزانيتك ${fmt(budget)} ر.س 😕 أرخص خيار موجود بـ ${fmt(Math.min(...prices))} ر.س. اضغط «نبّهني إذا نزل» وأبلغك أول ما ينزل إعلان بسعرك 🎯`;
     within = pool.slice().sort((a, b) => a.price - b.price).slice(0, 3);
@@ -854,7 +855,7 @@ function openRadarSheet(pref = {}) {
       <div class="field"><label>وش تدور عليه؟</label><input class="input" name="item" required value="${esc(pref.item || '')}" placeholder="مثلاً: آيفون 14 برو"></div>
       <div class="field"><label>القسم</label><select class="input" name="cat"><option value="">أي قسم</option>${CATS.map(c => `<option value="${c.id}" ${pref.cat === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div>
       <div class="field"><label>أقصى سعر</label><div class="money"><input class="input" name="max" type="number" inputmode="numeric" min="1" required value="${pref.max || ''}" placeholder="3000"><span>ر.س</span></div></div>
-      <div class="field"><label>الحي</label><select class="input" name="hood">${['أي حي', ...Object.keys(HOODS)].map(h => `<option ${pref.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+      <div class="field"><label>الحي</label><select class="input" name="hood"><option>أي حي</option>${hoodSelectOpts(pref.hood)}</select></div>
       <button class="btn lime block">تفعيل التنبيه</button>
     </form>`);
 }
@@ -914,7 +915,7 @@ function renderAdd() {
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('ptype', 'hand', 'طريقة التسعير', d.priceType === 'negotiable' ? `على السوم${d.minOffer ? ` · أقل سوم ${fmt(d.minOffer)} ر.س` : ''}` : 'سعر نهائي')}
-      ${row('hood', 'pin', 'الحي', `حي ${d.hood}، الرياض`)}
+      ${row('hood', 'pin', 'الحي', hoodLabel(d.hood))}
       <p class="f-note">${icon('shield', 'xs')} يظهر للناس اسم الحي بس، مو موقعك بالضبط</p>
       ${row('cond', 'badge', 'حالة السلعة', d.condition || '')}
       ${contactModeHTML(d)}
@@ -963,7 +964,7 @@ function openFieldEditor(f) {
   if (f === 'model') body = opts(taxoBrand(d.cat, d.brand).models.map(m => [m[0], IS_EN ? m[2] : m[1]]), d.model, 'set-field');
   if (f === 'year') body = `<div class="year-grid">${YEARS.slice(0, 40).map(y => `<button class="chip sm ${d.year === y ? 'on' : ''}" data-action="set-field" data-v="${y}">${y}</button>`).join('')}</div>`;
   if (f === 'cat') body = opts(CATS.map(c => [c.id, `${c.emoji} ${c.name}`]), d.cat, 'set-field');
-  if (f === 'hood') body = opts(Object.keys(HOODS).map(h => [h, `حي ${h}`, 'الرياض']), d.hood, 'set-field');
+  if (f === 'hood') return openHoodPicker({ act: 'set-field', cur: d.hood, field: 'hood', title: 'الحي', sub: 'اختر المدينة والحي — يظهر للناس اسم الحي بس', gps: false });
   if (f === 'cond') body = opts(CONDITIONS.map(c => [c, c]), d.condition, 'set-field');
   if (f === 'ptype') body = `<form data-form="field" data-f="ptype">
       ${segHTML('ptype', [['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']], d.priceType, 'ptype')}
@@ -1038,7 +1039,7 @@ function runExtraction(text) {
     Object.assign(d, {
       brand: tx.brand || d.brand || null, model: tx.model || (tx.brand && tx.brand !== d.brand ? null : d.model) || null, year: tx.year || d.year || null,
     });
-    if (!d.desc) d.desc = IS_EN ? `${d.title.replace(/ — .*/, '')}, ${T(d.condition).toLowerCase()}. Available in ${T('حي ' + d.hood)}, Riyadh.` : `${d.title.replace(/ — .*/, '')}، ${d.condition}. متوفر في حي ${d.hood} بالرياض.`;
+    if (!d.desc) d.desc = IS_EN ? `${d.title.replace(/ — .*/, '')}, ${T(d.condition).toLowerCase()}. Available in ${T('حي ' + d.hood)}, ${T(cityOf(d.hood))}.` : `${d.title.replace(/ — .*/, '')}، ${d.condition}. متوفر في حي ${d.hood}، ${cityOf(d.hood)}.`;
     renderAdd();
     $$('.frow').forEach((r, i) => setTimeout(() => r.classList.add('flash'), i * 70));
     $('#draftPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1248,7 +1249,7 @@ function sellerReply(c, text) {
   }
   if (/اخر|كم تبي|ينقص|تنزل|خصم/.test(t)) return l?.priceType === 'negotiable' ? `آخر شي ${fmt(Math.round(l.price * 0.97 / 50) * 50)} ولا تكسر خاطري 😄` : 'السعر نهائي يا غالي والسلعة نظيفة 👌';
   if (/متوفر|موجود|باقي|للحين/.test(t)) return l && isConfirmed(l) ? 'إي متوفر ومؤكد اليوم ✓' : 'إي متوفر للحين 👍';
-  if (/وين|موقع|لوكيشن|مكان/.test(t)) return `في حي ${l?.hood || ''} بالرياض، أرسل لك اللوكيشن على الواتساب 📍`;
+  if (/وين|موقع|لوكيشن|مكان/.test(t)) return `في حي ${l?.hood || ''}، ${cityOf(l?.hood)}، أرسل لك اللوكيشن على الواتساب 📍`;
   if (/صور|صوره/.test(t)) return 'أبشر، أرسل لك صور زيادة الحين 📸';
   if (/السلام/.test(t)) return 'وعليكم السلام ورحمة الله، حياك الله 🌹';
   return ['تمام، حياك الله 🌹', 'أبشر بسعدك', 'وصلت، أكلمك بعد شوي', 'إن شاء الله، تامر أمر'][Math.floor(Math.random() * 4)];
@@ -1705,7 +1706,8 @@ const relScore = l => (l.price / l.market) + dist(l) / 25 - (isConfirmed(l) ? 0.
 function filtersFromQuery(q) {
   const raw = q; q = enQueryToAr(q);
   const p = extractPrice(q)?.value || null;
-  return taxoFromQuery({ q: raw, cat: detectCat(q), hood: detectHood(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'auto' }, raw);
+  const hood = detectHood(q);
+  return taxoFromQuery({ q: raw, cat: detectCat(q), hood, city: hood ? null : detectCity(q), maxPrice: p, kws: keywords(q, p), radius: /قريب|جنبي|مني/.test(norm(q)) ? 5 : 0, sort: /قريب|جنبي|مني/.test(norm(q)) ? 'near' : 'auto' }, raw);
 }
 function applyFilters(f) {
   return active().filter(l => {
@@ -1714,6 +1716,7 @@ function applyFilters(f) {
     if (f.model && l.model !== f.model) return false;
     if (f.yearMin && !(l.year >= f.yearMin)) return false;
     if (f.yearMax && !(l.year <= f.yearMax)) return false;
+    if (f.city && cityOf(l.hood) !== f.city) return false;
     if (f.hood && l.hood !== f.hood) return false;
     if (f.maxPrice && l.price > f.maxPrice * 1.03) return false;
     if (f.minPrice && l.price < f.minPrice) return false;
@@ -1735,7 +1738,7 @@ const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.repla
 
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
 const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
-const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
+const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
 function openFilterSheet(base) {
   const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
   const grp = (title, key, opts) => `<div class="f-grp"><h4>${title}</h4><div class="wrap-opts">${opts.map(([v, t]) => `<button type="button" class="chip sm ${String(f[key] ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="${key}" data-fv="${v ?? ''}">${t}</button>`).join('')}</div></div>`;
@@ -1750,7 +1753,8 @@ function openFilterSheet(base) {
         <input class="input num" name="maxPrice" type="number" inputmode="numeric" placeholder="إلى" value="${f.maxPrice || ''}">
       </div></div>
       ${grp('المسافة من حي ' + S.hood, 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
-      <div class="f-grp"><h4>الحي</h4><select class="input" name="hood"><option value="">كل الأحياء</option>${Object.keys(HOODS).map(h => `<option ${f.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+      <div class="f-grp"><h4>اختر المدينة</h4><select class="input" name="city"><option value="">كل المدن</option>${CITIES.map(c => `<option ${f.city === c.id ? 'selected' : ''}>${c.id}</option>`).join('')}</select></div>
+      <div class="f-grp"><h4>الحي</h4><select class="input" name="hood"><option value="">كل الأحياء</option>${hoodSelectOpts(f.hood)}</select></div>
       ${grp('حالة السلعة', 'cond', [[null, 'الكل'], ...CONDITIONS.map(c => [c, c])])}
       ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
       ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, n]))}
@@ -1766,7 +1770,7 @@ function openFilterSheet(base) {
         const fd = new FormData(form);
         f.q = fd.get('q').trim();
         f.minPrice = +fd.get('minPrice') || null; f.maxPrice = +fd.get('maxPrice') || null;
-        f.hood = fd.get('hood') || null;
+        f.city = fd.get('city') || null; f.hood = fd.get('hood') || null; if (f.hood && f.city && cityOf(f.hood) !== f.city) f.hood = null;
         f.yearMin = +fd.get('yearMin') || null; f.yearMax = +fd.get('yearMax') || null;
         const p = filtersFromQuery(f.q); f.kws = f.q ? p.kws : [];
         if (f.q && !f.cat && p.cat && !form.dataset.catTouched) { f.cat = p.cat; f.brand = p.brand; f.model = p.model; $('#fTaxo', sh).innerHTML = taxoFilterHTML(f); }
@@ -1837,6 +1841,7 @@ OVR.results = {
     chips.push(...taxoChips(f));
     f.kws.forEach((k, i) => chips.push(['kw:' + i, esc(kwLabel(k))]));
     if (f.maxPrice) chips.push(['max', `<span class="num">≤ ${fmt(f.maxPrice)}</span>`]);
+    if (f.city) chips.push(['city', `📍 ${f.city}`]);
     if (f.hood) chips.push(['hood', `حي ${f.hood}`]);
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
     if (f.cond) chips.push(['cond', esc(f.cond)]);
@@ -2019,7 +2024,7 @@ function openProfileSheet() {
       <button type="button" class="pe-photo" data-action="photo-sheet">${avaHTML(USER.name, 'xl')}<span>${S.account.photo ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</span></button>
       <div class="field"><label>الاسم</label><input class="input" name="name" value="${esc(USER.name)}" maxlength="30" required autocomplete="name"></div>
       <div class="field"><label>نبذة عنك (اختياري)</label><textarea class="input" name="bio" maxlength="140" rows="2" placeholder="مثال: أبيع أجهزة أصلية مع الفاتورة، والمعاينة في العقيق">${esc(S.account.bio || '')}</textarea></div>
-      <div class="field"><label>الحي الافتراضي</label><select class="input" name="hood">${Object.keys(HOODS).map(h => `<option ${S.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+      <div class="field"><label>الحي الافتراضي</label><select class="input" name="hood">${hoodSelectOpts(S.hood)}</select></div>
       <div class="set-card" style="margin-bottom:14px">${accountRow('phone')}${accountRow('email')}</div>
       <button class="btn lime block">حفظ</button>
     </form>`);
@@ -2085,30 +2090,46 @@ function linkVerify(f) {
 }
 
 /* ───────── Sheets: الحي + الإشعارات ───────── */
-function hoodOptsHTML(q = '') {
+function hoodOptsHTML(q = '', act = 'set-hood', cur = S.hood) {
   const nq = norm(q.trim()).replace(/^(حي\s*)/, '').replace(/^ال/, '');
+  if (!ui.hoodCity) ui.hoodCity = cityOf(cur);
+  const city = nq ? null : ui.hoodCity;
   const hoods = Object.keys(HOODS)
-    .filter(h => !nq || norm(h).includes(nq))
+    .filter(h => nq ? (norm(h).includes(nq) || norm(cityOf(h)).includes(nq)) : cityOf(h) === city)
     .map(h => [h, active().filter(l => haversine(HOODS[h], l) <= 5).length])
-    .sort((a, b) => (b[0] === S.hood) - (a[0] === S.hood) || b[1] - a[1]);
-  return hoods.map(([h, n]) => `<button class="opt ${S.hood === h ? 'on' : ''}" data-action="set-hood" data-v="${h}"><span class="e">🏘️</span><span><b>حي ${h}، الرياض</b><span>${n ? `${n} إعلان خلال 5 كم` : 'ما فيه إعلانات قريبة للحين'}</span></span>${S.hood === h ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')
-    || `<div class="empty" style="padding:24px 10px"><div class="e">🔎</div>ما لقينا حي باسم «${esc(q)}» في الرياض</div>`;
+    .sort((a, b) => (b[0] === cur) - (a[0] === cur) || b[1] - a[1]);
+  const cities = nq ? '' : `<div class="chips hood-cities">${CITIES.map(c => `<button class="chip sm ${c.id === city ? 'on' : ''}" data-action="hood-city" data-c="${c.id}">${c.id}</button>`).join('')}</div>`;
+  return cities + (hoods.map(([h, n]) => `<button class="opt ${cur === h ? 'on' : ''}" data-action="${act}" data-v="${h}"><span class="e">🏘️</span><span><b>${hoodLabel(h)}</b><span>${n ? `${n} إعلان خلال 5 كم` : 'ما فيه إعلانات قريبة للحين'}</span></span>${cur === h ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')
+    || `<div class="empty" style="padding:24px 10px"><div class="e">🔎</div>ما لقينا حي أو مدينة باسم «${esc(q)}»</div>`);
 }
-function openHoodPicker() {
-  openSheet(`<h3>📍 غيّر موقعك</h3><p class="sub">المسافات والنتائج القريبة تتحدث حسب الحي المختار</p>
-    <label class="search hood-q">${icon('search', 'sm')}<input id="hoodQ" type="search" placeholder="ابحث عن حي… (مثلاً: حطين، الملز)" autocomplete="off"></label>
-    <button class="opt gps" data-action="use-gps"><span class="e">🎯</span><span><b>استخدم موقعي الحالي</b><span>نحدد أقرب حي لك تلقائياً</span></span></button>
-    <div id="hoodList">${hoodOptsHTML()}</div>`, {
-    onMount(sh) { const i = $('#hoodQ', sh); i.addEventListener('input', () => { $('#hoodList', sh).innerHTML = hoodOptsHTML(i.value); }); },
+function openHoodPicker(o = {}) {
+  const act = o.act || 'set-hood', cur = o.cur || S.hood;
+  ui.hoodCity = cityOf(cur);
+  openSheet(`<h3>${o.title || '📍 غيّر موقعك'}</h3><p class="sub">${o.sub || 'المسافات والنتائج القريبة تتحدث حسب الحي المختار'}</p>
+    <label class="search hood-q">${icon('search', 'sm')}<input id="hoodQ" type="search" placeholder="ابحث عن حي أو مدينة… (مثلاً: حطين، جدة)" autocomplete="off"></label>
+    ${o.gps === false ? '' : `<button class="opt gps" data-action="use-gps"><span class="e">🎯</span><span><b>استخدم موقعي الحالي</b><span>نحدد أقرب حي لك تلقائياً</span></span></button>`}
+    <div id="hoodList">${hoodOptsHTML('', act, cur)}</div>`, {
+    onMount(sh) {
+      if (o.field) sh.dataset.field = o.field;
+      sh.dataset.hact = act; sh.dataset.hcur = cur;
+      const i = $('#hoodQ', sh); i.addEventListener('input', () => { $('#hoodList', sh).innerHTML = hoodOptsHTML(i.value, act, cur); });
+    },
   });
 }
+EXTRA_ACTIONS['hood-city'] = d => {
+  ui.hoodCity = d.c; haptic(4);
+  const sh = $('.sheet'), list = sh && $('#hoodList', sh); if (!list) return;
+  const x = $('.hood-cities', list)?.scrollLeft || 0;
+  list.innerHTML = hoodOptsHTML('', sh.dataset.hact || 'set-hood', sh.dataset.hcur || S.hood);
+  const c = $('.hood-cities', list); if (c) c.scrollLeft = x;
+};
 function useGps(el) {
   if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً');
   const lbl = $('b', el); lbl.textContent = 'جاري تحديد موقعك…';
   navigator.geolocation.getCurrentPosition(pos => {
     const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
     const [best, d] = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], p)]).sort((a, b) => a[1] - b[1])[0];
-    if (d > 40) { lbl.textContent = 'استخدم موقعي الحالي'; return toast('يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏'); }
+    if (d > 40) { lbl.textContent = 'استخدم موقعي الحالي'; return toast('ما لقينا حي مسجّل قريب منك — اختر حيّك يدوياً 🙏'); }
     ACTIONS['set-hood']({ v: best });
   }, () => { lbl.textContent = 'استخدم موقعي الحالي'; toast('ما قدرنا نحدد موقعك — اسمح بالوصول للموقع أو اختر يدوياً'); }, { timeout: 8000, maximumAge: 60000 });
 }
@@ -2146,7 +2167,7 @@ const ACTIONS = {
     setTimeout(() => { ui.animate = true; renderHome(); ui.animate = false; const ch = $(`.chip[data-cat="${d.cat}"]`); ch?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }, 140);
   },
   'pick-hood': () => openHoodPicker(),
-  'set-hood': d => { S.hood = d.v; save(); closeSheet(); refreshVisible(); toast(`📍 موقعك الحين: حي ${d.v}، الرياض`); },
+  'set-hood': d => { S.hood = d.v; save(); closeSheet(); refreshVisible(); toast(`📍 موقعك الحين: ${hoodLabel(d.v)}`); },
   notifs: () => openNotifs(),
   notif: d => { closeSheet(true); if (d.id) push('details', { id: +d.id }); },
   voice: d => openVoice(d.mode),
@@ -2180,7 +2201,7 @@ const ACTIONS = {
   'r-rm': d => {
     const o = curOv('results'), f = o.data.f;
     if (d.k === 'cat') { f.cat = null; f.brand = f.model = f.yearMin = f.yearMax = null; } else if (d.k === 'brand') { f.brand = f.model = null; } else if (d.k === 'model') f.model = null; else if (d.k === 'year') { f.yearMin = f.yearMax = null; } else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
-    else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
+    else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype', 'city', 'hood'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
     else if (d.k.startsWith('kw:')) f.kws.splice(+d.k.slice(3), 1);
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
@@ -2268,7 +2289,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 

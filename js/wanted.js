@@ -215,7 +215,7 @@ const OVR_REQNEW = {
         ${svc ? '' : `<div class="field"><label>الحالة</label><div class="chips wrap">${Object.entries(COND_REQ).map(([k, t]) => chip('cond', k, d.cond, t)).join('')}</div></div>`}
         <div class="field"><label>متى تحتاجه؟</label><div class="chips wrap">${URGENCY.map(([k, t]) => chip('urgency', k, d.urgency, t)).join('')}</div></div>
         <div class="field"><label>الموقع</label>
-          <div class="rq-loc"><select class="input" name="hood">${Object.keys(HOODS).map(h => `<option ${d.hood === h ? 'selected' : ''}>${h}</option>`).join('')}</select>
+          <div class="rq-loc"><select class="input" name="hood">${hoodSelectOpts(d.hood)}</select>
           <button type="button" class="btn sm outline" data-action="rn-gps">${icon('locate', 'xs')} موقعي</button></div>
           <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} يظهر للناس موقع تقريبي على مستوى الحي، مو عنوانك</p></div>
         <div class="field"><label>كيف يتواصلون معك؟</label>
@@ -372,7 +372,7 @@ Object.assign(EXTRA_ACTIONS, {
     navigator.geolocation.getCurrentPosition(p => {
       const pt = { lat: p.coords.latitude, lng: p.coords.longitude };
       const [best, dk] = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], pt)]).sort((a, b) => a[1] - b[1])[0];
-      if (dk > 40) return toast('يبدو إنك خارج الرياض — اختر الحي يدوياً 🙏');
+      if (dk > 40) return toast('ما لقينا حي مسجّل قريب منك — اختر حيّك يدوياً 🙏');
       const o = rnO(); if (o) { o.data.d.hood = best; rerenderKeep(o); toast(`📍 حي ${best}`); }
     }, () => toast('ما قدرنا نحدد موقعك — اختر الحي من القائمة'), { timeout: 8000 });
   },
@@ -531,7 +531,7 @@ function reqFieldsFormHTML(d) {
     }
     if (f.t === 'chips') return `<div class="field"><label>${f.label}</label><div class="chips wrap">${f.opts.map(([v, t]) => ch(f.k, v, s[f.k] === v, t)).join('')}</div></div>`;
     if (f.t === 'multi') return `<div class="field"><label>${f.label} <small>تقدر تختار أكثر من واحد</small></label><div class="chips wrap">${f.opts.map(([v, t]) => ch(f.k, v, (s[f.k] || []).includes(v), t, 'rs-multi')).join('')}</div></div>`;
-    if (f.t === 'hood') return `<div class="field"><label>${f.label}</label><select class="input" data-spec="${f.k}"><option value="">اختر الحي</option>${Object.keys(HOODS).map(h => `<option ${s[f.k] === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>`;
+    if (f.t === 'hood') return `<div class="field"><label>${f.label}</label><select class="input" data-spec="${f.k}"><option value="">اختر الحي</option>${hoodSelectOpts(s[f.k])}</select></div>`;
     return `<div class="field"><label>${f.label}</label><input class="input" data-spec="${f.k}" maxlength="40" value="${esc(s[f.k] || '')}" placeholder="${f.ph || ''}"></div>`;
   }).join('') + '</div>';
 }
