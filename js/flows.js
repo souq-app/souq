@@ -557,3 +557,181 @@ window.addEventListener('DOMContentLoaded', () => {
     openSheet(`<h3>خيارات التعليق</h3>${opt('cm-copy', '📋', 'نسخ نص التعليق')}${opt('cm-reply', '↩️', 'رد على التعليق', 'يحتاج تسجيل دخول')}${opt('cm-report', '🚩', 'بلاغ عن التعليق', 'يحتاج تسجيل دخول')}`);
   };
 });
+
+/* =========================================================
+   v4.2 — إصلاحات فحص الجودة والأمان
+   ========================================================= */
+const LIMITS = { title: 80, desc: 1500, comment: 300, chat: 1000, note: 400, quick: 400, maxPrice: 100000000 };
+
+/* ── 1.1 + 1.2: الترجمة ما ترسل ولا تعرض أي رقم جوال ── */
+(() => {
+  const _tr = translateText, MARK = '⟦#⟧';
+  const hide = t => String(t).replace(/[+\d٠-٩][\d٠-٩\s-]{7,}[\d٠-٩]/g, m => m.replace(/[^\d٠-٩]/g, '').length >= 9 ? MARK : m);
+  translateText = async function (text) {
+    const out = await _tr(hide(text));                 // النص يطلع لخدمة الترجمة بدون أرقام
+    return out == null ? out : hide(out).split(MARK).join('🔒').replace(/⟦\s*#\s*⟧/g, '🔒');
+  };
+})();
+
+/* ── 1.3: روابط الاتصال وواتساب ما تحمل الرقم وأنت مسجل خروج ── */
+function lockContactLinks(root) {
+  if (!isLoggedOut() || !root) return;
+  $$('a[href^="tel:"], a[href*="wa.me/"]', root).forEach(a => {
+    const b = document.createElement('button');
+    b.className = a.className; b.innerHTML = a.innerHTML; b.type = 'button';
+    b.setAttribute('aria-label', a.getAttribute('aria-label') || 'تواصل'); b.dataset.action = 'contact-login';
+    a.replaceWith(b);
+  });
+}
+
+/* ── 1.4 + 3.1: السوم — اقتراحات منطقية، وحد للمحاولات عشان ما ينكشف «أقل سوم» ── */
+const OFFER_TRIES = 3, OFFER_WINDOW = 864e5;
+function offerTries(id) {
+  S.offerTries = S.offerTries || {};
+  const x = S.offerTries[id];
+  if (!x || Date.now() - x.t > OFFER_WINDOW) return { n: 0, t: Date.now() };
+  return x;
+}
+openOfferSheet = function (id) {
+  const l = findL(id); if (!l) return;
+  const tr = offerTries(id);
+  if (tr.n >= OFFER_TRIES) return openSheet(`<div class="cf-sh"><div class="cf-ico">⏳</div><h3>وصلت حد السوم لهالإعلان اليوم</h3>
+    <p class="sub">جرّبت ${OFFER_TRIES} مرات. تقدر تراسل البائع وتتفاهم معه مباشرة، أو ترجع تسوم بكرة.</p>
+    <div class="f-actions"><button class="btn" data-action="sheet-close">تمام</button><button class="btn lime grow" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} راسل البائع</button></div></div>`);
+  const r50 = v => Math.ceil(v / 50) * 50, p = l.price;
+  // الاقتراحات تبدأ من حد معقول (90% أو حد البائع أيهما أعلى) — كذا ما ترفض الاقتراحات الجاهزة
+  const lo = Math.min(p, r50(Math.max(p * 0.9, l.minOffer || 0))), hi = Math.min(p, r50(p * 0.97));
+  const opts = [...new Set([lo, r50((lo + hi) / 2), hi])].filter(v => v > 0 && v <= p);
+  const left = OFFER_TRIES - tr.n;
+  openSheet(`<h3>🤝 قدّم سومك</h3>
+    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س — البائع حدّد أقل سوم يقبله (سري).</p>
+    <form data-form="offer" data-id="${l.id}">
+      <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" min="1" max="${p}" required value="${opts[1] ?? opts[0]}"><span>ر.س</span></div></div>
+      <div class="wrap-opts" style="margin-bottom:10px">${opts.map(v => `<button type="button" class="chip sm" data-set="${v}"><span class="num">${fmt(v)}</span></button>`).join('')}</div>
+      <p class="f-note" style="margin:0 0 12px">${left === 1 ? 'باقي لك محاولة وحدة اليوم' : `باقي لك <span class="num">${left}</span> محاولات اليوم`}</p>
+      <button class="btn lime block">إرسال السوم للبائع</button>
+    </form>`, {
+    onMount(sh) { $$('[data-set]', sh).forEach(b => b.addEventListener('click', () => { $('input[name=v]', sh).value = b.dataset.set; $$('[data-set]', sh).forEach(x => x.classList.toggle('on', x === b)); haptic(5); })); },
+  });
+};
+const _submitOffer = submitOffer;
+submitOffer = function (id, v) {
+  const l = findL(id); if (!l || !v) return;
+  if (!(v >= 1)) return toast('اكتب سوم صحيح');
+  if (v > l.price) return toast('سومك أعلى من السعر المطلوب — تقدر تشتري بالسعر مباشرة');
+  const tr = offerTries(id);
+  if (tr.n >= OFFER_TRIES) { closeSheet(true); return openOfferSheet(id); }
+  if (l.minOffer && v < l.minOffer) { S.offerTries[id] = { n: tr.n + 1, t: tr.t }; save(); }
+  else if (S.offerTries) delete S.offerTries[id];
+  _submitOffer(id, v);
+};
+
+/* ── 2.3 + 2.4: الصور — رسالة واضحة للملف الغلط والزايد ── */
+const _addPhotos = addPhotos;
+addPhotos = async function (files) {
+  const all = [...files], imgs = all.filter(f => /^image\//.test(f.type)), room = 6 - (ui.draft?.photos.length || 0);
+  const msgs = [];
+  if (imgs.length < all.length) msgs.push(all.length - imgs.length === 1 ? 'تجاهلنا ملف مو صورة' : `تجاهلنا ${all.length - imgs.length} ملفات مو صور`);
+  if (imgs.length > room) msgs.push(room <= 0 ? 'وصلت الحد: 6 صور للإعلان' : `أضفنا ${room} بس — الحد 6 صور للإعلان`);
+  await _addPhotos(imgs);
+  if (msgs.length) toast(msgs.join(' · '));
+};
+
+/* ── 2.1: حد أقصى لطول النصوص ── */
+const LEN_RULES = [
+  ['form[data-form="field"][data-f="title"] [name=v]', LIMITS.title], ['form[data-form="field"][data-f="desc"] [name=v]', LIMITS.desc],
+  ['form[data-form="comment"] [name=c]', LIMITS.comment], ['form[data-form="cm-edit"] [name]', LIMITS.comment], ['form[data-form="rv-reply"] [name]', LIMITS.comment],
+  ['form[data-form="chat"] input, form[data-form="chat"] textarea', LIMITS.chat], ['#quickText', LIMITS.quick], ['form[data-form="report"] textarea', LIMITS.note],
+  ['form[data-form="paste-ad"] textarea', 3000],
+];
+document.addEventListener('focusin', e => {
+  const t = e.target; if (!t.matches?.('input, textarea')) return;
+  for (const [sel, n] of LEN_RULES) if (t.matches(sel)) { if (!(t.maxLength > 0)) t.maxLength = n; break; }
+}, true);
+
+window.addEventListener('DOMContentLoaded', () => {
+  /* 1.3 */
+  const det = OVR.details.render;
+  OVR.details.render = function (o) { det.call(this, o); lockContactLinks(o.el); };
+  const wr = OVR_WANTED.render;
+  OVR_WANTED.render = function (o) { wr.call(this, o); lockContactLinks(o.el); };
+
+  /* 3.2: اسمين واضحين للفرز */
+  if (SORTS.new) SORTS.new[0] = 'آخر تحديث';
+
+  /* 2.1 + 2.2 + 2.5 + 3.4: حماية النشر */
+  const pub = publish;
+  publish = function () {
+    const d = ui.draft; if (!d) return pub();
+    if ($('.quick-in .send .typing')) return toast('لحظة… المساعد يكمل قراءة إعلانك');
+    if (d.title) d.title = d.title.slice(0, LIMITS.title);
+    if (d.desc) d.desc = d.desc.slice(0, LIMITS.desc);
+    if (d.price && (!(+d.price >= 1) || +d.price > LIMITS.maxPrice)) { toast('السعر لازم يكون بين 1 و 100 مليون'); return openFieldEditor('price'); }
+    if (d.reviewed && d.photos?.length) {
+      // نتأكد إن فيه مساحة تكفي قبل ما ننشر، عشان ما يختفي الإعلان بعدين
+      const need = d.photos.reduce((s, p) => s + p.length, 0) * 2 + 20000;
+      try { localStorage.setItem('souq_probe', 'x'.repeat(need)); localStorage.removeItem('souq_probe'); }
+      catch {
+        localStorage.removeItem('souq_probe');
+        return openSheet(`<div class="cf-sh"><div class="cf-ico">📦</div><h3>المساحة ما تكفي للصور</h3>
+          <p class="sub">جهازك ما فيه مكان يكفي لصور هالإعلان. احذف صورة أو أكثر، أو احذف إعلانات قديمة ما تحتاجها، وبعدها انشر.</p>
+          <div class="f-actions"><button class="btn lime grow" data-action="sheet-close">تمام</button></div></div>`);
+      }
+    }
+    // بعد النشر: لو الحفظ فشل نرجّع كل شي مثل ما كان بدل ما يختفي الإعلان بعدين
+    const ids = new Set(S.listings.map(l => l.id)), copy = JSON.parse(JSON.stringify(d));
+    const r = pub();
+    if (S.listings.some(l => !ids.has(l.id))) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+      catch {
+        S.listings = S.listings.filter(l => ids.has(l.id)); copy.reviewed = false; ui.draft = copy;
+        clearStack(); if (ui.tab !== 'add') setTab('add'); else renderAdd();
+        openSheet(`<div class="cf-sh"><div class="cf-ico">📦</div><h3>ما قدرنا نحفظ الإعلان</h3>
+          <p class="sub">مساحة جهازك امتلت. احذف صورة أو أكثر، أو احذف إعلانات قديمة، وبعدها انشر — بياناتك ما راحت.</p>
+          <div class="f-actions"><button class="btn lime grow" data-action="sheet-close">تمام</button></div></div>`);
+      }
+    }
+    return r;
+  };
+
+  Object.assign(ACTIONS, {
+    'contact-login': () => requireLogin('عشان تتواصل مع صاحب الإعلان'),
+    'sheet-close': () => closeSheet(true),
+  });
+});
+
+/* ── 2.2: التحقق من الأرقام في خانات السعر ── */
+document.addEventListener('submit', e => {
+  const f = e.target;
+  const stop = msg => { e.preventDefault(); e.stopImmediatePropagation(); toast(msg); };
+  if (f.matches?.('form[data-form="field"][data-f="price"], form[data-form="field"][data-f="orig"]')) {
+    const raw = f.v?.value?.trim();
+    if (f.dataset.f === 'orig' && !raw) return;
+    const v = +raw;
+    if (!Number.isFinite(v) || v < 1 || v > LIMITS.maxPrice || !Number.isInteger(v)) return stop('اكتب سعر صحيح بين 1 و 100 مليون ريال');
+  }
+  if (f.matches?.('form[data-form="req-new"]') && f.max && !f.max.disabled && f.max.value) {
+    const v = +f.max.value; if (!(v >= 1 && v <= LIMITS.maxPrice)) return stop('الميزانية لازم تكون بين 1 و 100 مليون');
+  }
+}, true);
+
+/* ── 5.1: منع الضغط المزدوج + مؤشر انتظار على الزر ── */
+const BUSY_MS = 700, BUSY_KEYS = new Map();
+function markBusy(el) {
+  el._busy = true; el.classList.add('is-busy'); el.setAttribute('aria-busy', 'true');
+  setTimeout(() => { el._busy = false; el.classList.remove('is-busy'); el.removeAttribute('aria-busy'); }, BUSY_MS);
+}
+document.addEventListener('submit', e => {
+  const f = e.target; if (!f.matches?.('form[data-form]')) return;
+  // المفتاح حسب نوع النموذج والعنصر — حتى لو انرسم النموذج من جديد ما يتكرر الإرسال
+  const key = f.dataset.form + '|' + (f.dataset.id || f.dataset.f || ''), now = Date.now();
+  if (f._busy || now - (BUSY_KEYS.get(key) || 0) < BUSY_MS) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  BUSY_KEYS.set(key, now); f._busy = true; setTimeout(() => { f._busy = false; }, BUSY_MS);
+  const b = e.submitter || f.querySelector('button:not([type=button])'); if (b) markBusy(b);
+}, true);
+const BUSY_ACTS = new Set(['publish', 'pub-confirm', 'sold', 'sold-outside', 'cf-yes', 'draft-store', 'req-store', 'bump', 'relist', 'confirm', 'req-done', 'req-reopen', 'rate-buyer', 'chat-start', 'req-chat', 'have-it']);
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-action]'); if (!b || !BUSY_ACTS.has(b.dataset.action)) return;
+  if (b._busy) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  markBusy(b);
+}, true);
