@@ -186,7 +186,7 @@ function reqMsgCardHTML(m) {
 
 /* ── رفع طلب جديد / تعديل ── */
 function reqDraftNew(type = 'item') {
-  return { type, item: '', cat: '', scat: '', note: '', maxPrice: '', open: false, cond: 'any', urgency: 'week', hood: S.hood, call: false, wa: !!S.account.phone, days: 14, alert: true, photo: null };
+  return { type, item: '', cat: '', scat: '', note: '', maxPrice: '', open: false, cond: 'any', urgency: 'week', hood: S.hood, call: false, wa: false, days: 14, alert: true, photo: null };
 }
 const OVR_REQNEW = {
   refresh(o) { this.render(o); },

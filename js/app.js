@@ -234,9 +234,11 @@ window.imgFail = img => {
   m.classList.add('loaded');
   img.replaceWith(Object.assign(document.createElement('span'), { className: 'emo', textContent: m.dataset.emo || '🛍️' }));
 };
+// الكرت صغير — نطلب نسخة أخف من الصورة بدل 640px (يوفّر أغلب حجم التحميل)
+const cardSrc = p => typeof p === "string" && p.includes("images.unsplash.com") ? p.replace(/([?&])w=\d+/, "$1w=400").replace(/([?&])q=\d+/, "$1q=60") : p;
 function mediaHTML(l, extra = '', idx = 0) {
-  let src = l.photos?.[idx];
-  if (FAILED.has(src)) src = l.photos.find(p => !FAILED.has(p));
+  let src = cardSrc(l.photos?.[idx]);
+  if (FAILED.has(src)) src = cardSrc(l.photos.find(p => !FAILED.has(cardSrc(p))));
   const emo = l.emoji || catById(l.cat)?.emoji || '🛍️';
   const done = !src || LOADED.has(src);
   return `<div class="media ${done ? "loaded" : "shimmer"}" data-emo="${emo}">${src
@@ -248,7 +250,7 @@ const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' ? '' : `
 
 // صور الكرت تتحرك يمين ويسار من برى لو فيه أكثر من صورة
 function mediaMultiHTML(l, extra = '') {
-  const ph = (l.photos || []).filter(p => !FAILED.has(p)).slice(0, 6);
+  const ph = (l.photos || []).map(cardSrc).filter(p => !FAILED.has(p)).slice(0, 6);
   if (ph.length < 2) return mediaHTML(l, extra);
   const emo = l.emoji || catById(l.cat)?.emoji || '🛍️';
   return `<div class="media multi ${LOADED.has(ph[0]) ? 'loaded' : 'shimmer'}" data-emo="${emo}">

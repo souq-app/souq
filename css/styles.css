@@ -309,7 +309,7 @@ svg.i.lg { width: 28px; height: 28px; }
 .tab {
   position: relative; z-index: 1; height: 62px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font-size: 10.5px; font-weight: 500; color: var(--muted);
+  font-size: 11px; font-weight: 500; color: var(--muted);
   transition: color .25s;
 }
 .tab .ti { display: grid; transition: transform .35s var(--spring); }
@@ -1905,3 +1905,11 @@ form[data-form="field"][data-f="desc"] textarea { min-height: 200px; resize: ver
 /* v4.5 */
 .ob-search { margin: 4px 0 10px; }
 #obLocRes .loc-res { max-height: 260px; overflow-y: auto; margin-bottom: 8px; }
+
+/* ── v4.6 سهولة الوصول: تباين أقوى في النهاري + أصغر نص 11px ── */
+html[data-theme="light"] { --muted: #5c5c64; --lime-t: #455c00; }
+html[data-theme="light"] .tab.active { color: #34470a; }
+.t-time, .msg .t, .chip .cnt, .wanted .w-tag, .cmt-h .s-tag, .mention-pop em, .tr-box .tr-lbl, .off-tag, .ph-add small, .range-bar i::after { font-size: 11px; }
+html[dir="ltr"] .tab { font-size: 11px; }
+.msg .t { opacity: .75; }
+html, body { touch-action: manipulation; }
