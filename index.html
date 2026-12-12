@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="سوق — تطبيق ذكي للمستعمل والجديد في السعودية">
+  <title>Souq — سوق ذكي للمستعمل والجديد</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='26' fill='%230a0a0b'/><text x='50' y='64' font-size='40' font-weight='700' text-anchor='middle' fill='%23d4f53c' font-family='Arial'>S</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="device">
+    <div id="app">
+      <div id="stack">
+        <main id="screen" class="layer base"></main>
+      </div>
+
+      <nav class="tabbar" aria-label="التنقل الرئيسي">
+        <button class="tab active" data-action="tab" data-tab="home"><span class="ti" data-icon="home"></span><span>الرئيسية</span></button>
+        <button class="tab" data-action="tab" data-tab="assistant"><span class="ti" data-icon="spark"></span><span>المساعد</span></button>
+        <button class="tab" data-action="tab" data-tab="add"><span class="ti" data-icon="plusc"></span><span>أضف إعلان</span></button>
+        <button class="tab" data-action="tab" data-tab="messages"><span class="ti" data-icon="chat"></span><span>الرسائل</span><i class="tab-dot" hidden></i></button>
+        <button class="tab" data-action="tab" data-tab="profile"><span class="ti" data-icon="user"></span><span>حسابي</span></button>
+        <span class="tab-ink" aria-hidden="true"></span>
+      </nav>
+
+      <div id="sheet-root"></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/i18n-en.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/nlp.js"></script>
+  <script src="js/taxonomy.js"></script>
+  <script src="js/features.js"></script>
+  <script src="js/wanted.js"></script>
+  <script src="js/safety.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

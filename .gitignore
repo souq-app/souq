@@ -1,0 +1,20 @@
+# أسرار ومتغيرات البيئة — لا ترفعها أبداً
+.env
+.env.*
+!.env.example
+
+# إعدادات محلية
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# مخرجات وتبعيات
+node_modules/
+dist/
+build/
+*.log
+
+# ملفات النظام
+.DS_Store
+Thumbs.db
+desktop.ini
