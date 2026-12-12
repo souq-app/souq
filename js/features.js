@@ -1793,7 +1793,8 @@ function cleanPasted(t) {
 }
 function pastedTitle(t) {
   const first = t.split('\n').map(s => s.replace(/[*#_~|•▪✅🔥⭐💥📍📞☎️]+/gu, '').replace(/^\s*(?:للبيع|للبيع\s*[:：\-])\s*/, '').trim()).find(s => s.length >= 4);
-  return first && first.length <= 70 ? first : null;
+  const ttl = first && first.replace(/\s+(مستخدم|مستعمل|نظيف|للبيع)$/, '').trim();
+  return ttl && ttl.length >= 4 && ttl.length <= 70 ? ttl : null;
 }
 window.addEventListener('DOMContentLoaded', () => {
   const _renderAdd = renderAdd;
