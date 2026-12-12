@@ -344,7 +344,7 @@ function commentHTML(l, c, n) {
       <div class="cmt-acts">
         <button class="cmt-like ${c.liked ? 'on' : ''}" data-action="cmt-like" data-l="${l.id}" data-c="${c.id}" aria-label="إعجاب">${icon('heart', 'xs')} <span class="num">${c.likes || ''}</span></button>
         <button class="cmt-rep" data-action="cmt-reply" data-c="${c.id}">${icon('reply', 'xs flip')} رد</button>
-        ${c.audio || !needsTr(c.text) ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
+        ${c.audio || !c.text ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
       </div>
     </div>
   </div>`;

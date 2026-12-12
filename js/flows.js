@@ -415,7 +415,7 @@ reqCommentsHTML = function (r, keep = '') {
       <div class="rc-acts">
         <button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}" aria-label="إعجاب">${icon('heart', 'xs')} <span class="num">${c.likes || ''}</span></button>
         <button data-action="rc-reply" data-name="${esc(c.by)}">${icon('reply', 'xs flip')} رد</button>
-        ${needsTr(c.text) ? `<button data-action="rc-tr" data-id="${r.id}" data-c="${c.id}">${icon('globe', 'xs')} ${trv(c) && trv(c) !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>` : ''}
+        ${c.text ? `<button data-action="rc-tr" data-id="${r.id}" data-c="${c.id}">${icon('globe', 'xs')} ${trv(c) && trv(c) !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>` : ''}
         <button class="cmt-more" data-action="cm-menu" data-k="r" data-p="${r.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button></div></div></div>`).join('')
       : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
     <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="1000" placeholder="${isLoggedOut() ? 'سجّل دخولك عشان تعلّق' : 'اسأل عن الطلب أو علّق…'}" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
@@ -796,17 +796,7 @@ function openLoginHelp() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  /* 1) الترجمة من قائمة ⋯ — متاحة للكل بدون تسجيل دخول */
-  const menu = ACTIONS['cm-menu'];
-  ACTIONS['cm-menu'] = (d, el) => {
-    menu(d, el);
-    const x = cmCtx(d), c = x?.list.find(y => y.id === d.c), sh = $('.sheet');
-    if (!c || c.audio || !c.text || !sh) return;
-    const on = TR_STATE[c.id] && TR_STATE[c.id] !== '…';
-    const html = `<button class="opt" data-action="cm-tr" data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"><span class="e">🌐</span><span><b>${on ? 'عرض النص الأصلي' : 'ترجمة التعليق'}</b>${on ? '' : '<span>عربي ↔ English — ما تحتاج تسجيل دخول</span>'}</span></button>`;
-    const copy = $('[data-action="cm-copy"]', sh);
-    if (copy) copy.insertAdjacentHTML('beforebegin', html); else $('h3', sh)?.insertAdjacentHTML('afterend', html);
-  };
+  /* 1) الترجمة صارت زر ظاهر تحت كل تعليق (بجنب «رد») — مو داخل قائمة ⋯ */
 
   /* 2) الاسم الظاهر */
   const sp = window.saveProfile;
@@ -880,4 +870,47 @@ window.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => openLinkSheet('phone'), 300);
     }),
   });
+});
+
+/* =========================================================
+   v4.5 — شاشة البداية: مؤشر المظهر يتحرك + بحث يدوي للمدينة والحي
+   ========================================================= */
+function obLocResHTML(q) {
+  const nq = norm(q.trim()).replace(/^حي\s*/, '').replace(/^ال/, '');
+  if (!nq) return '';
+  const has = s => norm(s).replace(/^ال/, '').includes(nq);
+  const cities = CITIES.filter(c => has(c.id)).slice(0, 4);
+  const hoods = Object.keys(HOODS).filter(h => has(h)).slice(0, 14);
+  if (!cities.length && !hoods.length) return '<p class="hint" style="margin:6px 0">ما لقينا مدينة أو حي بهالاسم — جرّب كلمة ثانية</p>';
+  return `<div class="loc-res">${cities.map(c => `<button type="button" class="loc-pick" data-action="ob-city" data-c="${esc(c.id)}">🏙️ <b>${esc(c.id)}</b><span>مدينة</span></button>`).join('')}
+    ${hoods.map(h => `<button type="button" class="loc-pick" data-action="ob-hood" data-v="${esc(h)}">📍 <b>حي ${esc(h)}</b><span>${esc(cityOf(h))}</span></button>`).join('')}</div>`;
+}
+window.addEventListener('DOMContentLoaded', () => {
+  // المظهر: نعيد رسم شاشة البداية عشان المؤشر يتحرك للخيار الجديد
+  const th = ACTIONS.theme;
+  ACTIONS.theme = (d, el) => { th(d, el); if ($('#onboard') && ob.step === 3) obRender(); };
+  const fs = ACTIONS['font-size'];
+  if (fs) ACTIONS['font-size'] = (d, el) => { fs(d, el); if ($('#onboard') && ob.step === 3) obRender(); };
+
+  // اختيار حي من البحث: نخلي مدينته هي المختارة
+  const oh = ACTIONS['ob-hood'];
+  ACTIONS['ob-hood'] = (d, el) => { ui.obCity = cityOf(d.v); ui.obQ = ''; oh(d, el); };
+  const oc = ACTIONS['ob-city'];
+  ACTIONS['ob-city'] = (d, el) => { const fromSearch = !!ui.obQ; ui.obQ = ''; oc(d, el); if (fromSearch) obRender(); };
+
+  const orr = obRender;
+  obRender = function () {
+    orr();
+    const el = $('#onboard'); if (!el || ob.step !== 4) return;
+    const sub = $('.ob-sub', el); if (!sub || $('#obLocQ', el)) return;
+    sub.insertAdjacentHTML('afterend', `<div class="f-search ob-search">${icon('search', 'xs')}<input id="obLocQ" class="input" placeholder="ابحث عن مدينتك أو حيّك… مثال: النرجس" autocomplete="off" value="${esc(ui.obQ || '')}"></div><div id="obLocRes">${obLocResHTML(ui.obQ || '')}</div>`);
+    const q = $('#obLocQ', el), res = $('#obLocRes', el);
+    const hide = on => { $('.ob-cities', el).style.display = on ? 'none' : ''; $('.ob-hoods', el).style.display = on ? 'none' : ''; };
+    hide(!!(ui.obQ || '').trim());
+    q.addEventListener('input', () => { ui.obQ = q.value; res.innerHTML = obLocResHTML(q.value); hide(!!q.value.trim()); });
+    // نرجّع التركيز للبحث بعد إعادة الرسم
+    if (ui.obQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    // المدينة المختارة تبان في الشريط
+    const on = $('.ob-cities .chip.on', el); if (on) $('.ob-cities', el).scrollLeft = on.offsetLeft - $('.ob-cities', el).clientWidth / 2 + on.offsetWidth / 2;
+  };
 });
