@@ -130,7 +130,13 @@ window.addEventListener('DOMContentLoaded', () => {
   OVR.details.render = function (o) {
     _det.call(this, o);
     const l = findL(o.data.id), box = $('.d-sec.owner', o.el);
-    if (l?.mine && l.status === 'active') { const fv = $('#dHead .ibtn.fav', o.el); if (fv) fv.outerHTML = `<button class="ibtn edit-h" data-action="l-edit" data-id="${l.id}" aria-label="تعديل الإعلان" title="تعديل الإعلان">${icon('edit', 'sm')}</button>`; }
+    if (l?.mine && l.status === 'active') {
+      // زر التعديل فوق (مكان المفضلة) + زر واضح باسمه داخل «إدارة إعلانك»
+      const eh = `<button class="ibtn edit-h" data-action="l-edit" data-id="${l.id}" aria-label="تعديل الإعلان" title="تعديل الإعلان">${icon('edit', 'sm')}</button>`;
+      const fv = $('#dHead .ibtn.fav', o.el), sh = $('#dHead [data-action="share"]', o.el);
+      if (fv) fv.outerHTML = eh; else if (sh && !$('#dHead .edit-h', o.el)) sh.insertAdjacentHTML('afterend', eh);
+      if (box && !$('.edit-big', box)) $('h3', box)?.insertAdjacentHTML('afterend', `<button class="btn block edit-big" data-action="l-edit" data-id="${l.id}">${icon('edit', 'sm')} تعديل الإعلان (السعر، الصور، الوصف)</button>`);
+    }
     if (isLoggedOut()) { const i = $('#cmtSec input[name=c]', o.el); if (i) i.placeholder = 'سجّل دخولك عشان تعلّق'; }
   };
 
@@ -1020,4 +1026,10 @@ window.addEventListener('DOMContentLoaded', () => {
     signup: d => { ui.signup = true; closeSheet(true); openLinkSheet(d.k === 'email' ? 'email' : 'phone'); },
     login: (...a) => { ui.signup = false; return login0(...a); },
   });
+});
+
+/* ───────── v4.9 الفلاتر المؤقتة ما تنحفظ بين الزيارات ───────── */
+// «موجود للحين» في الرئيسية و«يبيه اليوم» في مطلوب: لو نسيتها مفعّلة تحسب إن الإعلانات قليلة — فتبدأ كل مرة من جديد
+window.addEventListener('DOMContentLoaded', () => {
+  if (S.settings.homeConfirmed || S.settings.wToday) { S.settings.homeConfirmed = false; delete S.settings.wToday; save(); if (ui.tab === 'home') renderTab?.(); }
 });

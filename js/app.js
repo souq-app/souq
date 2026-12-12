@@ -1523,7 +1523,7 @@ OVR.details = {
       ${l.mine ? '' : `<div class="d-bar"><div class="inner">
         ${showPhone ? `<button class="btn ic dark" data-action="call" data-lid="${l.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>
         <a class="btn ic wa" href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
-        ${l.priceType === 'negotiable' ? `<button class="btn dark grow" data-action="offer" data-id="${l.id}">🤝 قدّم سومك</button>` : ''}
+        ${l.priceType === 'negotiable' ? `<button class="btn dark grow" data-action="offer" data-id="${l.id}"><span class="bem">🤝</span> قدّم سومك</button>` : ''}
         <button class="btn lime grow" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} محادثة</button>
       </div></div>`}`;
     this.bind(o, st);

@@ -1117,3 +1117,7 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     '🎉 حيّاك في سوق! باقي خطوة: اختر اسمك': '🎉 Welcome to Souq! One more step: pick your name',
   }).forEach(([k, v]) => EN_DICT.set(k, v));
 })();
+(() => {
+  Object.entries({ 'اعرض الكل': 'Show all', 'تعديل الإعلان (السعر، الصور، الوصف)': 'Edit listing (price, photos, description)' }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^يظهر (\d+) من (\d+) طلب$/, m => `Showing ${m[1]} of ${m[2]} requests`]);
+})();
