@@ -1059,12 +1059,14 @@ window.addEventListener('DOMContentLoaded', () => {
         const favHad = S.favorites.includes(l.id), cmpHad = (S.compare || []).includes(l.id);
         S.listings.splice(i, 1);
         S.favorites = S.favorites.filter(x => x !== l.id); S.compare = (S.compare || []).filter(x => x !== l.id);
+        const notesHad = (S.notifications || []).filter(n => +n.listingId === l.id); S.notifications = (S.notifications || []).filter(n => +n.listingId !== l.id);
         save(); haptic(12);
         if (curOv('details')?.data.id === l.id) clearStack();
         refreshAll(); cmpUpdate?.();
         undoToast('🗑️ حذفنا إعلانك', () => {
           S.listings.splice(Math.min(i, S.listings.length), 0, l);
           if (favHad) S.favorites.push(l.id); if (cmpHad) (S.compare = S.compare || []).push(l.id);
+          if (notesHad.length) S.notifications.unshift(...notesHad);
           save(); refreshAll(); cmpUpdate?.(); toast('↺ رجّعنا إعلانك');
         }, 7000);
       });
@@ -1197,4 +1199,18 @@ window.addEventListener('DOMContentLoaded', () => {
     closeSheet(true); push('wmap', { focus: d.focus || null, f });
   };
   ACTIONS['wm-f'] = d => { const o = curOv('wmap'); if (!o) return; o.data.f = d.v; haptic(5); OVR_WMAP.update(o); OVR_WMAP.fit(o); };
+});
+
+/* ───────── v5.5 إعلان محذوف: لا صفحة بيضا، والتنبيهات القديمة تنشال ───────── */
+window.addEventListener('DOMContentLoaded', () => {
+  // تنبيهات تشير لإعلانات ما عادت موجودة (انحذفت قبل هالتحديث)
+  const before = (S.notifications || []).length;
+  S.notifications = (S.notifications || []).filter(n => !n.listingId || findL(+n.listingId));
+  if (S.notifications.length !== before) save();
+  // أي محاولة تفتح إعلان مو موجود: رسالة واضحة بدل صفحة فاضية
+  const _push = push;
+  push = (type, data = {}) => {
+    if (type === 'details' && !findL(+data.id)) { toast('هذا الإعلان انحذف أو ما عاد موجود'); return null; }
+    return _push(type, data);
+  };
 });
