@@ -70,11 +70,11 @@ function wantedCardHTML(r) {
 function wantedHTML() {
   const list = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
   return `<section class="w-home">
-    <div class="w-home-h"><div><h2>🙋 مطلوب حولك</h2><p>ناس يدوّرون على هالأغراض — عندك شي منها؟</p></div>
-      <button class="w-ask" data-action="req-new">${icon('plus', 'xs')} اطلب شي</button></div>
+    <div class="w-home-h"><button class="w-title" data-action="wanted-all"><h2>🙋 مطلوب حولك ${icon('chevL', 'sm')}</h2><p>ناس يدوّرون على هالأغراض — عندك شي منها؟</p></button>
+      <button class="w-all" data-action="wanted-all">عرض الكل <span class="num">${list.length}</span> ${icon('chevL', 'xs')}</button></div>
     <div class="hs wanted-row">${list.slice(0, 8).map(wantedCardHTML).join('')}
       <button class="wanted w-more" data-action="wanted-all"><b>كل الطلبات</b><span class="num">${list.length} طلب</span>${icon('chevL', 'sm')}</button></div>
-    <div class="w-home-f"><button class="c link" data-action="wanted-all">عرض الكل (${list.length}) ${icon('chevL', 'xs')}</button><button class="c link" data-action="wmap">${icon('map', 'xs')} على الخريطة</button></div>
+    <div class="w-home-f"><button class="w-ask" data-action="req-new">${icon('plus', 'xs')} اطلب شي</button><button class="c link" data-action="wmap">${icon('map', 'xs')} على الخريطة</button></div>
   </section>`;
 }
 // «مطلوب» ينحط بعد أول صفين من الإعلانات — عشان أول شي تشوفه إعلانات، وبعدها اللي يدوّرون عليه
