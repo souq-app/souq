@@ -1025,3 +1025,17 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   EN_RULES.push([/^عندك (إعلان|إعلانين|\d+ إعلانات) في المقارنة — افتح المقارنة$/, m => `You have ${m[1] === 'إعلان' ? 'one listing' : m[1] === 'إعلانين' ? 'two listings' : m[1].replace(/\D/g, '') + ' listings'} in comparison — open it`],
     [/^تحتاج تسجيل دخول (.+)$/, m => `You need to log in ${EN_DICT.get(m[1]) || T(m[1])}`]);
 })();
+/* v4.1 */
+(() => {
+  Object.entries({
+    'الأسئلة والتعليقات': 'Questions & comments', 'خيارات التعليق': 'Comment options', 'يحتاج تسجيل دخول': 'Requires login', 'اسأل عن الطلب أو علّق…': 'Ask about the request or comment…',
+    'ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋': 'No comments yet — ask the requester 👋', '📷 الصور': '📷 Photos', '📝 العنوان والوصف': '📝 Title & description', '🏷️ القسم والتفاصيل': '🏷️ Category & details',
+    '💰 السعر': '💰 Price', '📍 الموقع والحالة': '📍 Location & condition', '📞 التواصل': '📞 Contact', '📥 احفظ كمسودة وكمّل بعدين': '📥 Save as draft, finish later',
+    '📥 إعلانات محفوظة': '📥 Saved listings', '📥 طلبات محفوظة': '📥 Saved requests', 'كمّل اللي تبي وانشره متى ما جهزت': 'Finish any of them and post when ready', 'كمّل': 'Continue',
+    'ما فيه شي تحفظه': 'Nothing to save', 'اكتب وش تدوّر عليه أول': 'Write what you’re looking for first', 'تحذف المسودة؟': 'Delete draft?', 'حذفنا المسودة': 'Draft deleted',
+    '📥 حفظنا إعلانك كمسودة — تلقاه فوق صفحة «أضف إعلان»': '📥 Saved as a draft — find it at the top of “Post”', '📥 حفظنا طلبك كمسودة — تلقاه أول ما تفتح «اطلب شي»': '📥 Request saved as a draft — it’ll be there when you open “Request”',
+    '✏️ رجعنا لمسودتك — كمّل من وين ما وقفت': '✏️ Draft restored — pick up where you left off', 'حفظنا اللي كنت تكتبه بالمسودات': 'What you were writing was saved to drafts', 'حفظناها بدون الصور — المساحة ما تكفي': 'Saved without photos — not enough space',
+    'طلب بدون عنوان': 'Untitled request', 'مترجم': 'Translated', 'ما تقدر ترجعها بعد الحذف.': 'You can’t restore it after deleting.', '📥 احذف': '📥 Delete', '🗑️ احذف': '🗑️ Delete',
+  }).forEach(([k, v]) => EN_DICT.set(k, v));
+  EN_RULES.push([/^عندك (مسودة|مسودتين|(\d+) مسودات) محفوظة — كمّلها$/, m => `You have ${m[1] === 'مسودة' ? 'a saved draft' : m[1] === 'مسودتين' ? '2 saved drafts' : m[2] + ' saved drafts'} — continue`]);
+})();
