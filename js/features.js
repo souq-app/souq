@@ -821,7 +821,7 @@ Object.assign(EXTRA_ACTIONS, {
   'rv-reply': d => {
     const o = revOv(); if (!o) return; const r = findReview(o, d.id); if (!r) return;
     openSheet(`<h3>الرد على تقييم ${esc(r.by)}</h3><p class="sub">ردّك يظهر للكل تحت التقييم. خلّه هادي ومختصر — الرد المحترم يكسب ثقة المشترين.</p>
-      <form data-form="rv-reply" data-id="${r.id}"><textarea class="input" name="t" rows="3" maxlength="300" placeholder="مثال: شكراً لك، والخدش كان مذكور بالإعلان 🙏">${esc(revMeta(r).reply || '')}</textarea>
+      <form data-form="rv-reply" data-id="${r.id}"><textarea class="input" name="t" rows="3" maxlength="1000" placeholder="مثال: شكراً لك، والخدش كان مذكور بالإعلان 🙏">${esc(revMeta(r).reply || '')}</textarea>
       <button class="btn lime block" style="margin-top:12px">نشر الرد</button></form>`, { onMount: sh => setTimeout(() => $('textarea', sh)?.focus(), 350) });
   },
   'rv-report': d => {
@@ -1817,7 +1817,7 @@ Object.assign(EXTRA_ACTIONS, {
       </form>`, {
       onMount(sh) {
         $('#paPh', sh).addEventListener('change', async e => {
-          for (const f of [...e.target.files].slice(0, 6 - ui.pastePh.length)) { try { ui.pastePh.push(await shrinkImage(f, 720)); } catch { } }
+          for (const f of [...e.target.files].slice(0, 20 - ui.pastePh.length)) { try { ui.pastePh.push(await shrinkImage(f, 720)); } catch { } }
           $('#paPhs', sh).innerHTML = ui.pastePh.map(p => `<img src="${p}" alt="">`).join('');
         });
       },

@@ -204,10 +204,10 @@ const OVR_REQNEW = {
           <button type="button" class="${svc ? '' : 'on'}" data-action="rn-set" data-k="type" data-v="item"><span>🛍️</span><b>أبي أشتري غرض</b><small>جوال، سيارة، أثاث…</small></button>
           <button type="button" class="${svc ? 'on' : ''}" data-action="rn-set" data-k="type" data-v="service"><span>🛠️</span><b>أحتاج خدمة</b><small>سباك، نقل عفش، تدريس…</small></button>
         </div>`}
-        <div class="field"><label>${svc ? 'وش الخدمة اللي تحتاجها؟' : 'وش تدوّر عليه؟'}</label><input class="input big" name="item" maxlength="60" value="${esc(d.item)}" placeholder="${svc ? 'مثال: سبّاك لتسريب بالمطبخ' : 'مثال: آيفون 14 برو 256'}"></div>
+        <div class="field"><label>${svc ? 'وش الخدمة اللي تحتاجها؟' : 'وش تدوّر عليه؟'}</label><input class="input big" name="item" maxlength="80" value="${esc(d.item)}" placeholder="${svc ? 'مثال: سبّاك لتسريب بالمطبخ' : 'مثال: آيفون 14 برو 256'}"></div>
         <div class="field"><label>القسم</label><div class="chips wrap">${svc ? SVC_CATS.map(s => chip('scat', s[0], d.scat, `${s[2]} ${s[1]}`)).join('') : CATS.map(c => chip('cat', c.id, d.cat, `${icon(CAT_ICON[c.id], 'xs')} ${c.name}`)).join('') + chip('cat', '', d.cat, 'شي ثاني')}</div></div>
         ${reqFieldsFormHTML(d)}
-        <div class="field"><label>التفاصيل <small>كل ما وضّحت، جتك عروض أدق</small></label><textarea class="input" name="note" rows="3" maxlength="400" placeholder="${svc ? 'وش المشكلة بالضبط؟ وأي وقت يناسبك؟' : 'الموديل، اللون، السعة، أي شي مهم لك'}">${esc(d.note || '')}</textarea></div>
+        <div class="field"><label>التفاصيل <small>كل ما وضّحت، جتك عروض أدق</small></label><textarea class="input" name="note" rows="4" maxlength="2000" placeholder="${svc ? 'وش المشكلة بالضبط؟ وأي وقت يناسبك؟' : 'الموديل، اللون، السعة، أي شي مهم لك'}">${esc(d.note || '')}</textarea></div>
         <div class="rq-photo-add">${d.photo ? `<img src="${d.photo}" alt=""><button type="button" class="link" data-action="rn-photo-x">إزالة الصورة</button>` : `<button type="button" class="btn sm" data-action="rn-photo">${icon('image', 'xs')} أرفق صورة توضيحية (اختياري)</button>`}</div>
         <div class="field"><label>${svc ? 'ميزانيتك للخدمة' : 'ميزانيتك'}</label>
           <div class="money ${d.open ? 'dis' : ''}"><input class="input" name="max" type="number" inputmode="numeric" min="1" value="${d.open ? '' : esc(d.maxPrice || '')}" placeholder="مثال: 3000" ${d.open ? 'disabled' : ''}><span>ر.س</span></div>
@@ -587,7 +587,7 @@ function reqCommentsHTML(r, keep = '') {
       <p>${esc(canSeePhone(r.mine, c) ? c.text : maskPhones(c.text)).split(PHONE_MASK).join('<span class="ph-mask">' + PHONE_MASK + '</span>')}</p>
       <div class="rc-acts"><button class="${c.liked ? 'on' : ''}" data-action="rc-like" data-id="${r.id}" data-c="${c.id}">${c.liked ? '♥' : '♡'} <span class="num">${c.likes || ''}</span></button><button data-action="rc-reply" data-name="${esc(c.by)}">رد</button><button class="cmt-more" data-action="cm-menu" data-k="r" data-p="${r.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button></div></div></div>`).join('')
       : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
-    <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="300" placeholder="اسأل عن الطلب أو علّق…" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
+    <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="1000" placeholder="اسأل عن الطلب أو علّق…" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
     <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} التعليقات يشوفها الكل — ولو كتبت رقمك تقدر تخليه لصاحب الطلب بس</p></div>`;
 }
 const rqOv = id => stack.find(x => x.type === 'wanted' && x.data.id === id);

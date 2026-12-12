@@ -418,7 +418,7 @@ reqCommentsHTML = function (r, keep = '') {
         ${needsTr(c.text) ? `<button data-action="rc-tr" data-id="${r.id}" data-c="${c.id}">${icon('globe', 'xs')} ${trv(c) && trv(c) !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>` : ''}
         <button class="cmt-more" data-action="cm-menu" data-k="r" data-p="${r.id}" data-c="${c.id}" aria-label="خيارات التعليق">⋯</button></div></div></div>`).join('')
       : '<p class="hint">ما فيه تعليقات — اسأل صاحب الطلب أو علّق 👋</p>'}
-    <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="300" placeholder="${isLoggedOut() ? 'سجّل دخولك عشان تعلّق' : 'اسأل عن الطلب أو علّق…'}" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
+    <form class="cmt-form rc-form" data-form="rc" data-id="${r.id}"><input name="c" maxlength="1000" placeholder="${isLoggedOut() ? 'سجّل دخولك عشان تعلّق' : 'اسأل عن الطلب أو علّق…'}" autocomplete="off" value="${esc(keep)}"><button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button></form>
     <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} التعليقات يشوفها الكل — ولو كتبت رقمك تقدر تخليه لصاحب الطلب بس</p></div>`;
 };
 
@@ -561,7 +561,7 @@ window.addEventListener('DOMContentLoaded', () => {
 /* =========================================================
    v4.2 — إصلاحات فحص الجودة والأمان
    ========================================================= */
-const LIMITS = { title: 80, desc: 1500, comment: 300, chat: 1000, note: 400, quick: 400, maxPrice: 100000000 };
+const LIMITS = { title: 100, desc: 6000, comment: 1000, chat: 3000, note: 2000, quick: 1000, maxPrice: 100000000 };
 
 /* ── 1.1 + 1.2: الترجمة ما ترسل ولا تعرض أي رقم جوال ── */
 (() => {
@@ -627,22 +627,40 @@ submitOffer = function (id, v) {
 };
 
 /* ── 2.3 + 2.4: الصور — رسالة واضحة للملف الغلط والزايد ── */
-const _addPhotos = addPhotos;
+// العقار والسيارات تحتاج صور كثيرة (غرف، ملحق، داخلية، محرك…) — باقي الأقسام 20 صورة
+const photoMax = cat => ['realestate', 'cars'].includes(cat) ? 30 : 20;
 addPhotos = async function (files) {
-  const all = [...files], imgs = all.filter(f => /^image\//.test(f.type)), room = 6 - (ui.draft?.photos.length || 0);
+  const d = ui.draft; if (!d) return;
+  const max = photoMax(d.cat), all = [...files], imgs = all.filter(f => /^image\//.test(f.type)), room = Math.max(0, max - d.photos.length);
   const msgs = [];
   if (imgs.length < all.length) msgs.push(all.length - imgs.length === 1 ? 'تجاهلنا ملف مو صورة' : `تجاهلنا ${all.length - imgs.length} ملفات مو صور`);
-  if (imgs.length > room) msgs.push(room <= 0 ? 'وصلت الحد: 6 صور للإعلان' : `أضفنا ${room} بس — الحد 6 صور للإعلان`);
-  await _addPhotos(imgs);
+  if (imgs.length > room) msgs.push(room <= 0 ? `وصلت الحد: ${max} صورة للإعلان` : `أضفنا ${room} بس — الحد ${max} صورة للإعلان`);
+  // أول 6 صور بجودة أعلى، والباقي أخف شوي عشان تكفي مساحة الجهاز
+  for (const f of imgs.slice(0, room)) {
+    const big = d.photos.length < 6;
+    try { d.photos.push(await shrinkImage(f, big ? 720 : 600)); } catch { }
+  }
+  renderAdd();
   if (msgs.length) toast(msgs.join(' · '));
 };
+
+/* عداد الحروف يظهر لما تقرب من الحد */
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.matches?.('input, textarea') || !(t.maxLength >= 300)) return;
+  let c = t.nextElementSibling?.classList?.contains('len-c') ? t.nextElementSibling : null;
+  const n = t.value.length, show = n >= t.maxLength * 0.8;
+  if (!show) { c?.remove(); return; }
+  if (!c) { c = document.createElement('span'); c.className = 'len-c num'; t.insertAdjacentElement('afterend', c); }
+  c.textContent = `${n.toLocaleString('en')} / ${t.maxLength.toLocaleString('en')}`;
+  c.classList.toggle('full', n >= t.maxLength);
+}, true);
 
 /* ── 2.1: حد أقصى لطول النصوص ── */
 const LEN_RULES = [
   ['form[data-form="field"][data-f="title"] [name=v]', LIMITS.title], ['form[data-form="field"][data-f="desc"] [name=v]', LIMITS.desc],
   ['form[data-form="comment"] [name=c]', LIMITS.comment], ['form[data-form="cm-edit"] [name]', LIMITS.comment], ['form[data-form="rv-reply"] [name]', LIMITS.comment],
-  ['form[data-form="chat"] input, form[data-form="chat"] textarea', LIMITS.chat], ['#quickText', LIMITS.quick], ['form[data-form="report"] textarea', LIMITS.note],
-  ['form[data-form="paste-ad"] textarea', 3000],
+  ['form[data-form="chat"] input, form[data-form="chat"] textarea', LIMITS.chat], ['#quickText', LIMITS.quick], ['form[data-form="report"] textarea', 1000],
+  ['form[data-form="paste-ad"] textarea', 8000],
 ];
 document.addEventListener('focusin', e => {
   const t = e.target; if (!t.matches?.('input, textarea')) return;
@@ -735,3 +753,16 @@ document.addEventListener('click', e => {
   if (b._busy) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   markBusy(b);
 }, true);
+
+/* عداد الصور على زر الإضافة + يختفي الزر لما توصل الحد */
+window.addEventListener('DOMContentLoaded', () => {
+  const ra = renderAdd;
+  renderAdd = function () {
+    ra();
+    const d = ui.draft, b = $('#draftPanel .ph-add'); if (!d || !b) return;
+    const max = photoMax(d.cat), n = d.photos.length;
+    const s = $('span', b); if (s) s.innerHTML = n ? `صور أكثر <small class="num">${n}/${max}</small>` : `أضف صور <small class="num">حتى ${max}</small>`;
+    if (n >= max) b.style.display = 'none';
+    const inp = $('#photoInput'); if (inp && n >= max) inp.disabled = true;
+  };
+});

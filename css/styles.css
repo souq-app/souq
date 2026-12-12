@@ -1888,3 +1888,8 @@ button.chk.on i { background: var(--lime); border-color: var(--lime); }
 .is-busy::after { content: ''; position: absolute; inset-inline-end: 10px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: busySpin .6s linear infinite; }
 .send.is-busy::after, .ibtn.is-busy::after, .chip.is-busy::after { inset-inline-end: auto; left: 50%; margin-left: -7px; }
 @keyframes busySpin { to { transform: rotate(360deg); } }
+/* v4.3 حدود أوسع */
+.len-c { display: block; text-align: end; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.len-c.full { color: #f43f5e; font-weight: 700; }
+.ph-add small { display: block; font-size: 10.5px; opacity: .75; font-weight: 600; }
+form[data-form="field"][data-f="desc"] textarea { min-height: 200px; resize: vertical; }
