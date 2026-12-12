@@ -32,7 +32,10 @@ function timeAgo(ts) {
   const h = Math.round(m / 60);
   if (h < 24) return h === 1 ? 'منذ ساعة' : h === 2 ? 'منذ ساعتين' : h <= 10 ? `منذ ${h} ساعات` : `منذ ${h} ساعة`;
   const d = Math.round(h / 24);
-  return d === 1 ? 'منذ يوم' : d === 2 ? 'منذ يومين' : `منذ ${d} أيام`;
+  if (d < 7) return d === 1 ? 'منذ يوم' : d === 2 ? 'منذ يومين' : `منذ ${d} أيام`;
+  if (d < 30) { const w = Math.round(d / 7); return w === 1 ? 'منذ أسبوع' : w === 2 ? 'منذ أسبوعين' : `منذ ${w} أسابيع`; }
+  if (d < 365) { const mo = Math.round(d / 30); return mo === 1 ? 'منذ شهر' : mo === 2 ? 'منذ شهرين' : mo <= 10 ? `منذ ${mo} شهور` : `منذ ${mo} شهر`; }
+  const y = Math.round(d / 365); return y === 1 ? 'منذ سنة' : y === 2 ? 'منذ سنتين' : `منذ ${y} سنوات`;
 }
 const XS = () => (IS_EN ? 1 : -1); // اتجاه scrollLeft (RTL سالب)
 const clock = ts => new Date(ts).toLocaleTimeString(IS_EN ? 'en-US' : 'ar-SA', { hour: 'numeric', minute: '2-digit' });
@@ -179,7 +182,7 @@ S.account = { phone: null, email: null, ...(S.account || {}) };
 if (S.account.name) USER.name = S.account.name;
 if (S.account.since) USER.since = S.account.since;
 if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
-migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S);
+migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); migrateV11(S);
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -274,7 +277,7 @@ function rowHTML(l, i = 0) {
       <h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
       <div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span>${isConfirmed(l) ? '<span class="pill ok">متوفر ومؤكد اليوم ✓</span>' : ''}</div>
-      <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${timeAgo(l.postedAt)}</div>
+      <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${timeAgo(l.createdAt || l.postedAt)}${wasBumped(l) ? ' <span class="bumped">· حُدّث</span>' : ''}</div>
     </div></button>`;
 }
 function miniHTML(l) {
@@ -700,9 +703,9 @@ function refreshHomeList() {
 }
 function openHomeSort() {
   const cur = SORTS[S.settings.homeSort] ? S.settings.homeSort : 'new';
-  const desc = { deal: 'الأرخص مقارنة بسعر السوق أولاً', near: 'الأقرب لحي ' + S.hood, cheap: 'من الأقل سعراً للأعلى', new: 'آخر الإعلانات المنشورة' };
+  const desc = { auto: 'يوازن بين السعر والقرب والتوفر', deal: 'الأرخص مقارنة بسعر السوق أولاً', near: 'الأقرب لحي ' + S.hood, cheap: 'من الأقل سعراً للأعلى', new: 'آخر الإعلانات المنشورة أو المحدّثة', fresh: 'حسب تاريخ النشر الأصلي — التحديث ما يقدّمها' };
   openSheet(`<h3>ترتيب الإعلانات</h3><p class="sub">اختر كيف تبي تشوف الإعلانات في الرئيسية</p>
-    ${Object.entries(SORTS).map(([k, [name]]) => `<button class="opt ${cur === k ? 'on' : ''}" data-action="home-sort-set" data-v="${k}"><span class="e">${{ deal: '🔥', near: '📍', cheap: '💰', new: '🆕' }[k]}</span><span><b>${name}</b><span>${desc[k]}</span></span>${cur === k ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')}`);
+    ${Object.entries(SORTS).map(([k, [name]]) => `<button class="opt ${cur === k ? 'on' : ''}" data-action="home-sort-set" data-v="${k}"><span class="e">${{ auto: '✨', deal: '🔥', near: '📍', cheap: '💰', new: '🆕', fresh: '🗓️' }[k]}</span><span><b>${name}</b><span>${desc[k]}</span></span>${cur === k ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')}`);
 }
 
 /* =========================================================
@@ -1069,7 +1072,7 @@ function publish() {
     id: S.nextId++, cat: d.cat, title: d.title.trim(), price: +d.price, market, priceType: d.priceType, minOffer, hood: d.hood,
     lat: c.lat + (Math.random() - 0.5) * 0.02, lng: c.lng + (Math.random() - 0.5) * 0.02,
     condition: d.condition, emoji, showPhone: d.showPhone !== false, seller: { name: USER.name, phone: USER.phone, rating: USER.rating },
-    mine: true, status: 'active', photos: d.photos.slice(), confirmed: todayStr(), postedAt: Date.now(), views: 0,
+    mine: true, status: 'active', photos: d.photos.slice(), confirmed: todayStr(), postedAt: Date.now(), createdAt: Date.now(), views: 0,
     desc: d.desc?.trim() || d.title, comments: [], origPrice: +d.origPrice > d.price ? +d.origPrice : null,
     ...(() => { const x = detectTaxo(d.cat, d.title + ' ' + (d.desc || '')); return { brand: d.brand || x.brand || null, model: d.model || (d.brand && d.brand !== x.brand ? null : x.model) || null, year: d.year || x.year || null }; })(),
   };
@@ -1461,7 +1464,8 @@ OVR.details = {
           </div>
           <div class="d-sub">
             <button class="exp-plain" data-action="explain" data-k="loc">${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
-            <span>${icon('clock', 'xs')} ${timeAgo(l.postedAt)}</span>
+            <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
+            ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
             <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
             ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● متوفر اليوم ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
@@ -1473,19 +1477,16 @@ OVR.details = {
           ${ownerBox}
         </div>
 
-        <div class="gallery inline" id="dGal">
-          <div class="track">${photos.map((p, i) => `<div class="slide" data-action="zoom-photo" data-i="${i}">${mediaHTML({ ...l, photos: p ? [p] : [] })}</div>`).join('')}</div>
-          ${many ? `<button class="g-nav prev" data-action="g-step" data-d="-1" aria-label="الصورة السابقة">${icon('back', 'sm')}</button>
-          <button class="g-nav next" data-action="g-step" data-d="1" aria-label="الصورة التالية">${icon('chevL', 'sm')}</button>
-          <div class="dots">${photos.map((_, i) => `<i class="${i === slideIdx ? 'on' : ''}"></i>`).join('')}</div>` : ''}
-          <span class="count-badge num">${photos[0] ? `${icon('zoom', 'xs')} ` : ''}${slideIdx + 1}/${photos.length}</span>
-        </div>
-
         <div class="d-body">
           <div class="d-sec first">
             <h3>الوصف</h3>
             <p class="desc">${esc(l.desc)}</p>
           </div>
+
+          ${photos[0] ? `<div class="d-sec">
+            <h3>الصور <span class="c num">${photos.length}</span></h3>
+            <div class="d-photos">${photos.map((p, i) => `<button class="d-ph" data-action="zoom-photo" data-i="${i}" aria-label="تكبير الصورة">${mediaHTML({ ...l, photos: [p] })}<span class="d-ph-n num">${icon('zoom', 'xs')} ${i + 1}/${photos.length}</span></button>`).join('')}</div>
+          </div>` : ''}
 
           <div class="d-sec">
             <h3>المعلومات</h3>
@@ -1528,6 +1529,7 @@ OVR.details = {
     sc.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
     bindComments(o);
+    if (!gal) return;
     // مزامنة النقاط + العداد + الأسهم
     const track = $('.track', gal), n = $$('.slide', gal).length;
     const sync = i => {
@@ -1701,7 +1703,7 @@ OVR.search = {
   },
 };
 
-const SORTS = { auto: ['الأنسب', (a, b) => relScore(a) - relScore(b)], deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt] };
+const SORTS = { auto: ['الأنسب', (a, b) => relScore(a) - relScore(b)], deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt], fresh: ['الأحدث نشراً', (a, b) => (b.createdAt || b.postedAt) - (a.createdAt || a.postedAt)] };
 const relScore = l => (l.price / l.market) + dist(l) / 25 - (isConfirmed(l) ? 0.08 : 0) - Math.min(l.views || 0, 400) / 4000;
 function filtersFromQuery(q) {
   const raw = q; q = enQueryToAr(q);
@@ -1724,6 +1726,7 @@ function applyFilters(f) {
     if (f.cond && l.condition !== f.cond) return false;
     if (f.ptype && l.priceType !== f.ptype) return false;
     if (f.confirmed && !isConfirmed(l)) return false;
+    if (f.age && Date.now() - (l.createdAt || l.postedAt) > f.age * 864e5) return false;
     if (f.deals && priceBadge(l).cls !== 'hot') return false;
     if (f.kws.length) {
       const hay = norm(l.title + ' ' + l.desc + ' ' + catById(l.cat).name + (IS_EN ? ' ' + T(l.title) + ' ' + T(l.desc) : ''));
@@ -1738,7 +1741,7 @@ const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.repla
 
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
 const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
-const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals].filter(Boolean).length;
+const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
 function openFilterSheet(base) {
   const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
   const grp = (title, key, opts) => `<div class="f-grp"><h4>${title}</h4><div class="wrap-opts">${opts.map(([v, t]) => `<button type="button" class="chip sm ${String(f[key] ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="${key}" data-fv="${v ?? ''}">${t}</button>`).join('')}</div></div>`;
@@ -1756,6 +1759,7 @@ function openFilterSheet(base) {
       <div class="f-grp"><h4>اختر المدينة</h4><select class="input" name="city"><option value="">كل المدن</option>${CITIES.map(c => `<option ${f.city === c.id ? 'selected' : ''}>${c.id}</option>`).join('')}</select></div>
       <div class="f-grp"><h4>الحي</h4><select class="input" name="hood"><option value="">كل الأحياء</option>${hoodSelectOpts(f.hood)}</select></div>
       ${grp('حالة السلعة', 'cond', [[null, 'الكل'], ...CONDITIONS.map(c => [c, c])])}
+      ${grp('تاريخ النشر', 'age', [[null, 'أي وقت'], ...Object.entries(AGE_LBL)])}
       ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
       ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, n]))}
       <div class="f-grp"><div class="set-card">
@@ -1848,6 +1852,7 @@ OVR.results = {
     if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي']);
     if (f.confirmed) chips.push(['confirmed', 'متوفر اليوم']);
     if (f.deals) chips.push(['deals', '🔥 لقطة']);
+    if (f.age) chips.push(['age', '🗓️ ' + AGE_LBL[f.age]]);
     $('#rChips', o.el).innerHTML =
       chips.map(([k, t]) => `<button class="chip sm on" data-action="r-rm" data-k="${k}">${t}<span class="x">✕</span></button>`).join('') +
       [0, 2, 5, 10].map(r => `<button class="chip sm ${f.radius === r ? 'outline-lime' : ''}" data-action="r-radius" data-v="${r}">${icon('pin')} ${r ? `${r} كم` : 'كل المسافات'}</button>`).join('') +
@@ -2162,9 +2167,15 @@ const ACTIONS = {
   cat: d => {
     if (ui.cat === d.cat) return;
     ui.cat = d.cat; ui.brand = ui.model = ui.year = null; haptic(5);
+    const sl = $('.home-chips')?.scrollLeft || 0;
     const grid = $('#homeGrid');
     if (grid) { grid.style.transition = 'opacity .15s'; grid.style.opacity = 0; }
-    setTimeout(() => { ui.animate = true; renderHome(); ui.animate = false; const ch = $(`.chip[data-cat="${d.cat}"]`); ch?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); }, 140);
+    setTimeout(() => {
+      ui.animate = true; renderHome(); ui.animate = false;
+      const row = $('.home-chips'), ch = row && $(`.chip[data-cat="${d.cat}"]`, row);
+      if (!row) return; row.scrollLeft = sl;
+      if (ch) { const r = row.getBoundingClientRect(), c = ch.getBoundingClientRect(); row.scrollBy({ left: (c.left + c.width / 2) - (r.left + r.width / 2), behavior: 'smooth' }); }
+    }, 140);
   },
   'pick-hood': () => openHoodPicker(),
   'set-hood': d => { S.hood = d.v; save(); closeSheet(); refreshVisible(); toast(`📍 موقعك الحين: ${hoodLabel(d.v)}`); },
@@ -2201,7 +2212,7 @@ const ACTIONS = {
   'r-rm': d => {
     const o = curOv('results'), f = o.data.f;
     if (d.k === 'cat') { f.cat = null; f.brand = f.model = f.yearMin = f.yearMax = null; } else if (d.k === 'brand') { f.brand = f.model = null; } else if (d.k === 'model') f.model = null; else if (d.k === 'year') { f.yearMin = f.yearMax = null; } else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
-    else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype', 'city', 'hood'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
+    else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype', 'city', 'hood', 'age'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
     else if (d.k.startsWith('kw:')) f.kws.splice(+d.k.slice(3), 1);
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
@@ -2253,7 +2264,7 @@ const ACTIONS = {
   'go-settings': () => push('settings'),
   confirm: d => { const l = findL(d.id); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تم تأكيد التوفر اليوم'); },
   sold: d => { const l = findL(d.id); l.status = 'sold'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
-  relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
+  relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = l.createdAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
   ptab: d => {
     if (ui.profileTab === d.v) return;
     ui.profileTab = d.v; haptic(5);
@@ -2289,7 +2300,7 @@ const ACTIONS = {
   publish: () => publish(),
   reset: () => {
     if (!confirm(T('إعادة ضبط كل البيانات التجريبية؟'))) return;
-    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
+    const keepAcct = S.account; clearStack(); localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); migrateV11(S); S.account = keepAcct || { phone: null, email: null }; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تمت إعادة الضبط');
   },
 };
 

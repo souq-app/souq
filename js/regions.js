@@ -192,3 +192,14 @@ function migrateV10(S) {
 }
 // تصحيح صورة إعلان آيفون 15 للي عندهم البيانات القديمة
 function fixV10Photos(S) { const l = S.listings.find(x => x.id === 1030); if (l && l.photos?.[0]?.includes('1695048133142')) l.photos = [PHOTO('1592750475338-74b7b21085ab')]; }
+
+/* ===== v3.8 — تاريخ النشر الأصلي (التحديث ما يغيّره) ===== */
+const AGE_LBL = { 1: 'آخر 24 ساعة', 7: 'آخر أسبوع', 30: 'آخر شهر', 90: 'آخر 3 شهور', 180: 'آخر 6 شهور' };
+const wasBumped = l => !!l.createdAt && l.postedAt - l.createdAt > 3600e3;
+function migrateV11(S) {
+  if (S.v11) return;
+  // بعض الإعلانات التجريبية قديمة ومحدّثة، عشان يبان الفرق بين تاريخ النشر والتحديث
+  S.listings.forEach(l => { if (!l.createdAt) l.createdAt = l.postedAt - (!l.mine && l.id % 4 === 0 ? (l.id % 9 + 1) * 21 * 864e5 : 0); });
+  S.v11 = true;
+  (S.wanted || []).forEach(w => { if (!w.createdAt && w.postedAt) w.createdAt = w.postedAt; });
+}

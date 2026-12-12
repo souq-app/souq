@@ -1188,7 +1188,7 @@ Object.assign(EXTRA_ACTIONS, {
     const v = ($('#delConfirm')?.value || '').trim().toLowerCase();
     if (v !== 'حذف' && v !== 'delete') return toast('اكتب «حذف» للتأكيد');
     closeSheet(true); clearStack();
-    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S);
+    localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); migrateV11(S);
     S.account = { phone: null, email: null };
     USER.name = 'عبدالرحمن'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
   },
