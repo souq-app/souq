@@ -82,3 +82,6 @@ where id = 'photos';
 
 -- ── تحديث لحظي للتعليقات والإعجابات (تظهر عند الكل بدون تحديث الصفحة) ──
 do $$ begin alter publication supabase_realtime add table public.comments; exception when duplicate_object then null; end $$;
+
+-- ── التعليقات الصوتية: رابط المقطع ومدته (النص يكون «🎙️ تعليق صوتي») ──
+alter table public.comments add column if not exists data jsonb not null default '{}' check (pg_column_size(data) < 2000);

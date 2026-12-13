@@ -106,7 +106,7 @@ async function cloudLoadComments(h) {
   h._cLoading = true;
   try {
     const [col, id] = cHostKey(h);
-    const { data, error } = await CLOUD.sb.from('comments').select('id, text, reply_to, created_at, owner, profiles(name), comment_likes(owner)').eq(col, id).order('created_at');
+    const { data, error } = await CLOUD.sb.from('comments').select('id, text, data, reply_to, created_at, owner, profiles(name), comment_likes(owner)').eq(col, id).order('created_at');
     if (error) throw error;
     const byId = new Map(data.map(c => [c.id, c]));
     const old = new Map((h.comments || []).filter(c => c.cloudId).map(c => [c.cloudId, c]));
@@ -114,7 +114,7 @@ async function cloudLoadComments(h) {
     h.comments = [...data.map(c => {
       const o = old.get(c.id) || {}, likers = (c.comment_likes || []).map(x => x.owner);
       return {
-        ...o, id: 's' + c.id, cloudId: c.id, by: c.profiles?.name || 'مستخدم سوق', text: c.text, _srvText: c.text, t: Date.parse(c.created_at),
+        ...o, id: 's' + c.id, cloudId: c.id, by: c.profiles?.name || 'مستخدم سوق', text: c.text, _srvText: c.text, t: Date.parse(c.created_at), ...(c.data?.audio ? { audio: c.data.audio, dur: c.data.dur || 0 } : {}),
         likes: likers.length, liked: !!CLOUD.user && likers.includes(CLOUD.user.id), mineCloud: CLOUD.user?.id === c.owner, owner: c.owner,
         ...(c.reply_to && byId.get(c.reply_to) ? { replyTo: { id: 's' + c.reply_to, by: byId.get(c.reply_to).profiles?.name || '' } } : {}),
       };
@@ -186,10 +186,13 @@ async function cloudSync() {
           }
           continue;
         }
-        if (c.audio || c.by !== USER.name || c.pushing || !(c.t > (CLOUD.since || 0))) continue;
+        if (c.by !== USER.name || c.pushing || !(c.t > (CLOUD.since || 0))) continue;
         c.pushing = true;
         const reply = c.replyTo?.id && /^s\d+$/.test(c.replyTo.id) ? +c.replyTo.id.slice(1) : null;
-        const { data, error } = await CLOUD.sb.from('comments').insert({ [col]: hid, text: String(c.text || '').slice(0, 1000), reply_to: reply }).select('id').single();
+        let audio = c.audio;
+        if (audio && /^(data|blob):/.test(audio)) { try { audio = await cloudUploadAudio(audio); } catch (e) { c.pushing = false; toast('☁️ ما انرفع تعليقك الصوتي: ' + cloudErr(e)); continue; } }
+        const { data, error } = await CLOUD.sb.from('comments').insert({ [col]: hid, text: audio ? '🎙️ تعليق صوتي' : String(c.text || '').slice(0, 1000), reply_to: reply, data: audio ? { audio, dur: Math.round((c.dur || 0) * 10) / 10 } : {} }).select('id').single();
+        if (!error && audio) c.audio = audio;
         c.pushing = false;
         if (error) { toast('☁️ ' + cloudErr(error)); continue; }
         c.cloudId = data.id; c.mineCloud = true; c._srvText = c.text; c.owner = CLOUD.user.id;
@@ -439,7 +442,6 @@ window.addEventListener('DOMContentLoaded', () => {
     delete S.account.cloudId; CLOUD.user = null; CLOUD.profile = null;
     S.listings.forEach(l => { if (l.cloud) l.mine = false; });
     (S.buyerRadars || []).forEach(r => { if (r.cloud) r.mine = false; });
-    S.convos = S.convos.filter(c => !c.peer); // رسائل الحساب الحقيقي ما تبقى على الجهاز بعد الخروج
     if (typeof cloudStopRealtime === "function") cloudStopRealtime();
     return _out(...a);
   };
@@ -576,7 +578,7 @@ function cloudConvo(peer, listingId, reqSid) {
   const reqId = reqSid ? 'sq' + reqSid : null, lid = +listingId || 0;
   let c = S.convos.find(x => x.peer === peer && (reqId ? x.reqId === reqId : !x.reqId && (+x.listingId || 0) === lid));
   if (!c) {
-    c = { id: 'c' + uid(), listingId: reqId ? 0 : lid, ...(reqId ? { reqId } : {}), with: CLOUD.names.get(peer) || 'مستخدم سوق', peer, unread: 0, messages: [] };
+    c = { id: 'c' + uid(), listingId: reqId ? 0 : lid, ...(reqId ? { reqId } : {}), with: CLOUD.names.get(peer) || 'مستخدم سوق', peer, acct: CLOUD.user?.id, unread: 0, messages: [] };
     S.convos.unshift(c);
   } else if (CLOUD.names.get(peer)) c.with = CLOUD.names.get(peer);
   return c;
@@ -709,7 +711,11 @@ window.addEventListener('DOMContentLoaded', () => {
   const _onAuth = cloudOnAuth;
   cloudOnAuth = async function (session) {
     await _onAuth(session);
-    if (CLOUD.user) { await cloudLoadMessages(); cloudRealtime(); if (typeof refreshVisible === "function") refreshVisible(); }
+    if (CLOUD.user) {
+      // المحادثات تبقى محفوظة بعد الخروج، بس كل حساب يشوف محادثاته هو بس لو دخل غيره من نفس الجهاز
+      S.convos = S.convos.filter(c => !c.peer || !c.acct || c.acct === CLOUD.user.id);
+      S.convos.forEach(c => { if (c.peer && !c.acct) c.acct = CLOUD.user.id; });
+      await cloudLoadMessages(); cloudRealtime(); if (typeof refreshVisible === "function") refreshVisible(); }
     else cloudStopRealtime();
   };
   const _load = cloudLoadListings;
