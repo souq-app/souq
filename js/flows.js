@@ -1451,3 +1451,113 @@ window.addEventListener('DOMContentLoaded', () => {
   ACTIONS['map-locate'] = (d, el) => { const o = curOv('map'); if (o?.data.center && !el.classList.contains('on')) { o.data.center = null; o.lastKey = null; OVR.map.update(o, false); } _loc(d, el); };
 });
 FAQ.unshift(['هل سوق مجاني؟ وهل تاخذون عمولة؟', 'سوق مجاني بالكامل حالياً خلال فترة الإطلاق، وما ناخذ أي عمولة. دورنا نعرض الإعلانات ونسهّل التواصل المباشر بينك وبين البائع أو المشتري — ما نستلم فلوس ولا نتوسط في الدفع ولا نضمن التعاملات، فعاين قبل ما تدفع.']);
+
+/* ───────── v5.8 الخريطة: بطاقات أنيقة تتوسّط، ضغطة توسّط وضغطتين تفتح، والإعلانات تتحدّث تلقائياً مع التنقل ───────── */
+function mapCardHTML(l) {
+  return `<button class="card mini mcard" data-action="open" data-id="${l.id}">
+    <span class="mc-img">${mediaHTML(l, '')}</span>
+    <span class="mc-b"><b class="mc-t">${esc(l.title)}</b><span class="mc-p num">${fmt(l.price)} <small>${SAR}</small></span>
+    <span class="mc-m">${icon('pin', 'xs')} ${esc(l.hood)} · <span class="num">${kmTxt(l)}</span> كم</span></span></button>`;
+}
+// الضغطة على بطاقة جانبية: نجيبها للنص بدل ما نفتحها
+function centerFirstTap(car, o, sel, pick) {
+  if (!car || car.dataset.tap) return; car.dataset.tap = '1';
+  car.addEventListener('click', e => {
+    const c = e.target.closest(pick); if (!c || c.classList.contains('sel')) return;
+    e.preventDefault(); e.stopPropagation(); sel(o, c.dataset.id); haptic(5);
+  }, true);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  const M = OVR.map;
+
+  // المنطقة الظاهرة بالخريطة بدل النطاق حول حيّك — لما تحرّك الخريطة بنفسك
+  const _base = M.base;
+  M.base = o => {
+    const v = o.data.view; if (!v) return _base(o);
+    const src = o.data.f ? applyFilters({ ...o.data.f, radius: 0, cat: null }) : active();
+    return src.filter(l => v.contains([l.lat, l.lng]));
+  };
+
+  const _upd = M.update;
+  M.update = (o, refit) => {
+    _upd(o, refit);
+    const car = $('#mCar', o.el); if (!car) return;
+    if ($('.mini:not(.mcard)', car)) {
+      const res = M.filtered(o), sel = $('.mini.sel', car)?.dataset.id;
+      car.innerHTML = res.map(mapCardHTML).join('') || `<div class="empty mc-empty">${o.data.view ? 'ما فيه إعلانات في هالمنطقة — حرّك الخريطة أو صغّرها' : `ما فيه إعلانات خلال ${o.data.radius} كم — وسّع النطاق`}</div>`;
+      const first = (sel && $(`.mini[data-id="${sel}"]`, car)) || $('.mini', car);
+      if (first) { first.classList.add('sel'); car.classList.add('has-sel'); $$('.mpin', o.el).forEach(p => p.classList.toggle('sel', p.dataset.id === first.dataset.id)); }
+      car.scrollLeft = 0;
+    }
+    if (o.data.view) {
+      $('#mVal', o.el).textContent = 'المنطقة الظاهرة';
+      o.circle?.setStyle({ opacity: 0, fillOpacity: 0 });
+    } else o.circle?.setStyle({ opacity: 1, fillOpacity: .1 });
+    centerFirstTap(car, o, (x, id) => M.select(x, +id, true), '.mini');
+  };
+
+  const _sel = M.select;
+  M.select = (o, id, scroll) => { o.userMove = false; _sel(o, id, scroll); };
+
+  const _rnd = M.render;
+  M.render = o => {
+    _rnd(o);
+    $('.area-btn', o.el)?.remove();
+    $('#mRange', o.el)?.addEventListener('input', () => { if (o.data.view) { o.data.view = null; o.data.center = null; o.lastKey = null; } });
+    const hook = () => {
+      if (!o.map) return;
+      const el = $('.map-el', o.el);
+      ['pointerdown', 'wheel', 'touchstart'].forEach(ev => el.addEventListener(ev, () => { o.userMove = true; }, { passive: true }));
+      o.map.on('moveend', () => {
+        if (!o.userMove || !o.map) return;
+        o.userMove = false;
+        clearTimeout(o.mvT);
+        o.mvT = setTimeout(() => {
+          if (!o.map) return;
+          const b = o.map.getBounds(), c = o.map.getCenter();
+          o.data.view = b; o.data.center = { lat: c.lat, lng: c.lng }; o.lastKey = null;
+          M.update(o, false);
+        }, 250);
+      });
+    };
+    if (o.map) hook(); else setTimeout(hook, 600);
+  };
+
+  // «موقعي» يرجّع البحث حولك بالنطاق
+  const _loc = ACTIONS['map-locate'];
+  ACTIONS['map-locate'] = (d, el) => { const o = curOv('map'); if (o && (o.data.view || o.data.center)) { o.data.view = null; o.data.center = null; o.lastKey = null; M.update(o, false); } _loc(d, el); };
+
+  // خريطة مطلوب: نفس فكرة الضغطة الأولى توسّط
+  const _wupd = OVR_WMAP.update;
+  OVR_WMAP.update = o => {
+    _wupd(o);
+    const car = $('#wmCar', o.el); if (!car) return;
+    if (!$('.wanted.sel', car)) { const f = $('.wanted[data-id]', car); if (f) { f.classList.add('sel'); car.classList.add('has-sel'); } }
+    car.classList.add('mc-snap');
+    centerFirstTap(car, o, (x, id) => OVR_WMAP.select(x, id, true), '.wanted[data-id]');
+  };
+});
+// خريطة مطلوب: الطلبات تتحدّث تلقائياً حسب المنطقة اللي تحرّك لها
+window.addEventListener('DOMContentLoaded', () => {
+  const WM = OVR_WMAP, _list = WM.list;
+  WM.list = o => { const v = o.data.view, r = _list(o); return v ? r.filter(x => { const p = reqSpot(x); return v.contains([p.lat, p.lng]); }) : r; };
+  const _sel = WM.select;
+  WM.select = (o, id, scroll) => { o.userMove = false; _sel(o, id, scroll); };
+  const _rnd = WM.render;
+  WM.render = o => {
+    _rnd(o);
+    const hook = () => {
+      if (!o.map) return;
+      const el = $('.map-el', o.el);
+      ['pointerdown', 'wheel', 'touchstart'].forEach(ev => el.addEventListener(ev, () => { o.userMove = true; }, { passive: true }));
+      o.map.on('moveend', () => {
+        if (!o.userMove || !o.map) return;
+        o.userMove = false; clearTimeout(o.mvT);
+        o.mvT = setTimeout(() => { if (!o.map) return; o.data.view = o.map.getBounds(); $('#wmCar', o.el)?.classList.remove('has-sel'); WM.update(o); const car = $('#wmCar', o.el); if (car) car.scrollLeft = 0; }, 250);
+      });
+    };
+    if (o.map) hook(); else setTimeout(hook, 900);
+  };
+  const _wloc = ACTIONS['wm-locate'];
+  ACTIONS['wm-locate'] = (d, el) => { const o = curOv('wmap'); if (o?.data.view) { o.data.view = null; WM.update(o); } _wloc(d, el); };
+});

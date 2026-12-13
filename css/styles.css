@@ -2081,3 +2081,24 @@ html[data-fs="lg"] .w-fb, html[data-fs="xl"] .w-fb { flex: none; width: 100%; he
 .area-btn[hidden] { display: none; }
 /* الرجوع بين صفحتين فوق بعض: الصفحة اللي ورا ما تتحرك عشان ما تبان الرئيسية من تحتها */
 .overlay.behind, html[dir="ltr"] .overlay.behind { transform: none; }
+
+/* ── v5.8 بطاقات الخريطة: انسيابية وتتوسّط ── */
+#mCar, #wmCar.mc-snap { scroll-snap-type: x mandatory; scroll-padding-inline: 0; padding-inline: calc(50% - 132px) !important; gap: 12px; padding-block: 4px 8px; scrollbar-width: none; }
+#wmCar.mc-snap { padding-inline: calc(50% - 108px) !important; }
+#mCar::-webkit-scrollbar, #wmCar::-webkit-scrollbar { display: none; }
+.near-sheet .hs .mcard { width: 264px; flex: none; scroll-snap-align: center; display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 9px; border-radius: 22px; background: var(--card); border: 1.5px solid var(--line); text-align: start; color: var(--text); font: inherit; cursor: pointer; transition: transform .35s var(--ease), opacity .35s var(--ease), border-color .3s, box-shadow .35s; }
+.mcard .mc-img { width: 86px; height: 86px; flex: none; border-radius: 16px; overflow: hidden; position: relative; }
+.mcard .mc-img .media { position: absolute; inset: 0; aspect-ratio: auto; height: 100%; border-radius: 0; }
+.mcard .mc-img .media img { width: 100%; height: 100%; object-fit: cover; }
+.mcard .mc-img .tag, .mcard .mc-img .dots, .mcard .mc-img .fav, .mcard .mc-img .badge { display: none !important; }
+.mcard .mc-b { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.mcard .mc-t { font-size: 13.5px; font-weight: 700; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mcard .mc-p { font-size: 17px; font-weight: 800; color: var(--lime-t); }
+.mcard .mc-p small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.mcard .mc-m { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mCar.has-sel .mcard { opacity: .5; transform: scale(.92); }
+#mCar.has-sel .mcard.sel { opacity: 1; transform: none; border-color: var(--lime-t); box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+#wmCar.mc-snap .wanted[data-id] { scroll-snap-align: center; transition: transform .35s var(--ease), opacity .35s var(--ease), border-color .3s, box-shadow .35s; }
+#wmCar.has-sel .wanted.sel { border-color: var(--lime-t); box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+.mc-empty { padding: 14px 18px; width: 100%; text-align: center; }
+html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .mcard { width: 290px; }
