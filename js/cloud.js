@@ -99,24 +99,39 @@ async function cloudLoadListings() {
 }
 
 /* ── التعليقات ── */
-async function cloudLoadComments(l) {
-  if (!CLOUD.on() || !l?.cloud || l._cLoading) return;
-  l._cLoading = true;
+// host = إعلان (listing_id) أو طلب (request_id). التعليقات اللي ما انرفعت للحين تبقى مكانها
+const cHostKey = h => h.sid ? ['request_id', h.sid] : ['listing_id', h.id];
+async function cloudLoadComments(h) {
+  if (!CLOUD.on() || !h?.cloud || h._cLoading) return;
+  h._cLoading = true;
   try {
-    const { data, error } = await CLOUD.sb.from('comments').select('id, text, reply_to, created_at, owner, profiles(name)').eq('listing_id', l.id).order('created_at');
+    const [col, id] = cHostKey(h);
+    const { data, error } = await CLOUD.sb.from('comments').select('id, text, reply_to, created_at, owner, profiles(name), comment_likes(owner)').eq(col, id).order('created_at');
     if (error) throw error;
     const byId = new Map(data.map(c => [c.id, c]));
-    const local = (l.comments || []).filter(c => !c.cloudId && c.pending);
-    l.comments = [...data.map(c => ({
-      id: 's' + c.id, cloudId: c.id, by: c.profiles?.name || 'مستخدم سوق', text: c.text, t: Date.parse(c.created_at), likes: 0,
-      mineCloud: CLOUD.user?.id === c.owner,
-      ...(c.reply_to && byId.get(c.reply_to) ? { replyTo: { id: 's' + c.reply_to, by: byId.get(c.reply_to).profiles?.name || '' } } : {}),
-    })), ...local];
-    l.comments.forEach(c => c.cloudId && CLOUD.snap.comments.add(c.cloudId));
-    l._cAt = Date.now();
-    const o = curOv('details'); if (o && +o.data.id === +l.id) OVR.details.render(o);
+    const old = new Map((h.comments || []).filter(c => c.cloudId).map(c => [c.cloudId, c]));
+    const local = (h.comments || []).filter(c => !c.cloudId);
+    h.comments = [...data.map(c => {
+      const o = old.get(c.id) || {}, likers = (c.comment_likes || []).map(x => x.owner);
+      return {
+        ...o, id: 's' + c.id, cloudId: c.id, by: c.profiles?.name || 'مستخدم سوق', text: c.text, _srvText: c.text, t: Date.parse(c.created_at),
+        likes: likers.length, liked: !!CLOUD.user && likers.includes(CLOUD.user.id), mineCloud: CLOUD.user?.id === c.owner, owner: c.owner,
+        ...(c.reply_to && byId.get(c.reply_to) ? { replyTo: { id: 's' + c.reply_to, by: byId.get(c.reply_to).profiles?.name || '' } } : {}),
+      };
+    }), ...local];
+    h._cIds = new Set(h.comments.map(c => c.cloudId).filter(Boolean));
+    h._cAt = Date.now();
+    if (h.sid) { if (typeof rqRerender === 'function') rqRerender(h.id); }
+    else { const o = curOv('details'); if (o && +o.data.id === +h.id) OVR.details.render(o); }
   } catch (e) { console.warn('cloud comments', e); }
-  finally { l._cLoading = false; }
+  finally { h._cLoading = false; }
+}
+async function cloudSetLike(c, on) {
+  if (!CLOUD.user || !c?.cloudId) return;
+  const q = on ? CLOUD.sb.from('comment_likes').insert({ comment_id: c.cloudId })
+    : CLOUD.sb.from('comment_likes').delete().eq('comment_id', c.cloudId).eq('owner', CLOUD.user.id);
+  const { error } = await q;
+  if (error && !/duplicate/i.test(error.message)) toast('☁️ ' + cloudErr(error));
 }
 
 /* ── المزامنة بعد كل حفظ: إعلاناتي، تعليقاتي، البلاغات، الاسم ── */
@@ -156,28 +171,37 @@ async function cloudSync() {
         if (!error) CLOUD.snap.listings.delete(id); else toast('☁️ ' + cloudErr(error));
       }, 7500));
     }
-    // 5) التعليقات: الجديدة تنرفع، والمحذوفة تنحذف
-    for (const l of S.listings.filter(x => x.cloud)) {
-      for (const c of (l.comments || [])) {
-        if (c.cloudId || c.audio || c.by !== USER.name || c.pushing || !(c.t > (CLOUD.since || 0))) continue;
+    // 5) الطلبات (قسم مطلوب): الجديدة والتعديلات والمحذوفة
+    await cloudSyncRequests();
+    // 6) التعليقات على الإعلانات والطلبات: الجديدة تنرفع، والمعدّلة تتحدث، والمحذوفة تنحذف
+    const hosts = [...S.listings.filter(x => x.cloud), ...(S.buyerRadars || []).filter(x => x.cloud)];
+    for (const h of hosts) {
+      const [col, hid] = cHostKey(h);
+      for (const c of (h.comments || [])) {
+        if (c.cloudId) {
+          if (c.mineCloud && c._srvText != null && c.text && c.text !== c._srvText) {
+            const t = String(c.text).slice(0, 1000);
+            const { error } = await CLOUD.sb.from('comments').update({ text: t }).eq('id', c.cloudId);
+            if (!error) c._srvText = t; else toast('☁️ ' + cloudErr(error));
+          }
+          continue;
+        }
+        if (c.audio || c.by !== USER.name || c.pushing || !(c.t > (CLOUD.since || 0))) continue;
         c.pushing = true;
         const reply = c.replyTo?.id && /^s\d+$/.test(c.replyTo.id) ? +c.replyTo.id.slice(1) : null;
-        const { data, error } = await CLOUD.sb.from('comments').insert({ listing_id: l.id, text: String(c.text || '').slice(0, 1000), reply_to: reply }).select('id').single();
+        const { data, error } = await CLOUD.sb.from('comments').insert({ [col]: hid, text: String(c.text || '').slice(0, 1000), reply_to: reply }).select('id').single();
         c.pushing = false;
         if (error) { toast('☁️ ' + cloudErr(error)); continue; }
-        c.cloudId = data.id; c.mineCloud = true; CLOUD.snap.comments.add(data.id);
+        c.cloudId = data.id; c.mineCloud = true; c._srvText = c.text; c.owner = CLOUD.user.id;
       }
-      const now = new Set((l.comments || []).map(c => c.cloudId).filter(Boolean));
-      for (const cid of [...CLOUD.snap.comments]) {
+      const now = new Set((h.comments || []).map(c => c.cloudId).filter(Boolean));
+      for (const cid of (h._cIds || [])) {
         if (now.has(cid)) continue;
-        const wasHere = l._cIds?.has(cid);
-        if (!wasHere) continue;
-        CLOUD.snap.comments.delete(cid);
         await CLOUD.sb.from('comments').delete().eq('id', cid);
       }
-      l._cIds = now;
+      h._cIds = now;
     }
-    // 6) البلاغات
+    // 7) البلاغات
     const reps = S.reports || [];
     for (const r of reps.slice(CLOUD.snap.reports)) {
       const target = r.id ? 'listing' : 'user';
@@ -186,7 +210,7 @@ async function cloudSync() {
       await CLOUD.sb.from('reports').insert({ target, target_id: String(r.id || l?.owner || r.seller || '').slice(0, 60), reason: String(r.reason || 'بلاغ').slice(0, 80), note: (r.note || '').slice(0, 500) || null });
     }
     CLOUD.snap.reports = reps.length;
-    for (const l of S.listings.filter(x => x.cloud)) for (const c of (l.comments || [])) {
+    for (const l of [...S.listings, ...(S.buyerRadars || [])].filter(x => x.cloud)) for (const c of (l.comments || [])) {
       if (c.reported && c.cloudId && !c._repSent) { c._repSent = true; await CLOUD.sb.from('reports').insert({ target: 'comment', target_id: String(c.cloudId), reason: String(c.reported).slice(0, 80) }); }
     }
     save(true);
@@ -414,6 +438,9 @@ window.addEventListener('DOMContentLoaded', () => {
     try { await CLOUD.sb.auth.signOut(); } catch { }
     delete S.account.cloudId; CLOUD.user = null; CLOUD.profile = null;
     S.listings.forEach(l => { if (l.cloud) l.mine = false; });
+    (S.buyerRadars || []).forEach(r => { if (r.cloud) r.mine = false; });
+    S.convos = S.convos.filter(c => !c.peer); // رسائل الحساب الحقيقي ما تبقى على الجهاز بعد الخروج
+    if (typeof cloudStopRealtime === "function") cloudStopRealtime();
     return _out(...a);
   };
   const _del = ACTIONS['del-account-yes'];
@@ -447,4 +474,353 @@ window.addEventListener('DOMContentLoaded', () => {
   CLOUD.sb.auth.getSession().then(({ data }) => { if (!data.session) cloudLoadListings(); });
   setInterval(() => { if (document.visibilityState === 'visible') cloudLoadListings(); }, 120000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (CLOUD.lastVis || 0) > 30000) { CLOUD.lastVis = Date.now(); cloudLoadListings(); } });
+});
+
+/* =========================================================
+   المرحلة 2 — الرسائل الخاصة (لحظية)، قسم «مطلوب»، الإعجابات، التقييمات
+   ========================================================= */
+CLOUD.names = new Map();
+CLOUD.snap.requests = new Map();
+async function cloudNames(ids) {
+  const need = [...new Set(ids)].filter(x => x && !CLOUD.names.has(x));
+  if (!need.length) return;
+  const { data } = await CLOUD.sb.from('profiles').select('id, name').in('id', need);
+  (data || []).forEach(p => CLOUD.names.set(p.id, p.name));
+}
+async function cloudUploadAudio(dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const type = (blob.type || 'audio/webm').split(';')[0];
+  const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : type.includes('mpeg') ? 'mp3' : 'webm';
+  const path = `${CLOUD.user.id}/a-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+  const { error } = await CLOUD.sb.storage.from('photos').upload(path, blob, { contentType: type });
+  if (error) throw error;
+  return CLOUD.sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+}
+
+/* ── الطلبات (مطلوب) ── */
+const RQ_DATA_KEYS = ['type', 'scat', 'note', 'cond', 'urgency', 'hoodName', 'call', 'wa', 'days', 'photo', 'specs', 'keywords'];
+function reqFromRow(row, old) {
+  const d = row.data || {}, name = row.profiles?.name || CLOUD.names.get(row.owner) || 'مستخدم سوق';
+  return {
+    ...(old || {}), ...d, id: 'sq' + row.id, sid: row.id, cloud: true, owner: row.owner,
+    item: row.item, cat: row.cat || '', maxPrice: +row.max_price || 0, lat: row.lat, lng: row.lng,
+    name, buyer: `${name} في حي ${d.hoodName || row.hood || ''}`, hood: 'أي حي',
+    mine: !!CLOUD.user && CLOUD.user.id === row.owner, done: row.status === 'done', createdAt: Date.parse(row.created_at),
+    offers: old?.offers || 0, responses: old?.responses || [], comments: old?.comments || [], rating: old?.rating || 'جديد', sentBy: old?.sentBy || [],
+  };
+}
+function reqToRow(r) {
+  const data = {}; RQ_DATA_KEYS.forEach(k => { if (r[k] != null && r[k] !== '') data[k] = r[k]; });
+  if (data.photo && !/^https:\/\//.test(data.photo)) delete data.photo;
+  return {
+    cat: r.cat || null, item: String(r.item || '').slice(0, 120), max_price: r.maxPrice > 0 ? r.maxPrice : null, hood: r.hoodName || null,
+    lat: Number.isFinite(r.lat) ? r.lat : null, lng: Number.isFinite(r.lng) ? r.lng : null, status: r.done ? 'done' : 'active', data,
+  };
+}
+const rHash = r => JSON.stringify(reqToRow(r));
+async function cloudLoadRequests() {
+  if (!CLOUD.on()) return;
+  try {
+    const { data, error } = await CLOUD.sb.from('requests').select('*, profiles(name)').order('created_at', { ascending: false }).limit(300);
+    if (error) throw error;
+    S.buyerRadars = S.buyerRadars || [];
+    const old = new Map(S.buyerRadars.filter(r => r.cloud).map(r => [r.sid, r]));
+    const rows = data.filter(r => r.status !== 'paused' || (CLOUD.user && r.owner === CLOUD.user.id));
+    const fresh = rows.map(r => reqFromRow(r, old.get(r.id)));
+    S.buyerRadars = [...S.buyerRadars.filter(r => !r.cloud), ...fresh].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    CLOUD.snap.requests = new Map(fresh.filter(r => r.mine).map(r => [r.sid, rHash(r)]));
+    save(true);
+  } catch (e) { console.warn('cloud requests', e); }
+}
+async function cloudSyncRequests() {
+  const all = S.buyerRadars || [];
+  // جديدة
+  for (const r of all.filter(x => x.mine && !x.cloud && !x.cloudFail && !x.pushing && x.createdAt > (CLOUD.since || 0))) {
+    r.pushing = true; const oldId = r.id;
+    try {
+      if (r.photo && /^data:/.test(r.photo)) r.photo = (await cloudUploadPhotos([r.photo]))[0];
+      const { data, error } = await CLOUD.sb.from('requests').insert(reqToRow(r)).select('*, profiles(name)').single();
+      if (error) throw error;
+      Object.assign(r, reqFromRow(data, r)); delete r.pushing;
+      (S.myRadars || []).forEach(x => { if (x.reqId === oldId) x.reqId = r.id; });
+      S.convos.forEach(c => { if (c.reqId === oldId) c.reqId = r.id; });
+      stack.forEach(o => { if ((o.type === 'wanted' || o.type === 'reqnew') && o.data.id === oldId) o.data.id = r.id; if (o.data.edit === oldId) o.data.edit = r.id; });
+      CLOUD.snap.requests.set(r.sid, rHash(r));
+    } catch (e) {
+      delete r.pushing; r.cloudFail = true;
+      toast('☁️ ما انرفع طلبك للسيرفر: ' + cloudErr(e));
+    }
+  }
+  // تعديلات (والإغلاق «تم»)
+  const mine = all.filter(x => x.mine && x.cloud);
+  for (const r of mine) {
+    if (CLOUD.snap.requests.get(r.sid) === rHash(r) && !(r.photo && /^data:/.test(r.photo))) continue;
+    try {
+      if (r.photo && /^data:/.test(r.photo)) r.photo = (await cloudUploadPhotos([r.photo]))[0];
+      const { error } = await CLOUD.sb.from('requests').update(reqToRow(r)).eq('id', r.sid);
+      if (error) throw error;
+      CLOUD.snap.requests.set(r.sid, rHash(r));
+    } catch (e) { toast('☁️ ' + cloudErr(e)); }
+  }
+  // محذوفة
+  const ids = new Set(mine.map(r => r.sid));
+  for (const sid of [...CLOUD.snap.requests.keys()]) {
+    if (ids.has(sid)) continue;
+    const { error } = await CLOUD.sb.from('requests').delete().eq('id', sid);
+    if (!error) CLOUD.snap.requests.delete(sid);
+  }
+}
+
+/* ── الرسائل الخاصة ── */
+function cloudConvo(peer, listingId, reqSid) {
+  const reqId = reqSid ? 'sq' + reqSid : null, lid = +listingId || 0;
+  let c = S.convos.find(x => x.peer === peer && (reqId ? x.reqId === reqId : !x.reqId && (+x.listingId || 0) === lid));
+  if (!c) {
+    c = { id: 'c' + uid(), listingId: reqId ? 0 : lid, ...(reqId ? { reqId } : {}), with: CLOUD.names.get(peer) || 'مستخدم سوق', peer, unread: 0, messages: [] };
+    S.convos.unshift(c);
+  } else if (CLOUD.names.get(peer)) c.with = CLOUD.names.get(peer);
+  return c;
+}
+function msgFromRow(row) {
+  const d = row.data || {}, me = row.sender === CLOUD.user?.id;
+  const m = { id: 's' + row.id, sid: row.id, from: me ? 'me' : 'them', t: Date.parse(row.created_at), ...d };
+  if (row.text != null) m.text = row.text;
+  if (d.deleted) { m.deleted = true; delete m.text; delete m.audio; delete m.img; }
+  if (me && row.read_at) m.seen = true;
+  if (!me && row.read_at) m.readByMe = true;
+  return m;
+}
+function cloudAddMsg(row) {
+  const peer = row.sender === CLOUD.user.id ? row.recipient : row.sender;
+  const c = cloudConvo(peer, row.listing_id, row.request_id);
+  const ex = c.messages.find(m => m.sid === row.id);
+  const m = msgFromRow(row);
+  if (ex) { Object.keys(ex).forEach(k => { if (!(k in m) && k !== 'id') delete ex[k]; }); Object.assign(ex, m, { id: ex.id }); return { c, isNew: false }; }
+  c.messages.push(m); c.messages.sort((a, b) => a.t - b.t);
+  return { c, isNew: true };
+}
+async function cloudLoadMessages() {
+  if (!CLOUD.user) return;
+  try {
+    const { data, error } = await CLOUD.sb.from('messages').select('*').order('created_at').limit(2000);
+    if (error) throw error;
+    await cloudNames(data.flatMap(r => [r.sender, r.recipient]));
+    for (const row of data) {
+      const { c, isNew } = cloudAddMsg(row);
+      if (isNew && row.recipient === CLOUD.user.id && !row.read_at) c.unread = (c.unread || 0) + 1;
+    }
+    save(true);
+    if (!$('#sheet-root')?.children.length) { const o = curOv('chat'); if (o) OVR.chat.renderMsgs(o, false); else if (!stack.length) renderTab?.(); }
+  } catch (e) { console.warn('cloud messages', e); }
+}
+function msgData(m) {
+  const d = {};
+  if (m.img) d.img = m.img;
+  if (m.audio) { d.audio = m.audio; if (m.dur) d.dur = m.dur; }
+  if (m.replyTo) d.replyTo = { id: m.replyTo.id, from: m.replyTo.from, text: String(m.replyTo.text || '').slice(0, 160) };
+  if (m.req) d.req = m.req;
+  if (m.edited) d.edited = true;
+  return d;
+}
+async function cloudSendMsg(c, m) {
+  try {
+    if (m.img && /^data:/.test(m.img)) m.img = (await cloudUploadPhotos([m.img]))[0];
+    if (m.audio && /^data:/.test(m.audio)) m.audio = await cloudUploadAudio(m.audio);
+    const listing = c.listingId && findL(c.listingId)?.cloud ? +c.listingId : null;
+    const reqSid = c.reqId && /^sq\d+$/.test(c.reqId) ? +c.reqId.slice(2) : null;
+    const { data: row, error } = await CLOUD.sb.from('messages').insert({ recipient: c.peer, listing_id: listing, request_id: reqSid, text: m.text ? String(m.text).slice(0, 2000) : null, data: msgData(m) }).select('*').single();
+    if (error) throw error;
+    m.sid = row.id; delete m.pending; delete m.failed;
+  } catch (e) {
+    delete m.pending; m.failed = true;
+    toast('☁️ ما وصلت رسالتك: ' + cloudErr(e));
+  }
+  save(true);
+  const o = stack.find(x => x.type === 'chat' && x.data.id === c.id); if (o) OVR.chat.renderMsgs(o, false);
+}
+async function cloudMarkRead(c) {
+  if (!CLOUD.user || !c?.peer) return;
+  const ids = c.messages.filter(m => m.from === 'them' && m.sid && !m.readByMe).map(m => m.sid);
+  if (!ids.length) return;
+  c.messages.forEach(m => { if (ids.includes(m.sid)) m.readByMe = true; });
+  await CLOUD.sb.from('messages').update({ read_at: new Date().toISOString() }).in('id', ids);
+}
+
+/* ── التقييمات ── */
+async function cloudLoadReviews() {
+  const owners = [...new Set(S.listings.filter(l => l.cloud).map(l => l.owner).filter(Boolean))];
+  if (!owners.length) return;
+  try {
+    const { data, error } = await CLOUD.sb.from('reviews').select('id, seller, rater, stars, text, created_at').in('seller', owners).order('created_at', { ascending: false });
+    if (error) throw error;
+    await cloudNames(data.flatMap(r => [r.seller, r.rater]).concat(owners));
+    S.reviews = S.reviews || {};
+    for (const o of owners) {
+      const name = CLOUD.names.get(o); if (!name) continue;
+      const mine = data.filter(r => r.seller === o);
+      S.reviews[name] = [...(S.reviews[name] || []).filter(r => !r.cloud && !r.pendingCloud), ...mine.map(r => ({
+        id: 'sr' + r.id, cloud: true, by: CLOUD.names.get(r.rater) || 'مستخدم سوق', stars: r.stars, text: r.text || '', t: Date.parse(r.created_at),
+        verified: S.convos.some(c => c.peer === r.rater || c.peer === o),
+      }))];
+      const avgS = mine.length ? Math.round(mine.reduce((a, r) => a + r.stars, 0) / mine.length * 10) / 10 : null;
+      if (avgS) S.listings.forEach(l => { if (l.owner === o) l.seller.rating = avgS; });
+    }
+    save(true);
+  } catch (e) { console.warn('cloud reviews', e); }
+}
+
+/* ── التحديث اللحظي ── */
+function cloudRealtime() {
+  if (!CLOUD.user || CLOUD.chan) return;
+  const me = CLOUD.user.id;
+  const onMsg = async p => {
+    const row = p.new; if (!row?.id) return;
+    await cloudNames([row.sender, row.recipient]);
+    const { c, isNew } = cloudAddMsg(row);
+    const o = stack.find(x => x.type === 'chat' && x.data.id === c.id);
+    if (isNew && row.recipient === me) {
+      paintIncoming(c);
+      if (o && stack.at(-1) === o) cloudMarkRead(c);
+      else toast(`💬 رسالة جديدة من ${c.with}`);
+    } else { save(true); if (o) OVR.chat.renderMsgs(o, false); }
+  };
+  let cT = null;
+  const onComment = p => {
+    const row = p.new || {}; clearTimeout(cT);
+    cT = setTimeout(() => {
+      const h = row.listing_id ? findL(row.listing_id) : row.request_id ? reqById('sq' + row.request_id) : null;
+      if (h?.cloud) cloudLoadComments(h);
+    }, 400);
+  };
+  CLOUD.chan = CLOUD.sb.channel('souq-' + me)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `recipient=eq.${me}` }, onMsg)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `recipient=eq.${me}` }, onMsg)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender=eq.${me}` }, onMsg)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, onComment)
+    .subscribe();
+}
+function cloudStopRealtime() { if (CLOUD.chan) { CLOUD.sb.removeChannel(CLOUD.chan); CLOUD.chan = null; } }
+
+/* ── ربط المرحلة 2 بالتطبيق ── */
+window.addEventListener('DOMContentLoaded', () => {
+  if (!CLOUD.on()) return;
+
+  // بعد الدخول وكل تحديث: الطلبات والرسائل والتقييمات
+  const _onAuth = cloudOnAuth;
+  cloudOnAuth = async function (session) {
+    await _onAuth(session);
+    if (CLOUD.user) { await cloudLoadMessages(); cloudRealtime(); if (typeof refreshVisible === "function") refreshVisible(); }
+    else cloudStopRealtime();
+  };
+  const _load = cloudLoadListings;
+  cloudLoadListings = async function () { await _load(); await Promise.all([cloudLoadRequests(), cloudLoadReviews()]); };
+
+  // التجربة الوهمية (ردود تلقائية) تتوقف لما تكون داخل بحساب حقيقي
+  const _sim = simulateReqResponse;
+  simulateReqResponse = r => { if (CLOUD.user) return; return _sim(r); };
+
+  // بدء محادثة مع صاحب إعلان أو طلب حقيقي
+  const _sc = startChat;
+  startChat = function (listingId, withName) {
+    const l = findL(listingId);
+    if (CLOUD.user && l?.cloud && l.owner && l.owner !== CLOUD.user.id && !withName) {
+      CLOUD.names.set(l.owner, l.seller?.name || CLOUD.names.get(l.owner));
+      const c = cloudConvo(l.owner, l.id, null); save(true); push('chat', { id: c.id }); return c;
+    }
+    return _sc.apply(this, arguments);
+  };
+  const _rc = reqConvo;
+  reqConvo = function (r, name) {
+    if (CLOUD.user && r?.cloud && r.owner && r.owner !== CLOUD.user.id) { CLOUD.names.set(r.owner, r.name); return cloudConvo(r.owner, 0, r.sid); }
+    return _rc(r, name);
+  };
+
+  // إرسال وتعديل الرسائل في المحادثات الحقيقية — بدون ردود وهمية
+  const _send = OVR.chat.send;
+  OVR.chat.send = function (o, text, extra) {
+    const c = S.convos.find(x => x.id === o.data.id);
+    if (!c?.peer || !CLOUD.user) return _send.call(this, o, text, extra);
+    text = (text || '').trim(); if (!text && !extra?.audio && !extra?.img) return;
+    if (c.blocked) return toast('ألغِ الحظر أولاً عشان تراسله');
+    if (o.editing) {
+      const em = c.messages.find(x => x.id === o.editing);
+      if (em && text && text !== em.text) {
+        em.text = text; em.edited = true; save(true); toast('تم تعديل الرسالة ✓');
+        if (em.sid) CLOUD.sb.from('messages').update({ text, data: msgData(em) }).eq('id', em.sid).then(({ error }) => error && toast('☁️ ' + cloudErr(error)));
+      }
+      o.editing = null; chatBar(o); this.renderMsgs(o, false); return;
+    }
+    const m = { id: 'm' + uid(), from: 'me', t: Date.now(), pending: true, ...(extra?.audio ? { audio: extra.audio, dur: extra.dur } : extra?.img ? { img: extra.img } : { text }) };
+    if (o.replyTo) { const r = c.messages.find(x => x.id === o.replyTo); if (r) m.replyTo = { id: r.id, from: r.from, text: r.audio ? '🎙️ رسالة صوتية' : r.img ? '📷 صورة' : r.text || '' }; o.replyTo = null; chatBar(o); }
+    c.messages.push(m); save(true); haptic(6); this.renderMsgs(o);
+    cloudSendMsg(c, m);
+  };
+  const _chatR = OVR.chat.render;
+  OVR.chat.render = function (o) { _chatR.call(this, o); const c = S.convos.find(x => x.id === o.data.id); if (c?.peer) cloudMarkRead(c); };
+
+  // حذف رسالة: تختفي عند الطرف الثاني بعد
+  const _mdo = ACTIONS['msg-do'];
+  ACTIONS['msg-do'] = d => {
+    const o = curOv('chat'), c = o && S.convos.find(x => x.id === o.data.id), m = c?.messages.find(x => x.id === d.m);
+    const r = _mdo(d);
+    if (d.op === 'del' && c?.peer && m?.sid && m.from === 'me') CLOUD.sb.from('messages').update({ text: null, data: { deleted: true } }).eq('id', m.sid).then(({ error }) => error && toast('☁️ ' + cloudErr(error)));
+    return r;
+  };
+
+  // عرض على طلب حقيقي: يوصل لصاحب الطلب فعلاً
+  const _ro = EXTRA_FORMS['req-offer'];
+  EXTRA_FORMS['req-offer'] = f => {
+    const r = reqById(f.dataset.id);
+    if (!r?.cloud || !CLOUD.user) return _ro(f);
+    const price = +f.price.value || 0, note = f.note.value.trim(), lid = +(f.lid?.value || 0) || null;
+    if (!price && !note && !lid) return toast('اكتب سعرك أو وصف بسيط');
+    const c = reqConvo(r, r.name);
+    const m1 = { id: 'm' + uid(), from: 'me', t: Date.now(), pending: true, req: { id: r.id, item: r.item, price, listingId: lid }, text: note || (price ? `أقدر أوفره لك بـ ${fmt(price)} ر.س` : '') };
+    c.messages.push(m1); cloudSendMsg(c, m1);
+    if (ui.roPhoto) { const m2 = { id: 'm' + uid(), from: 'me', t: Date.now() + 1, pending: true, img: ui.roPhoto }; c.messages.push(m2); cloudSendMsg(c, m2); }
+    r.sentBy = [...new Set([...(r.sentBy || []), USER.name])];
+    save(true); closeSheet(true); haptic(14); ui.roPhoto = null;
+    toast('📨 وصل عرضك لصاحب الطلب');
+    push('chat', { id: c.id });
+  };
+
+  // تعليقات الطلبات الحقيقية: بدون رد وهمي
+  const _rcf = EXTRA_FORMS.rc;
+  EXTRA_FORMS.rc = f => {
+    const r = reqById(f.dataset.id);
+    if (!r?.cloud) return _rcf(f);
+    if (requireLogin('عشان تعلّق')) return;
+    const txt = f.c.value.trim(); if (!txt) return;
+    r.comments = r.comments || [];
+    r.comments.push({ id: 'rc' + uid(), by: USER.name, text: txt, t: Date.now(), likes: 0 });
+    save(); haptic(8); toast('تم نشر تعليقك 💬'); rqRerender(r.id);
+  };
+  const _wr = OVR_WANTED.render;
+  OVR_WANTED.render = function (o) {
+    _wr.call(this, o);
+    const r = reqById(o.data.id);
+    if (r?.cloud && (!r._cAt || Date.now() - r._cAt > 20000)) { r._cAt = Date.now(); cloudLoadComments(r); }
+  };
+
+  // الإعجاب بالتعليقات
+  const likeAfter = (key, find) => {
+    const fn = ACTIONS[key]; if (!fn) return;
+    ACTIONS[key] = d => { const r = fn(d); const c = find(d); if (c?.cloudId) cloudSetLike(c, !!c.liked); return r; };
+  };
+  likeAfter('cmt-like', d => findL(d.l)?.comments?.find(x => x.id === d.c));
+  likeAfter('rc-like', d => reqById(d.id)?.comments?.find(x => x.id === d.c));
+
+  // التقييم: يوصل للسيرفر (تقييم واحد لكل شخص)
+  const _rate = EXTRA_FORMS.rate;
+  EXTRA_FORMS.rate = f => {
+    const name = f.dataset.name, stars = +f.stars.value, text = f.text.value.trim();
+    _rate(f);
+    const owner = S.listings.find(l => l.cloud && l.seller?.name === name)?.owner;
+    if (!CLOUD.user || !stars || !owner || owner === CLOUD.user.id) return;
+    const rv = (S.reviews[name] || []).find(r => r.by === USER.name && !r.cloud); if (rv) rv.pendingCloud = true;
+    CLOUD.sb.from('reviews').insert({ seller: owner, stars, text: text || null }).then(({ error }) => {
+      if (error) return toast(/duplicate/i.test(error.message) ? 'قيّمت هذا البائع من قبل' : '☁️ ' + cloudErr(error));
+      if (rv) { rv.cloud = true; delete rv.pendingCloud; save(true); }
+    });
+  };
 });
