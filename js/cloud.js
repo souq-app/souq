@@ -26,6 +26,7 @@ const cloudErr = e => {
   if (/rate limit|too many|security purposes/i.test(m)) return 'طلبات كثيرة ورا بعض — انتظر دقيقة وجرّب';
   if (/fetch|network|Failed to/i.test(m)) return 'ما قدرنا نوصل للسيرفر — تأكد من الإنترنت';
   if (/expired|invalid.*(otp|token)|Token has expired/i.test(m)) return 'الرمز غلط أو انتهت صلاحيته';
+  if (/sending.*email|smtp|Error sending/i.test(m)) return 'ما قدرنا نرسل الإيميل الحين — جرّب بعد دقيقة';
   if (/Email address .* is invalid/i.test(m)) return 'الإيميل هذا ما يقبله السيرفر — تأكد منه أو جرّب إيميل ثاني';
   if (/not authorized|Email address not authorized/i.test(m)) return 'الإرسال لهالإيميل غير متاح للحين (التجربة محدودة) — جرّب إيميل صاحب المشروع';
   return 'صار خطأ — جرّب مرة ثانية';
@@ -228,7 +229,7 @@ function authBoxHTML(ctx = 'sheet') {
     <form data-form="auth-email" class="au-form" novalidate>
       <label class="au-lb" for="auEmail">إيميلك</label>
       <input class="input big" id="auEmail" name="e" type="email" dir="ltr" inputmode="email" autocomplete="email" placeholder="name@example.com" value="${esc(ui.authEmail || '')}">
-      <button class="btn lime block big au-send">${icon('mail', 'sm')} أرسل لي رابط الدخول</button>
+      <button class="btn lime block big au-send">${icon('mail', 'sm')} ${CLOUD_CFG.emailCode ? 'أرسل لي رمز الدخول' : 'أرسل لي رابط الدخول'}</button>
     </form>
     <div class="lg-or"><span>أو أسهل لك</span></div>
     ${CLOUD_CFG.google ? `<button type="button" class="btn block au-btn au-google" data-action="auth-google">${g} الدخول بـ Google</button>` : soon('google', 'الدخول بـ Google', g)}
@@ -279,7 +280,7 @@ async function authSendEmail(email) {
   const btn = $('.au-send'); if (btn) { btn.disabled = true; btn.textContent = 'جاري الإرسال…'; }
   const redirect = location.origin + location.pathname;
   const { error } = await CLOUD.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: redirect, shouldCreateUser: true } });
-  if (btn) { btn.disabled = false; btn.innerHTML = `${icon('mail', 'sm')} أرسل لي رابط الدخول`; }
+  if (btn) { btn.disabled = false; btn.innerHTML = `${icon('mail', 'sm')} ${CLOUD_CFG.emailCode ? 'أرسل لي رمز الدخول' : 'أرسل لي رابط الدخول'}`; }
   if (error) return toast(cloudErr(error));
   const slot = authSlot(); if (!slot) return;
   slot.innerHTML = authSentHTML(email); authMount(slot); haptic(10);
