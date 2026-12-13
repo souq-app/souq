@@ -5,6 +5,6 @@ const CLOUD_CFG = {
   url: 'https://bpauooicstkgkostrtsm.supabase.co',
   key: 'sb_publishable_TukAeRxgGomNWzk9--VSaA_Z9hKW6dG',
   google: false,     // يتفعّل بعد ربط Google OAuth في لوحة Supabase
-  emailCode: false,  // true بعد ربط خدمة إيميل (SMTP) وتعديل القالب ليرسل رمز {{ .Token }} — قبلها يوصل رابط دخول بس
+  emailCode: true,   // الإيميل يوصل فيه رمز من 6 أرقام (Resend + قالب {{ .Token }})
   showDemo: true,    // يعرض الإعلانات التجريبية مع الحقيقية لين يكثر المستخدمين
 };
