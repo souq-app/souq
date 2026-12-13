@@ -2129,3 +2129,7 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 #onboard .ob-auth-h { font-size: 24px; margin: 0 0 6px; }
 #onboard .ob-auth-p { font-size: 14px; opacity: .75; margin: 0 0 16px; line-height: 1.7; }
 #onboard .auth-slot .soon-sh { padding-top: 20px; }
+/* خانات رمز الإيميل (6 أرقام) تتقلص مع عرض الشاشة وما تطلع برّا */
+.au-sent form { width: 100%; }
+.au-otp { gap: 6px; width: 100%; max-width: 360px; margin-inline: auto; }
+.au-otp input, .otp.big.au-otp input { flex: 1 1 0; min-width: 0; width: auto; max-width: 52px; height: 56px; font-size: 22px; padding: 0; border-radius: 12px; }
