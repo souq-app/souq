@@ -1561,3 +1561,17 @@ window.addEventListener('DOMContentLoaded', () => {
   const _wloc = ACTIONS['wm-locate'];
   ACTIONS['wm-locate'] = (d, el) => { const o = curOv('wmap'); if (o?.data.view) { o.data.view = null; WM.update(o); } _wloc(d, el); };
 });
+
+/* ───────── v5.9 خريطة الرئيسية: بدل شريط «نطاق البحث» رسالة الخصوصية نفسها حقت خريطة مطلوب ───────── */
+// النطاق صار ما له داعي — الإعلانات تتحدّث تلقائياً على حسب المنطقة الظاهرة في الخريطة
+window.addEventListener('DOMContentLoaded', () => {
+  const r0 = OVR.map.render;
+  OVR.map.render = function (o) {
+    r0.call(this, o);
+    const top = $('.map-top', o.el);
+    if (top && !$('.wm-note', o.el)) {
+      top.hidden = true; // نخليه مخفي بدل ما نشيله، لأن بقية كود الخريطة يقرأ منه
+      ($('#mCats', o.el) || top).insertAdjacentHTML('afterend', `<div class="wm-note">${icon('shield', 'xs')} المواقع تقريبية على مستوى الحي — ما نعرض مكان أحد بالضبط</div>`);
+    }
+  };
+});
