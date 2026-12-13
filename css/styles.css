@@ -2102,3 +2102,30 @@ html[data-fs="lg"] .w-fb, html[data-fs="xl"] .w-fb { flex: none; width: 100%; he
 #wmCar.has-sel .wanted.sel { border-color: var(--lime-t); box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
 .mc-empty { padding: 14px 18px; width: 100%; text-align: center; }
 html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .mcard { width: 290px; }
+
+/* ───────── v5.9 الدخول الحقيقي (السيرفر) ───────── */
+.auth-box { display: flex; flex-direction: column; gap: 10px; text-align: start; }
+.auth-box .au-form { display: flex; flex-direction: column; gap: 10px; }
+.auth-box .au-lb { font-size: 13px; opacity: .75; }
+.auth-box #auEmail { text-align: left; }
+.auth-box .lg-or { display: flex; align-items: center; gap: 10px; font-size: 12px; opacity: .6; margin: 4px 0; }
+.auth-box .lg-or::before, .auth-box .lg-or::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+.au-btn { display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; min-height: 50px; }
+.au-btn svg { flex: none; }
+.au-soon { opacity: .62; }
+.au-tag { position: absolute; inset-inline-end: 12px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--lime-soft); color: var(--lime-t); }
+.au-sent { align-items: center; text-align: center; }
+.au-sent .au-env { font-size: 44px; line-height: 1; }
+.au-sent .au-steps { font-size: 14px; line-height: 1.8; opacity: .85; }
+.au-sent .au-otp { justify-content: center; }
+.au-meta { font-size: 13px; opacity: .8; }
+.au-meta .link[disabled] { opacity: .5; pointer-events: none; }
+.au-legal { font-size: 11.5px; opacity: .6; text-align: center; margin-top: 12px; }
+.auth-sh { text-align: center; }
+.auth-sh .lg-logo { margin: 0 auto 6px; }
+.soon-sh { text-align: center; padding: 6px 0; }
+.soon-sh .soon-e { font-size: 44px; margin-bottom: 6px; }
+.soon-sh .sub { line-height: 1.8; }
+#onboard .ob-auth-h { font-size: 24px; margin: 0 0 6px; }
+#onboard .ob-auth-p { font-size: 14px; opacity: .75; margin: 0 0 16px; line-height: 1.7; }
+#onboard .auth-slot .soon-sh { padding-top: 20px; }
