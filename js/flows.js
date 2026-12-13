@@ -1585,13 +1585,19 @@ window.addEventListener('DOMContentLoaded', () => {
 
   ui.wTab = { data: { f: 'all' }, el: null };
   const wTabO = () => { ui.wTab.el = baseEl(); return ui.wTab; };
+  function wNearHTML() {
+    const open = (S.buyerRadars || []).filter(r => !r.done), d = open.map(reqDist), n5 = d.filter(x => x <= 5).length, nearest = d.length ? Math.min(...d) : 0;
+    const sub = n5 ? `${n5} طلب خلال 5 كم من حي ${S.hood}` : open.length ? `${open.length} طلب حولك · أقربها على بعد ${Math.max(1, Math.round(nearest))} كم` : `ما فيه طلبات حولك للحين`;
+    return `<button class="near wt-near" data-action="wmap"><span class="near-ico">${icon("map", "sm")}</span><span><b>الطلبات القريبة على الخريطة</b><span>${sub}</span></span><span class="go">${icon("chevL", "sm")}</span></button>`;
+  }
   function renderWantedTab() {
     const n = (S.buyerRadars || []).filter(r => !r.done).length;
     baseEl().innerHTML = `
       ${appbarHTML('مطلوب')}
       <div class="big-title wt-title"><div><h1>مطلوب</h1><p>ناس يدوّرون على أغراض أو خدمات، إذا عندك رد عليهم مباشرة</p></div>
-        <button class="ibtn" data-action="wmap" aria-label="خريطة الطلبات">${icon('map', 'sm')}</button></div>
+</div>
       <button class="wt-new" data-action="req-new"><span class="wt-plus">${icon('plus', 'sm')}</span><span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>
+      ${wNearHTML()}
       <div id="wlBody">${wantedListBody(wTabO())}</div>`;
   }
   const repaintW = () => {

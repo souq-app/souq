@@ -2137,7 +2137,7 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 /* v6.0 — تبويب «مطلوب» وزر المساعد في البحث */
 .wt-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .wt-title p { margin-top: 4px; }
-.wt-new { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 4px 16px 14px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--lime, #d4ff3a); color: #111; text-align: start; font: inherit; cursor: pointer; }
+.wt-new { display: flex; align-items: center; gap: 12px; width: calc(100% - 36px); margin: 4px 18px 12px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--lime, #d4ff3a); color: #111; text-align: start; font: inherit; cursor: pointer; }
 .wt-new > svg, .wt-new > .ic { flex: none; width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: rgba(0,0,0,.1); }
 .wt-new b { display: block; font-size: 16px; }
 .wt-new small { display: block; opacity: .75; font-size: 12.5px; margin-top: 2px; }
