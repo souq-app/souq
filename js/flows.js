@@ -1684,12 +1684,15 @@ window.addEventListener('DOMContentLoaded', () => {
     _upd.call(this, o);
     if (car && o._fitKey === key) car.scrollLeft = sx;
     o._noFit = false; o._fitKey = key;
+    if (!$('#wmCar', o.el)?.classList.contains('has-sel')) o._selId = null;
     if (o._selId) { $$('.mpin[data-rid]', o.el).forEach(p => p.classList.toggle('sel', p.dataset.rid === o._selId)); $$('#wmCar .wanted', o.el).forEach(c => c.classList.toggle('sel', c.dataset.id === o._selId)); }
   };
   W.fit = function (o) { if (o._noFit) return; return _fit.call(this, o); };
   W.select = function (o, id, tap) {
     if (!tap && (Date.now() < (o._lock || 0) || o._selId === id)) return;
-    o._selId = id;
+    o._selId = id; o.userMove = false;
+    $("#wmCar", o.el)?.classList.add("has-sel");
+    o.layer?.eachLayer?.(m => m.setZIndexOffset?.(m.getElement?.()?.querySelector(".mpin")?.dataset.rid === id ? 1000 : 0));
     if (tap) o._lock = Date.now() + 900;
     $$('.mpin[data-rid]', o.el).forEach(p => p.classList.toggle('sel', p.dataset.rid === id));
     $$('#wmCar .wanted', o.el).forEach(c => c.classList.toggle('sel', c.dataset.id === id));
