@@ -2142,9 +2142,20 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 .wt-new b { display: block; font-size: 16px; }
 .wt-new small { display: block; opacity: .75; font-size: 12.5px; margin-top: 2px; }
 .wt-new:active { transform: scale(.98); }
-.search.fake .as-open { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--lime, #d4ff3a); color: #111; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.search.fake .as-open { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--lime, #d4ff3a); color: #111; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 .as-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--card, rgba(255,255,255,.08)); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
 .wt-new > svg { stroke: #111; color: #111; } .search.fake .as-open svg { stroke: #111; color: #111; }
 .search.fake .sph { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .wt-new .wt-plus { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #111; }
 .wt-new .wt-plus svg { stroke: var(--lime, #d4ff3a); color: var(--lime, #d4ff3a); width: 20px; height: 20px; stroke-width: 2.6; }
+
+/* v6.1 — عرض القائمة في «مطلوب» بإطارات زي الرئيسية */
+#wlBody .w-list { gap: 10px; }
+#wlBody .w-row { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); cursor: pointer; transition: transform .25s var(--spring), border-color .25s; }
+#wlBody .w-row:active { transform: scale(.98); }
+#wlBody .w-row .w-ico { width: 46px; height: 46px; border-radius: 14px; }
+
+/* v6.1 — الإعلان/الطلب المختار على الخريطة بلون مختلف وفوق الباقي */
+.mpin.sel, .mpin.req.sel, .mpin.req.service.sel, html[data-theme="light"] .mpin.sel { background: #ff6a2a !important; color: #fff !important; box-shadow: 0 0 0 4px rgba(255, 106, 42, .28), 0 6px 16px rgba(0, 0, 0, .35); }
+.mpin.sel::after, .mpin.req.service.sel::after, html[data-theme="light"] .mpin.sel::after { border-top-color: #ff6a2a !important; }
+.leaflet-marker-icon:has(.mpin.sel), .fake-pin:has(.mpin.sel) { z-index: 100000 !important; }
