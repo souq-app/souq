@@ -8,6 +8,22 @@ if (Test-Path $idx) { Remove-Item $idx }
 $env:GIT_INDEX_FILE = $idx
 git read-tree HEAD
 git rm -q --cached -r --ignore-unmatch .claude server.ps1 deploy.ps1 | Out-Null
+
+# Custom domain: added only once its DNS points to GitHub Pages, so the github.io link never breaks.
+# (After that, souq-app.github.io/souq redirects to the domain automatically.)
+$domain = 'www.souq-app.com'
+$dnsReady = $false
+try {
+  $recs = Resolve-DnsName $domain -Server 8.8.8.8 -ErrorAction Stop
+  $dnsReady = [bool]($recs | Where-Object { $_.NameHost -eq 'souq-app.github.io' })
+} catch { }
+if ($dnsReady) {
+  $blob = $domain | git hash-object -w --stdin
+  git update-index --add --cacheinfo "100644,$blob,CNAME"
+  Write-Host "Custom domain on: $domain"
+} else {
+  Write-Host "Custom domain waiting for DNS ($domain) - site stays on souq-app.github.io/souq"
+}
 $tree = git write-tree
 Remove-Item Env:GIT_INDEX_FILE
 Remove-Item $idx
