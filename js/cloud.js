@@ -33,9 +33,23 @@ const cloudErr = e => {
 };
 
 /* ── تحويل الإعلان بين التطبيق والسيرفر ── */
+/* ── حماية: أي بيانات جاية من مستخدمين ثانين تتنظف قبل ما تنعرض (يمنع حقن كود في الصفحة XSS) ──
+   النصوص: نشيل < > ونحوّل علامات التنصيص لشكل مطبعي. الروابط (صور/صوت): لازم تكون من مخزننا بس. */
+const SAFE_MEDIA = new RegExp("^" + CLOUD_CFG.url.replace(/[.]/g, "\\.") + "/storage/v1/object/public/photos/[A-Za-z0-9_./-]+$");
+const MEDIA_KEYS = new Set(["img", "audio", "photo", "photos", "src", "avatar"]);
+function cln(v, k) {
+  if (typeof v === "string") {
+    if (MEDIA_KEYS.has(k)) return SAFE_MEDIA.test(v) && !v.includes("..") ? v : null;
+    return v.replace(/[<>]/g, "").replace(/"/g, "”").replace(/'/g, "’").replace(/`/g, "ʼ");
+  }
+  if (Array.isArray(v)) return v.map(x => cln(x, k)).filter(x => x != null);
+  if (v && typeof v === "object") { const o = {}; for (const [kk, vv] of Object.entries(v)) o[kk] = cln(vv, kk); return o; }
+  return v;
+}
+const pick = (o, keys) => Object.fromEntries(keys.filter(k => o && o[k] != null).map(k => [k, o[k]]));
 const L_DATA_KEYS = ['priceType', 'minOffer', 'condition', 'emoji', 'origPrice', 'brand', 'model', 'year', 'market', 'confirmed'];
 function cloudFromRow(r, old) {
-  const d = r.data || {};
+  r = cln(r); const d = pick(r.data || {}, L_DATA_KEYS);
   return {
     ...(old || {}), ...d,
     id: r.id, cat: r.cat, title: r.title, desc: r.description || r.title, price: +r.price, market: d.market || +r.price,
@@ -106,7 +120,8 @@ async function cloudLoadComments(h) {
   h._cLoading = true;
   try {
     const [col, id] = cHostKey(h);
-    const { data, error } = await CLOUD.sb.from('comments').select('id, text, data, reply_to, created_at, owner, profiles(name), comment_likes(owner)').eq(col, id).order('created_at');
+    const res = await CLOUD.sb.from('comments').select('id, text, data, reply_to, created_at, owner, profiles(name), comment_likes(owner)').eq(col, id).order('created_at');
+    const error = res.error, data = cln(res.data || []);
     if (error) throw error;
     const byId = new Map(data.map(c => [c.id, c]));
     const old = new Map((h.comments || []).filter(c => c.cloudId).map(c => [c.cloudId, c]));
@@ -487,7 +502,7 @@ async function cloudNames(ids) {
   const need = [...new Set(ids)].filter(x => x && !CLOUD.names.has(x));
   if (!need.length) return;
   const { data } = await CLOUD.sb.from('profiles').select('id, name').in('id', need);
-  (data || []).forEach(p => CLOUD.names.set(p.id, p.name));
+  cln(data || []).forEach(p => CLOUD.names.set(p.id, p.name));
 }
 async function cloudUploadAudio(dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
@@ -502,7 +517,7 @@ async function cloudUploadAudio(dataUrl) {
 /* ── الطلبات (مطلوب) ── */
 const RQ_DATA_KEYS = ['type', 'scat', 'note', 'cond', 'urgency', 'hoodName', 'call', 'wa', 'days', 'photo', 'specs', 'keywords'];
 function reqFromRow(row, old) {
-  const d = row.data || {}, name = row.profiles?.name || CLOUD.names.get(row.owner) || 'مستخدم سوق';
+  row = cln(row); const d = pick(row.data || {}, RQ_DATA_KEYS), name = row.profiles?.name || CLOUD.names.get(row.owner) || 'مستخدم سوق';
   return {
     ...(old || {}), ...d, id: 'sq' + row.id, sid: row.id, cloud: true, owner: row.owner,
     item: row.item, cat: row.cat || '', maxPrice: +row.max_price || 0, lat: row.lat, lng: row.lng,
@@ -584,7 +599,10 @@ function cloudConvo(peer, listingId, reqSid) {
   return c;
 }
 function msgFromRow(row) {
-  const d = row.data || {}, me = row.sender === CLOUD.user?.id;
+  row = cln(row); const d = pick(row.data || {}, ["img", "audio", "dur", "replyTo", "req", "edited", "deleted"]), me = row.sender === CLOUD.user?.id;
+  if (d.dur != null) d.dur = +d.dur || 0;
+  if (d.replyTo) d.replyTo = pick(d.replyTo, ["id", "from", "text"]);
+  if (d.req) d.req = { id: d.req.id, item: d.req.item, price: +d.req.price || 0, listingId: +d.req.listingId || null };
   const m = { id: 's' + row.id, sid: row.id, from: me ? 'me' : 'them', t: Date.parse(row.created_at), ...d };
   if (row.text != null) m.text = row.text;
   if (d.deleted) { m.deleted = true; delete m.text; delete m.audio; delete m.img; }
@@ -653,7 +671,8 @@ async function cloudLoadReviews() {
   const owners = [...new Set(S.listings.filter(l => l.cloud).map(l => l.owner).filter(Boolean))];
   if (!owners.length) return;
   try {
-    const { data, error } = await CLOUD.sb.from('reviews').select('id, seller, rater, stars, text, created_at').in('seller', owners).order('created_at', { ascending: false });
+    const res = await CLOUD.sb.from('reviews').select('id, seller, rater, stars, text, created_at').in('seller', owners).order('created_at', { ascending: false });
+    const error = res.error, data = cln(res.data || []);
     if (error) throw error;
     await cloudNames(data.flatMap(r => [r.seller, r.rater]).concat(owners));
     S.reviews = S.reviews || {};
