@@ -59,7 +59,7 @@ for (const [city, hs] of Object.entries(CITY_HOODS))
 
 const cityOf = h => HOODS[h]?.city || 'الرياض';
 const hoodsOf = city => Object.keys(HOODS).filter(h => HOODS[h].city === city);
-const hoodLabel = h => `حي ${h}، ${cityOf(h)}`;
+const hoodLabel = h => `حي ${String(h || '').split(' - ')[0]}، ${cityOf(h)}`;
 // خيارات <select> للأحياء مجمّعة حسب المدينة
 function hoodSelectOpts(sel, first = '') {
   return first + CITIES.map(c => `<optgroup label="${c.id}">${hoodsOf(c.id).map(h => `<option value="${h}" ${sel === h ? 'selected' : ''}>${h}</option>`).join('')}</optgroup>`).join('');

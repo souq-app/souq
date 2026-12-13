@@ -2,6 +2,34 @@
    قبل: كان يقرب لأقرب حي من قائمتنا الصغيرة، فلو حيّك مو فيها يطلع حي بعيد.
    الحين: ياخذ أدق قراءة من الجوال، ويسأل عن اسم الحي الفعلي، ولو الحي جديد علينا نضيفه بإحداثياتك. */
 const MYHOODS_KEY = 'souq_my_hoods';
+
+/* كل أحياء ومدن السعودية (من sa-places.js) — نضيفها بدون ما نلمس أحياءنا الأساسية.
+   لو نفس اسم الحي موجود في مدينة ثانية نسميه «الحي - المدينة» عشان ما يتلخبطون */
+const CORE_HOODS = new Set(Object.keys(HOODS));
+if (typeof SA_PLACES === 'object') {
+  for (const [city, list] of Object.entries(SA_PLACES)) for (const [n, lat, lng] of list) {
+    const ex = HOODS[n];
+    if (ex && ex.city === city) continue;                 // نفس الحي عندنا من قبل
+    const key = ex ? `${n} - ${city}` : n;
+    if (!HOODS[key]) HOODS[key] = { lat, lng, city, osm: 1 };
+  }
+}
+/* فهم البحث: الأحياء الجديدة كثيرة وبعض أسمائها كلمات عامة («السلام»، «البحر»)،
+   فنتعرف عليها بس إذا انكتب قبلها «حي». أحياءنا الأساسية تبقى زي ما هي */
+{
+  let cache = null;
+  const build = () => Object.keys(HOODS).sort((a, b) => b.length - a.length).map(h => {
+    const core = norm(h.split(' - ')[0]).replace(/^ال/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return [h, HOODS[h].osm ? new RegExp('(^|\\s)حي (ال)?' + core + '(\\s|$)') : new RegExp('(^|\\s)(حي |في |ب|بال)?(ال)?' + core + '(\\s|$)')];
+  });
+  detectHood = function (text) {
+    if (!cache || cache.n !== Object.keys(HOODS).length) { cache = build(); cache.n = Object.keys(HOODS).length; }
+    const t = norm(text);
+    // الحي في مدينة المستخدم أول
+    const hit = cache.filter(([, re]) => re.test(t)).map(([h]) => h);
+    return hit.find(h => typeof S !== 'undefined' && S && HOODS[h].city === cityOf(S.hood)) || hit[0] || null;
+  };
+}
 // نرجّع الأحياء اللي اكتشفناها من موقع المستخدم قبل ما يرسم التطبيق أي شي
 try { Object.entries(JSON.parse(localStorage.getItem(MYHOODS_KEY) || '{}')).forEach(([h, v]) => { if (!HOODS[h] && v && isFinite(v.lat) && isFinite(v.lng)) HOODS[h] = { lat: +v.lat, lng: +v.lng, city: String(v.city || 'الرياض') }; }); } catch { }
 
@@ -43,7 +71,9 @@ async function souqLocateHood() {
     const c = CITIES.find(x => g.city && (_nh(g.city).includes(_nh(x.id)) || _nh(x.id).includes(_nh(g.city))));
     if (c) city = c.id;
     if (g.hood && _nh(g.hood) !== _nh(g.city)) {
-      name = Object.keys(HOODS).find(h => _nh(h) === _nh(g.hood)) || null;
+      const same = Object.keys(HOODS).filter(h => _nh(h.split(' - ')[0]) === _nh(g.hood));
+      name = same.find(h => HOODS[h].city === city) || same.sort((a, b) => haversine(HOODS[a], p) - haversine(HOODS[b], p)).find(h => haversine(HOODS[h], p) < 8) || null;
+      if (!name && HOODS[g.hood]) g.hood = `${g.hood} - ${city}`;
       if (!name) { // حي جديد علينا: نضيفه بإحداثياتك الحقيقية
         name = g.hood;
         HOODS[name] = { lat: p.lat, lng: p.lng, city };
@@ -76,3 +106,4 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['ob-gps'] = () => souqGps(h => { S.hood = h; ui.obCity = cityOf(h); save(); obRender(); });
   ACTIONS['rn-gps'] = () => souqGps(h => { const o = curOv('reqnew'); if (o) { o.data.d.hood = h; rerenderKeep(o); } });
 }, 0));
+
