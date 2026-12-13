@@ -2133,3 +2133,18 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 .au-sent form { width: 100%; }
 .au-otp { gap: 6px; width: 100%; max-width: 360px; margin-inline: auto; }
 .au-otp input, .otp.big.au-otp input { flex: 1 1 0; min-width: 0; width: auto; max-width: 52px; height: 56px; font-size: 22px; padding: 0; border-radius: 12px; }
+
+/* v6.0 — تبويب «مطلوب» وزر المساعد في البحث */
+.wt-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.wt-title p { margin-top: 4px; }
+.wt-new { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 4px 16px 14px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--lime, #d4ff3a); color: #111; text-align: start; font: inherit; cursor: pointer; }
+.wt-new > svg, .wt-new > .ic { flex: none; width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: rgba(0,0,0,.1); }
+.wt-new b { display: block; font-size: 16px; }
+.wt-new small { display: block; opacity: .75; font-size: 12.5px; margin-top: 2px; }
+.wt-new:active { transform: scale(.98); }
+.search.fake .as-open { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--lime, #d4ff3a); color: #111; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.as-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--card, rgba(255,255,255,.08)); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.wt-new > svg { stroke: #111; color: #111; } .search.fake .as-open svg { stroke: #111; color: #111; }
+.search.fake .sph { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wt-new .wt-plus { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #111; }
+.wt-new .wt-plus svg { stroke: var(--lime, #d4ff3a); color: var(--lime, #d4ff3a); width: 20px; height: 20px; stroke-width: 2.6; }
