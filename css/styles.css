@@ -2056,3 +2056,28 @@ html[data-fs="lg"] .w-hico, html[data-fs="xl"] .w-hico { width: 38px; height: 38
 html[data-fs="lg"] .w-home-f, html[data-fs="xl"] .w-home-f { flex-direction: column; }
 html[data-fs="lg"] .w-fb, html[data-fs="xl"] .w-fb { flex: none; width: 100%; height: 46px; }
 .w-htx p { white-space: normal !important; line-height: 1.5; }
+
+/* ── v5.7 ── */
+.legal-doc h4 { margin: 16px 0 4px; font-size: 15px; }
+.legal-doc p, .legal-doc li { font-size: 14px; line-height: 1.8; color: var(--text2, var(--text)); }
+.legal-doc ul { padding-inline-start: 20px; margin: 4px 0; }
+.legal-doc .lg-upd { color: var(--muted); font-size: 12.5px; }
+.act.danger, .act.danger span { color: #ef4444; }
+.ban-sh { text-align: center; }
+.ban-sh .ban-e { font-size: 54px; line-height: 1; margin: 4px 0 8px; }
+.ban-sh .sub { text-align: center; }
+.rep-q { padding: 10px 12px; border-radius: 12px; background: var(--card2, rgba(127,127,127,.1)); font-style: italic; }
+.ibtn.rep-h.on { color: #ef4444; }
+.ob-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 16px; background: var(--card2, rgba(127,127,127,.12)); margin-bottom: 16px; }
+.ob-mode button { height: 44px; border-radius: 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.ob-mode button.on { background: var(--lime); color: var(--lime-ink); }
+.ob-top .ob-skip { margin-inline-start: auto; }
+.bio-btn { height: 50px; font-weight: 700; border: 1.5px solid var(--lime-t); color: var(--text); background: transparent; margin-bottom: 4px; }
+/* الخريطة: البطاقة المختارة واضحة واللي حولها شفافة */
+#mCar.has-sel .mini, #wmCar.has-sel .wanted[data-id] { opacity: .45; transform: scale(.94); transition: opacity .25s, transform .25s; }
+#mCar.has-sel .mini.sel, #wmCar.has-sel .wanted.sel { opacity: 1; transform: none; }
+.mpin.sel { background: var(--lime) !important; color: var(--lime-ink) !important; }
+.area-btn { display: flex; align-items: center; gap: 6px; margin: 10px auto 0; height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg); font: inherit; font-weight: 700; font-size: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.3); cursor: pointer; pointer-events: auto; }
+.area-btn[hidden] { display: none; }
+/* الرجوع بين صفحتين فوق بعض: الصفحة اللي ورا ما تتحرك عشان ما تبان الرئيسية من تحتها */
+.overlay.behind, html[dir="ltr"] .overlay.behind { transform: none; }

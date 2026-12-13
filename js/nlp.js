@@ -47,7 +47,7 @@ function detectCat(text) {
   const t = norm(text);
   const carStrong = /ممشي|ممشى|موديل\s*20|كيلو متر/.test(t);
   // الترتيب مهم: الأخص أول
-  for (const cat of ['games', 'watches', 'realestate']) if (cat === 'watches' ? CAT_KEYWORDS.watches.some(k => t.includes(k)) : hasCatWord(t, cat)) return cat;
+  for (const cat of ['games', 'watches', 'realestate'].filter(catEnabled)) if (cat === 'watches' ? CAT_KEYWORDS.watches.some(k => t.includes(k)) : hasCatWord(t, cat)) return cat;
   // سيارة للبيع (مو قطعة): مواصفات بيع سيارة، أو ماركة/موديل في أول الإعلان وما قبلها اسم قطعة
   const explicitParts = /قطع غيار|قطعه غيار|تشليح|مشلح/.test(t);
   const carSale = /قير\s*(اوتوماتيك|اوتماتيك|عادي|تماتيك)|(^|\s)(اوتوماتيك|اوتماتيك|بنزين|ديزل|نص فل|فل كامل|ستاندر|استاندر|فحص دوري|استماره|سته سلندر|ثمان سلندر|اربع سلندر)(\s|$)/.test(t);

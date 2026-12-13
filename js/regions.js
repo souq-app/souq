@@ -84,10 +84,14 @@ const NEW_CATS = [
   { id: 'equipment', name: 'معدات', emoji: '🏗️', grad: 'linear-gradient(145deg,#fbf6ea,#f1e4c3)' },
   { id: 'other', name: 'أخرى', emoji: '📦', grad: 'linear-gradient(145deg,#f3f3f3,#e4e4e4)' },
 ];
+/* أقسام موقوفة مؤقتاً: تختفي من القوائم والفلاتر ونموذج الإعلان والفهم الآلي.
+   لإرجاع قسم: شيله من هالقائمة بس — باقي الكود (البيانات والكلمات والأيقونات) باقي زي ما هو */
+const DISABLED_CATS = ['realestate'];
+const catEnabled = id => !DISABLED_CATS.includes(id);
 {
   const order = ['phones', 'cars', 'realestate', 'electronics', 'furniture', 'appliances', 'watches', 'games', 'parts', 'animals', 'fashion', 'kids', 'sports', 'equipment', 'other'];
   const all = [...CATS, ...NEW_CATS.filter(n => !CATS.some(c => c.id === n.id))];
-  CATS.splice(0, CATS.length, ...order.map(id => all.find(c => c.id === id)).filter(Boolean));
+  CATS.splice(0, CATS.length, ...order.filter(catEnabled).map(id => all.find(c => c.id === id)).filter(Boolean));
 }
 const CAT_ICON_EXTRA = { realestate: 'house', electronics: 'laptop', appliances: 'fridge', games: 'gamepad', parts: 'wrench', animals: 'paw', fashion: 'shirt', kids: 'toy', sports: 'tent', equipment: 'crane', other: 'box' };
 const ICONS_EXTRA = {
@@ -178,7 +182,7 @@ const EXTRA_PHOTOS = {
 };
 EXTRA_SEED.forEach((l, i) => {
   l.dlat = ((i * 37) % 9 - 4) / 1000; l.dlng = ((i * 53) % 9 - 4) / 1000;
-  if (!SEED_LISTINGS.some(x => x.id === l.id)) SEED_LISTINGS.push(l);
+  if (catEnabled(l.cat) && !SEED_LISTINGS.some(x => x.id === l.id)) SEED_LISTINGS.push(l);
   if (EXTRA_PHOTOS[l.id]) LISTING_PHOTOS[l.id] = EXTRA_PHOTOS[l.id];
 });
 

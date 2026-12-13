@@ -1761,7 +1761,7 @@ function openFilterSheet(base) {
     <form data-form="filters" id="fForm">
       <div class="field"><input class="input" name="q" value="${esc(f.q || '')}" placeholder="كلمة البحث (اختياري): آيفون، كامري…" autocomplete="off"></div>
       <div class="f-grp"><h4>القسم</h4>
-        <div class="f-search">${icon('search', 'xs')}<input class="input" id="fCatQ" placeholder="ابحث عن قسم… (مثلاً: عقار، ألعاب)" autocomplete="off"></div>
+        <div class="f-search">${icon('search', 'xs')}<input class="input" id="fCatQ" placeholder="ابحث عن قسم… (مثلاً: سيارات، ألعاب)" autocomplete="off"></div>
         <div class="wrap-opts" id="fCats">${[[null, 'الكل'], ...CATS.map(c => [c.id, `${c.emoji || ''} ${c.name}`])].map(([v, t]) => `<button type="button" class="chip sm ${String(f.cat ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="cat" data-fv="${v ?? ''}">${t}</button>`).join('')}</div>
         <p class="hint" id="fCatNone" hidden>ما فيه قسم بهالاسم</p>
       </div>
