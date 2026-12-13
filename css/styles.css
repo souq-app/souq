@@ -2159,3 +2159,21 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 .mpin.sel, .mpin.req.sel, .mpin.req.service.sel, html[data-theme="light"] .mpin.sel { background: #ff6a2a !important; color: #fff !important; box-shadow: 0 0 0 4px rgba(255, 106, 42, .28), 0 6px 16px rgba(0, 0, 0, .35); }
 .mpin.sel::after, .mpin.req.service.sel::after, html[data-theme="light"] .mpin.sel::after { border-top-color: #ff6a2a !important; }
 .leaflet-marker-icon:has(.mpin.sel), .fake-pin:has(.mpin.sel) { z-index: 100000 !important; }
+
+/* v6.2 — المساعد الذكي: لو ما فيه نفس الطلب */
+.sm-ask { margin: 4px 0 6px; padding: 14px; border-radius: var(--r-lg); border: 1px solid rgba(212, 245, 60, .3); background: linear-gradient(110deg, rgba(212, 245, 60, .16), rgba(212, 245, 60, .03) 70%), var(--card); display: flex; flex-direction: column; gap: 4px; }
+.sm-ask b { font-size: 15px; }
+.sm-ask span { font-size: 13px; color: var(--muted); }
+.sm-ask-b { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.sm-ask-b .btn { display: inline-flex; align-items: center; gap: 6px; }
+.sm-near-h { font-weight: 800; font-size: 15px; margin: 10px 2px 2px; }
+.sm-acts { margin: -2px 0 10px; padding-inline-start: 38px; }
+.hood-btn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: start; cursor: pointer; }
+.hood-btn > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hood-btn svg { flex: none; opacity: .7; }
+
+.sub-path { display: flex; align-items: center; gap: 6px; margin: 2px 18px 10px; padding: 8px 12px; border-radius: 12px; background: rgba(212, 245, 60, .14); font-size: 13px; }
+.sub-path > span { flex: 1; min-width: 0; }
+.sub-path .link { font-size: 12.5px; }
+#hoodList { overflow-x: hidden; }
+#hoodList .hood-cities { margin-inline: 0; }
