@@ -1575,3 +1575,77 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   };
 });
+
+/* v6.0 — «مطلوب» صار تبويب ثابت في الشريط السفلي بدل المساعد.
+   المساعد ما راح: ينفتح من زر ✨ في خانة البحث بالرئيسية (وبالأوامر الصوتية زي قبل). */
+window.addEventListener('DOMContentLoaded', () => {
+  TABS[1] = 'wanted';
+  const tb = $('.tabbar .tab[data-tab="assistant"]');
+  if (tb) { tb.dataset.tab = 'wanted'; tb.innerHTML = `<span class="ti">${icon('hand')}</span><span>مطلوب</span>`; }
+
+  ui.wTab = { data: { f: 'all' }, el: null };
+  const wTabO = () => { ui.wTab.el = baseEl(); return ui.wTab; };
+  function renderWantedTab() {
+    const n = (S.buyerRadars || []).filter(r => !r.done).length;
+    baseEl().innerHTML = `
+      ${appbarHTML('مطلوب')}
+      <div class="big-title wt-title"><div><h1>مطلوب</h1><p>${n} طلب — ناس يدوّرون على أغراض أو خدمات، إذا عندك رد عليهم مباشرة</p></div>
+        <button class="ibtn" data-action="wmap" aria-label="خريطة الطلبات">${icon('map', 'sm')}</button></div>
+      <button class="wt-new" data-action="req-new"><span class="wt-plus">${icon('plus', 'sm')}</span><span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>
+      <div id="wlBody">${wantedListBody(wTabO())}</div>`;
+  }
+  const repaintW = () => {
+    if (ui.tab !== 'wanted' || stack.length) return;
+    const b = $('#wlBody', baseEl()); if (!b) return;
+    const cx = $('.w-cats', baseEl())?.scrollLeft || 0;
+    b.innerHTML = wantedListBody(wTabO());
+    const c = $('.w-cats', baseEl()); if (c) c.scrollLeft = cx;
+  };
+
+  const _rt = renderTab;
+  renderTab = function (enter = false) {
+    if (ui.tab !== 'wanted') return _rt(enter);
+    const scr = baseEl(), top = scr.scrollTop;
+    ui.animate = enter;
+    renderWantedTab();
+    scr.classList.toggle('screen-enter', enter);
+    if (!enter) scr.scrollTop = top;
+    layoutSegs(scr);
+    $('.tab-dot').hidden = !S.convos.reduce((a, c) => a + (c.unread || 0), 0);
+    ui.animate = false;
+  };
+  // المساعد ما له زر تحت: المؤشر يختفي وهو مفتوح
+  const _ink = inkTo;
+  inkTo = function (idx, instant) {
+    const el = $('.tab-ink');
+    if (idx < 0) { el.style.opacity = '0'; return; }
+    el.style.opacity = ''; return _ink(idx, instant);
+  };
+
+  // فلاتر صفحة مطلوب تشتغل في التبويب كمان
+  ['w-sort-set', 'w-reset', 'w-today', 'w-view'].forEach(k => {
+    const f = ACTIONS[k]; if (!f) return;
+    ACTIONS[k] = d => { const r = f(d); if (!wlO()) { if (k === 'w-reset') ui.wTab.data.f = 'all'; repaintW(); } return r; };
+  });
+  const _wc = ACTIONS['wanted-cat'];
+  ACTIONS['wanted-cat'] = d => { if (wlO()) return _wc(d); ui.wTab.data.f = d.v; haptic(5); repaintW(); };
+
+  // زر ✨ للمساعد في خانة البحث بالرئيسية
+  ACTIONS['open-assistant'] = () => setTab('assistant');
+  const _rh = renderHome;
+  renderHome = function () {
+    _rh.apply(this, arguments);
+    const s = $('.search.fake', baseEl());
+    const ph = s && $('.sph', s); if (ph) ph.textContent = 'ابحث في سوق';
+    if (s && !$('.as-open', s)) s.insertAdjacentHTML('beforeend', `<button class="as-open" data-action="open-assistant" aria-label="المساعد الذكي">${icon('spark', 'sm')}<span>المساعد</span></button>`);
+  };
+  const _ra = renderAssistant;
+  renderAssistant = function () {
+    _ra.apply(this, arguments);
+    const h = $('.big-title', baseEl());
+    if (h && !$('.as-back', h)) h.insertAdjacentHTML('afterbegin', `<button class="as-back" data-action="tab" data-tab="home">${icon('back', 'xs')} الرئيسية</button>`);
+  };
+
+  if (ui.tab === 'assistant') setTab('home');
+  else { inkTo(TABS.indexOf(ui.tab), true); if (ui.tab === 'home' && !stack.length) renderTab(); }
+});
