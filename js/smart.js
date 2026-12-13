@@ -382,3 +382,6 @@ window.addEventListener('DOMContentLoaded', () => {
   const _rh = renderHome;
   renderHome = function () { const r = _rh.apply(this, arguments); center(); return r; };
 });
+
+/* ── 12) قسم «مطلوب» صار له تبويب خاص، فما نكرره في الرئيسية ── */
+window.addEventListener('DOMContentLoaded', () => { wantedHTML = () => ''; });
