@@ -1589,7 +1589,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const n = (S.buyerRadars || []).filter(r => !r.done).length;
     baseEl().innerHTML = `
       ${appbarHTML('مطلوب')}
-      <div class="big-title wt-title"><div><h1>مطلوب</h1><p>${n} طلب — ناس يدوّرون على أغراض أو خدمات، إذا عندك رد عليهم مباشرة</p></div>
+      <div class="big-title wt-title"><div><h1>مطلوب</h1><p>ناس يدوّرون على أغراض أو خدمات، إذا عندك رد عليهم مباشرة</p></div>
         <button class="ibtn" data-action="wmap" aria-label="خريطة الطلبات">${icon('map', 'sm')}</button></div>
       <button class="wt-new" data-action="req-new"><span class="wt-plus">${icon('plus', 'sm')}</span><span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>
       <div id="wlBody">${wantedListBody(wTabO())}</div>`;
@@ -1648,4 +1648,57 @@ window.addEventListener('DOMContentLoaded', () => {
 
   if (ui.tab === 'assistant') setTab('home');
   else { inkTo(TABS.indexOf(ui.tab), true); if (ui.tab === 'home' && !stack.length) renderTab(); }
+});
+
+/* v6.1 — أيقونة «مطلوب» (مكبّر صوت: «أعلن وش تبي») */
+ICONS.wanted = '<path d="M3 10.5v3a1 1 0 0 0 1 1h2.5L15 19V5L6.5 9.5H4a1 1 0 0 0-1 1z"/><path d="M7 14.5 8.2 20h3l-1.1-4.6"/><path d="M18.5 9.2a3.6 3.6 0 0 1 0 5.6"/>';
+window.addEventListener('DOMContentLoaded', () => {
+  const tb = $('.tabbar .tab[data-tab="wanted"] .ti'); if (tb) tb.innerHTML = icon('wanted');
+});
+
+/* v6.1 — الأعداد الكبيرة داخل أزرار الأقسام تنختصر: 1250 → 1.2K، 15000 → 15K (نفس أسلوب الخريطة) */
+(() => {
+  const compactN = n => n >= 1e4 ? Math.floor(n / 1e3) + 'K' : (Math.floor(n / 100) / 10).toString().replace(/\.0$/, '') + 'K';
+  const fix = root => root?.querySelectorAll?.('.chip .cnt').forEach(e => {
+    const t = e.textContent; if (/K/.test(t)) return;
+    const n = +t.replace(/[^\d]/g, ''); if (n >= 1000) { e.title = n.toLocaleString('en'); e.textContent = compactN(n); }
+  });
+  window.addEventListener('DOMContentLoaded', () => {
+    fix(document.body);
+    new MutationObserver(ms => { for (const m of ms) { const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; fix(el?.closest?.('.chips') || el); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+})();
+
+/* v6.1 — خريطة «مطلوب»: حركة أنعم
+   - الضغط على طلب ما يقفز بالتكبير (يحافظ على تكبيرك، وأقل شي 12)
+   - التمرير البرمجي للبطاقات ما يرجّع يختار طلب ثاني (كان يحرّك الخريطة مرتين)
+   - التحديث التلقائي ما يرجّعك للعرض الكامل وأنت تتحرك في الخريطة */
+window.addEventListener('DOMContentLoaded', () => {
+  const W = OVR_WMAP;
+  const _fit = W.fit, _upd = W.update;
+  W.update = function (o) {
+    const key = o.data.f;
+    o._noFit = o._fitKey === key;
+    const car = $("#wmCar", o.el), sx = car?.scrollLeft || 0; o._lock = Date.now() + 700;
+    _upd.call(this, o);
+    if (car && o._fitKey === key) car.scrollLeft = sx;
+    o._noFit = false; o._fitKey = key;
+    if (o._selId) { $$('.mpin[data-rid]', o.el).forEach(p => p.classList.toggle('sel', p.dataset.rid === o._selId)); $$('#wmCar .wanted', o.el).forEach(c => c.classList.toggle('sel', c.dataset.id === o._selId)); }
+  };
+  W.fit = function (o) { if (o._noFit) return; return _fit.call(this, o); };
+  W.select = function (o, id, tap) {
+    if (!tap && (Date.now() < (o._lock || 0) || o._selId === id)) return;
+    o._selId = id;
+    if (tap) o._lock = Date.now() + 900;
+    $$('.mpin[data-rid]', o.el).forEach(p => p.classList.toggle('sel', p.dataset.rid === id));
+    $$('#wmCar .wanted', o.el).forEach(c => c.classList.toggle('sel', c.dataset.id === id));
+    const card = $(`#wmCar .wanted[data-id="${id}"]`, o.el), car = $('#wmCar', o.el);
+    if (tap && card && car) car.scrollTo({ left: card.offsetLeft - (car.clientWidth - card.offsetWidth) / 2, behavior: 'smooth' });
+    const r = reqById(id);
+    if (o.map && r) {
+      const h = $('#wmSheet', o.el)?.offsetHeight || 0, z = Math.max(o.map.getZoom(), 12), p = reqSpot(r);
+      o.map.setView(o.map.unproject(o.map.project([p.lat, p.lng], z).add([0, h / 2 - 30]), z), z, { animate: true, duration: 0.45 });
+    }
+  };
 });
