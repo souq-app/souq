@@ -1214,3 +1214,240 @@ window.addEventListener('DOMContentLoaded', () => {
     return _push(type, data);
   };
 });
+
+/* =========================================================
+   v5.7 — جاهزية المتاجر: الأقسام الموقوفة، بدون عمولة، الشروط والخصوصية،
+   الإعلانات الممنوعة، تأكيد بلاغ التعليق، شاشة الترحيب، الخريطة، Face ID
+   ========================================================= */
+
+/* ── شيت المستندات القانونية ── */
+function openLegal(k) {
+  const d = LEGAL[k]; if (!d) return;
+  openSheet(`<div class="legal-doc"><h3>${d.title}</h3>${d.html}
+    <a class="btn block outline" style="margin-top:16px" href="legal.html?p=${k}" target="_blank" rel="noopener">${icon('share', 'sm')} افتحها كصفحة (رابط عام)</a></div>`);
+}
+function openLegalMenu() {
+  const row = (k, e, sub) => `<button class="act" data-action="legal" data-v="${k}"><span class="e" style="font-size:20px">${e}</span><span>${LEGAL[k].title}<small style="display:block;color:var(--muted)">${sub}</small></span>${icon('chevL', 'xs')}</button>`;
+  openSheet(`<h3>عن سوق والسياسات</h3><div class="act-list">
+    ${row('about', 'ℹ️', 'منصة مجانية للتواصل المباشر — بدون عمولة')}
+    ${row('terms', '📜', 'حقوقك والتزاماتك')}
+    ${row('privacy', '🔒', 'وش نجمع من بيانات وكيف نحميها')}
+    ${row('banned', '🚫', 'وش ما ينفع ينشر في سوق')}
+    <button class="act" data-action="support-chat"><span class="e" style="font-size:20px">💬</span><span>الدعم<small style="display:block;color:var(--muted)">كلّم فريق سوق</small></span>${icon('chevL', 'xs')}</button>
+    <button class="act danger" data-action="del-account"><span class="e" style="font-size:20px">🗑️</span><span>حذف الحساب<small style="display:block;color:var(--muted)">يحذف حسابك وكل بياناته</small></span>${icon('chevL', 'xs')}</button>
+  </div>`);
+}
+
+/* ── Face ID / البصمة (WebAuthn على الجهاز) ── */
+const BIO = {
+  ok: null,
+  async available() {
+    if (this.ok !== null) return this.ok;
+    try { this.ok = !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { this.ok = false; }
+    return this.ok;
+  },
+  rnd: n => crypto.getRandomValues(new Uint8Array(n)),
+  b64: buf => btoa(String.fromCharCode(...new Uint8Array(buf))),
+  unb64: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),
+  label: () => /iPhone|iPad|Mac/i.test(navigator.userAgent) ? 'Face ID' : 'البصمة',
+  async enable() {
+    if (!S.account.phone && !S.account.email) return toast('سجّل دخولك أول');
+    try {
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: this.rnd(32), rp: { name: 'سوق' },
+        user: { id: this.rnd(16), name: S.account.phone || S.account.email, displayName: USER.name || 'مستخدم سوق' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000 } });
+      S.account.bio = { id: this.b64(cred.rawId), at: Date.now() }; save();
+      toast(`✅ فعّلنا الدخول بـ ${this.label()}`); return true;
+    } catch { toast('ما تم التفعيل — جرّب مرة ثانية'); return false; }
+  },
+  disable() { delete S.account.bio; save(); toast(`أوقفنا الدخول بـ ${this.label()}`); },
+  async login() {
+    if (!S.account.bio) return;
+    try {
+      await navigator.credentials.get({ publicKey: { challenge: this.rnd(32), allowCredentials: [{ type: 'public-key', id: this.unb64(S.account.bio.id) }], userVerification: 'required', timeout: 60000 } });
+      S.account.loggedOut = false; save(); haptic(16); closeSheet(true);
+      if ($('#onboard')) obFinish(`حيّاك من جديد ${USER.name || ''} 👋`); else { refreshAll(); toast(`حيّاك من جديد ${USER.name || ''} 👋`); }
+      const after = ui.afterLink; ui.afterLink = null; if (typeof after === 'function') setTimeout(after, 250);
+    } catch { toast('ما تم التحقق — ادخل برقم جوالك'); }
+  },
+};
+const bioBtnHTML = () => S.account.bio && BIO.ok ? `<button class="btn block bio-btn" data-action="bio-login">🔐 الدخول بـ ${BIO.label()}</button>` : '';
+
+window.addEventListener('DOMContentLoaded', () => {
+  BIO.available();
+
+  /* 1) الأقسام الموقوفة: نخفي إعلاناتها وطلباتها المحفوظة (وترجع لو رجّعنا القسم) */
+  {
+    const off = l => !catEnabled(l.cat);
+    const back = (S.offListings || []).filter(l => !off(l)), backR = (S.offRadars || []).filter(r => !r.cat || !off(r));
+    const hideL = S.listings.filter(off), hideR = (S.buyerRadars || []).filter(r => r.cat && off(r));
+    if (hideL.length || hideR.length || back.length || backR.length) {
+      S.listings = [...S.listings.filter(l => !off(l)), ...back];
+      S.offListings = [...(S.offListings || []).filter(off), ...hideL];
+      S.buyerRadars = [...(S.buyerRadars || []).filter(r => !(r.cat && off(r))), ...backR];
+      S.offRadars = [...(S.offRadars || []).filter(r => r.cat && off(r)), ...hideR];
+      save();
+    }
+  }
+
+  /* 2) بدون عمولة: شاشة «تم البيع» ما فيها حاسبة عمولة */
+  const _rate = openRateBuyer;
+  openRateBuyer = function (l) { _rate(l); $('.sheet .comm-box')?.remove(); };
+  delete ACTIONS['comm-copy'];
+
+  /* 3) الشروط والخصوصية وعن سوق */
+  ACTIONS.terms = EXTRA_ACTIONS.terms = () => openLegalMenu();
+  ACTIONS.legal = d => { closeSheet(true); setTimeout(() => openLegal(d.v), 180); };
+
+  /* 4) زر البلاغ واضح فوق في صفحة أي إعلان مو لك */
+  const _det = OVR.details.render;
+  OVR.details.render = function (o) {
+    _det.call(this, o);
+    const l = findL(o.data.id), head = $('#dHead', o.el);
+    if (l && !l.mine && head && !$('.rep-h', head)) {
+      const done = S.reports.some(r => r.id === l.id);
+      const share = $('[data-action="share"]', head);
+      const b = `<button class="ibtn rep-h ${done ? 'on' : ''}" data-action="report" data-id="${l.id}" aria-label="${done ? 'تم الإبلاغ' : 'الإبلاغ عن الإعلان'}">${icon('flag', 'sm')}</button>`;
+      if (share) share.insertAdjacentHTML('beforebegin', b); else head.insertAdjacentHTML('beforeend', b);
+    }
+  };
+
+  /* 5) الإعلانات الممنوعة: نوقف النشر برسالة واضحة */
+  const _pub = publish;
+  publish = () => {
+    const d = ui.draft; const hit = d && bannedHit(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`);
+    if (hit) {
+      return openSheet(`<div class="ban-sh"><div class="ban-e">🚫</div><h3>ما نقدر ننشر هالإعلان</h3>
+        <p class="sub">فيه كلمة «<b>${esc(hit.word)}</b>» وتدل إنه من <b>${hit.name}</b> — وهذا من الإعلانات الممنوعة في سوق.</p>
+        <p class="sub">لو فهمناك غلط، عدّل هالكلمة في العنوان أو الوصف وجرّب مرة ثانية.</p>
+        <button class="btn lime block big" data-action="close-sheet">أعدّل الإعلان</button>
+        <button class="btn block" style="margin-top:8px" data-action="legal" data-v="banned">وش الإعلانات الممنوعة؟</button></div>`);
+    }
+    return _pub();
+  };
+
+  /* 6) بلاغ التعليق: يسأل عن السبب أول، ومعه «تراجع» */
+  const REP_REASONS = ['🤬 سب أو إساءة', '🎣 احتيال أو نصب', '📢 إزعاج أو سبام', '🪪 ينشر معلومات شخصية', '❓ سبب ثاني'];
+  ACTIONS['cm-report'] = EXTRA_ACTIONS['cm-report'] = d => {
+    const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return closeSheet(true);
+    const attrs = `data-k="${d.k}" data-p="${d.p}" data-c="${c.id}"`;
+    if (c.reported) return openSheet(`<h3>بلّغت عن هالتعليق</h3><p class="sub">السبب: ${esc(c.reported)} — فريقنا يراجعه.</p>
+      <div class="f-actions"><button class="btn" data-action="close-sheet">تمام</button><button class="btn danger grow" data-action="cm-report-undo" ${attrs}>إلغاء البلاغ</button></div>`);
+    const txt = c.audio ? '🎙️ تعليق صوتي' : esc((c.text || '').slice(0, 90)) + ((c.text || '').length > 90 ? '…' : '');
+    openSheet(`<h3>🚩 بلاغ عن تعليق ${esc(c.by)}</h3><p class="sub rep-q">«${txt}»</p>
+      <p class="sub" style="margin-top:10px"><b>وش المشكلة؟</b> اختر السبب عشان نرسل البلاغ:</p>
+      <div class="act-list">${REP_REASONS.map(r => `<button class="act" data-action="cm-report-send" data-r="${r}" ${attrs}><span>${r}</span>${icon('chevL', 'xs')}</button>`).join('')}</div>
+      <button class="btn block" style="margin-top:10px" data-action="close-sheet">إلغاء — ما أبي أبلّغ</button>`);
+  };
+  ACTIONS['cm-report-send'] = d => {
+    const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return;
+    c.reported = d.r; save(); closeSheet(true); haptic(10);
+    undoToast('🚩 وصلنا بلاغك — نراجعه خلال 48 ساعة', () => { delete c.reported; save(); toast('ألغينا البلاغ'); }, 6000);
+  };
+  ACTIONS['cm-report-undo'] = d => { const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (c) { delete c.reported; save(); } closeSheet(true); toast('ألغينا البلاغ'); };
+
+  /* 7) شاشة الترحيب: «تخطي» يوديك للتسجيل مباشرة، وفيه «حساب جديد» */
+  const _obr = obRender;
+  obRender = function () {
+    _obr();
+    const el = $('#onboard'); if (!el) return;
+    if (ob.step < 3) $('.ob-top [data-action="ob-go"]', el)?.setAttribute('data-s', '5');
+    if (ob.step === 3 || ob.step === 4) { const top = $('.ob-top', el); if (top && !$('.ob-skip', top)) top.insertAdjacentHTML('beforeend', `<button class="link ob-skip" data-action="ob-go" data-s="5">تخطي</button>`); }
+    if (ob.step === 5) {
+      const mode = ui.obMode || 'new', mid = $('.ob-mid', el);
+      const h1 = $('h1', mid), p = $('p', mid);
+      if (h1) h1.textContent = mode === 'new' ? 'سجّل حساب جديد — مجاناً' : 'سجّل دخولك';
+      if (p) p.textContent = mode === 'new' ? 'برقم جوالك وبدون كلمة مرور: نرسل لك رمز تحقق وتختار اسمك. التسجيل يحمي الكل من الحسابات الوهمية.' : 'اكتب رقم جوالك المسجّل ونرسل لك رمز تحقق.';
+      h1?.insertAdjacentHTML('beforebegin', `<div class="ob-mode"><button class="${mode === 'new' ? 'on' : ''}" data-action="ob-mode" data-v="new">🆕 حساب جديد</button><button class="${mode === 'login' ? 'on' : ''}" data-action="ob-mode" data-v="login">🔑 عندي حساب</button></div>`);
+      const sub = $('form[data-form="ob-phone"] .btn.lime', el); if (sub) sub.textContent = mode === 'new' ? 'إنشاء حساب — أرسل الرمز' : 'تسجيل الدخول — أرسل الرمز';
+      if (mode === 'login' && bioBtnHTML()) $('form[data-form="ob-phone"]', el)?.insertAdjacentHTML('beforebegin', bioBtnHTML() + '<div class="lg-or"><span>أو</span></div>');
+    }
+  };
+  ACTIONS['ob-mode'] = d => { ui.obMode = d.v; haptic(5); obRender(); };
+  const _oto = EXTRA_FORMS['ob-otp'];
+  EXTRA_FORMS['ob-otp'] = f => {
+    const loginMode = ui.obMode === 'login' && (S.account.name || USER.name);
+    _oto(f);
+    if (loginMode && ob.step === 7) obFinish(`حيّاك من جديد ${USER.name} 👋`);
+  };
+
+  /* 8) Face ID / البصمة: زر في نوافذ الدخول + مفتاح في الإعدادات */
+  const _lp = loginPromptHTML;
+  loginPromptHTML = (t, s) => { const h = _lp(t, s); const b = bioBtnHTML(); return b ? h.replace('<button class="btn lime block" data-action="login"', b + '<button class="btn lime block" data-action="login"') : h; };
+  const _ols = openLinkSheet;
+  openLinkSheet = function (...a) {
+    _ols.apply(this, a);
+    const b = bioBtnHTML(), f = $('#linkForm');
+    if (b && isLoggedOut() && f && !$('.sheet .bio-btn')) f.insertAdjacentHTML('beforebegin', b + '<div class="lg-or"><span>أو</span></div>');
+  };
+  ACTIONS['bio-login'] = () => BIO.login();
+  ACTIONS['bio-toggle'] = async (d, el) => {
+    if (S.account.bio) BIO.disable(); else await BIO.enable();
+    el.classList.toggle('on', !!S.account.bio); el.setAttribute('aria-checked', !!S.account.bio);
+  };
+  const _set = OVR_SETTINGS.render.bind(OVR_SETTINGS);
+  OVR_SETTINGS.render = function (o) {
+    _set(o);
+    BIO.available().then(ok => {
+      if (!ok || isLoggedOut()) return;
+      const anchor = $('[data-action="blocked-list"]', o.el); if (!anchor || $('.bio-row', o.el)) return;
+      anchor.insertAdjacentHTML('beforebegin', `<div class="set-row bio-row"><span class="si g">🔐</span><span class="sb"><b>الدخول بـ ${BIO.label()}</b><span>تدخل حسابك بوجهك أو بصمتك بدل رمز التحقق</span></span>
+        <button class="switch ${S.account.bio ? 'on' : ''}" role="switch" aria-checked="${!!S.account.bio}" data-action="bio-toggle" aria-label="الدخول بـ ${BIO.label()}"></button></div>`);
+    });
+  };
+  OVR.settings = OVR_SETTINGS;
+
+  /* 9) الخريطة: البطاقة اللي في النص واضحة واللي حولها شفافة + موقعها على الخريطة */
+  const mark = (o, sel) => {
+    $$('.mpin', o.el).forEach(p => p.classList.toggle('sel', sel(p)));
+    o.layer?.eachLayer?.(m => m.setZIndexOffset?.(m.getElement?.()?.querySelector('.mpin.sel') ? 1000 : 0));
+  };
+  const _sel = OVR.map.select.bind(OVR.map);
+  OVR.map.select = (o, id, scroll) => { _sel(o, id, scroll); $('#mCar', o.el)?.classList.add('has-sel'); mark(o, p => +p.dataset.id === +id); };
+  const _wsel = OVR_WMAP.select?.bind(OVR_WMAP);
+  if (_wsel) OVR_WMAP.select = (o, id, scroll) => { _wsel(o, id, scroll); $('#wmCar', o.el)?.classList.add('has-sel'); mark(o, p => p.dataset.rid === String(id)); };
+
+  /* 10) الخريطة: «ابحث في هالمنطقة» لما تحرّك الخريطة لمكان ثاني */
+  const _base = OVR.map.base.bind(OVR.map);
+  OVR.map.base = o => {
+    const c = o.data.center; if (!c) return _base(o);
+    const src = o.data.f ? applyFilters({ ...o.data.f, radius: 0, cat: null }) : active();
+    return src.filter(l => haversine(c, l) <= o.data.radius);
+  };
+  const _filt = OVR.map.filtered.bind(OVR.map);
+  OVR.map.filtered = o => { const r = _filt(o), c = o.data.center; return c ? r.sort((a, b) => haversine(c, a) - haversine(c, b)) : r; };
+  const _upd = OVR.map.update.bind(OVR.map);
+  OVR.map.update = (o, refit) => {
+    if (o.circle && o.data.center) o.circle.setLatLng([o.data.center.lat, o.data.center.lng]);
+    _upd(o, refit);
+    const car = $('#mCar', o.el); if (car && !$('.mini.sel', car)) { const f = $('.mini', car); if (f) { f.classList.add('sel'); car.classList.add('has-sel'); mark(o, p => +p.dataset.id === +f.dataset.id); } }
+  };
+  const _mr = OVR.map.render.bind(OVR.map);
+  OVR.map.render = o => {
+    _mr(o);
+    $('.map-float', o.el)?.insertAdjacentHTML('beforeend', `<button class="area-btn" data-action="map-area" hidden>${icon('search', 'xs')} ابحث في هالمنطقة</button>`);
+    const watch = () => {
+      if (!o.map) return;
+      o.map.on('moveend', () => {
+        const btn = $('.area-btn', o.el); if (!btn || !o.map) return;
+        const c = o.map.getCenter(), ref = o.data.center || here();
+        btn.hidden = haversine(ref, { lat: c.lat, lng: c.lng }) < Math.max(1.5, o.data.radius * 0.45);
+      });
+    };
+    if (o.map) watch(); else setTimeout(watch, 600);
+  };
+  ACTIONS['map-area'] = () => {
+    const o = curOv('map'); if (!o?.map) return;
+    const c = o.map.getCenter(); o.data.center = { lat: c.lat, lng: c.lng };
+    o.lastKey = null; OVR.map.update(o, false); haptic(8);
+    $('.area-btn', o.el).hidden = true;
+    const n = OVR.map.filtered(o).length;
+    toast(n ? `🔍 لقينا ${n} إعلان هنا` : 'ما فيه إعلانات في هالمنطقة — جرّب توسّع النطاق');
+  };
+  // «موقعي» يرجّع البحث حولك
+  const _loc = ACTIONS['map-locate'];
+  ACTIONS['map-locate'] = (d, el) => { const o = curOv('map'); if (o?.data.center && !el.classList.contains('on')) { o.data.center = null; o.lastKey = null; OVR.map.update(o, false); } _loc(d, el); };
+});
+FAQ.unshift(['هل سوق مجاني؟ وهل تاخذون عمولة؟', 'سوق مجاني بالكامل حالياً خلال فترة الإطلاق، وما ناخذ أي عمولة. دورنا نعرض الإعلانات ونسهّل التواصل المباشر بينك وبين البائع أو المشتري — ما نستلم فلوس ولا نتوسط في الدفع ولا نضمن التعاملات، فعاين قبل ما تدفع.']);
