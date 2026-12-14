@@ -2697,3 +2697,18 @@ html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
 .look-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding: 5px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); font-size: 16px; line-height: 1.2; color: var(--text); }
 .look-seg button small { font-size: 10.5px; color: var(--muted); }
 .look-seg button.on { border-color: var(--lime-t); box-shadow: 0 0 0 1px var(--lime-t) inset; }
+
+/* round 19: listing header buttons all alike; phone button in comments; language search */
+#ov-root .ohead .ibtn, .ov-details .ohead .ibtn { width: 40px; height: 40px; }
+.ov-details .ohead .ibtn.fav:not(.on) { background: var(--card, #fff) !important; border: 1px solid var(--line) !important; color: var(--text) !important; backdrop-filter: none !important; }
+.ov-details .ohead .ibtn.fav:not(.on) svg { color: var(--text) !important; stroke: var(--text) !important; fill: none !important; }
+.ov-details .ohead .ibtn.rep-h { color: var(--muted); }
+.ov-details .ohead .ibtn.rep-h svg { stroke-width: 1.9; }
+.cmt-form .ph-add { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); }
+.cmt-form.has-ph .ph-add { color: var(--lime-t); background: color-mix(in srgb, var(--lime-t) 14%, transparent); }
+.cmt-hint[data-vis] { display: block; color: var(--lime-t); font-weight: 600; }
+.lang-q { position: sticky; top: 0; z-index: 1; padding-bottom: 8px; background: inherit; }
+.lang-list { display: flex; flex-direction: column; gap: 6px; }
+.lang-list .opt[hidden], .lang-list p[hidden] { display: none; }
+.lang-sub { margin: 10px 2px 2px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.lang-none { margin: 10px 2px; font-size: 13px; color: var(--muted); text-align: center; }
