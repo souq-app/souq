@@ -1343,3 +1343,15 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   });
   S.demoTwins = 2; save(); refreshAll?.();
 }, 250));
+
+/* round 29: the compare page never ends up empty — a lone listing has no ✕, and an empty comparison closes the page */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const n = () => (S.compare || []).map(findL).filter(Boolean).length;
+  const _r = OVR.cmp.render;
+  OVR.cmp.render = function (o) {
+    if (!n()) { setTimeout(() => { if (stack.at(-1) === o) pop(); }, 0); return; }
+    const r = _r.apply(this, arguments);
+    if (n() === 1) o.el.querySelectorAll('.cp-x').forEach(x => x.remove());
+    return r;
+  };
+}, 260));
