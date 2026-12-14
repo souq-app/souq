@@ -26,11 +26,13 @@ const REGION_OF = {};
 REGIONS.forEach(([r, cs]) => cs.forEach(c => { REGION_OF[c] = r; }));
 const cityCenter = (() => {
   const memo = {};
+  let sums = null; // one pass over all hoods: per-city lat/lng sums
   return c => {
     if (memo[c]) return memo[c];
     const core = CITIES.find(x => x.id === c); if (core) return (memo[c] = { lat: core.lat, lng: core.lng });
-    const hs = Object.values(HOODS).filter(h => h.city === c); if (!hs.length) return null;
-    return (memo[c] = { lat: hs.reduce((s, h) => s + h.lat, 0) / hs.length, lng: hs.reduce((s, h) => s + h.lng, 0) / hs.length });
+    if (!sums) { sums = {}; for (const k in HOODS) { const h = HOODS[k], s = sums[h.city] ||= [0, 0, 0]; s[0] += h.lat; s[1] += h.lng; s[2]++; } }
+    const s = sums[c]; if (!s) return null;
+    return (memo[c] = { lat: s[0] / s[2], lng: s[1] / s[2] });
   };
 })();
 // كل المدن اللي عندنا (من الأحياء) لازم يكون لها منطقة: المذكورة فوق، وإلا أقرب مدينة لها منطقة
@@ -42,8 +44,11 @@ function regionOfCity(c) {
   return (REGION_OF[c] = best ? REGION_OF[best] : null);
 }
 const allCities = () => [...new Set(Object.values(HOODS).map(h => h.city))];
-const citiesOfRegion = r => allCities().filter(c => regionOfCity(c) === r)
-  .sort((a, b) => (CITIES.findIndex(x => x.id === b) >= 0) - (CITIES.findIndex(x => x.id === a) >= 0) || hoodsOf(b).length - hoodsOf(a).length);
+// hood counts per city, computed once (hoodsOf scans every hood — far too slow inside a sort)
+let _hoodN = null;
+const hoodN = c => { if (!_hoodN) { _hoodN = {}; for (const h in HOODS) { const k = HOODS[h].city; _hoodN[k] = (_hoodN[k] || 0) + 1; } } return _hoodN[c] || 0; };
+const _regCache = {};
+const citiesOfRegion = r => (_regCache[r] ||= (() => { const known = new Set(CITIES.map(x => x.id)); return allCities().filter(c => regionOfCity(c) === r).sort((a, b) => known.has(b) - known.has(a) || hoodN(b) - hoodN(a)); })()).slice();
 const lCity = l => cityOf(l.hood);
 
 /* ── إعدادات الموقع في الرئيسية: «القريب» أو منطقة/مدينة (واحد بس في كل لحظة) ── */
@@ -198,7 +203,7 @@ function rgPaint() {
   $('#rgR', sh).innerHTML = (!rq ? `<button class="rg-it ${!g.region ? 'on' : ''}" data-action="rg-r" data-v="">كل المناطق</button>` : '')
     + regs.map(r => `<button class="rg-it ${g.region === r ? 'on' : ''}" data-action="rg-r" data-v="${esc(r)}"><span>${esc(r)}</span>${g.region === r ? icon('chevL', 'xs') : ''}</button>`).join('')
     || '<p class="rg-none">ما فيه منطقة بهالاسم</p>';
-  let cs = g.region ? citiesOfRegion(g.region) : allCities().sort((a, b) => hoodsOf(b).length - hoodsOf(a).length);
+  let cs = g.region ? citiesOfRegion(g.region) : allCities().sort((a, b) => hoodN(b) - hoodN(a));
   if (cq) cs = allCities().filter(c => nq(c).includes(cq)); // البحث يشمل كل المدن
   else cs = cs.slice(0, 80);
   const radio = on => `<span class="rg-radio ${on ? 'on' : ''}"></span>`;
