@@ -69,15 +69,15 @@ function h2List() {
 }
 
 /* ── بطاقة الإعلان الجديدة (صف أفقي + شبكة) ── */
-const h2Hot = l => priceBadge(l).cls === 'hot' ? `<span class="h2-hot">${priceBadge(l).text}</span>` : '';
+const h2Hot = l => { const b = priceBadge(l); return b.cls === 'hot' ? `<span class="pill hot h2-deal">${b.ico} ${b.text}</span>` : ''; };
 const h2Loc$ = l => h2Loc().mode === 'near' ? `<span class="num">${kmTxt(l)} كم</span>` : esc(lCity(l));
 const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? `<div class="h2-seller"><span class="h2-ava">${esc(n.trim().charAt(0))}</span><span>${esc(n)}</span></div>` : ''; };
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
-    <div class="h2-ph">${mediaHTML(l, h2Hot(l))}</div>
+    <div class="h2-ph">${mediaHTML(l)}</div>
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
-      <div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
+      <div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}
       ${h2Seller(l)}
       <div class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</div>
     </div>
@@ -86,10 +86,10 @@ function h2RowHTML(l, i = 0) {
 }
 function h2CardHTML(l, i = 0) {
   return `<article class="h2-card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, `${favBtn(l)}${h2Hot(l)}`)}
+    ${mediaMultiHTML(l, favBtn(l))}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
-      <div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
+      <div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}
       ${h2Seller(l)}
       <div class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</div>
     </div>
