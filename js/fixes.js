@@ -1260,7 +1260,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${esc(kind(L[0]))} ثاني</small></button>`;
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>🔀 مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</h2></div>
         <div class="scroll"><div class="cp-body">
-          <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}">${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
+          <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}"><div class="cp-sp"></div>${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
           ${L.length < 2 ? `<p class="cp-hint">اضغط <b>＋</b> واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم</p>` : tableHTML(L)}
           ${L.length ? `<button class="btn ghost block" data-action="cp-clear" style="margin-top:14px">ابدأ مقارنة جديدة</button>` : ''}
           <div style="height:40px"></div></div></div>`;
@@ -1320,3 +1320,26 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _r = OVR.details.render;
   OVR.details.render = function (o) { const r = _r.apply(this, arguments); fix(o); return r; };
 }, 240));
+
+/* round 28: every demo listing gets a same-model twin (different seller, place, price) so comparing can be tried */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (S.demoTwins === 2) return;
+  const names = ['أبو فيصل', 'نوره', 'سعود', 'أم ريان', 'تركي', 'ريم', 'أبو عبدالله', 'مشاري', 'هيا', 'بندر'];
+  const hoods = Object.keys(HOODS || {});
+  const base = S.listings.filter(l => !l.cloud && !l.mine && l.id < 900000 && l.status === 'active');
+  const have = new Set(S.listings.map(l => l.id));
+  base.forEach((l, i) => {
+    const id = 900000 + l.id; if (have.has(id)) return;
+    const h = hoods[(i * 7 + 3) % hoods.length] || l.hood, c = HOODS[h] || {};
+    const f = [0.92, 1.06, 0.97, 1.1, 0.9][i % 5];
+    const t = { ...JSON.parse(JSON.stringify(l)), id, price: Math.round(l.price * f / 50) * 50, hood: h,
+      lat: (c.lat || l.lat) + 0.004, lng: (c.lng || l.lng) - 0.003,
+      seller: { name: names[i % names.length], phone: null, rating: [4.6, 4.9, 4.3, 5, 4.7][i % 5] },
+      year: l.year ? l.year - (i % 2) : l.year, postedAt: Date.now() - (5 + i * 3) * 3600e3, createdAt: undefined,
+      views: 20 + (i * 13) % 150, comments: [], confirmed: i % 3 ? null : todayStr(), demoTwin: true };
+    if (l.year && t.year !== l.year) t.title = String(l.title).replace(String(l.year), String(t.year));
+    if (l.minOffer) t.minOffer = Math.round(t.price * 0.93 / 50) * 50;
+    S.listings.push(t);
+  });
+  S.demoTwins = 2; save(); refreshAll?.();
+}, 250));
