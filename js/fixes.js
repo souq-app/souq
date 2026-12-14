@@ -1008,6 +1008,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const WHY = {
     'الأسلحة والذخيرة': 'بيع الأسلحة النارية والذخيرة ممنوع. المسموح: الأدوات (مسدس حراري، سيليكون، مساج)، الألعاب، ومستلزمات الصيد المرخّصة بدون السلاح نفسه.',
     'الوثائق والحسابات والشرائح': 'بيع الحسابات يخالف شروط التطبيقات وكثير منه نصب. المسموح: خدمات التصميم والإدارة والتسويق — مو بيع الحساب أو المتابعين.',
+    'السلع المقلّدة': 'بيع المقلّد اللي يحمل اسم أو شعار ماركة ممنوع نظاماً. المسموح: إكسسوارات وتصاميم بدون علامة تجارية، أو الأصلي.',
     'القروض والاستثمار': 'الإقراض وجمع الأموال يحتاج ترخيص، والوعود بأرباح مضمونة نصب. المسموح: بيع أجهزة (مثل أجهزة التعدين أو المحافظ) أو خدمات استشارية نظامية.',
   };
   const norm2 = s => ' ' + String(s).toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^ء-يa-z0-9]+/gi, ' ') + ' ';
@@ -1021,7 +1022,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _pub = publish;
   publish = function () {
     const d = ui.draft;
-    const hit = d && !d.legalOk && !bannedHit(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`) && warnHit(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`);
+    const hit = d && !d.legalOk && !bannedHit(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`) && (window.warnHit || warnHit)(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`);
     if (hit) {
       return openSheet(`<div class="ban-sh warn"><div class="ban-e">⚠️</div><h3>تأكد إن إعلانك نظامي</h3>
         <p class="sub">إعلانك فيه «<b>${esc(hit.word)}</b>» — وهذا ممكن يكون مسموح أو ممنوع حسب السلعة.</p>
@@ -1034,3 +1035,45 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   ACTIONS['legal-ok'] = () => { if (ui.draft) ui.draft.legalOk = true; closeSheet(true); setTimeout(() => publish(), 250); };
 }, 180));
+
+/* ── round 22: banned-word list tuned with real listings from Haraj / OpenSooq / Mstaml ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof BANNED_RULES === 'undefined') return;
+  const rule = n => BANNED_RULES.find(r => r[0] === n);
+  const swap = (n, drop, add = []) => { const r = rule(n); if (!r) return; r[1] = r[1].filter(w => !drop.includes(w)).concat(add.filter(w => !r[1].includes(w))); };
+  // «مونجارو» is mostly the Geely car → only the injection is banned
+  swap('الأدوية والإبر', ['مونجارو'], ['ابر مونجارو', 'ابره مونجارو', 'قلم مونجارو']);
+  // «شريحة باسم العميل» is a normal SIM sale → ban only pre-activated SIMs / SIMs in someone else's name
+  swap('الوثائق والحسابات والشرائح', ['شريحه باسم', 'شرائح باسم'], ['شريحه مفعله', 'شرائح مفعله', 'شريحه باسم غيرك', 'شرائح باسم غيرك']);
+  // counterfeit: the clear phrases stay banned (incl. the «quality» dodge); bare «تقليد / مقلد» becomes a confirmation (costume jewellery, «احذر التقليد»)
+  swap('السلع المقلّدة', ['تقليد', 'مقلد'], ['ماستر كوالتي', 'ماستر كواليتي', 'هاي كوالتي', 'هاي كواليتي', 'كوبي ماستر']);
+  // «أرباح مضمونة» is common in business-for-sale ads → confirmation; daily-profit / guaranteed-investment stay banned
+  swap('القروض والاستثمار', ['ارباح مضمونه'], []);
+  // extra legitimate contexts seen in real listings
+  const more = [
+    /(تحليل|فحص|كشف|كاشف|اختبار|جهاز تحليل)\s+(ال)?(مخدرات|مخدر|سموم|كبتاجون|حشيش|امفيتامين)/g,
+    /(قش\s+(ال)?حشيش|حشيش\s+(ال)?(تيموثي|للارانب|ارانب|للحيوانات|للخيل|خيل|علف))/g,
+    /(ال)?خمره/g,
+    /(صندوق|شنطه|حقيبه)\s+(ال)?ذخيره|ذخيره(\s+\S+){0,5}\s+(ال)?(جل|خرز|بلاستر|العاب|لعبه)/g,
+    /(سموم|السموم)\s+و\s*(ال)?(مخدر|مخدرات)/g,
+    /(لعبه|العاب)(\s+\S+){0,3}\s+(كلاشن|كلاشنكوف|رشاش|بندقيه|مسدس)/g,
+  ];
+  if (Array.isArray(window.SOUQ_SAFE_RX)) window.SOUQ_SAFE_RX.unshift(...more);
+  // the confirmation tier gets the moved words
+  const W = window.SOUQ_WARN_EXTRA = {
+    'السلع المقلّدة': ['تقليد', 'مقلد'],
+    'القروض والاستثمار': ['ارباح مضمونه', 'قرض شخصي', 'قرض بنكي', 'اقراض', 'تمويل شخصي', 'قروض'],
+  };
+  if (typeof warnHit === 'function') {
+    const _wh = warnHit, norm3 = s => ' ' + String(s).toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^ء-يa-z0-9]+/gi, ' ') + ' ';
+    window.warnHit = warnHit = function (text) {
+      let t = norm3(text);
+      (window.SOUQ_SAFE_RX || []).forEach(rx => { t = t.replace(rx, ' ✓ '); });
+      // bare «قرض» is the acacia tree (wood, honey) → not a loan
+      t = t.replace(/ (ال)?قرض (?!(شخصي|بنكي|حسن|سريع|فوري))/g, ' ✓ ');
+      const base = _wh(t); if (base && base.word !== 'قرض') return base;
+      for (const [name, words] of Object.entries(W)) for (const w of words) if (new RegExp('(\\s)(ال|و|ب|بال)?' + w + '(ات|ه|ين)?(\\s)').test(t)) return { name, word: w };
+      return null;
+    };
+  }
+}, 190));
