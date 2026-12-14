@@ -2275,3 +2275,27 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 .h2-srch .chips .chip.on { background: var(--card, #fff) !important; color: inherit !important; border-color: var(--line, rgba(0,0,0,.1)) !important; }
 .h2-srch .sec .more { color: var(--muted, #777) !important; }
 .rg-head .link { color: var(--muted, #777); }
+
+/* v7 — «مطلوب» */
+#screen.v2 .w2-q { flex: 1; min-width: 0; margin: 0; height: 52px; padding-inline: 16px 12px; display: flex; align-items: center; gap: 8px; }
+#screen.v2 .w2-q input { flex: 1; min-width: 0; border: 0; background: transparent; outline: 0; font: inherit; font-size: 15px; color: inherit; }
+#screen.v2 .w2-new { display: flex; align-items: center; gap: 12px; width: calc(100% - 36px); margin: 0 18px 14px; padding: 14px 18px; border-radius: 22px; border: 0; text-align: start; font: inherit; cursor: pointer; }
+#screen.v2 .w2-new span { display: flex; flex-direction: column; gap: 2px; }
+#screen.v2 .w2-new b { font-size: 15.5px; }
+#screen.v2 .w2-new small { font-size: 12.5px; opacity: .75; }
+#screen.v2 .w-count { margin: -4px 18px 10px; font-size: 12.5px; color: var(--muted, #777); }
+.w2-row .h2-ph { position: relative; }
+.w2-ico { width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; background: var(--soft, #ecece4); display: grid; place-items: center; font-size: 34px; color: var(--ink, #151612); }
+.w2-ico svg { width: 34px; height: 34px; }
+.w2-row .h2-ph .media { width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; }
+.w2-row .h2-ph .media img { width: 100%; height: 100%; object-fit: cover; }
+.w2-cat { font-size: 12px; color: var(--muted, #777); }
+.w2-budget { font-size: 13px; font-weight: 600; color: var(--ink2, #444); }
+.w2-budget b { color: var(--green-t, #3d6b10); font-size: 16px; font-weight: 800; }
+.w2-mine { font-weight: 700; color: var(--ink, #151612); }
+.w2-row .h2-b { padding-inline-end: 4px; }
+/* زر «عندي» داخل بطاقة الشبكة هو الإجراء الرئيسي: أسود */
+#screen.v2 .w2-grid .btn.lime { background: #151612 !important; color: #fff !important; border-color: #151612 !important; }
+#screen.v2 .w2-grid { padding: 0 18px; }
+.w2-ico svg, .w2-ico .ic { width: 38px !important; height: 38px !important; opacity: .6; }
+.w2-ico .emo { font-size: 38px; }

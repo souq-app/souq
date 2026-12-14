@@ -48,11 +48,14 @@ const lCity = l => cityOf(l.hood);
 
 /* ── إعدادات الموقع في الرئيسية: «القريب» أو منطقة/مدينة (واحد بس في كل لحظة) ── */
 const NEAR_KM = 30;
-const h2Loc = () => {
+// t = 'h2' للرئيسية ، 'w2' لـ«مطلوب» — كل شاشة لها اختيارها
+const locOf = t => {
   const st = S.settings;
-  if (!st.h2loc) st.h2loc = { mode: 'near', region: null, city: null };
-  return st.h2loc;
+  if (!st[t + 'loc']) st[t + 'loc'] = { mode: 'near', region: null, city: null };
+  return st[t + 'loc'];
 };
+const h2Loc = () => locOf('h2');
+const locRepaint = t => (t === 'w2' ? w2Repaint() : refreshHomeList());
 const h2SortKey = () => { const st = S.settings, L = h2Loc(); return SORTS[st.homeSort] ? st.homeSort : (L.mode === 'near' ? 'near' : 'new'); };
 const h2View = () => (['list', 'grid', 'big'].includes(S.settings.homeView) ? S.settings.homeView : 'list');
 
@@ -172,8 +175,8 @@ function renderHomeV2() {
 
 /* ── نافذة «المنطقة والمدينة»: عمودين، بحث في كل عمود ── */
 function h2RegionSheet() {
-  const L = h2Loc();
-  ui.rg = { region: L.mode === 'region' ? L.region : (S.settings.h2last?.region ?? cityRegionOfMe()), city: L.mode === 'region' ? L.city : (S.settings.h2last?.city ?? null), rq: '', cq: '' };
+  const t = ui.tab === 'wanted' && !stack.length ? 'w2' : 'h2', L = locOf(t), last = S.settings[t + 'last'];
+  ui.rg = { t, region: L.mode === 'region' ? L.region : (last?.region ?? cityRegionOfMe()), city: L.mode === 'region' ? L.city : (last?.city ?? null), rq: '', cq: '' };
   openSheet(`<div class="rg-head"><h3>المنطقة والمدينة</h3><button class="link" data-action="rg-clear">مسح</button></div>
     <div class="rg-cols">
       <div class="rg-col"><label class="rg-q">${icon('search', 'xs')}<input id="rgRq" type="search" placeholder="ابحث عن منطقة" autocomplete="off"></label><div id="rgR"></div></div>
@@ -231,26 +234,26 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     'h2-adv': () => { closeSheet(true); openFilterSheet(ui.cat !== 'all' ? { cat: ui.cat, brand: ui.brand, model: ui.model } : null); },
     'h2-region': () => h2RegionSheet(),
     // «القريب»: تشغيله يرجّع القريب، وإطفاؤه يرجّع آخر منطقة اخترتها
-    'h2-near': () => {
-      const L = h2Loc();
-      if (L.mode === 'near') { const last = S.settings.h2last || {}; Object.assign(L, { mode: 'region', region: last.region || null, city: last.city || null }); }
+    'h2-near': d => {
+      const t = d?.t || 'h2', L = locOf(t);
+      if (L.mode === 'near') { const last = S.settings[t + 'last'] || {}; Object.assign(L, { mode: 'region', region: last.region || null, city: last.city || null }); }
       else L.mode = 'near';
-      save(); haptic(5); refreshHomeList();
+      save(); haptic(5); locRepaint(t);
     },
     'rg-r': d => { ui.rg.region = d.v || null; ui.rg.city = null; haptic(4); rgPaint(); },
     'rg-c': d => { ui.rg.city = d.v || null; if (d.v && !ui.rg.region) ui.rg.region = regionOfCity(d.v); haptic(4); rgPaint(); },
     'rg-clear': () => { ui.rg.region = null; ui.rg.city = null; ui.rg.rq = ui.rg.cq = ''; $('#rgRq').value = ''; $('#rgCq').value = ''; rgPaint(); },
     'rg-apply': () => {
-      const L = h2Loc(), g = ui.rg;
+      const g = ui.rg, L = locOf(g.t || 'h2');
       Object.assign(L, { mode: 'region', region: g.region, city: g.city });
-      S.settings.h2last = { region: g.region, city: g.city };
-      save(); closeSheet(); haptic(6); refreshHomeList();
+      S.settings[(g.t || 'h2') + 'last'] = { region: g.region, city: g.city };
+      save(); closeSheet(); haptic(6); locRepaint(g.t || 'h2');
     },
   });
   // «صور كبيرة» تنعرض كشبكة كبيرة، والخريطة تفتح صفحة الخريطة (ما تغيّر العرض)
   // الصفحة الرئيسية تتلون بالقواعد الجديدة بس هي و«مطلوب»
   const _rt = renderTab;
-  renderTab = function () { const r = _rt.apply(this, arguments); baseEl().classList.toggle('v2', ui.tab === 'home'); return r; };
+  renderTab = function () { const r = _rt.apply(this, arguments); baseEl().classList.toggle('v2', ui.tab === 'home' || ui.tab === 'wanted'); return r; };
   if (ui.tab === 'home' && !stack.length) { baseEl().classList.add('v2'); renderHome(); }
 }, 0));
 
@@ -290,4 +293,125 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // من شاشة البحث: المساعد يفتح فوقها مباشرة
   const _oa = ACTIONS['open-assistant'];
   ACTIONS['open-assistant'] = d => { if (curOv('search')) clearStack(); _oa(d); };
+}, 0));
+
+/* =========================================================
+   v7 — «مطلوب» بنفس أفكار الرئيسية
+   - طريقة عمل الطلبات ما تغيّرت: نفس الإنشاء (req-new) والفتح (req-open) والرد.
+   - الطلب: صورته إن وجدت وإلا أيقونة قسمه، «الميزانية» بدل السعر، و«⚡ يبيه اليوم» مكان «لقطة»، بدون توثيق.
+   - صفحة «كل الطلبات» (OVR_WANTEDLIST) وبطاقات الطلبات المشتركة ما انلمست.
+   ========================================================= */
+const w2Loc = () => locOf('w2');
+const reqCity = r => HOODS[r.hoodName] ? cityOf(r.hoodName) : cityOf(Object.keys(HOODS).reduce((b, h) => (haversine(HOODS[h], reqSpot(r)) < haversine(HOODS[b], reqSpot(r)) ? h : b), S.hood));
+const w2View = () => (S.settings.wView === 'grid' ? 'grid' : 'list');
+function w2List() {
+  const s = wSet(), f = ui.wTab?.data.f || 'all', L = w2Loc();
+  const q = norm(ui.wq || '').trim();
+  let list = (S.buyerRadars || []).filter(r => !r.done).filter(r => reqPass(r, f)).filter(r => !ui.wToday || r.urgency === 'today');
+  if (q) list = list.filter(r => norm(`${r.item} ${r.note || ''} ${reqCatName(r)}`).includes(q));
+  if (L.mode === 'near') { const n = list.filter(r => reqDist(r) <= NEAR_KM); if (n.length) list = n; }
+  else if (L.city) list = list.filter(r => reqCity(r) === L.city);
+  else if (L.region) list = list.filter(r => regionOfCity(reqCity(r)) === L.region);
+  return list.sort(W_SORTS[s.wSort][3]);
+}
+const w2Where = r => w2Loc().mode === 'near' ? `<span class="num">${kmOf(reqDist(r))} كم</span>` : esc(reqCity(r));
+function w2RowHTML(r, i = 0) {
+  const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-ico">${reqIco(r)}</div>`;
+  const tag = r.urgency === 'today' ? '<span class="h2-hot">⚡ يبيه اليوم</span>' : '';
+  const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
+  return `<article class="h2-row w2-row" data-action="req-open" data-id="${r.id}" style="--i:${i}">
+    <div class="h2-ph">${ph}${tag}</div>
+    <div class="h2-b">
+      <h3>${esc(r.item)}</h3>
+      <span class="w2-cat">${esc(reqCatName(r))} · ${timeAgo(r.createdAt)}</span>
+      <div class="h2-price w2-budget">${r.maxPrice ? `الميزانية <b class="num">${fmt(r.maxPrice)} ${SAR}</b>` : 'الميزانية على حسب العرض'}</div>
+      ${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}
+      <div class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}${mine ? ' · ' + mine : ''}</div>
+    </div>
+  </article>`;
+}
+function w2BodyHTML() {
+  const f = ui.wTab?.data.f || 'all', all = (S.buyerRadars || []).filter(r => !r.done), list = w2List(), v = w2View(), L = w2Loc();
+  const [lbl, on] = L.mode === 'region' && (L.city || L.region) ? [L.city || L.region, true] : ['المنطقة', false];
+  const allIco = L.mode === 'region' && !L.region && !L.city;
+  const chips = [['all', 'الكل'], ['item', 'أغراض'], ['service', 'خدمات'], ...CATS.map(c => [c.id, c.name]), ...SVC_CATS.map(x => [x[0], x[1]])];
+  return `
+    <div class="chips w-cats h2-cats">${chips.map(([id, n]) => (all.some(r => reqPass(r, id)) || id === f) ? `<button class="chip ${f === id ? 'on' : ''}" data-action="wanted-cat" data-v="${id}">${esc(n)}</button>` : '').join('')}</div>
+    <div class="h2-locrow">
+      <button class="h2-pill ${on ? 'on' : ''}" data-action="h2-region">${icon(allIco ? 'globe' : 'pin', 'xs')} <b>${esc(lbl)}</b> ${icon('chev', 'xs')}</button>
+      <button class="h2-pill ${L.mode === 'near' ? 'on' : ''}" data-action="h2-near" data-t="w2">${icon('target', 'xs')} <b>القريب</b></button>
+      <div class="h2-views" role="group" aria-label="طريقة العرض">
+        <button class="${v === 'list' ? 'on' : ''}" data-action="w2-view" data-v="list" aria-label="قائمة">${icon('list', 'sm')}</button>
+        <button class="${v === 'grid' ? 'on' : ''}" data-action="w2-view" data-v="grid" aria-label="شبكة">${icon('grid', 'sm')}</button>
+        <button data-action="wmap" aria-label="خريطة الطلبات">${icon('map', 'sm')}</button>
+      </div>
+    </div>
+    <div class="w-count">${list.length < all.length ? `يظهر ${list.length} من ${all.length} طلب <button class="link" data-action="w2-reset">اعرض الكل</button>` : `${list.length} طلب`}</div>
+    ${!list.length ? `<div class="empty">ما فيه طلبات بهذا الفلتر<br><button class="link" data-action="w2-reset">اعرض كل الطلبات</button></div>`
+      : v === 'list' ? `<div class="h2-rows">${list.map(w2RowHTML).join('')}</div>` : `<div class="w-grid w2-grid">${list.map(wantedCardHTML).join('')}</div>`}
+    <div style="height:30px"></div>`;
+}
+function renderWantedV2() {
+  const unread = S.notifications.filter(n => !n.read).length;
+  baseEl().innerHTML = `
+    <header class="appbar h2-top">
+      <span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span>
+      <span class="mini-title">مطلوب</span>
+      <div class="acts">
+        <button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button>
+        <button class="ibtn" data-action="open-favs" aria-label="المفضلة">${icon('heart', 'sm')}</button>
+      </div>
+    </header>
+    <div class="h2-search">
+      <label class="search w2-q">${icon('search', 'sm')}<input id="w2Q" type="search" placeholder="ابحث في الطلبات" value="${esc(ui.wq || '')}" autocomplete="off" enterkeyhint="search"></label>
+      <button class="h2-filter" data-action="w2-filter" aria-label="الترتيب والفلترة">${icon('sliders', 'sm')}</button>
+    </div>
+    <button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>
+    <div id="w2Body">${w2BodyHTML()}</div>`;
+  const i = $('#w2Q', baseEl());
+  i?.addEventListener('input', () => { ui.wq = i.value; const b = $('#w2Body', baseEl()); if (b) b.innerHTML = w2BodyHTML(); });
+}
+function w2Repaint() {
+  if (ui.tab !== 'wanted' || stack.length) return;
+  const b = $('#w2Body', baseEl()); if (!b) return renderTab();
+  const cx = $('.w-cats', b)?.scrollLeft || 0;
+  b.innerHTML = w2BodyHTML();
+  const c = $('.w-cats', b); if (c) c.scrollLeft = cx;
+}
+function w2FilterSheet() {
+  const s = wSet();
+  openSheet(`<h3>الترتيب والفلترة</h3>
+    <div class="f-grp"><h4>الترتيب</h4><div class="wrap-opts">${Object.entries(W_SORTS).map(([k, [n, e]]) => `<button class="chip sm ${s.wSort === k ? 'on' : ''}" data-action="w2-sort" data-v="${k}">${e} ${n}</button>`).join('')}</div></div>
+    <div class="f-grp"><h4>الطلبات</h4><div class="wrap-opts"><button class="chip sm ${ui.wToday ? 'on' : ''}" data-action="w2-today">⚡ يبيه اليوم بس</button></div></div>
+    <div class="f-grp"><h4>طريقة العرض</h4><div class="wrap-opts">${[['list', 'قائمة'], ['grid', 'شبكة']].map(([k, n]) => `<button class="chip sm ${w2View() === k ? 'on' : ''}" data-action="w2-view" data-v="${k}">${n}</button>`).join('')}</div></div>
+    <button class="btn block big h2-primary" data-action="close-sheet">تم</button>`);
+}
+const w2Sheet = () => { if ($('.sheet [data-action="w2-sort"]')) { const y = $('.sheet .sheet-body')?.scrollTop || 0; w2FilterSheet(); const b = $('.sheet .sheet-body'); if (b) b.scrollTop = y; } };
+
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const inTab = () => ui.tab === 'wanted' && !stack.length && !wlO();
+  Object.assign(ACTIONS, {
+    'w2-filter': () => w2FilterSheet(),
+    'w2-sort': d => { S.settings.wSort = d.v; save(); haptic(5); w2Repaint(); w2Sheet(); },
+    'w2-today': () => { ui.wToday = !ui.wToday; haptic(5); w2Repaint(); w2Sheet(); },
+    'w2-view': d => { S.settings.wView = d.v; save(); haptic(5); w2Repaint(); w2Sheet(); },
+    'w2-reset': () => { ui.wToday = false; ui.wq = ''; ui.wTab.data.f = 'all'; Object.assign(w2Loc(), { mode: 'region', region: null, city: null }); save(); renderTab(); },
+  });
+  // تغيير القسم والفلاتر القديمة لما تكون في التبويب: نرسم القائمة الجديدة
+  ['wanted-cat', 'w-sort-set', 'w-today', 'w-view', 'w-reset'].forEach(k => {
+    const f = ACTIONS[k]; if (!f) return;
+    ACTIONS[k] = (d, el) => { const tab = inTab(); if (tab && k === 'wanted-cat') { ui.wTab.data.f = d.v; haptic(5); return w2Repaint(); } const r = f(d, el); if (tab) w2Repaint(); return r; };
+  });
+  const _rt = renderTab;
+  renderTab = function (enter = false) {
+    if (ui.tab !== 'wanted') return _rt.apply(this, arguments);
+    const scr = baseEl(), top = scr.scrollTop;
+    ui.animate = enter; renderWantedV2();
+    scr.classList.add('v2');
+    scr.classList.toggle('screen-enter', enter);
+    if (!enter) scr.scrollTop = top;
+    $('.tab-dot').hidden = !S.convos.reduce((a, c) => a + (c.unread || 0), 0);
+    ui.animate = false;
+  };
+  if (ui.tab === 'wanted' && !stack.length) renderTab();
 }, 0));
