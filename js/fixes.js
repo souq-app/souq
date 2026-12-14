@@ -242,3 +242,115 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['add-sell'] = () => { closeSheet(true); _tab({ tab: 'add' }); };
   ACTIONS['add-want'] = () => { closeSheet(true); ACTIONS['req-new']({}); };
 }, 0));
+
+/* ── round 5 ── */
+(() => {
+  /* «أضف إعلان»: the tab bar calls setTab directly from pointerup, so catch the tap there */
+  let addTapAt = 0;
+  document.addEventListener('pointerup', e => { if (e.target.closest?.('.tabbar .tab[data-tab="add"]')) addTapAt = Date.now(); }, true);
+  const openAddPick = () => openSheet(`<h3>وش تبي تضيف؟</h3><p class="sub">اختر نوع الإعلان</p>
+    <div class="add-pick">
+      <button class="opt" data-action="add-sell"><span class="e">🏷️</span><span><b>أبيع شي</b><span>إعلان بيع بالصور أو بصوتك</span></span></button>
+      <button class="opt" data-action="add-want" data-t="item"><span class="e">🛍️</span><span><b>أبي أشتري غرض</b><span>جوال، سيارة، أثاث… والبائعين يجونك بعروضهم</span></span></button>
+      <button class="opt" data-action="add-want" data-t="service"><span class="e">🛠️</span><span><b>أحتاج خدمة</b><span>سباك، نقل عفش، تدريس… وأصحاب الخدمة يتواصلون معك</span></span></button>
+    </div>`);
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    const _st = setTab;
+    setTab = function (t, ...a) {
+      if (t === 'add' && ui.tab !== 'add' && Date.now() - addTapAt < 600) {
+        addTapAt = 0; openAddPick();
+        try { inkTo(TABS.indexOf(ui.tab)); } catch { }
+        return;
+      }
+      return _st.call(this, t, ...a);
+    };
+    const _tab = ACTIONS.tab;
+    ACTIONS.tab = (d, el) => (d.tab === 'add' && ui.tab !== 'add') ? openAddPick() : _tab(d, el);
+    ACTIONS['add-sell'] = () => { closeSheet(true); _st('add'); };
+    ACTIONS['add-want'] = d => { closeSheet(true); if (requireLogin('عشان ترفع طلب')) return; push('reqnew', { type: d.t === 'service' ? 'service' : 'item' }); };
+
+    /* messages: just «الكل» and «غير مقروءة» */
+    if (typeof MSG_FILTERS !== 'undefined') { MSG_FILTERS.splice(2); if (!MSG_FILTERS.some(f => f[0] === ui.msgF)) ui.msgF = 'all'; }
+
+    /* comment report: pick a reason, optional details, then send */
+    const REASONS = ['🤬 سب أو إساءة', '🎣 احتيال أو نصب', '📢 إزعاج أو سبام', '🪪 ينشر معلومات شخصية', '❓ سبب ثاني'];
+    const _cr = ACTIONS['cm-report'];
+    ACTIONS['cm-report'] = d => {
+      _cr(d);
+      const list = document.querySelector('#sheet-root .sheet .act-list'); if (!list || !list.querySelector('[data-action="cm-report-send"]')) return;
+      const a = list.querySelector('[data-action="cm-report-send"]');
+      const attrs = `data-k="${a.dataset.k}" data-p="${a.dataset.p}" data-c="${a.dataset.c}"`;
+      list.outerHTML = `<div class="opts rep-opts">${REASONS.map(r => `<button type="button" class="opt radio" data-action="rep-pick" data-r="${r}"><span><b>${r}</b></span><span class="rd"></span></button>`).join('')}</div>
+        <textarea class="input rep-note" rows="2" placeholder="تفاصيل إضافية (اختياري)" style="margin-top:10px"></textarea>
+        <button class="btn danger block rep-go" style="margin-top:10px" data-action="rep-go" ${attrs} disabled>${icon('flag', 'sm')} إرسال البلاغ</button>`;
+      const p = document.querySelector('#sheet-root .sheet .sub[style]'); if (p) p.innerHTML = '<b>وش المشكلة؟</b> اختر السبب:';
+    };
+    ACTIONS['rep-pick'] = (d, el) => {
+      el.parentElement.querySelectorAll('.opt').forEach(b => b.classList.toggle('on', b === el));
+      const g = document.querySelector('#sheet-root .rep-go'); if (g) { g.disabled = false; g.dataset.r = d.r; }
+      haptic?.(5);
+    };
+    ACTIONS['rep-go'] = d => {
+      const sh = document.querySelector('#sheet-root .sheet'); if (!d.r) return toast('اختر سبب البلاغ');
+      const note = sh?.querySelector('.rep-note')?.value.trim() || '';
+      const who = (sh?.querySelector('h3')?.innerText || '').replace(/^🚩\s*بلاغ عن تعليق\s*/, '');
+      const text = (sh?.querySelector('.rep-q')?.innerText || '').replace(/^«|»$/g, '');
+      (S.cReports = S.cReports || []).unshift({ who, text, reason: d.r, note, t: Date.now(), lid: d.k === 'l' ? +d.p : null });
+      ACTIONS['cm-report-send']({ ...d, r: note ? `${d.r} — ${note}` : d.r });
+    };
+
+    /* «بلاغاتي» */
+    OVR.myreports = {
+      render(o) {
+        const reasonName = k => (typeof REPORT_REASONS !== 'undefined' && (REPORT_REASONS.find(x => x[0] === k) || [])[2]) || k;
+        const items = [
+          ...(S.reports || []).map(r => { const l = r.id && findL(r.id); return { t: r.t, kind: r.seller ? 'بائع' : 'إعلان', title: r.seller ? r.seller : (l ? l.title : `إعلان رقم ${r.id}`), reason: reasonName(r.reason), note: r.note, id: l ? l.id : null }; }),
+          ...(S.cReports || []).map(r => ({ t: r.t, kind: 'تعليق', title: `${r.who}: «${r.text}»`, reason: r.reason, note: r.note, id: r.lid && findL(r.lid) ? r.lid : null })),
+        ].sort((a, b) => (b.t || 0) - (a.t || 0));
+        o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>بلاغاتي</h2><span style="width:40px"></span></div>
+          <div class="scroll" style="padding:6px 16px 40px">
+          ${items.length ? `<div class="set-card">${items.map(x => `<button class="set-row rep-row" ${x.id ? `data-action="open" data-id="${x.id}"` : ''}>
+              <span class="si">${icon('flag', 'sm')}</span>
+              <span class="sb"><b>${esc(x.title)}</b><span>${esc(x.kind)} · ${esc(x.reason)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="rep-st">⏳ قيد المراجعة · ${x.t ? timeAgo(x.t) : ''}</span></span>
+            </button>`).join('')}</div>` : '<div class="empty"><div class="e">🛡️</div>ما رفعت أي بلاغ.<br>تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.</div>'}
+          <p class="sub" style="margin-top:14px;text-align:center">بلاغاتك سرية، وفريقنا يراجعها خلال 24–48 ساعة.</p></div>`;
+      },
+    };
+    ACTIONS['my-reports'] = () => push('myreports');
+    if (typeof profileMenuHTML === 'function') {
+      const _pm = profileMenuHTML;
+      profileMenuHTML = function () {
+        const n = (S.reports || []).length + (S.cReports || []).length;
+        return _pm.apply(this, arguments).replace(/(<button class="set-row[^"]*" data-action="safety-tips")/, `<button class="set-row" data-action="my-reports"><span class="si g">${icon('flag', 'sm')}</span><span class="sb"><b>بلاغاتي</b><span>${n ? `${n} بلاغ — تابع حالتها` : 'البلاغات اللي رفعتها وحالتها'}</span></span></button>$1`);
+      };
+    }
+
+    /* support info opened from inside the support chat: «رجوع للخيارات» instead of reopening the same chat */
+    if (typeof openSupportInfo === 'function') {
+      const _si = openSupportInfo;
+      openSupportInfo = function () {
+        const r = _si.apply(this, arguments);
+        const o = typeof curOv === 'function' && curOv('chat');
+        const b = document.querySelector('#sheet-root .sheet [data-action="support-chat"]');
+        if (o && b) { b.dataset.action = 'sup-back'; b.className = 'btn block'; b.innerHTML = `${icon('back', 'sm flip')} رجوع للخيارات`; }
+        return r;
+      };
+      ACTIONS['sup-info'] = () => openSupportInfo();
+      ACTIONS['sup-back'] = () => { const o = curOv('chat'); if (o && typeof chatMenu === 'function') chatMenu(o); else closeSheet(); };
+    }
+
+    /* short listing numbers: searching «14» also offers «إعلان رقم 14» on top of the results */
+    const R = OVR.results, _ref = R.refresh;
+    R.refresh = function (o) {
+      const x = _ref.apply(this, arguments);
+      const q = String(o.data?.f?.q || o.data?.q || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/^#/, '').trim();
+      o.el.querySelector('.ref-hit')?.remove();
+      const l = /^\d{1,7}$/.test(q) && findL(+q);
+      if (l && l.status === 'active') {
+        const list = o.el.querySelector('#rList');
+        list?.insertAdjacentHTML('beforebegin', `<button class="ref-hit" data-action="open" data-id="${l.id}">${icon('search', 'xs')} <span>إعلان رقم <b class="num">${l.id}</b>: ${esc(l.title)}</span>${icon('chevL', 'xs')}</button>`);
+      }
+      return x;
+    };
+  }, 0));
+})();
