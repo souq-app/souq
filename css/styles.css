@@ -2545,3 +2545,11 @@ html:not([data-theme="light"]) .fdock .hd-in { border-bottom-color: rgba(255, 25
 .w2-card .w2-gico { background: linear-gradient(160deg, color-mix(in srgb, var(--lime, #a3e635) 22%, var(--card2)), var(--card2)); color: var(--lime-t); }
 .w2-card .w2-gico svg, .w2-card .w2-gico .ic { width: 46px !important; height: 46px !important; }
 .w2-card .w2-gico > * { transform: scale(1); }
+
+/* ── round 9: wanted list = home list ── */
+.w2-row .w2-ico { width: 100%; height: 100%; display: grid; place-items: center; border-radius: inherit; background: linear-gradient(160deg, color-mix(in srgb, var(--lime, #a3e635) 22%, var(--card2)), var(--card2)); color: var(--lime-t); }
+.w2-row .w2-ico svg { width: 34px !important; height: 34px !important; }
+.w2-budget { font-size: inherit; }
+.w2-budget b { font-weight: 800; }
+.w2-budget small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.w2-row .w2-mine { font-size: 11px; color: var(--lime-t); font-weight: 700; }

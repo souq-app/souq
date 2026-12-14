@@ -321,8 +321,7 @@ function w2RowHTML(r, i = 0) {
     <div class="h2-ph">${ph}</div>
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
-      <span class="w2-cat">${esc(reqCatName(r))} · ${timeAgo(r.createdAt)}</span>
-      <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `الميزانية <b class="num">${fmt(r.maxPrice)} ${SAR}</b>` : 'الميزانية على حسب العرض'}</div>${tag}</div>
+      <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b> <small>ميزانية</small>` : '<small>الميزانية حسب العرض</small>'}</div>${tag}</div>
       <div class="h2-meta">${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}<div class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</div></div>
       ${mine}
     </div>
