@@ -2299,3 +2299,5 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 #screen.v2 .w2-grid { padding: 0 18px; }
 .w2-ico svg, .w2-ico .ic { width: 38px !important; height: 38px !important; opacity: .6; }
 .w2-ico .emo { font-size: 38px; }
+textarea.title-ta { resize: none; min-height: 52px; line-height: 1.6; padding-top: 12px; padding-bottom: 12px; overflow: hidden; white-space: pre-wrap; }
+.ref-no { color: var(--muted, #8a8f98); font-size: inherit; } .ref-no b { color: inherit; font-weight: 600; }

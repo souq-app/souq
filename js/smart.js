@@ -256,7 +256,16 @@ window.addEventListener('DOMContentLoaded', () => {
   const recs = new Set(), streams = new Set();
   const wrapSR = name => {
     const SR = window[name]; if (!SR) return;
-    const W = function (...a) { const r = new SR(...a); recs.add(r); r.addEventListener?.('end', () => recs.delete(r)); return r; };
+    // الآيفون يخلي المايك محجوز (النقطة البرتقالية) حتى بعد ما ينتهي التعرّف، لين ينلغي صراحة
+    const kill = r => { try { r.abort(); } catch { } };
+    const W = function (...a) {
+      const r = new SR(...a); recs.add(r);
+      r.addEventListener?.('end', () => { setTimeout(() => kill(r), 60); recs.delete(r); });
+      r.addEventListener?.('error', () => setTimeout(() => kill(r), 60));
+      r.addEventListener?.('result', e => { if ([...e.results].some(x => x.isFinal)) setTimeout(() => kill(r), 1500); });
+      const st = r.stop?.bind(r); if (st) r.stop = () => { try { st(); } catch { } setTimeout(() => kill(r), 900); };
+      return r;
+    };
     W.prototype = SR.prototype;
     window[name] = W;
   };
@@ -273,6 +282,13 @@ window.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
   window.addEventListener('pagehide', stopAll);
   window.addEventListener('blur', () => { if (document.hidden) stopAll(); });
+  // حارس: إذا نافذة الصوت مسكّرة وما فيه تسجيل تعليق صوتي، ما يبقى أي مايك شغال
+  setInterval(() => {
+    if ($('#sheet-root .voice')) return;
+    if (typeof rec !== 'undefined' && rec.mr && rec.mr.state === 'recording') return;
+    if (recs.size) { recs.forEach(r => { try { r.abort(); } catch { } }); recs.clear(); }
+    streams.forEach(s => { if (s.getTracks().some(t => t.readyState === 'live')) { s.getTracks().forEach(t => { try { t.stop(); } catch { } }); } streams.delete(s); });
+  }, 1500);
 })();
 
 /* ── 8) كل خانة «الحي» في التطبيق تفتح نفس منتقي الحي: بحث + «استخدم موقعي الحالي» ── */
@@ -385,3 +401,154 @@ window.addEventListener('DOMContentLoaded', () => {
 
 /* ── 12) قسم «مطلوب» صار له تبويب خاص، فما نكرره في الرئيسية ── */
 window.addEventListener('DOMContentLoaded', () => { wantedHTML = () => ''; });
+
+/* ── 13) المساعد أذكى: يفهم الكلام الطبيعي (تحية + طلب، مجاملات، أسئلة السعر) ── */
+['والله', 'موديل', 'موديلها', 'موديله', 'سنه', 'بحدود', 'حدود', 'ميزانيتي', 'ميزانيه', 'تقريبا', 'شي', 'شيء', 'لي', 'لو', 'سمحت', 'ممكن', 'اخوي', 'يا', 'ابيه', 'ابيها',
+  'ابغاه', 'نبي', 'نبغي', 'نبغا', 'عندك', 'تكون', 'بس', 'حق', 'ابحث', 'دورلي', 'فضلك', 'يعافيك', 'يسعدك', 'اهلا', 'هاي', 'صباح', 'مساء', 'الخير', 'النور', 'فيك', 'وغلا',
+  'كم', 'سعر', 'بكم', 'تسوي', 'يسوي', 'قيمه', 'السوق', 'ايش', 'وش'].forEach(w => STOPWORDS.add(w));
+const POLITE = [
+  /^\s*(يا\s*)?(هلا|اهلا|مرحبا|السلام عليكم|سلام عليكم|السلام|سلام|هاي|hi|hello|صباح الخير|مساء الخير|صباح النور|مساء النور)(\s*(والله|فيك|وغلا|بك|ورحمه الله|وبركاته|ورحمه الله وبركاته))*[\s،,!.؟?]*/,
+  /(لو سمحت|من فضلك|الله يعافيك|الله يسعدك|الله يخليك|يعطيك العافيه|تكفي|تكفى|بليز|please|يا اخي|ياخي|اخوي|يا غالي)/g,
+];
+const stripPolite = q => { let t = norm(smartClean(q)); POLITE.forEach(re => { t = t.replace(re, ' '); }); return t.replace(/\s+/g, ' ').trim(); };
+const isGreeting = q => POLITE[0].test(norm(q));
+const PRICE_Q = /(كم سعر|بكم|كم تسوي|كم يسوي|كم قيمه|سعر السوق|وش سعر|ايش سعر|كم حق|كم يبيعون|كم الاسعار|متوسط سعر|كم تجيب|كم يجيب)/;
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _intent = smartIntent, _filters = smartFilters, _answer = assistantAnswer;
+  smartIntent = function (q) {
+    const s = stripPolite(q);
+    if (!s) return IN.thanks.test(norm(q)) ? 'thanks' : 'greet';
+    return _intent(s);
+  };
+  smartFilters = function (q) {
+    const f = _filters(stripPolite(q) || q);
+    f.q = q;
+    // كلمات زايدة لاصق فيها «و» («والله»، «وموديل») أو مكررة
+    f.kws = [...new Set(f.kws.filter(k => !STOPWORDS.has(k) && !STOPWORDS.has(k.replace(/^و/, '')) && !/^\d{4}$/.test(k) || /^\d{4}$/.test(k) && !f.yearMin))];
+    return f;
+  };
+  assistantAnswer = function (text) {
+    const r = _answer.call(this, text);
+    const greeted = isGreeting(text) && stripPolite(text) && r && r.text;
+    if (r && r.type === 'results' && PRICE_Q.test(norm(text))) {
+      const ls = r.ids.map(findL).filter(Boolean);
+      const all = applyFilters(smartFilters(text));
+      const ps = (all.length ? all : ls).map(l => l.price);
+      if (ps.length) {
+        const a = Math.round(ps.reduce((s, x) => s + x, 0) / ps.length / 50) * 50;
+        const nm = smartItemName(smartFilters(text));
+        if (ps.length === 1) r.text = `💰 فيه إعلان واحد عن ${nm} في سوق حالياً، سعره ${fmt(ps[0])} ر.س 👇`; else r.text = `💰 ${nm} في سوق حالياً: متوسط السعر تقريباً ${fmt(a)} ر.س، والأسعار من ${fmt(Math.min(...ps))} إلى ${fmt(Math.max(...ps))} ر.س (حسب ${countWord(ps.length)}).\nهذي الإعلانات 👇`;
+      }
+    }
+    if (greeted && r.type !== 'text' || greeted && !/^هلا/.test(r.text)) r.text = 'هلا والله 👋 ' + r.text;
+    return r;
+  };
+}, 0));
+
+/* ── 14) شاشة المساعد: زر رجوع دايم + المقترحات تختفي بعد ما تبدأ المحادثة ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _oa = ACTIONS['open-assistant'];
+  ACTIONS['open-assistant'] = d => { if (ui.tab !== 'assistant') ui.asFrom = ui.tab; return _oa(d); };
+  ACTIONS['as-back'] = () => setTab(ui.asFrom && ui.asFrom !== 'assistant' ? ui.asFrom : 'home');
+  const sync = () => {
+    if (ui.tab !== 'assistant') return;
+    const started = (ui.assistant || []).some(m => m.from === 'me');
+    $$('.composer-wrap .chips', baseEl()).forEach(ch => { ch.style.display = started ? 'none' : ''; });
+  };
+  const _ra = renderAssistant;
+  renderAssistant = function () {
+    _ra.apply(this, arguments);
+    const bar = $('.appbar', baseEl());
+    if (bar && !$('.as-topback', bar)) bar.insertAdjacentHTML('afterbegin', `<button class="ibtn as-topback" data-action="as-back" aria-label="رجوع">${icon('back', 'sm')}</button>`);
+    $('.big-title .as-back', baseEl())?.setAttribute('data-action', 'as-back');
+    sync();
+  };
+  const _rm = renderAssistantMsgs;
+  renderAssistantMsgs = function () { const r = _rm.apply(this, arguments); sync(); return r; };
+}, 0));
+
+/* ── 15) الإعلان بالصوت: «أبيع» دايماً بيع، والوصف من كلامك مو نسخة من العنوان ── */
+IN.publish = new RegExp(IN.publish.source + '|((^|\\s)(بيع|ببيع|بابيع|راح ابيع|ناوي ابيع|نبي نبيع|نبيع|ابيعه|ابيعها|ابيعهم|للبيع|بايعه|بايعها)(\\s|$))');
+// «مين يبيع / وين احصل احد يبيع» بحث مو نشر
+const SEEK_SELLER = /(مين|احد|اللي|وين)\s+(يبيع|يبيعون)/;
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _i = smartIntent;
+  smartIntent = function (q) {
+    const r = _i(q);
+    if (r === 'publish' && SEEK_SELLER.test(norm(smartClean(q))) && !/(ابي ابيع|ابيع|ابغي ابيع)/.test(norm(smartClean(q)))) return 'search';
+    if (r === 'wantNew' && /(^|\s)(ابيع|بيع|للبيع)(\s|$)/.test(norm(smartClean(q)))) return 'publish';
+    return r;
+  };
+  const SPEECH_FILLER = /(^|\s)(يا اخي|ياخي|والله|يعني|طيب|اممم|امم|ابي ابيع|ابغي ابيع|ابغا ابيع|ابغى ابيع|ودي ابيع|حاب ابيع|ناوي ابيع|راح ابيع|ابيع|ابي انزل اعلان|انزل اعلان|اعلان عن|للبيع|عندي)(?=\s|$)/g;
+  const descFrom = (d, raw) => {
+    let s = norm(String(raw || '')).replace(SPEECH_FILLER, ' ').replace(/\s+/g, ' ').trim();
+    // نرجّع الإملاء الأصلي للكلمات
+    const orig = new Map(); String(raw).split(/\s+/).forEach(w => { const c = w.replace(/[.,،!؟?]+$/, ''); const k = norm(c); if (k && !orig.has(k)) orig.set(k, c); });
+    s = s.split(' ').map(w => orig.get(w) ?? w).join(' ');
+    const title = String(d.title || '').replace(/ — .*/, '').trim();
+    const lines = [];
+    if (s && norm(s) !== norm(title) && s.split(' ').length > title.split(' ').length + 1) lines.push(s.charAt(0) + s.slice(1) + (/[.!؟]$/.test(s) ? '' : '.'));
+    else lines.push(`للبيع ${title}.`);
+    const det = [];
+    if (d.year && String(raw).includes(String(d.year))) det.push(`الموديل: ${d.year}`);
+    const mil = norm(String(raw)).match(/(?:ممشي|ماشي|ممشاها|ماشيه)\s*(\d[\d,]*)\s*(الاف|الف|كم|كيلو)?/);
+    if (mil) det.push(`الممشى: ${mil[1]}${/الف|الاف/.test(mil[2] || '') ? ' ألف' : ''} كم`);
+    if (d.condition) det.push(`الحالة: ${d.condition}`);
+    if (d.hood) det.push(`المكان: حي ${String(d.hood).split(' - ')[0]}، ${cityOf(d.hood)}`);
+    if (d.priceType === 'negotiable') det.push('السعر: قابل للتفاوض (على السوم)');
+    else if (d.priceType === 'fixed') det.push('السعر: نهائي');
+    if (det.length) lines.push(det.map(x => '• ' + x).join('\n'));
+    lines.push('للتواصل عبر الرسائل في سوق.');
+    return lines.join('\n');
+  };
+  const _rx = runExtraction;
+  runExtraction = function (text) {
+    const d0 = ui.draft, hadDesc = !!(d0 && d0.desc && d0.desc !== d0.descAuto), hadTitle = !!(d0 && d0.title && d0.title !== d0.titleAuto);
+    const r = _rx.apply(this, arguments);
+    if (IS_EN) return r;
+    setTimeout(() => {
+      const d = ui.draft; if (!d || d !== d0) return;
+      // السيارات: عنوان مرتب «تويوتا كامري 2018 — ممشى…» بدل كلام الجملة
+      if (d.cat === 'cars' && d.brand && (!hadTitle) && typeof brandName === 'function') {
+        const nm = d.model && typeof modelName === 'function' ? `${brandName('cars', d.brand)} ${modelName('cars', d.brand, d.model)}` : brandName('cars', d.brand);
+        const tail = (String(d.title).match(/ — .*/) || [''])[0];
+        d.title = d.titleAuto = `${nm}${d.year ? ' ' + d.year : ''}${tail}`.replace(/\s+/g, ' ').trim();
+      } else if (!hadTitle) d.titleAuto = d.title;
+      if (!hadDesc) d.desc = d.descAuto = descFrom(d, text);
+      if (ui.tab === 'add') renderAdd();
+    }, 760);
+    return r;
+  };
+}, 0));
+
+/* ── 16) خانة عنوان الإعلان: تلتف على أكثر من سطر (تشوف العنوان كامل وتعدل أوله بسهولة)، و«إدخال» يحفظ ── */
+(() => {
+  const fit = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 160) + 'px'; };
+  document.addEventListener('input', e => { if (e.target.matches?.('textarea.title-ta')) { e.target.value = e.target.value.replace(/\n/g, ' '); fit(e.target); } }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches?.('textarea.title-ta')) { e.preventDefault(); e.target.form?.requestSubmit?.(); }
+  }, true);
+  new MutationObserver(() => { const t = document.querySelector('textarea.title-ta:not([data-fit])'); if (t) { t.dataset.fit = 1; fit(t); } }).observe(document.body, { childList: true, subtree: true });
+})();
+
+/* ── 17) رقم مرجعي لكل إعلان: يظهر في صفحة الإعلان (اضغطه ينسخ)، وتقدر تبحث به «#100234» أو الرقم بس ── */
+const refQuery = q => { const s = String(q || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)); const m = s.match(/^(?:#|رقم(?: الاعلان| الإعلان)?\s*:?\s*#?)\s*(\d{1,9})$/) || s.match(/^(\d{6,9})$/); return m ? +m[1] : null; };
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  ACTIONS['copy-ref'] = async d => {
+    const t = String(d.id);
+    try { await navigator.clipboard.writeText(t); toast(`📋 نسخت رقم الإعلان ${t}`); } catch { toast(`رقم الإعلان: ${t}`); }
+    haptic(8);
+  };
+  const _p = push;
+  push = function (type, data = {}) {
+    if (type === 'results' && data?.f?.q) {
+      const id = refQuery(data.f.q);
+      if (id != null) {
+        const l = findL(id);
+        if (l) return _p.call(this, 'details', { id: l.id });
+        { toast(`ما لقيت إعلان برقم ${id} — يمكن انحذف أو انباع`); return; }
+      }
+    }
+    return _p.apply(this, arguments);
+  };
+}, 0));
