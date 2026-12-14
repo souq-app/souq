@@ -77,9 +77,8 @@ function h2RowHTML(l, i = 0) {
     <div class="h2-ph">${mediaHTML(l)}</div>
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
-      <div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}
-      ${h2Seller(l)}
-      <div class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</div>
+      <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
+      <div class="h2-meta">${h2Seller(l)}<div class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</div></div>
     </div>
     ${favBtn(l)}
   </article>`;
