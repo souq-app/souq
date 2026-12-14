@@ -227,3 +227,18 @@
     if (['home', 'wanted'].includes(ui.tab)) renderTab();
   }, 0));
 })();
+
+/* ── round 4: «أضف إعلان» asks: sell something, or ask for something (wanted request) ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _tab = ACTIONS.tab;
+  ACTIONS.tab = (d, el) => {
+    if (d.tab !== 'add' || ui.tab === 'add' || d.direct) return _tab(d, el);
+    openSheet(`<h3>وش تبي تضيف؟</h3><p class="sub">بيع غرض، أو اطلب شي تدوّر عليه والبائعين يجونك بعروضهم</p>
+      <div class="add-pick">
+        <button class="opt" data-action="add-sell"><span class="e">🏷️</span><span><b>أبيع شي</b><span>أضف إعلان بالصور أو بصوتك</span></span></button>
+        <button class="opt" data-action="add-want"><span class="e">🔎</span><span><b>أدوّر على شي</b><span>اكتب وش تبي وكم ميزانيتك، ونعرضه في «مطلوب»</span></span></button>
+      </div>`);
+  };
+  ACTIONS['add-sell'] = () => { closeSheet(true); _tab({ tab: 'add' }); };
+  ACTIONS['add-want'] = () => { closeSheet(true); ACTIONS['req-new']({}); };
+}, 0));
