@@ -1212,3 +1212,91 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   new MutationObserver(boxify).observe(document.body, { childList: true, subtree: true });
 }, 210));
+
+/* ── round 25: compare as a page — same category only, «＋» opens that category in a compare-pick mode, up to 3 ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const MAX = 3;
+  const catName = c => { const x = catById(c); return x?.name || x?.label || x?.title || 'القسم'; };
+  const list = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted');
+  const cmpCat = () => list()[0]?.cat;
+  // the old floating bar is replaced by the page
+  window.cmpUpdate = cmpUpdate = function () { $('#cmpBar')?.remove(); };
+  cmpUpdate();
+  const syncBtns = () => $$('[data-action="cmp-add"]').forEach(b => b.classList.toggle('on', (S.compare || []).includes(+b.dataset.id)));
+
+  const best = (L, vals, pick) => { const ok = vals.filter(x => x != null && !isNaN(x)); if (ok.length < 2) return vals.map(() => false); const v = pick(...ok); return vals.map(x => L.length > 1 && x != null && x === v); };
+  const tableHTML = L => {
+    if (L.length < 2) return '';
+    const wPrice = best(L, L.map(l => +l.price), Math.min);
+    const wDist = best(L, L.map(l => +dist(l).toFixed(1)), Math.min);
+    const wRate = best(L, L.map(l => +l.seller?.rating || 0), Math.max);
+    const wYear = best(L, L.map(l => l.year ? +l.year : null), Math.max);
+    const rows = [
+      ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`, wPrice],
+      ['تقييم السعر', l => { const b = priceBadge(l); return `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>`; }],
+      ['الحالة', l => esc(l.condition || '—')],
+      ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
+      ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
+      ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—', wYear],
+      ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم<br><small>${esc(l.hood || '')}</small>`, wDist],
+      ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${l.seller?.rating ?? '—'}</small>`, wRate],
+      ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
+      ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
+      ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
+    ].filter(([k, fn]) => L.some(l => { const v = fn(l); return v && v !== '—'; }));
+    return `<div class="cp-tw"><table class="cp-t">${rows.map(([k, fn, w]) => `<tr><th>${k}</th>${L.map((l, i) => `<td class="${w?.[i] ? 'win' : ''}">${fn(l)}</td>`).join('')}</tr>`).join('')}</table></div>
+      <p class="cp-note">🟢 الأخضر = الأفضل في الصف</p>`;
+  };
+
+  OVR.cmp = {
+    refresh(o) { this.render(o); },
+    render(o) {
+      const L = list(), cat = cmpCat();
+      const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="شيل">✕</button>
+        <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
+        <b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span></div>`;
+      const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف إعلان</b><small>من ${esc(catName(cat))}</small></button>`;
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>🔀 مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</h2></div>
+        <div class="scroll"><div class="cp-body">
+          <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}">${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
+          ${L.length < 2 ? `<p class="cp-hint">اضغط <b>＋</b> واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم</p>` : tableHTML(L)}
+          ${L.length ? `<button class="btn ghost block" data-action="cp-clear" style="margin-top:14px">ابدأ مقارنة جديدة</button>` : ''}
+          <div style="height:40px"></div></div></div>`;
+    },
+  };
+  OVR.cmppick = {
+    render(o) {
+      const L = list(), cat = cmpCat(), q = (o.q || '').trim().toLowerCase();
+      const have = new Set(L.map(l => l.id));
+      const R = active().filter(l => l.cat === cat && !have.has(l.id) && (!q || `${l.title} ${l.desc || ''}`.toLowerCase().includes(q)))
+        .sort((a, b) => dist(a) - dist(b)).slice(0, 80);
+      const row = l => { const b = priceBadge(l); return `<button class="row" data-action="cp-pick" data-id="${l.id}">${mediaHTML(l)}<div class="row-b"><h3>${esc(l.title)}</h3><div class="price num">${fmt(l.price)} ${SAR}</div><div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span></div><div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${esc(l.hood || '')}</div></div><span class="cp-addb">＋ قارن</span></button>`; };
+      const first = !o.el.innerHTML;
+      if (first) o.el.innerHTML = `<div class="cp-mode"><span>🔀 <b>وضع المقارنة</b> — اختر إعلان من ${esc(catName(cat))} <small class="num">(${L.length + 1} من ${MAX})</small></span><button data-action="back" aria-label="إلغاء">✕</button></div>
+        <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="ابحث في ${esc(catName(cat))}…" autocomplete="off"></div>
+        <div class="scroll"><div class="cp-res"></div></div>`;
+      $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint">${q ? 'ما لقينا إعلان يطابق بحثك' : 'ما فيه إعلانات ثانية في هالقسم حالياً'}</p>`;
+      if (first) $('#cpQ', o.el).addEventListener('input', e => { o.q = e.target.value; this.render(o); });
+    },
+  };
+
+  const openCmp = () => { const top = stack.at(-1); if (top?.type === 'cmp') OVR.cmp.render(top); else push('cmp'); };
+  window.openCompare = openCompare = openCmp;
+  ACTIONS['cmp-add'] = d => {
+    const id = +d.id, l = findL(id); if (!l) return;
+    S.compare = (S.compare || []).filter(x => findL(x));
+    if (S.compare.length && findL(S.compare[0])?.cat !== l.cat) S.compare = [];   // other category → fresh comparison
+    if (!S.compare.includes(id)) { if (S.compare.length >= MAX) S.compare.pop(); S.compare.push(id); }
+    save(); syncBtns(); haptic?.(8); openCmp();
+  };
+  ACTIONS['cmp-open'] = openCmp;
+  ACTIONS['cp-pick-open'] = () => { if (!cmpCat()) return toast('افتح إعلان واضغط «قارن» أول'); push('cmppick'); };
+  ACTIONS['cp-pick'] = d => {
+    S.compare = S.compare || [];
+    if (S.compare.length < MAX && !S.compare.includes(+d.id)) S.compare.push(+d.id);
+    save(); syncBtns(); haptic?.(8); pop();
+    setTimeout(() => { const top = stack.at(-1); if (top?.type === 'cmp') OVR.cmp.render(top); }, 60);
+  };
+  ACTIONS['cp-rm'] = d => { S.compare = (S.compare || []).filter(x => x !== +d.id); save(); syncBtns(); const top = stack.at(-1); top?.type === 'cmp' && OVR.cmp.render(top); };
+  ACTIONS['cp-clear'] = () => { S.compare = []; save(); syncBtns(); pop(); toast('انمسحت المقارنة'); };
+}, 220));
