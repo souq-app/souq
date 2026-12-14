@@ -2595,3 +2595,19 @@ svg.sar { display: inline-block; width: .82em; height: .9em; vertical-align: -.0
 .h2-row .h2-hot { top: 14px; inset-inline-start: 14px; }
 .h2-row .h2-ph { position: relative; }
 .h2-row .h2-hot { top: 4px; inset-inline-start: 4px; }
+
+/* ── round 13 ── */
+.d-sub { flex-wrap: wrap; }
+.d-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.d-sec-h h3 { margin: 0; }
+.d-sec-meta { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); min-width: 0; }
+.d-sec-meta > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.d-sec-meta b { color: var(--text2); font-weight: 600; }
+.d-ref { display: inline-flex; align-items: center; gap: 2px; background: var(--card2); border-radius: 999px; padding: 2px 4px 2px 10px; }
+.d-ref .ref-no { background: none; border: 0; padding: 0; font: inherit; color: var(--text2); cursor: default; }
+.d-copy { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 0; background: transparent; color: var(--text2); cursor: pointer; }
+.d-copy:active { background: var(--line2, rgba(0,0,0,.08)); }
+/* deal tag: beside the seller name, far corner — not on the photo */
+.h2-meta.h2-sl { justify-content: space-between; }
+.h2-hot.h2-inl { position: static; box-shadow: none; background: color-mix(in srgb, #e8590c 12%, transparent); color: #c2410c; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; font-family: var(--font); letter-spacing: 0; }
+html.dark .h2-hot.h2-inl, [data-theme="dark"] .h2-hot.h2-inl { color: #ff9a5c; }
