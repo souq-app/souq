@@ -1,0 +1,125 @@
+/* =========================================================
+   نسخة الكمبيوتر — كل القواعد تحت html.desk بس، نسخة الجوال ما تتأثر
+   ========================================================= */
+#dkBar, #dkBack { display: none; }
+:root { --dk-h: 68px; --dk-w: 1240px; }
+
+/* ── زر الرجوع لعرض الكمبيوتر لما تكون في معاينة الجوال ── */
+html.phone-view #dkBack {
+  display: inline-flex; align-items: center; gap: 8px; position: fixed; z-index: 500; top: 18px; left: 18px;
+  padding: 10px 16px; border-radius: 999px; background: var(--lime); color: var(--lime-ink); font-weight: 700; font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+}
+
+/* ── الهيكل العام ── */
+html.desk body { background: var(--bg); }
+html.desk #device { display: block; height: 100%; }
+html.desk #app { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; padding-top: var(--dk-h); }
+html.desk #app::before { display: none; }
+html.desk #stack { top: var(--dk-h); }
+html.desk .tabbar { display: none !important; }
+html.desk { --safe-t: 0px; --safe-b: 0px; --tabbar-h: 0px; }
+html.desk .layer { scrollbar-width: thin; }
+html.desk .layer::-webkit-scrollbar { display: block; width: 10px; }
+html.desk .layer::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 3px solid var(--bg); }
+
+/* المحتوى في الوسط بعرض مريح */
+html.desk .layer.base { padding-inline: max(28px, calc((100% - var(--dk-w)) / 2)); padding-bottom: 60px; }
+html.desk .overlay > *:not(.d-bar):not(.leaflet-container):not([class*="map"]) { padding-inline: max(28px, calc((100% - var(--dk-w)) / 2)); }
+html.desk .overlay { box-shadow: none; transition: opacity .25s, transform .25s; transform: translateY(8px); opacity: 0; }
+html.desk .overlay.in { transform: none; opacity: 1; }
+html.desk .layer.base.behind, html.desk .overlay.behind { transform: none; filter: none; opacity: 0; pointer-events: none; }
+
+/* ── الشريط العلوي ── */
+html.desk #dkBar {
+  display: block; position: fixed; z-index: 300; top: 0; left: 0; right: 0; height: var(--dk-h);
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.dk-in { height: 100%; max-width: calc(var(--dk-w) + 56px); margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 18px; }
+.dk-logo { display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--text); flex: none; }
+.dk-logo b { font-family: 'Lalezar', var(--font); font-size: 30px; font-weight: 400; color: var(--lime-ink, var(--text)); }
+html[data-theme="dark"] .dk-logo b { color: var(--lime); }
+.dk-logo small { font-family: 'Inter', sans-serif; font-size: 9px; font-weight: 800; letter-spacing: 2.4px; opacity: .7; }
+.dk-nav { display: flex; gap: 4px; flex: none; }
+.dk-link { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 12px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.dk-link:hover { background: var(--card2, var(--card)); color: var(--text); }
+.dk-link.on { color: var(--text); background: var(--card2, var(--card)); }
+.dk-link.on::after { content: ''; position: absolute; bottom: -14px; left: 14px; right: 14px; height: 3px; border-radius: 3px; background: var(--lime); }
+.dk-dot { position: absolute; top: 7px; inset-inline-start: 26px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
+.dk-search { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--muted); }
+.dk-search:focus-within { border-color: var(--text); }
+.dk-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font-size: 14px; }
+.dk-mic { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
+.dk-mic:hover { background: var(--card2, var(--bg)); color: var(--text); }
+.dk-side { display: flex; align-items: center; gap: 6px; flex: none; }
+.dk-ib { display: inline-flex; align-items: center; gap: 6px; height: 42px; min-width: 42px; justify-content: center; padding: 0 10px; border-radius: 12px; color: var(--text); }
+.dk-ib:hover { background: var(--card); }
+.dk-phone { border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
+.dk-add { height: 42px; padding: 0 16px; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 1240px) { .dk-link span, .dk-phone span { display: none; } .dk-link { padding: 9px; } }
+
+/* رؤوس الجوال اللي يغنيك عنها الشريط العلوي */
+html.desk .h2-top, html.desk .h2-search, html.desk .layer.base > .appbar { display: none !important; }
+html.desk .layer.base > .big-title { padding-top: 26px; }
+html.desk .h2-cats { padding-top: 22px; }
+html.desk .ptr { display: none; }
+
+/* ── شبكة الإعلانات ── */
+html.desk .h2-row, html.desk .h2-card, html.desk .w2-row { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+html.desk .h2-row:hover, html.desk .h2-card:hover, html.desk .w2-row:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+html.desk .chips { flex-wrap: wrap; overflow: visible; }
+html.desk .h2-cats { flex-wrap: wrap; }
+
+/* ── النوافذ السفلية تصير نوافذ في الوسط ── */
+html.desk #sheet-root { position: fixed; z-index: 400; }
+html.desk .sheet {
+  left: 50%; right: auto; bottom: auto; top: 50%; width: min(560px, calc(100vw - 48px)); max-height: min(86vh, 820px);
+  border-radius: 22px; border-bottom: 1px solid var(--line2);
+  transform: translate(-50%, -46%) scale(.98); opacity: 0; transition: transform .25s var(--ease), opacity .2s;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .3);
+}
+html.desk #sheet-root.in .sheet { transform: translate(-50%, -50%); opacity: 1; }
+html.desk .sheet-grip { display: none; }
+html.desk .sheet-body { padding: 22px 24px 24px; }
+
+/* التوست فوق في الوسط */
+html.desk #toast { position: fixed; z-index: 600; }
+
+/* ── صفحة الإعلان: الصور يمين وكل التفاصيل يسار ── */
+html.desk .ohead { max-width: none; }
+
+/* المحادثة والمساعد بعرض مريح */
+html.desk #screen:has(.composer-wrap) .composer-wrap { position: sticky; bottom: 0; }
+html.desk .chat { max-width: 860px; margin-inline: auto; width: 100%; }
+html.desk .composer-wrap { max-width: 860px; margin-inline: auto; width: 100%; }
+
+/* الخرائط تاخذ المساحة كاملة */
+html.desk .leaflet-container { border-radius: 16px; }
+
+/* ── الشبكات الحقيقية (الرئيسية، مطلوب، النتائج، الملف) ── */
+html.desk .h2-rows { padding-inline: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+html.desk .h2-rows > * { margin: 0 !important; }
+html.desk .grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; padding: 0; }
+html.desk .grid.big { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+html.desk .w-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; padding: 0; }
+html.desk .card, html.desk .wanted { cursor: pointer; transition: transform .15s, box-shadow .15s; }
+html.desk .card:hover, html.desk .wanted:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+html.desk .hs { flex-wrap: nowrap; }
+
+/* ── صفحة الإعلان: الصور يمين (ثابتة وأنت تنزل) والتفاصيل يسار، والمشابهة تحت بعرض كامل ── */
+html.desk #dScroll { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 36px; grid-auto-flow: row dense; align-content: start; padding-top: 22px; padding-bottom: 40px; }
+html.desk #dScroll > .d-body:not(.d-head-body) { display: contents; }
+html.desk #dScroll > .d-head-body, html.desk #dScroll > .d-body > * { grid-column: 2; min-width: 0; }
+html.desk #dScroll > .d-body > .d-sec.boxed:not(.first) { grid-column: 1; grid-row: 1 / span 8; align-self: start; position: sticky; top: 12px; margin-top: 0; }
+html.desk #dScroll > .d-body > .d-sec:has(+ .hs), html.desk #dScroll > .d-body > .hs, html.desk #dScroll > .d-body > .hs ~ * { grid-column: 1 / -1; }
+html.desk #dScroll > .d-body > .hs { padding-inline: 0; }
+html.desk #dScroll .d-body, html.desk #dScroll .d-sec { padding-inline: 0; }
+html.desk .overlay > .d-bar { left: max(28px, calc((100% - var(--dk-w)) / 2)); right: auto; width: calc((min(100% - 56px, var(--dk-w)) - 36px) * 1 / 2.15); bottom: 18px; border-radius: 18px; }
+html.desk #dScroll { padding-bottom: 110px; }
+html.desk #dScroll > .d-body > .d-sec.boxed:not(.first) { max-height: calc(100dvh - var(--dk-h) - 120px); overflow-y: auto; scrollbar-width: thin; }
+
+/* صفحات النماذج والحساب والرسائل بعرض أضيق ومريح للقراءة */
+html.desk #screen:is([data-tab="add"], [data-tab="profile"], [data-tab="messages"]) { padding-inline: max(28px, calc((100% - 860px) / 2)); }
+/* الشريط العلوي ينطفي شوي لما تنفتح نافذة */
+html.desk:has(#sheet-root.in) #dkBar { filter: brightness(.55); pointer-events: none; }
