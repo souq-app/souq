@@ -587,3 +587,14 @@ window.idOfRef = q => {
     return l ? l.id : null;
   };
 })();
+/* listing page: «موجود للحين» sits beside the price (saves a whole line under it) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const D = OVR.details; if (!D) return;
+  const _r = D.render;
+  D.render = function (o) {
+    const x = _r.apply(this, arguments);
+    const ok = o.el.querySelector('.d-sub .ok-dot'), top = o.el.querySelector('.d-top');
+    if (ok && top) { ok.classList.add('top-ok'); top.append(ok); }
+    return x;
+  };
+}, 80));
