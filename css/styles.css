@@ -2677,3 +2677,10 @@ html[data-fs="lg"] #screen .h2-row .h2-b { height: 110px; }
 html[data-fs="xl"] #screen .h2-row .h2-ph, html[data-fs="xl"] #screen .h2-row .h2-ph .media, html[data-fs="xl"] #screen .h2-row .w2-ico { width: 122px; height: 122px; }
 html[data-fs="xl"] #screen .h2-row .h2-b { height: 122px; }
 html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
+
+/* round 17: quick font-size sheet */
+.fsq-ico { font-weight: 800; font-size: 15px; }
+.fsq { display: flex; flex-direction: column; gap: 8px; }
+.fsq-b { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); font-weight: 700; color: var(--text); text-align: start; }
+.fsq-b small { font-size: .72em; font-weight: 500; color: var(--muted); }
+.fsq-b.on { border-color: var(--lime-t); box-shadow: 0 0 0 1px var(--lime-t) inset; }

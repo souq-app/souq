@@ -1064,7 +1064,8 @@ function publish() {
   if (!d.title?.trim()) return openFieldEditor('title');
   if (!d.cat) return openFieldEditor('cat');
   if (!d.price || d.price <= 0) return openFieldEditor('price');
-  if (!S.account.phone) { ui.afterLink = () => publish(); openLinkSheet('phone'); return toast('وثّق جوالك أول عشان تنشر 🔒'); }
+  if (typeof requireLogin === 'function' && requireLogin('عشان تنشر إعلانك')) { ui.afterLink = () => publish(); return; }
+  if (d.showPhone && !S.account.phone) d.showPhone = false;
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
   if (!d.condition) d.condition = 'مستعمل';

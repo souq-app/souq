@@ -1139,8 +1139,8 @@ const OVR_SETTINGS = {
           <button class="set-row" data-action="blocked-list"><span class="si g">${icon('shield', 'sm')}</span><span class="sb"><b>المحظورين</b><span>${blocked.length ? `${blocked.length} محظور` : 'ما حظرت أحد'}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
         </div></div>
         <div class="set-group"><h4>البيانات</h4><div class="set-card">
-          <button class="set-row" data-action="reset"><span class="si g">${icon('refresh', 'sm')}</span><span class="sb"><b>إعادة ضبط البيانات التجريبية</b><span>يرجّع الإعلانات والمحادثات لحالتها الأولى</span></span></button>
-          <button class="set-row danger" data-action="del-account"><span class="si">${icon('trash', 'sm')}</span><span class="sb"><b>حذف الحساب</b><span>يحذف حسابك وكل بياناته من هذا الجهاز</span></span></button>
+          ${/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? `<button class="set-row" data-action="reset"><span class="si g">${icon('refresh', 'sm')}</span><span class="sb"><b>إعادة ضبط البيانات التجريبية</b><span>يرجّع الإعلانات والمحادثات لحالتها الأولى</span></span></button>` : ''}
+          <button class="set-row danger" data-action="del-account"><span class="si">${icon('trash', 'sm')}</span><span class="sb"><b>حذف الحساب</b><span>يحذف حسابك وإعلاناتك ومحادثاتك نهائياً</span></span></button>
         </div></div>
         <p class="set-foot center">${IS_EN ? 'Souq' : 'سوق'} · الإصدار ${APP_VER}</p>
         <div style="height:40px"></div>
@@ -1178,13 +1178,13 @@ Object.assign(EXTRA_ACTIONS, {
     <li>استخدم المحادثة داخل التطبيق عشان يبقى عندك سجل</li><li>أي شي مريب؟ بلّغ عنه فوراً</li></ul>`),
   terms: () => openSheet(`<h3>الشروط وسياسة الخصوصية</h3><ul class="tips">
     <li>يمنع نشر السلع المخالفة للأنظمة أو المقلدة</li><li>المعلن مسؤول عن صحة وصف السلعة وسعرها</li>
-    <li>بياناتك محفوظة على جهازك في هذي النسخة التجريبية</li><li>رقمك ما يظهر إلا إذا فعّلت إظهاره بالإعلان</li>
+    <li>بياناتك محفوظة بأمان، وما نبيعها أو نشاركها مع أحد</li><li>رقمك ما يظهر إلا إذا فعّلت إظهاره بالإعلان</li>
     <li>تقدر تحذف حسابك وبياناتك أي وقت من الإعدادات</li></ul>`),
   invite: () => openInviteSheet(),
   logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.</p>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="logout-yes">تسجيل الخروج</button></div>`),
   'logout-yes': () => { S.account.loggedOut = true; save(); closeSheet(true); clearStack(); ui.msgEdit = false; ui.tab = ''; setTab('profile'); toast('سجّلت خروجك 👋'); },
-  'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف ملفك وصورتك وإعلاناتك ومحادثاتك من هذا الجهاز، وما تقدر ترجعها.</p>
+  'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها.</p>
     <div class="field"><input class="input" id="delConfirm" placeholder="اكتب «حذف» للتأكيد" autocomplete="off"></div>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="del-account-yes">حذف الحساب</button></div>`),
   'del-account-yes': () => {

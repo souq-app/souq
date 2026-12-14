@@ -690,3 +690,91 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return x;
   };
 }, 110));
+
+/* ── round 17: fixes from the six-persona test ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) support chat: a stale half-finished topic no longer swallows a new question */
+  const _sup = ACTIONS['support-chat'];
+  if (_sup) ACTIONS['support-chat'] = (...a) => {
+    const c = S.convos.find(x => x.support);
+    const last = c?.messages?.at(-1)?.t || 0;
+    if (c && c.flow !== 'human' && c.flow !== 'topic' && Date.now() - last > 20 * 60e3) {
+      c.flow = 'topic'; c.topic = null;
+      c.messages.push({ id: 'm' + uid(), from: 'them', text: 'هلا من جديد 👋 وش نوع طلبك هالمرة؟', chips: SUP_TOPICS.map(x => x[0]), t: Date.now() });
+      save();
+    }
+    return _sup(...a);
+  };
+
+  /* 2) saved searches: never the same one twice */
+  const radarKey = r => [r.item, r.cat || '', (r.keywords || []).join(' '), r.maxPrice, r.hood || ''].join('|');
+  const dedupeRadars = () => {
+    if (!Array.isArray(S.myRadars)) return false;
+    const seen = new Set(), n = S.myRadars.length;
+    S.myRadars = S.myRadars.filter(r => { const k = radarKey(r); if (seen.has(k)) return false; seen.add(k); return true; });
+    return S.myRadars.length !== n;
+  };
+  if (dedupeRadars()) save();
+  const _ss = ACTIONS['save-search'];
+  if (_ss) ACTIONS['save-search'] = (...a) => {
+    const n = S.myRadars.length; _ss(...a);
+    if (S.myRadars.length > n && S.myRadars.slice(1).some(r => radarKey(r) === radarKey(S.myRadars[0]))) {
+      S.myRadars.shift(); save(); toast('هذا البحث محفوظ عندك من قبل 🔔');
+    }
+  };
+  if (typeof saveRadar === 'function') {
+    const _sr = saveRadar;
+    saveRadar = function (fd) {
+      const item = (fd.get('item') || '').trim(), max = +fd.get('max');
+      if (item && max && S.myRadars.some(r => r.item === item && +r.maxPrice === max && (r.hood || '') === (fd.get('hood') || ''))) {
+        closeSheet(); return toast('هذا التنبيه موجود عندك من قبل 🔔');
+      }
+      return _sr.apply(this, arguments);
+    };
+  }
+
+  /* 3) comments: no links, no insults, no flooding */
+  const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|ly|me|io|co|sa|link|xyz|app|info|to|gl)\b)/i;
+  const CRUDE = ['منيوك', 'شرموط', 'شرموطه', 'قحبه', 'خرا', 'حقير', 'زق', 'يلعن', 'ملعون', 'طيز', 'زب', 'كس', 'كسمك', 'تفو'];
+  const NAMECALL = ['حمار', 'كلب', 'حيوان', 'غبي', 'تافه', 'خنزير', 'وسخ', 'قذر', 'جحش', 'بقره', 'ثور'];
+  const norm = s => s.replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/(.)\1{2,}/g, '$1$1');
+  const rude = txt => {
+    const t = norm(txt), w = t.split(/[^ء-يa-z]+/i).filter(Boolean).map(x => x.replace(/^(وال|ال|و)(?=..)/, ''));
+    if (w.some(x => CRUDE.includes(x))) return true;
+    return NAMECALL.some(n => new RegExp('(^|\\s)(يا|انت|انتي|يال)\\s*(ال)?' + n).test(t));
+  };
+  const log = window.__cmtLog = window.__cmtLog || [];
+  window.addEventListener('submit', e => {
+    const f = e.target.closest?.('[data-form="comment"], [data-form="rc"]'); if (!f) return;
+    const txt = (f.querySelector('[name=c]')?.value || '').trim(); if (!txt) return;
+    const stop = msg => { e.preventDefault(); e.stopImmediatePropagation(); toast(msg); if (typeof haptic === 'function') haptic(30); };
+    if (LINK.test(txt)) return stop('🔗 الروابط ممنوعة في التعليقات لحمايتك من النصب — كمّل بالمحادثة داخل سوق');
+    if (rude(txt)) return stop('🙏 تعليقك فيه كلام مسيء — عدّله وخلّ سوق محترم للكل');
+    const now = Date.now(), k = norm(txt).replace(/\s+/g, '');
+    while (log.length && now - log[0].t > 10 * 60e3) log.shift();
+    if (log.some(x => x.k === k)) return stop('كتبت نفس التعليق قبل شوي ✋');
+    if (log.filter(x => now - x.t < 60e3).length >= 5) return stop('شوي شوي 😅 انتظر دقيقة وعلّق مرة ثانية');
+    log.push({ t: now, k });
+  }, true);
+
+  /* 4) font size one tap away from «حسابي» */
+  const fsVal = () => String(S.settings?.fontScale || 1);
+  const fsLabel = () => ({ '1': 'عادي', '1.15': 'كبير', '1.3': 'كبير جداً' })[fsVal()] || 'عادي';
+  const addFsRow = () => {
+    if (ui.tab !== 'profile') return;
+    const set = $('#screen [data-action="go-settings"]'); if (!set || $('#screen [data-action="fs-quick"]')) return;
+    set.insertAdjacentHTML('beforebegin', `<button class="set-row" data-action="fs-quick"><span class="si g fsq-ico">Aa</span><span class="sb"><b>حجم الخط</b><span>${fsLabel()} — كبّره عشان تقرأ براحة</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>`);
+  };
+  ACTIONS['fs-quick'] = () => openSheet(`<h3>حجم الخط</h3><p class="sub">اختر الحجم اللي يريحك — يتغيّر على طول</p>
+    <div class="fsq">${[['1', 'عادي', 15], ['1.15', 'كبير', 18], ['1.3', 'كبير جداً', 21]].map(([v, t, px]) => `<button class="fsq-b ${fsVal() === v ? 'on' : ''}" data-action="font-size" data-v="${v}" style="font-size:${px}px">${t}<small>أهلاً بك في سوق</small></button>`).join('')}</div>
+    <button class="btn block" style="margin-top:12px" data-action="close-sheet">تمام</button>`);
+  const _fs = ACTIONS['font-size'];
+  if (_fs) ACTIONS['font-size'] = (d, el) => {
+    _fs(d, el);
+    $$('#sheet-root .fsq-b').forEach(b => b.classList.toggle('on', b.dataset.v === fsVal()));
+    const r = $('#screen [data-action="fs-quick"] .sb span'); if (r) r.textContent = fsLabel() + ' — كبّره عشان تقرأ براحة';
+  };
+  const _rt = renderTab;
+  renderTab = function () { const r = _rt.apply(this, arguments); addFsRow(); return r; };
+  addFsRow();
+}, 120));
