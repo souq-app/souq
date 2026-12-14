@@ -267,7 +267,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       head.remove();
       const row = document.createElement('div'); row.className = 'h2-srow';
       form.before(row); row.append(form);
-      row.insertAdjacentHTML('beforeend', `<button type="button" class="h2-cancel" data-action="back">إلغاء</button>`);
+      row.insertAdjacentHTML('afterbegin', `<button type="button" class="h2-cancel" data-action="back">إلغاء</button>`);
       const inp = $('#sInput', o.el); if (inp) inp.placeholder = 'ابحث في سوق';
       form.insertAdjacentHTML('afterbegin', `<span class="h2-sico">${icon('search', 'sm')}</span>`);
     }
