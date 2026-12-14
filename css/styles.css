@@ -2526,3 +2526,22 @@ html:not([data-theme="light"]) .fdock .hd-in { border-bottom-color: rgba(255, 25
 .d-bar .btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .d-bar .btn.grow { flex: 1 1 0; min-width: 0; padding-inline: 10px; font-size: 14px; }
 .d-bar .btn svg { flex: none; }
+
+/* ── round 8 ── */
+/* listing info under the price: calm 2-column tiles instead of a crowded wrap */
+.d-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0 16px; font-size: 12.5px; }
+.d-sub > * { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; border-radius: 12px; background: var(--card2); border: 0; color: var(--text2); font: inherit; font-size: 12.5px; text-align: start; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-sub > * svg { flex: none; opacity: .65; }
+.d-sub > *:first-child { grid-column: 1 / -1; }
+.d-sub b { color: var(--text); font-weight: 700; }
+.d-sub .ref-no { justify-content: space-between; cursor: pointer; }
+.d-sub .ref-no b { letter-spacing: .5px; }
+.d-sub .ok-dot, .d-sub > .pill { grid-column: 1 / -1; justify-content: center; }
+.d-sub .ok-dot { background: color-mix(in srgb, var(--lime, #a3e635) 18%, transparent); color: var(--lime-t); font-weight: 700; }
+/* wanted grid = home grid */
+.w2-card .w2-gico { aspect-ratio: 4 / 3; display: grid; place-items: center; font-size: 40px; background: var(--card2); }
+.w2-card .w2-budget { font-size: 13px; }
+.w2-card .w2-mine { font-size: 11px; color: var(--lime-t); font-weight: 700; }
+.w2-card .w2-gico { background: linear-gradient(160deg, color-mix(in srgb, var(--lime, #a3e635) 22%, var(--card2)), var(--card2)); color: var(--lime-t); }
+.w2-card .w2-gico svg, .w2-card .w2-gico .ic { width: 46px !important; height: 46px !important; }
+.w2-card .w2-gico > * { transform: scale(1); }

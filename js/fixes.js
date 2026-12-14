@@ -540,3 +540,50 @@ window.idOfRef = q => {
     };
   }, 60));
 })();
+
+/* ── round 8 ── */
+/* listing numbers: 8 scattered digits, reversible (affine map mod 9e7, then +1e7) */
+(() => {
+  const N = 90000000n, A = 37139213n, B = 48271903n;
+  const inv = (a, m) => { let [r0, r1, s0, s1] = [m, a % m, 0n, 1n]; while (r1) { const q = r0 / r1; [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return ((s0 % m) + m) % m; };
+  const AI = inv(A, N);
+  window.refOf = id => { const n = Number(id); if (!Number.isInteger(n) || n < 0 || n >= 9e7) return id; return Number(10000000n + ((BigInt(n) * A + B) % N)); };
+  window.idOfRef = q => {
+    const s = String(q || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/^(?:#|رقم\s*(?:ال)?[اإ]علان\s*:?\s*#?)\s*/, '');
+    if (!/^[1-9]\d{7}$/.test(s)) return null;
+    const id = Number((((BigInt(s) - 10000000n - B) % N + N) % N * AI) % N);
+    return typeof findL === 'function' && findL(id) ? id : null; // unknown → treat as a normal search
+  };
+  /* request form: when the type was already chosen from «أضف إعلان», don't ask again */
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    const R = OVR.reqnew, _r = R.render;
+    R.render = function (o) {
+      const x = _r.apply(this, arguments);
+      if (o.data.type && !o.data.edit) o.el.querySelector('.rq-type')?.remove();
+      return x;
+    };
+  }, 70));
+})();
+/* listing numbers v2: hashed, then re-hashed until no digit appears 3+ times and no straight run (1234 / 4321) */
+(() => {
+  const mix = x => { x = Math.imul(x ^ (x >>> 16), 0x85ebca6b); x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35); return (x ^ (x >>> 16)) >>> 0; };
+  const good = s => {
+    const n = {}; for (const c of s) if ((n[c] = (n[c] || 0) + 1) > 2) return false;
+    for (let i = 0; i + 3 < s.length; i++) { const d = [0, 1, 2].map(k => s.charCodeAt(i + k + 1) - s.charCodeAt(i + k)); if (d.every(v => v === 1) || d.every(v => v === -1)) return false; }
+    return true;
+  };
+  const cache = new Map();
+  window.refOf = id => {
+    const n = Number(id); if (!Number.isInteger(n) || n < 0) return id;
+    if (cache.has(n)) return cache.get(n);
+    let r = 0;
+    for (let salt = 0; salt < 500; salt++) { r = 10000000 + mix((n * 2654435761 + salt * 40503 + 97) >>> 0) % 90000000; if (good(String(r))) break; }
+    cache.set(n, r); return r;
+  };
+  window.idOfRef = q => {
+    const s = String(q || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/^(?:#|رقم\s*(?:ال)?[اإ]علان\s*:?\s*#?)\s*/, '');
+    if (!/^[1-9]\d{7}$/.test(s)) return null;
+    const l = (S.listings || []).find(x => refOf(x.id) === +s);
+    return l ? l.id : null;
+  };
+})();
