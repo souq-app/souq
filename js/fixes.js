@@ -1036,7 +1036,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['legal-ok'] = () => { if (ui.draft) ui.draft.legalOk = true; closeSheet(true); setTimeout(() => publish(), 250); };
 }, 180));
 
-/* ── round 22: banned-word list tuned with real listings from Haraj / OpenSooq / Mstaml ── */
+/* ── round 22b (hashish hair oil allowed) ── round 22: banned-word list tuned with real listings from Haraj / OpenSooq / Mstaml ── */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   if (typeof BANNED_RULES === 'undefined') return;
   const rule = n => BANNED_RULES.find(r => r[0] === n);
@@ -1052,6 +1052,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // extra legitimate contexts seen in real listings
   const more = [
     /(تحليل|فحص|كشف|كاشف|اختبار|جهاز تحليل)\s+(ال)?(مخدرات|مخدر|سموم|كبتاجون|حشيش|امفيتامين)/g,
+    /زيت\s+(ال)?حشيش/g,
     /(قش\s+(ال)?حشيش|حشيش\s+(ال)?(تيموثي|للارانب|ارانب|للحيوانات|للخيل|خيل|علف))/g,
     /(ال)?خمره/g,
     /(صندوق|شنطه|حقيبه)\s+(ال)?ذخيره|ذخيره(\s+\S+){0,5}\s+(ال)?(جل|خرز|بلاستر|العاب|لعبه)/g,
