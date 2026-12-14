@@ -1305,3 +1305,18 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* round 26: no red «كان …🔻» next to prices (read like a stock ticker) */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => { window.dropHTML = dropHTML = () => ''; refreshAll?.(); }, 230));
+
+/* round 27: the «in compare» tip shows only on listings of the same kind, and offers to compare with it */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const same = (a, b) => a && b && a.cat === b.cat && (!a.brand || a.brand === b.brand) && (!a.model || a.model === b.model);
+  const kind = l => { const b = l.brand ? brandName(l.cat, l.brand) : '', m = l.model ? modelName(l.cat, l.brand, l.model) : ''; return m && b && !m.includes(b) ? b + ' ' + m : (m || b || 'إعلانك'); };
+  const fix = o => {
+    const tip = o.el.querySelector('.cmp-inline'); if (!tip) return;
+    const l = findL(o.data.id), base = findL((S.compare || [])[0]);
+    if (!l || !base || l.id === base.id || !same(base, l)) { tip.remove(); return; }
+    tip.dataset.action = 'cmp-add'; tip.dataset.id = l.id;
+    tip.innerHTML = '🔀 <span>عندك <b>' + esc(kind(base)) + '</b> في المقارنة — <u>قارنه مع هذا</u></span>';
+  };
+  const _r = OVR.details.render;
+  OVR.details.render = function (o) { const r = _r.apply(this, arguments); fix(o); return r; };
+}, 240));
