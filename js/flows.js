@@ -606,13 +606,15 @@ openOfferSheet = function (id) {
     <div class="f-actions"><button class="btn" data-action="sheet-close">تمام</button><button class="btn lime grow" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} راسل البائع</button></div></div>`);
   const r50 = v => Math.ceil(v / 50) * 50, p = l.price;
   // الاقتراحات تبدأ من حد معقول (90% أو حد البائع أيهما أعلى) — كذا ما ترفض الاقتراحات الجاهزة
-  const lo = Math.min(p, r50(Math.max(p * 0.9, l.minOffer || 0))), hi = Math.min(p, r50(p * 0.97));
-  const opts = [...new Set([lo, r50((lo + hi) / 2), hi])].filter(v => v > 0 && v <= p);
+  // an offer must be BELOW the asking price: round down with a step that fits the price, never equal to it
+  const step = p <= 300 ? 5 : p <= 2000 ? 10 : p <= 20000 ? 50 : p <= 200000 ? 500 : 1000, rd = v => Math.floor(v / step) * step;
+  const floor = l.minOffer && l.minOffer < p ? l.minOffer : 0;
+  const opts = [...new Set([0.9, 0.94, 0.97].map(k => Math.max(rd(p * k), floor ? Math.ceil(floor / step) * step : 0)))].filter(v => v > 0 && v < p);
   const left = OFFER_TRIES - tr.n;
   openSheet(`<h3>🤝 قدّم سومك</h3>
     <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س — البائع حدّد أقل سوم يقبله (سري).</p>
     <form data-form="offer" data-id="${l.id}">
-      <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" min="1" max="${p}" required value="${opts[1] ?? opts[0]}"><span>ر.س</span></div></div>
+      <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" min="1" max="${p - 1}" required value="${opts[1] ?? opts[0] ?? ''}"><span>ر.س</span></div></div>
       <div class="wrap-opts" style="margin-bottom:10px">${opts.map(v => `<button type="button" class="chip sm" data-set="${v}"><span class="num">${fmt(v)}</span></button>`).join('')}</div>
       <p class="f-note" style="margin:0 0 12px">${left === 1 ? 'باقي لك محاولة وحدة اليوم' : `باقي لك <span class="num">${left}</span> محاولات اليوم`}</p>
       <button class="btn lime block">إرسال السوم للبائع</button>
@@ -624,7 +626,7 @@ const _submitOffer = submitOffer;
 submitOffer = function (id, v) {
   const l = findL(id); if (!l || !v) return;
   if (!(v >= 1)) return toast('اكتب سوم صحيح');
-  if (v > l.price) return toast('سومك أعلى من السعر المطلوب — تقدر تشتري بالسعر مباشرة');
+  if (v >= l.price) return toast('هذا السعر المطلوب نفسه، مو سوم — اكتب رقم أقل أو راسل البائع وتشتري بالسعر');
   const tr = offerTries(id);
   if (tr.n >= OFFER_TRIES) { closeSheet(true); return openOfferSheet(id); }
   if (l.minOffer && v < l.minOffer) { S.offerTries[id] = { n: tr.n + 1, t: tr.t }; save(); }

@@ -74,17 +74,17 @@ function h2List() {
 }
 
 /* ── بطاقة الإعلان الجديدة (صف أفقي + شبكة) ── */
-const h2Hot = l => { const b = priceBadge(l); return b.cls === 'hot' ? '<span class="h2-hot" title="سعر أقل من السوق">🔥 لقطة</span>' : ''; };
+const h2Hot = l => { const b = priceBadge(l); return b.cls === 'hot' ? '<span class="h2-hot h2-inl" title="سعر أقل من السوق">🔥 لقطة</span>' : ''; };
 const h2Loc$ = l => h2Loc().mode === 'near' ? `<span class="num">${kmTxt(l)} كم</span>` : esc(lCity(l));
 const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? `<div class="h2-seller"><span class="h2-ava">${esc(n.trim().charAt(0))}</span><span>${esc(n)}</span></div>` : ''; };
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
-    <div class="h2-ph">${mediaHTML(l)}${h2Hot(l)}</div>
+    <div class="h2-ph">${mediaHTML(l)}</div>
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div></div>
       <div class="h2-meta h2-wt"><span class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(l.postedAt || l.createdAt)}</span></div>
-      <div class="h2-meta">${h2Seller(l)}</div>
+      <div class="h2-meta h2-sl">${h2Seller(l)}${h2Hot(l)}</div>
     </div>
     ${favBtn(l)}
   </article>`;
@@ -321,21 +321,21 @@ function w2List() {
 const w2Where = r => w2Loc().mode === 'near' ? `<span class="num">${kmOf(reqDist(r))} كم</span>` : esc(reqCity(r));
 function w2RowHTML(r, i = 0) {
   const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-ico">${reqIco(r)}</div>`;
-  const tag = r.urgency === 'today' ? '<span class="h2-hot">⚡ يبيه اليوم</span>' : '';
+  const tag = r.urgency === 'today' ? '<span class="h2-hot h2-inl">⚡ يبيه اليوم</span>' : '';
   const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
   return `<article class="h2-row w2-row" data-action="req-open" data-id="${r.id}" style="--i:${i}">
-    <div class="h2-ph">${ph}${tag}</div>
+    <div class="h2-ph">${ph}</div>
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b> <small>ميزانية</small>` : '<small>الميزانية حسب العرض</small>'}</div></div>
       <div class="h2-meta h2-wt"><span class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span></div>
-      ${mine || `<div class="h2-meta">${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}</div>`}
+      <div class="h2-meta h2-sl">${mine || (r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : '<span></span>')}${tag}</div>
     </div>
   </article>`;
 }
 function w2CardHTML(r, i = 0) {
   const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-gico">${reqIco(r)}</div>`;
-  const tag = r.urgency === 'today' ? '<span class="h2-hot">⚡ اليوم</span>' : '';
+  const tag = r.urgency === 'today' ? '<span class="h2-hot h2-inl">⚡ اليوم</span>' : '';
   const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
   return `<article class="h2-card w2-card" data-action="req-open" data-id="${r.id}" style="--i:${i}">
     ${ph}

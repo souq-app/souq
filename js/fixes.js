@@ -650,3 +650,31 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return x;
   };
 }, 90));
+
+/* ── round 13: views + listing number in the description header (with a copy button) ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const Dt = OVR.details; if (!Dt) return;
+  const _r = Dt.render;
+  Dt.render = function (o) {
+    const x = _r.apply(this, arguments);
+    const sec = o.el.querySelector('.d-sec.first'), foot = sec?.querySelector('.d-foot'), h = sec?.querySelector('h3'), sub = o.el.querySelector('.d-sub');
+    if (!foot || !h) return x;
+    const meta = document.createElement('div'); meta.className = 'd-sec-meta';
+    [...foot.children].forEach(c => {
+      const t = c.textContent || '';
+      if (/حُدّث/.test(t)) sub?.append(c);                   // «updated» sits with «posted» on top
+      else if (c.classList.contains('ref-no')) {
+        const id = c.dataset.id;
+        c.innerHTML = `<span class="num">#${esc(String(refOf(+id)))}</span>`;
+        c.removeAttribute('data-action');
+        const cp = document.createElement('button');
+        cp.type = 'button'; cp.className = 'd-copy'; cp.dataset.action = 'copy-ref'; cp.dataset.id = id; cp.setAttribute('aria-label', 'انسخ رقم الإعلان'); cp.innerHTML = icon('copy', 'xs');
+        const g = document.createElement('span'); g.className = 'd-ref'; g.append(c, cp); meta.append(g);
+      } else meta.append(c);
+    });
+    foot.remove();
+    const row = document.createElement('div'); row.className = 'd-sec-h';
+    h.replaceWith(row); row.append(h, meta);
+    return x;
+  };
+}, 100));
