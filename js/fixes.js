@@ -733,8 +733,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 
-  /* 3) comments: no links, no insults, no flooding */
-  const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]{2,}\.(com|net|org|ly|me|io|co|sa|link|xyz|app|info|to|gl)\b)/i;
+  /* 3) comments: safe links only, no insults, no flooding */
+  const SHORT = /\b(bit\.ly|tinyurl\.com|t\.co|goo\.gl|cutt\.ly|rb\.gy|is\.gd|shorturl\.at|ow\.ly|tiny\.cc|s\.id|linktr\.ee\/?\S*\?)/i;
+  window.SOUQ_URL_RX = () => /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\b[a-z0-9-]{2,}(\.[a-z0-9-]+)*\.(com|net|org|ly|me|io|co|sa|link|xyz|app|info|to|gl|store|shop|be|tv|gg)\b(\/[^\s<>"']*)?)/gi;
   const CRUDE = ['منيوك', 'شرموط', 'شرموطه', 'قحبه', 'خرا', 'حقير', 'زق', 'يلعن', 'ملعون', 'طيز', 'زب', 'كس', 'كسمك', 'تفو'];
   const NAMECALL = ['حمار', 'كلب', 'حيوان', 'غبي', 'تافه', 'خنزير', 'وسخ', 'قذر', 'جحش', 'بقره', 'ثور'];
   const norm = s => s.replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/(.)\1{2,}/g, '$1$1');
@@ -748,7 +749,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const f = e.target.closest?.('[data-form="comment"], [data-form="rc"]'); if (!f) return;
     const txt = (f.querySelector('[name=c]')?.value || '').trim(); if (!txt) return;
     const stop = msg => { e.preventDefault(); e.stopImmediatePropagation(); toast(msg); if (typeof haptic === 'function') haptic(30); };
-    if (LINK.test(txt)) return stop('🔗 الروابط ممنوعة في التعليقات لحمايتك من النصب — كمّل بالمحادثة داخل سوق');
+    const links = txt.match(window.SOUQ_URL_RX()) || [];
+    if (links.some(u => SHORT.test(u))) return stop('🔗 الروابط المختصرة ممنوعة لأنها تخفي وين بتوديك — حط الرابط كامل');
+    if (links.length > 1) return stop('🔗 رابط واحد بس في التعليق');
+    if (links.some(u => /(login|signin|verify|otp|bank|pay|wallet|\.apk\b)/i.test(u))) return stop('🔗 هالرابط شكله يطلب بيانات دخول أو دفع — ممنوع لحمايتك');
     if (rude(txt)) return stop('🙏 تعليقك فيه كلام مسيء — عدّله وخلّ سوق محترم للكل');
     const now = Date.now(), k = norm(txt).replace(/\s+/g, '');
     while (log.length && now - log[0].t > 10 * 60e3) log.shift();
@@ -778,3 +782,103 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   renderTab = function () { const r = _rt.apply(this, arguments); addFsRow(); return r; };
   addFsRow();
 }, 120));
+
+/* ── round 18: useful links, phone hint, farming «حشيش», no phone verification anywhere, quick theme + language ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) links in comments: shown as the bare domain, opening only after a «you're leaving Souq» sheet */
+  const hostOf = u => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const linkify = p => {
+    if (p.dataset.lk) return; p.dataset.lk = '1';
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(n => {
+      const rx = window.SOUQ_URL_RX?.(); if (!rx || !rx.test(n.data)) return; rx.lastIndex = 0;
+      const frag = document.createDocumentFragment(); let last = 0, m;
+      while ((m = rx.exec(n.data))) {
+        const u = m[0].replace(/[).,،!?؟]+$/, ''), h = hostOf(u); if (!h) continue;
+        frag.append(n.data.slice(last, m.index));
+        const a = document.createElement('button'); a.type = 'button'; a.className = 'ext-link'; a.dataset.action = 'ext-link'; a.dataset.u = u;
+        a.textContent = '🔗 ' + h; frag.append(a); last = m.index + u.length;
+      }
+      frag.append(n.data.slice(last)); n.replaceWith(frag);
+    });
+  };
+  const scan = root => root.querySelectorAll?.('#cmts .cmt p[dir=auto], #cmts p[dir=auto], #rqC .rc-b > p').forEach(linkify);
+  ACTIONS['ext-link'] = d => {
+    const u = /^https?:/i.test(d.u) ? d.u : 'https://' + d.u, h = hostOf(u);
+    openSheet(`<h3>🔗 بتطلع من سوق</h3><p class="sub">الرابط يوديك إلى:</p>
+      <div class="ext-host" dir="ltr">${esc(h)}</div>
+      <ul class="tips"><li>سوق ما يتحكم بهالموقع ولا يضمنه</li><li>لا تدخل كلمة سر أو رمز تحقق أو بيانات بطاقة</li><li>لا تحوّل فلوس قبل ما تعاين السلعة</li></ul>
+      <div class="f-actions"><button class="btn" data-action="close-sheet">رجوع</button><a class="btn lime grow" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow" data-action="close-sheet">افتح الرابط</a></div>`);
+  };
+
+  /* 2) phone hint under every comment box, so nobody is scared to add a number */
+  const HINT = '📞 تبي يتواصلون معك؟ اكتب رقمك عادي — <b>قبل النشر بنسألك</b>: يشوفه صاحب الإعلان بس، ولا الكل';
+  const addHint = root => root.querySelectorAll?.('form.cmt-form').forEach(f => {
+    if (f.nextElementSibling?.classList.contains('cmt-hint')) return;
+    f.insertAdjacentHTML('afterend', `<p class="cmt-hint">${HINT}</p>`);
+  });
+
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { scan(n); addHint(n); if (n.matches?.('#cmts p, .rc-b > p')) linkify(n); } }); })
+    .observe(document.body, { childList: true, subtree: true });
+  scan(document); addHint(document);
+
+  /* 3) «حشيش» for lawns and farming is fine; the drug is not */
+  const SAFE = ['حشيش صناعي', 'حشيش طبيعي', 'حشيش زراعي', 'حشيش زراعه', 'حشيش للحديقه', 'حشيش حديقه', 'حشيش حدائق', 'حشيش ملاعب', 'حشيش للملاعب', 'حشيش رول', 'رول حشيش', 'حشيش جداري', 'حشيش ديكور', 'حشيش للحوش', 'حشيش حوش', 'حشيش برسيم', 'حشيش اعلاف', 'حشيش للمواشي', 'حشيش للغنم', 'حشيش للحلال', 'قص حشيش', 'قص الحشيش', 'مكينه حشيش', 'ماكينه حشيش', 'مكينه قص حشيش', 'قصاصه حشيش', 'جزازه حشيش', 'تركيب حشيش', 'زراعه حشيش', 'بذور حشيش', 'بذور الحشيش'];
+  const nrm = s => ' ' + String(s).toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^ء-يa-z0-9]+/gi, ' ') + ' ';
+  window.SOUQ_SAFE_PHRASES = SAFE;
+  if (typeof bannedHit === 'function') {
+    const _bh = bannedHit;
+    bannedHit = function (text) {
+      let t = nrm(text);
+      SAFE.forEach(p => { const q = ' ' + p + ' '; const alt = ' ' + p.replace(/(^| )(\S)/g, '$1ال$2') + ' '; t = t.split(q).join(' ✓ ').split(alt).join(' ✓ '); });
+      return _bh(t);
+    };
+  }
+
+  /* 4) no phone verification exists yet → never ask for it; contact by chat until it does */
+  const SOON = 'ربط الجوال بيتوفر قريباً 📱 — حالياً التواصل بالمحادثة داخل سوق، وهي الأكثر أماناً';
+  if (typeof openLinkSheet === 'function') {
+    const _ols = openLinkSheet;
+    openLinkSheet = function (kind) {
+      if (kind !== 'phone') return _ols.apply(this, arguments);
+      ui.afterLink = null;
+      openSheet(`<div class="call-sh"><div style="font-size:40px">📱</div><h3>ربط الجوال قريباً</h3><p class="sub">نجهّز طريقة توثيق مجانية وآمنة. لين ذاك، كل شي في سوق يشتغل بحسابك الحالي، والمشترين يتواصلون معك بالمحادثة.</p><button class="btn lime block" data-action="close-sheet">تمام</button></div>`);
+    };
+  }
+  if (typeof contactModeHTML === 'function') {
+    const _cm = contactModeHTML;
+    contactModeHTML = function (d) {
+      if (S.account.phone) return _cm.apply(this, arguments);
+      if (d) d.showPhone = false;
+      return `<div class="cm-box"><div class="cm-h">${icon('chat', 'sm')}<b>كيف يتواصل معك المشتري؟</b></div>
+        <div class="cm-opts"><button type="button" class="cm-opt on" data-action="contact-mode" data-v="chat"><b>💬 محادثة</b><span>رقمك مخفي تماماً</span></button>
+        <button type="button" class="cm-opt soon" data-action="phone-soon"><b>📞 اتصال <span class="soon-t">قريباً</span></b><span>بعد ما نفعّل ربط الجوال</span></button></div></div>`;
+    };
+  }
+  ACTIONS['phone-soon'] = () => toast(SOON);
+  const _tog = ACTIONS['rn-tog'];
+  if (_tog) ACTIONS['rn-tog'] = (d, el) => (!S.account.phone && (d.k === 'call' || d.k === 'wa')) ? toast(SOON) : _tog(d, el);
+  const markSoon = () => {
+    if (S.account.phone) return;
+    $$('[data-action="rn-tog"][data-k="call"], [data-action="rn-tog"][data-k="wa"]').forEach(b => {
+      if (b.dataset.soon) return; b.dataset.soon = '1'; b.classList.remove('on'); b.classList.add('dis');
+      b.closest('.set-row')?.querySelector('.sb b')?.insertAdjacentHTML('beforeend', ' <span class="soon-t">قريباً</span>');
+    });
+  };
+  new MutationObserver(markSoon).observe(document.body, { childList: true, subtree: true });
+
+  /* 5) theme + language one tap away from «حسابي» */
+  const addLook = () => {
+    if (ui.tab !== 'profile') return;
+    const fs = $('#screen [data-action="fs-quick"]'); if (!fs || $('#screen .look-row')) return;
+    const th = S.settings.theme || 'auto', L = (typeof LANGS !== 'undefined' ? LANGS : []).find(x => x[0] === (S.settings.lang || 'ar')) || ['ar', 'العربية', '🇸🇦'];
+    fs.insertAdjacentHTML('afterend', `<div class="set-row look-row"><span class="si g">${icon('moon', 'sm')}</span><span class="sb"><b>المظهر</b></span>
+        <span class="look-seg">${[['light', '☀️', 'نهاري'], ['dark', '🌙', 'ليلي'], ['auto', '⚙️', 'تلقائي']].map(([v, e, t]) => `<button type="button" class="${th === v ? 'on' : ''}" data-action="look-theme" data-v="${v}" aria-label="${t}">${e}<small>${t}</small></button>`).join('')}</span></div>
+      <button class="set-row" data-action="open-lang"><span class="si g">${icon('globe', 'sm')}</span><span class="sb"><b>اللغة</b><span>${L[2]} ${L[1]}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>`);
+  };
+  ACTIONS['look-theme'] = d => { ACTIONS.theme(d); $$('#screen .look-seg button').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); haptic?.(6); };
+  const _rt = renderTab;
+  renderTab = function () { const r = _rt.apply(this, arguments); addLook(); return r; };
+  addLook();
+}, 140));
