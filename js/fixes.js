@@ -1078,3 +1078,101 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 }, 190));
+
+/* ── round 23: moderation — admin panel + alerts, «under review» notice for the owner (needs 007 SQL) ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof CLOUD === 'undefined') return;
+  const MOD = window.SOUQ_MOD = { admin: false, unseen: 0, checked: 0 };
+
+  // owner side: a hidden listing says why
+  if (typeof cloudFromRow === 'function') {
+    const _cf = cloudFromRow;
+    window.cloudFromRow = cloudFromRow = function (r, old) { const l = _cf(r, old); l.underReview = r?.status === 'review'; return l; };
+  }
+  const told = new Set(JSON.parse(localStorage.getItem('souq_review_told') || '[]'));
+  const tellOwner = () => {
+    const mine = (S.listings || []).filter(l => l.mine && l.underReview && !told.has(l.id));
+    if (!mine.length) return;
+    mine.forEach(l => told.add(l.id)); localStorage.setItem('souq_review_told', JSON.stringify([...told]));
+    openSheet(`<div class="mod-own"><div class="mo-e">⏸️</div><h3>إعلانك موقوف مؤقتاً للمراجعة</h3>
+      <p class="sub">«${esc(mine[0].title)}»${mine.length > 1 ? ` و${mine.length - 1} غيره` : ''} وصله أكثر من بلاغ من مستخدمين مختلفين، فأخفيناه لين نراجعه. لو طلع سليم يرجع ظاهر بنفسه.</p>
+      <button class="btn block" data-action="close-sheet">تمام</button>
+      <button class="btn ghost block" data-action="support-chat">عندي اعتراض — كلّم الدعم</button></div>`);
+  };
+  const _det = OVR.details.render;
+  OVR.details.render = function (o) {
+    const r = _det.apply(this, arguments);
+    const l = findL(o.data.id);
+    if (l?.mine && l.underReview && !o.el.querySelector('.mod-banner')) {
+      (o.el.querySelector('.scroll') || o.el).insertAdjacentHTML('afterbegin', `<div class="mod-banner">⏸️ <b>موقوف للمراجعة</b> — إعلانك مخفي عن الناس بسبب بلاغات، ونراجعه قريب.</div>`);
+    }
+    return r;
+  };
+
+  // admin side
+  const rpc = (fn, args) => CLOUD.sb.rpc(fn, args || {});
+  const check = async () => {
+    if (!CLOUD.on?.() || !CLOUD.user) return;
+    try {
+      if (!MOD.checked) { const { data, error } = await rpc('is_admin'); if (error) return; MOD.admin = !!data; MOD.checked = 1; }
+      if (!MOD.admin) return;
+      const { count } = await CLOUD.sb.from('admin_alerts').select('id', { count: 'exact', head: true }).eq('seen', false);
+      const before = MOD.unseen; MOD.unseen = count || 0;
+      paint();
+      if (MOD.unseen > before) toast(`🛡️ عندك ${MOD.unseen} تنبيه بلاغات جديد — من «حسابي» ← لوحة الإدارة`);
+    } catch (e) { /* 007 not run yet */ }
+  };
+  const paint = () => {
+    const tab = document.querySelector('.tabbar [data-tab="profile"]');
+    if (tab) { tab.classList.toggle('mod-dot', MOD.admin && MOD.unseen > 0); }
+    if (ui.tab !== 'profile' || !MOD.admin) return;
+    const anchor = document.querySelector('#screen [data-action="fs-quick"]') || document.querySelector('#screen [data-action="go-settings"]');
+    if (!anchor) return;
+    let row = document.querySelector('#screen [data-action="mod-open"]');
+    if (!row) { anchor.insertAdjacentHTML('beforebegin', `<button class="set-row" data-action="mod-open"><span class="si g">🛡️</span><span class="sb"><b>لوحة الإدارة</b><span class="mod-sub"></span></span><span class="chev">${icon('chevL', 'xs')}</span></button>`); row = document.querySelector('#screen [data-action="mod-open"]'); }
+    row.querySelector('.mod-sub').textContent = MOD.unseen ? `${MOD.unseen} تنبيه جديد يحتاج قرارك` : 'البلاغات والإعلانات الموقوفة';
+    row.classList.toggle('hot', MOD.unseen > 0);
+  };
+  const _rt = renderTab;
+  renderTab = function () { const r = _rt.apply(this, arguments); paint(); return r; };
+
+  const TL = { listing: 'إعلان', request: 'طلب', comment: 'تعليق' };
+  const RN = k => (typeof REPORT_REASONS !== 'undefined' && (REPORT_REASONS.find(x => x[0] === k) || [])[2]) || String(k).replace(/^\S+\s/, '');
+  const openPanel = async () => {
+    openSheet(`<h3>🛡️ لوحة الإدارة</h3><p class="sub">جاري التحميل…</p>`);
+    const { data, error } = await rpc('admin_queue');
+    if (error) return openSheet(`<h3>🛡️ لوحة الإدارة</h3><p class="sub">ما قدرنا نجيب البلاغات. تأكد إنك شغّلت ملف 007 في Supabase.</p>`);
+    await CLOUD.sb.from('admin_alerts').update({ seen: true }).eq('seen', false);
+    MOD.unseen = 0; paint();
+    const items = (data || []).filter(x => x.target !== 'user');
+    const card = x => `<div class="mod-it ${x.status === 'review' ? 'rev' : ''}">
+      <div class="mi-h"><span class="mi-t">${TL[x.target] || x.target}</span>${x.status === 'review' ? '<span class="mi-s">⏸️ مخفي للمراجعة</span>' : ''}<span class="mi-n">${x.count} بلاغ</span></div>
+      <b class="mi-ttl">${esc(x.title || '')}</b>
+      <div class="mi-r">${(x.reasons || []).map(k => `<span>${esc(RN(k))}</span>`).join('')}</div>
+      ${(x.notes || []).length ? `<div class="mi-note">«${esc(String(x.notes[0]).slice(0, 140))}»</div>` : ''}
+      <div class="mi-a">
+        ${x.target === 'listing' ? `<button class="btn ghost sm" data-action="mod-view" data-id="${esc(x.target_id)}">👁️ افتح</button>` : ''}
+        <button class="btn ghost sm" data-action="mod-act" data-a="ok" data-t="${x.target}" data-id="${esc(x.target_id)}">✅ سليم</button>
+        <button class="btn danger sm" data-action="mod-act" data-a="delete" data-t="${x.target}" data-id="${esc(x.target_id)}">🗑️ احذف</button>
+      </div></div>`;
+    openSheet(`<h3>🛡️ لوحة الإدارة</h3>
+      <p class="sub">الإعلان ينخفي تلقائياً لما يبلّغ عنه 5 مستخدمين موثوقين. «سليم» يرجّعه ويحسب بلاغ كاذب على اللي بلّغوا.</p>
+      ${items.length ? `<div class="mod-list">${items.map(card).join('')}</div>` : `<div class="mod-empty">🎉 ما فيه بلاغات مفتوحة</div>`}`);
+  };
+  ACTIONS['mod-open'] = openPanel;
+  ACTIONS['mod-view'] = d => { closeSheet(); const l = findL(+d.id); if (l) push('details', { id: l.id }); else toast('الإعلان مو محمّل — حدّث الصفحة'); };
+  ACTIONS['mod-act'] = async (d, el) => {
+    if (d.a === 'delete' && !el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'متأكد؟ اضغط مرة ثانية'; return; }
+    el.disabled = true;
+    const { error } = await rpc('admin_resolve', { p_target: d.t, p_target_id: d.id, p_action: d.a });
+    if (error) { el.disabled = false; return toast('ما تم — ' + (error.message || 'خطأ')); }
+    if (d.a === 'delete' && d.t === 'listing') { S.listings = S.listings.filter(l => String(l.id) !== String(d.id)); save(); refreshAll?.(); }
+    if (d.a === 'ok' && d.t === 'listing') { const l = findL(+d.id); if (l) { l.status = 'active'; l.underReview = false; save(); } }
+    haptic?.(10); toast(d.a === 'delete' ? '🗑️ انحذف' : '✅ رجع ظاهر'); openPanel();
+  };
+
+  const tick = () => { check(); tellOwner(); };
+  setTimeout(tick, 3500);
+  setInterval(check, 120e3);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+}, 200));
