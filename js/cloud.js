@@ -284,7 +284,7 @@ function authSentHTML(email) {
     <div class="au-env">📩</div>
     <h3>شيك على إيميلك</h3>
     <p class="sub">أرسلنا ${CLOUD_CFG.emailCode ? 'رمز من 6 أرقام' : 'رابط دخول'} إلى<br><b dir="ltr">${esc(email)}</b></p>
-    ${CLOUD_CFG.emailCode ? `<form data-form="auth-code"><div class="otp big au-otp" dir="ltr">${[0, 1, 2, 3, 4, 5].map(i => `<input inputmode="numeric" pattern="[0-9]*" ${i ? 'maxlength="1" autocomplete="off"' : 'name="code" autocomplete="one-time-code"'} aria-label="الرقم ${i + 1}">`).join('')}</div>
+    ${CLOUD_CFG.emailCode ? `<form data-form="auth-code" autocomplete="on"><div class="au-otp au-otp1" dir="ltr"><input class="au-code" id="auCode" name="one-time-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="······" aria-label="رمز الدخول من 6 أرقام"></div>
       <button class="btn lime block big">دخول</button></form>`
       : `<p class="au-steps">افتح الإيميل واضغط <b>«Log In»</b> — يفتح لك سوق وأنت مسجّل دخول.<br><small>ما وصلك خلال دقيقة؟ شيك على مجلد Spam أو «الرسائل غير المرغوبة».</small></p>`}
     <div class="au-meta"><button type="button" class="link" data-action="auth-change">غيّر الإيميل</button> · <button type="button" class="link au-resend" data-action="auth-resend" disabled>أعد الإرسال <span class="num"></span></button></div>
@@ -295,6 +295,7 @@ function authMount(root) {
   ins.forEach((inp, i) => {
     inp.addEventListener('input', () => {
       const v = inp.value.replace(/\D/g, '');
+      if (ins.length === 1) { inp.value = v.slice(0, 6); if (inp.value.length === 6) inp.form.requestSubmit(); return; }
       if (v.length > 1) [...v].slice(0, ins.length - i).forEach((ch, k) => { ins[i + k].value = ch; }); else inp.value = v;
       const next = ins.find(x => !x.value); if (next) { if (inp.value) next.focus(); } else inp.form.requestSubmit();
     });

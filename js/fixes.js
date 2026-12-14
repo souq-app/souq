@@ -118,3 +118,33 @@
     markFilter();
   }, 0));
 })();
+
+/* ── round 2: header returns on scroll up; favorites page ── */
+(() => {
+  let lastY = 0;
+  document.addEventListener('scroll', e => {
+    if (typeof baseEl !== 'function' || e.target !== baseEl()) return;
+    const el = e.target, y = el.scrollTop;
+    if (ui.tab !== 'home' || !el.classList.contains('deep')) { el.classList.remove('hdr-hide'); lastY = y; return; }
+    if (y > lastY + 6) el.classList.add('hdr-hide');
+    else if (y < lastY - 6) el.classList.remove('hdr-hide');
+    lastY = y;
+  }, true);
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    OVR.favs = {
+      render(o) {
+        const favs = S.favorites.map(findL).filter(l => l && l.status === 'active');
+        o.el.innerHTML = `
+          <div class="ohead">
+            <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
+            <h2>المفضلة</h2><span style="width:40px"></span>
+          </div>
+          ${favs.length ? `<div class="h2-rows">${favs.map((l, i) => h2RowHTML(l, i)).join('')}</div>`
+            : '<div class="empty"><div class="e">🤍</div>ما عندك مفضلة للحين.<br>اضغط القلب على أي إعلان.</div>'}`;
+      },
+      refresh(o) { const y = o.el.scrollTop; this.render(o); o.el.scrollTop = y; },
+    };
+    ACTIONS['open-favs'] = () => push('favs');
+  }, 0));
+})();

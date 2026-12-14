@@ -2351,3 +2351,39 @@ html.desk #screen .composer-wrap { margin-bottom: 20px; }
 html:not([data-theme="light"]) .h2-ava { background: var(--card2); color: var(--text); }
 html:not([data-theme="light"]) #screen.v2 .h2-as, html:not([data-theme="light"]) .h2-dark { background: var(--lime) !important; color: var(--lime-ink) !important; }
 html:not([data-theme="light"]) .tabbar .tab[data-tab="add"] .ti { background: var(--lime); color: var(--lime-ink); }
+
+/* ── round 2: tighter home ── */
+#screen.v2 .h2-top { padding-bottom: 2px; }
+#screen.v2:not(.deep) .home-dock { margin-top: 0; }
+#screen.v2 .h2-search { margin-top: 0; margin-bottom: 10px; }
+#screen.v2 .h2-locrow { margin-bottom: 10px; }
+.h2-rows { gap: 10px; }
+.h2-row { padding: 8px; gap: 10px; border-radius: 18px; }
+.h2-row .h2-ph { width: 30%; max-width: 112px; }
+.h2-row .h2-b { gap: 3px; padding-top: 0; }
+.h2-row h3 { font-size: 14.5px; line-height: 1.4; }
+.h2-pr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.h2-pr .h2-price { margin-top: 0; font-size: 15.5px; }
+.h2-pr .h2-deal { margin: 0; font-size: 10.5px; padding: 2px 7px; }
+.h2-meta { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.h2-meta .h2-seller { min-width: 0; flex: 0 1 auto; font-size: 12.5px; }
+.h2-meta .h2-where { flex: none; font-size: 12px; }
+
+/* header: hides while scrolling down, comes back (search + categories) when scrolling up */
+#screen.v2.deep .h2-top { transition: transform .3s var(--ease), box-shadow .3s; }
+#screen.v2.deep.hdr-hide .h2-top { transform: translateY(-110%); box-shadow: none; }
+#screen.v2.deep .home-dock, #screen.v2.deep.vdeep .home-dock { grid-template-rows: 1fr 1fr 0fr; }
+#screen.v2.deep .hd-chips { padding-top: 8px !important; }
+
+/* nothing painted behind the floating bottom bar: the page shows through */
+.tabbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
+
+/* favorites page */
+.ov-favs .h2-rows { padding: 6px 18px 30px; }
+.ov-favs .empty { margin-top: 60px; }
+
+/* email code: one field (iOS offers the code from Mail right on it) */
+.au-otp1 { display: flex; justify-content: center; margin: 6px 0 14px; }
+.au-otp1 .au-code { width: 100%; max-width: 300px; height: 64px; text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 12px; padding-inline-start: 12px; border-radius: 16px; border: 1px solid var(--line2); background: var(--card2); color: var(--text); font-variant-numeric: tabular-nums; outline: 0; }
+.au-otp1 .au-code:focus { border-color: var(--lime); box-shadow: 0 0 0 4px var(--lime-soft); }
+.au-otp1 .au-code::placeholder { color: var(--muted); letter-spacing: 10px; }
