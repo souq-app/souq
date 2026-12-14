@@ -2712,3 +2712,14 @@ html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
 .lang-list .opt[hidden], .lang-list p[hidden] { display: none; }
 .lang-sub { margin: 10px 2px 2px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .lang-none { margin: 10px 2px; font-size: 13px; color: var(--muted); text-align: center; }
+
+/* round 20: comment phone row; compact empty states on the account page */
+.cmt-ph { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 2px 0; font-size: 12.5px; }
+.cmt-ph-l { color: var(--muted); font-weight: 600; margin-inline-end: 2px; }
+.cmt-ph button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 600; }
+.cmt-ph button.on { border-color: var(--lime-t); color: var(--lime-t); background: color-mix(in srgb, var(--lime-t) 12%, var(--card)); }
+.cmt-hint, .cmt-form .ph-add { display: none !important; }
+#screen[data-tab="profile"] .empty { display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin: 4px 14px 6px; text-align: start; border: 1px dashed var(--line); border-radius: 14px; font-size: 13.5px; line-height: 1.6; }
+#screen[data-tab="profile"] .empty .e { font-size: 26px; margin: 0; flex: none; }
+#screen[data-tab="profile"] .empty br { display: none; }
+#screen[data-tab="profile"] .empty button, #screen[data-tab="profile"] .empty a { margin-inline-start: 6px; }

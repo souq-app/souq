@@ -16,6 +16,9 @@ insert into public.banned_safe (phrase) values
   ('محفظه عملات رقميه'),('جهاز تعدين'),('جهاز بيتكوين')
 on conflict (phrase) do nothing;
 
+-- could-be-legal words: the app asks the seller to confirm instead of blocking, so the server stops refusing them
+delete from public.banned_words where word in ('مسدس','بندقيه','سلاح','اسلحه','رشاش','صاعق كهربائي','حساب سناب','حساب تيك توك','حساب انستقرام','متابعين','قرض','قروض','تمويل شخصي','بيتكوين','عملات رقميه');
+
 create or replace function public.check_banned() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare hit record; body text; s record; j jsonb := to_jsonb(new);
