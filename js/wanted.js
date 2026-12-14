@@ -410,7 +410,7 @@ Object.assign(EXTRA_FORMS, {
     if (d.item.length < 3) { f.item.focus(); return toast(d.type === 'service' ? 'اكتب وش الخدمة اللي تحتاجها' : 'اكتب وش تدوّر عليه'); }
     if (d.type === 'service' && !d.scat) return toast('اختر قسم الخدمة');
     if (!d.open && !d.maxPrice) { f.max.focus(); return toast('اكتب ميزانيتك، أو اختر «على حسب العروض»'); }
-    if ((d.call || d.wa) && !S.account.phone) { ui.afterLink = () => f.requestSubmit(); openLinkSheet('phone'); return toast('وثّق جوالك عشان يقدرون يتصلون أو يراسلونك واتساب'); }
+    if ((d.call || d.wa) && !S.account.phone) { d.call = false; d.wa = false; }
     const c = HOODS[d.hood] || here(), h = hashStr(d.item + Date.now());
     const base = {
       type: d.type, item: d.item, cat: d.type === 'item' ? (d.cat || detectCat(d.item) || '') : '', scat: d.type === 'service' ? d.scat : '', keywords: keywords(d.item),
