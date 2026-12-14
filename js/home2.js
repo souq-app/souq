@@ -328,6 +328,20 @@ function w2RowHTML(r, i = 0) {
     </div>
   </article>`;
 }
+function w2CardHTML(r, i = 0) {
+  const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-gico">${reqIco(r)}</div>`;
+  const tag = r.urgency === 'today' ? '<span class="pill hot h2-deal">⚡ اليوم</span>' : '';
+  const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
+  return `<article class="h2-card w2-card" data-action="req-open" data-id="${r.id}" style="--i:${i}">
+    ${ph}
+    <div class="h2-b">
+      <h3>${esc(r.item)}</h3>
+      <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b>` : 'حسب العرض'}</div>${tag}</div>
+      ${mine}
+      <div class="h2-meta">${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}<div class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</div></div>
+    </div>
+  </article>`;
+}
 function w2BodyHTML() {
   const f = ui.wTab?.data.f || 'all', all = (S.buyerRadars || []).filter(r => !r.done), list = w2List(), v = w2View(), L = w2Loc();
   const [lbl, on] = L.mode === 'region' && (L.city || L.region) ? [L.city || L.region, true] : ['المنطقة', false];
@@ -346,7 +360,7 @@ function w2BodyHTML() {
     </div>
     <div class="w-count">${list.length < all.length ? `يظهر ${list.length} من ${all.length} طلب <button class="link" data-action="w2-reset">اعرض الكل</button>` : `${list.length} طلب`}</div>
     ${!list.length ? `<div class="empty">ما فيه طلبات بهذا الفلتر<br><button class="link" data-action="w2-reset">اعرض كل الطلبات</button></div>`
-      : v === 'list' ? `<div class="h2-rows">${list.map(w2RowHTML).join('')}</div>` : `<div class="w-grid w2-grid">${list.map(wantedCardHTML).join('')}</div>`}
+      : v === 'list' ? `<div class="h2-rows">${list.map(w2RowHTML).join('')}</div>` : `<div class="h2-grid w2-grid">${list.map(w2CardHTML).join('')}</div>`}
     <div style="height:30px"></div>`;
 }
 function renderWantedV2() {
