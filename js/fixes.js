@@ -598,3 +598,55 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return x;
   };
 }, 80));
+
+/* ── round 11 ── */
+/* official Saudi riyal sign (SAMA, ryal-symbol.svg) everywhere «ر.س» shows on screen */
+(() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const D = ['M240.555 382.706C233.658 398 229.098 414.597 227.352 432.003L373.316 400.974C380.214 385.684 384.769 369.083 386.52 351.678L240.555 382.706Z',
+    'M373.316 308.014C380.213 292.723 384.772 276.123 386.519 258.717L272.817 282.9V236.412L373.312 215.056C380.21 199.765 384.769 183.165 386.516 165.759L272.814 189.921V22.7383C255.391 32.5206 239.918 45.5419 227.341 60.9013V199.59L181.868 209.256V0C164.445 9.77887 148.972 22.8036 136.394 38.1631V218.917L34.6481 240.538C27.7506 255.829 23.1878 272.43 21.4376 289.835L136.394 265.405V323.948L13.1957 350.128C6.29825 365.418 1.73891 382.019 -0.0078125 399.424L128.947 372.02C139.444 369.837 148.467 363.63 154.333 355.089L177.982 320.028V320.021C180.437 316.393 181.868 312.02 181.868 307.309V255.74L227.341 246.074V339.049L373.312 308.007L373.316 308.014Z'];
+  const mk = () => {
+    const s = document.createElementNS(SVG_NS, 'svg');
+    s.setAttribute('viewBox', '0 0 387 432'); s.setAttribute('class', 'sar'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'ريال');
+    D.forEach(d => { const p = document.createElementNS(SVG_NS, 'path'); p.setAttribute('d', d); s.append(p); });
+    return s;
+  };
+  const RX = /ر\.س/;
+  const fix = root => {
+    if (!root) return;
+    if (root.nodeType === 3) { swap(root); return; }
+    if (root.nodeType !== 1 || root.closest?.('textarea,input,script,style,[contenteditable]')) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => RX.test(n.data) && !n.parentElement?.closest('textarea,script,style,[contenteditable]') ? 1 : 3 });
+    const list = []; while (w.nextNode()) list.push(w.currentNode); list.forEach(swap);
+  };
+  const swap = n => {
+    if (!RX.test(n.data) || !n.parentNode) return;
+    const parts = n.data.split(/ر\.س/), frag = document.createDocumentFragment();
+    parts.forEach((t, i) => { if (t) frag.append(t); if (i < parts.length - 1) frag.append(mk()); });
+    n.parentNode.replaceChild(frag, n);
+  };
+  window.sarFix = fix;
+  const start = () => {
+    fix(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') swap(m.target); else m.addedNodes.forEach(fix); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+  document.readyState === 'loading' ? window.addEventListener('DOMContentLoaded', start) : start();
+})();
+
+/* listing header like a clean classifieds page: title → place · time → seller; the rest goes under the description */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const Dt = OVR.details; if (!Dt) return;
+  const _r = Dt.render;
+  Dt.render = function (o) {
+    const x = _r.apply(this, arguments);
+    const sub = o.el.querySelector('.d-sub'), sec = o.el.querySelector('.d-sec.first');
+    if (sub && sec && !sub.dataset.split) {
+      sub.dataset.split = 1;
+      const foot = document.createElement('div'); foot.className = 'd-foot';
+      [...sub.children].slice(2).forEach(c => foot.append(c)); // keep place + posted time on top
+      if (foot.children.length) sec.append(foot);
+    }
+    return x;
+  };
+}, 90));
