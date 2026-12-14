@@ -148,3 +148,82 @@
     ACTIONS['open-favs'] = () => push('favs');
   }, 0));
 })();
+
+/* ── round 3: floating header that never changes the page layout (no jump), for home + wanted ── */
+(() => {
+  const dockOn = () => ['home', 'wanted'].includes(ui.tab) && !document.documentElement.classList.contains('desk');
+  function mountDock() {
+    const el = baseEl(); if (!el || !dockOn()) return;
+    el.querySelectorAll(':scope > .fdock').forEach(d => d.remove());
+    let inner = '';
+    if (ui.tab === 'home') {
+      const d = el.querySelector('.h2-top .home-dock'); if (!d) return;
+      d.querySelector('.hd-view')?.remove();
+      inner = d.innerHTML; d.remove();
+    } else {
+      const cats = el.querySelector('.w-cats'); if (!cats) return;
+      inner = `<div class="hd-row">
+        <button class="hd-search" data-action="w2-focus">${icon('search', 'xs')}<span>${esc(ui.wq || 'ابحث في الطلبات')}</span></button>
+        <button class="ibtn sm" data-action="w2-filter" aria-label="فلترة">${icon('sliders', 'xs')}</button>
+        <button class="ibtn sm" data-action="go-top" aria-label="للأعلى">${icon('chev', 'xs up')}</button>
+      </div>
+      <div class="hd-chips">${[...cats.querySelectorAll('.chip')].map(c => c.outerHTML.replace('class="chip', 'class="chip sm')).join('')}</div>`;
+    }
+    el.insertAdjacentHTML('afterbegin', `<div class="fdock"><div class="hd-in">${inner}</div></div>`);
+    const on = el.querySelector('.fdock .chip.on'), row = el.querySelector('.fdock .hd-chips');
+    if (on && row) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+    sync(el);
+  }
+  window.mountDock = mountDock;
+  let lastY = 0;
+  function sync(el, y = el.scrollTop) {
+    const anchor = el.querySelector(ui.tab === 'home' ? '.h2-cats' : '.w-cats');
+    const past = !!anchor && anchor.getBoundingClientRect().bottom < el.getBoundingClientRect().top + 4;
+    const down = y > lastY + 4, up = y < lastY - 4;
+    if (!past) el.classList.remove('dock-show');
+    else if (up) el.classList.add('dock-show');
+    else if (down) el.classList.remove('dock-show');
+    if (up || down) lastY = y;
+  }
+  document.addEventListener('scroll', e => {
+    if (typeof baseEl !== 'function' || e.target !== baseEl() || !dockOn()) return;
+    sync(e.target);
+  }, true);
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    const wrap = name => { const f = window[name]; if (typeof f !== 'function') return; window[name] = function () { const x = f.apply(this, arguments); try { lastY = baseEl().scrollTop; mountDock(); } catch { } return x; }; };
+    // renderHome/renderWantedV2 are globals; wrap after the others so the dock is mounted last
+    const _rh = renderHome; renderHome = function () { const x = _rh.apply(this, arguments); lastY = baseEl().scrollTop; mountDock(); return x; };
+    if (typeof renderWantedV2 === 'function') { const _rw = renderWantedV2; renderWantedV2 = function () { const x = _rw.apply(this, arguments); mountDock(); markW(); return x; }; }
+    if (typeof w2Repaint === 'function') { const _wr = w2Repaint; w2Repaint = function () { const x = _wr.apply(this, arguments); mountDock(); markW(); return x; }; }
+    void wrap;
+
+    /* wanted filter: same behaviour as home (in place, tap again to deselect, reset, dot) */
+    const wActive = () => (S.settings.wSort && S.settings.wSort !== 'new') || !!ui.wToday;
+    const markW = () => document.querySelectorAll('[data-action="w2-filter"]').forEach(b => b.classList.toggle('has-dot', wActive()));
+    window.markW = markW;
+    const syncW = () => {
+      const sh = document.querySelector('#sheet-root .sheet'); if (!sh) return;
+      sh.querySelectorAll('[data-action="w2-sort"]').forEach(b => b.classList.toggle('on', b.dataset.v === wSet().wSort));
+      sh.querySelectorAll('[data-action="w2-view"]').forEach(b => b.classList.toggle('on', b.dataset.v === w2View()));
+      sh.querySelectorAll('[data-action="w2-today"]').forEach(b => b.classList.toggle('on', !!ui.wToday));
+      const r = sh.querySelector('[data-action="w2-freset"]'); if (r) r.hidden = !wActive();
+    };
+    const afterW = () => { save(); haptic?.(5); w2Repaint(); syncW(); markW(); };
+    if (typeof w2FilterSheet === 'function') {
+      const _f = w2FilterSheet;
+      w2FilterSheet = function () {
+        _f.apply(this, arguments);
+        document.querySelector('#sheet-root .sheet .h2-primary')?.insertAdjacentHTML('beforebegin', `<button class="btn block h2-reset" data-action="w2-freset" ${wActive() ? '' : 'hidden'}>${icon('x', 'sm')} إلغاء الفلاتر والرجوع للوضع العام</button>`);
+      };
+    }
+    Object.assign(ACTIONS, {
+      'w2-sort': d => { S.settings.wSort = (wSet().wSort === d.v && d.v !== 'new') ? 'new' : d.v; afterW(); },
+      'w2-today': () => { ui.wToday = !ui.wToday; afterW(); },
+      'w2-view': d => { S.settings.wView = d.v; afterW(); },
+      'w2-freset': () => { S.settings.wSort = 'new'; ui.wToday = false; afterW(); toast('رجعت الطلبات للوضع العام'); },
+      'w2-focus': () => { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => document.getElementById('w2Q')?.focus(), 350); },
+    });
+    if (['home', 'wanted'].includes(ui.tab)) renderTab();
+  }, 0));
+})();

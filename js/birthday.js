@@ -12,13 +12,15 @@
 
   function fieldHTML(cur) {
     const [m, d] = valid(cur) ? cur.split('-').map(Number) : [0, 0];
+    const yr = +S.account.byear || 0, Y = new Date().getFullYear();
     return `<div class="field bday-field">
       <label>تاريخ ميلادك (اختياري)</label>
       <div class="bday-row">
         <select class="input" name="bday_d" aria-label="اليوم"><option value="">اليوم</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}" ${d === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
         <select class="input" name="bday_m" aria-label="الشهر"><option value="">الشهر</option>${MONTHS.map((n, i) => `<option value="${i + 1}" ${m === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select class="input" name="bday_y" aria-label="السنة"><option value="">السنة</option>${Array.from({ length: Y - 1930 - 9 }, (_, i) => Y - 10 - i).map(v => `<option value="${v}" ${yr === v ? "selected" : ""}>${v}</option>`).join("")}</select>
       </div>
-      <p class="bday-hint">🎂 عشان نشاركك فرحتك بيوم ميلادك. ما يشوفه أحد غيرك، ونحفظ اليوم والشهر بس.</p>
+      <p class="bday-hint">🎂 عشان نشاركك فرحتك بيوم ميلادك. ما يشوفه أحد غيرك، والسنة اختيارية.</p>
     </div>`;
   }
 
@@ -37,26 +39,28 @@
   // قبل ما يشتغل حفظ النموذج: ناخذ التاريخ (لو ناقص يوم أو شهر نتجاهله، لأنه اختياري)
   document.addEventListener('submit', e => {
     const f = e.target.closest?.(FORMS); if (!f || !f.querySelector('.bday-field')) return;
-    const d = +f.bday_d.value, m = +f.bday_m.value;
+    const d = +f.bday_d.value, m = +f.bday_m.value, y = +(f.bday_y?.value || 0) || null;
     let md = null;
     if (d && m) {
       const max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
       if (d > max) { e.preventDefault(); e.stopImmediatePropagation(); return toast(`${MONTHS[m - 1]} ما فيه ${d} يوم`); }
+      if (y && m === 2 && d === 29 && !((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0)) { e.preventDefault(); e.stopImmediatePropagation(); return toast(`سنة ${y} ما فيها 29 فبراير`); }
       md = `${pad(m)}-${pad(d)}`;
-    } else if (d || m) { e.preventDefault(); e.stopImmediatePropagation(); return toast('اختر اليوم والشهر، أو خلهم فاضيين'); }
-    if (md !== (S.account.bday || null)) { S.account.bday = md; save(true); bdayCloudSave(md); }
+    } else if (d || m || y) { e.preventDefault(); e.stopImmediatePropagation(); return toast("اختر اليوم والشهر (والسنة لو تبي)، أو خلهم فاضيين"); }
+    const yy = md ? y : null;
+    if (md !== (S.account.bday || null) || yy !== (S.account.byear || null)) { S.account.bday = md; S.account.byear = yy; save(true); bdayCloudSave(md, yy); }
   }, true);
 
   /* ── السحابة: جدول خاص ── */
-  async function bdayCloudSave(md) {
+  async function bdayCloudSave(md, yy = S.account.byear || null) {
     if (typeof CLOUD === 'undefined' || !CLOUD.user) return;
-    try { await CLOUD.sb.from('user_private').upsert({ id: CLOUD.user.id, birthday_md: md, updated_at: new Date().toISOString() }); } catch { }
+    try { await CLOUD.sb.from('user_private').upsert({ id: CLOUD.user.id, birthday_md: md, birth_year: yy, updated_at: new Date().toISOString() }); } catch { }
   }
   async function bdayCloudLoad() {
     if (typeof CLOUD === 'undefined' || !CLOUD.user) return;
     try {
-      const { data } = await CLOUD.sb.from('user_private').select('birthday_md').eq('id', CLOUD.user.id).maybeSingle();
-      if (data && valid(data.birthday_md)) { S.account.bday = data.birthday_md; save(true); }
+      const { data } = await CLOUD.sb.from('user_private').select('birthday_md, birth_year').eq('id', CLOUD.user.id).maybeSingle();
+      if (data && valid(data.birthday_md)) { S.account.bday = data.birthday_md; S.account.byear = data.birth_year || null; save(true); }
       else if (valid(S.account.bday)) bdayCloudSave(S.account.bday); // كان محفوظ بالجهاز قبل الدخول
     } catch { }
     check();
