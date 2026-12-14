@@ -354,3 +354,106 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }, 0));
 })();
+
+/* ── round 6: reports — «other» needs an explanation, follow-up hint, cancel with a reason ── */
+(() => {
+  const FOLLOW = 'تتابعه من «حسابي ← بلاغاتي»';
+  const isOther = r => /^other$|سبب (ثاني|آخر)/.test(String(r || ''));
+  const findComment = cid => {
+    let hit = null;
+    const walk = arr => (arr || []).forEach(c => { if (hit) return; if (c.id === cid) hit = c; else walk(c.replies); });
+    [...(S.listings || []), ...(S.buyerRadars || [])].forEach(x => walk(x.comments));
+    return hit;
+  };
+  const dropListingReport = i => {
+    S.reports.splice(i, 1);
+    if (typeof CLOUD !== 'undefined' && CLOUD.snap && i < CLOUD.snap.reports) CLOUD.snap.reports--; // keep the cloud sync index aligned
+  };
+  const cancelReport = (kind, key, why) => {
+    if (kind === 'l') { const i = S.reports.findIndex(r => String(r.id ?? r.seller) === String(key)); if (i > -1) dropListingReport(i); }
+    else { const c = findComment(key); if (c) delete c.reported; S.cReports = (S.cReports || []).filter(r => r.cid !== key); }
+    (S.reportCancels = S.reportCancels || []).push({ kind, key, why, t: Date.now() });
+    save(); closeSheet(true); haptic?.(8); toast('ألغينا بلاغك 👍'); refreshVisible?.();
+    const o = typeof curOv === 'function' && curOv('myreports'); if (o) OVR.myreports.render(o);
+  };
+  const askCancel = (kind, key, title = '') => openSheet(`<h3>إلغاء البلاغ</h3><p class="sub">${title ? esc(title) + ' — ' : ''}قل لنا ليش تبي تلغيه:</p>
+    <div class="opts rep-opts can-opts">${['✅ انحلت المشكلة', '🙈 بلّغت بالغلط', '❓ سبب ثاني'].map(r => `<button type="button" class="opt radio" data-action="can-pick" data-r="${r}"><span><b>${r}</b></span><span class="rd"></span></button>`).join('')}</div>
+    <textarea class="input can-note" rows="2" placeholder="تفاصيل (اختياري)" style="margin-top:10px"></textarea>
+    <div class="f-actions"><button class="btn" data-action="close-sheet">رجوع</button><button class="btn danger grow can-go" data-action="can-go" data-kind="${kind}" data-key="${esc(String(key))}" disabled>إلغاء البلاغ</button></div>`);
+  const pickIn = (el, btnSel, noteSel, r) => {
+    el.parentElement.querySelectorAll('.opt').forEach(b => b.classList.toggle('on', b === el));
+    const g = document.querySelector(btnSel); if (g) { g.disabled = false; g.dataset.r = r; }
+    const n = document.querySelector(noteSel);
+    if (n) { const must = isOther(r); n.placeholder = must ? 'اكتب السبب (مطلوب)' : 'تفاصيل إضافية (اختياري)'; n.classList.toggle('must', must); if (must) setTimeout(() => n.focus(), 50); }
+    haptic?.(5);
+  };
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    /* listing / seller report form */
+    const _rf = EXTRA_FORMS.report;
+    EXTRA_FORMS.report = f => {
+      const r = new FormData(f).get('r');
+      if (r && isOther(r) && !f.note.value.trim()) { f.note.classList.add('must'); f.note.focus(); return toast('اكتب سبب البلاغ'); }
+      const before = S.reports.length; _rf(f);
+      if (S.reports.length > before) {
+        const key = S.reports.at(-1).id ?? S.reports.at(-1).seller;
+        undoToast(`🛡️ استلمنا بلاغك ونراجعه خلال 24 ساعة — ${FOLLOW}`, () => { const i = S.reports.findIndex(x => String(x.id ?? x.seller) === String(key)); if (i > -1) dropListingReport(i); save(); refreshVisible?.(); toast('ألغينا البلاغ'); }, 7000);
+      }
+    };
+    document.addEventListener('change', e => {
+      const f = e.target.closest?.('form[data-form="report"]'); if (!f || e.target.name !== 'r') return;
+      const must = isOther(e.target.value); f.note.placeholder = must ? 'اكتب السبب (مطلوب)' : 'تفاصيل إضافية (اختياري)'; f.note.classList.toggle('must', must); if (must) f.note.focus();
+    });
+    // tapping the report icon again: status + cancel
+    const _ors = openReportSheet;
+    openReportSheet = function ({ id, seller }) {
+      const r = id ? S.reports.find(x => x.id === +id) : S.reports.find(x => x.seller === seller);
+      if (!r) return _ors.apply(this, arguments);
+      const l = id && findL(+id), name = seller || l?.title || '';
+      openSheet(`<h3>🚩 بلّغت عن ${seller ? 'هالبائع' : 'هالإعلان'}</h3><p class="sub">${esc(name)}</p>
+        <div class="rep-stat"><b>⏳ قيد المراجعة</b><span>${timeAgo(r.t)}</span></div>
+        <div class="f-actions"><button class="btn" data-action="my-reports">بلاغاتي</button><button class="btn danger grow" data-action="rep-cancel" data-kind="l" data-key="${esc(String(id ? +id : seller))}">إلغاء البلاغ</button></div>`);
+    };
+
+    /* comment report */
+    ACTIONS['rep-pick'] = (d, el) => pickIn(el, '#sheet-root .rep-go', '#sheet-root .rep-note', d.r);
+    ACTIONS['rep-go'] = d => {
+      const sh = document.querySelector('#sheet-root .sheet'); if (!d.r) return toast('اختر سبب البلاغ');
+      const note = sh?.querySelector('.rep-note')?.value.trim() || '';
+      if (isOther(d.r) && !note) { sh.querySelector('.rep-note')?.focus(); return toast('اكتب سبب البلاغ'); }
+      const who = (sh?.querySelector('h3')?.innerText || '').replace(/^🚩\s*بلاغ عن تعليق\s*/, '');
+      const text = (sh?.querySelector('.rep-q')?.innerText || '').replace(/^«|»$/g, '');
+      (S.cReports = S.cReports || []).unshift({ cid: d.c, who, text, reason: d.r, note, t: Date.now(), lid: d.k === 'l' ? +d.p : null });
+      ACTIONS['cm-report-send']({ ...d, r: note ? `${d.r} — ${note}` : d.r });
+      const sp = document.querySelector('#toast span'); if (sp) sp.textContent = `🚩 وصلنا بلاغك ونراجعه خلال 48 ساعة — ${FOLLOW}`;
+      if (typeof UNDO_FN === 'function') { const u = UNDO_FN; UNDO_FN = () => { u(); S.cReports = (S.cReports || []).filter(r => r.cid !== d.c); save(); }; }
+    };
+    ACTIONS['cm-report-undo'] = d => askCancel('c', d.c);
+    ACTIONS['rep-cancel'] = d => askCancel(d.kind, d.key);
+    ACTIONS['can-pick'] = (d, el) => pickIn(el, '#sheet-root .can-go', '#sheet-root .can-note', d.r);
+    ACTIONS['can-go'] = d => {
+      const note = document.querySelector('#sheet-root .can-note')?.value.trim() || '';
+      if (!d.r) return toast('اختر سبب الإلغاء');
+      if (isOther(d.r) && !note) { document.querySelector('#sheet-root .can-note')?.focus(); return toast('اكتب سبب الإلغاء'); }
+      cancelReport(d.kind, d.key, note ? `${d.r} — ${note}` : d.r);
+    };
+    ACTIONS['my-reports'] = () => { closeSheet(true); push('myreports'); };
+
+    /* «بلاغاتي» with a cancel button on each */
+    OVR.myreports.render = function (o) {
+      const reasonName = k => (REPORT_REASONS.find(x => x[0] === k) || [])[2] || k;
+      const items = [
+        ...(S.reports || []).map(r => { const l = r.id && findL(r.id); return { t: r.t, kind: r.seller ? 'بائع' : 'إعلان', k: 'l', key: r.id ?? r.seller, title: r.seller ? r.seller : (l ? l.title : `إعلان رقم ${r.id}`), reason: reasonName(r.reason), note: r.note, id: l ? l.id : null }; }),
+        ...(S.cReports || []).filter(r => r.cid).map(r => ({ t: r.t, kind: 'تعليق', k: 'c', key: r.cid, title: `${r.who}: «${r.text}»`, reason: r.reason, note: r.note, id: r.lid && findL(r.lid) ? r.lid : null })),
+      ].sort((a, b) => (b.t || 0) - (a.t || 0));
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>بلاغاتي</h2><span style="width:40px"></span></div>
+        <div class="scroll" style="padding:6px 16px 40px">
+        ${items.length ? `<div class="set-card">${items.map(x => `<div class="set-row rep-row">
+            <span class="si">${icon('flag', 'sm')}</span>
+            <span class="sb" ${x.id ? `data-action="open" data-id="${x.id}" role="button"` : ''}><b>${esc(x.title)}</b><span>${esc(x.kind)} · ${esc(x.reason)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="rep-st">⏳ قيد المراجعة · ${x.t ? timeAgo(x.t) : ''}</span></span>
+            <button class="rep-x" data-action="rep-cancel" data-kind="${x.k}" data-key="${esc(String(x.key))}">إلغاء</button>
+          </div>`).join('')}</div>` : '<div class="empty"><div class="e">🛡️</div>ما عندك بلاغات.<br>تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.</div>'}
+        <p class="sub" style="margin-top:14px;text-align:center">بلاغاتك سرية، وفريقنا يراجعها خلال 24–48 ساعة.</p></div>`;
+    };
+  }, 30));
+})();
