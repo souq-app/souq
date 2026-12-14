@@ -2303,7 +2303,7 @@ textarea.title-ta { resize: none; min-height: 52px; line-height: 1.6; padding-to
 .ref-no { color: var(--muted, #8a8f98); font-size: inherit; } .ref-no b { color: inherit; font-weight: 600; }
 
 /* ── تاريخ الميلاد (اختياري) ── */
-.bday-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+.bday-row { display: grid; grid-template-columns: .9fr 1.3fr 1.1fr; gap: 8px; }
 .bday-field .opt { font-weight: 400; color: var(--muted); font-size: 12px; }
 .bday-hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
 .bday-sh { position: relative; text-align: center; padding: 10px 4px 4px; overflow: hidden; }
@@ -2325,10 +2325,6 @@ html[data-theme="light"] { --ink: #151612; --ink2: #444; --green-t: #3d6b10; }
 .h2-card .h2-deal { margin: 4px 0 2px; }
 
 /* home: compact sticky header while scrolling — just the search row, on a solid bar */
-#screen.v2.deep .h2-top > :not(.home-dock) { display: none; }
-#screen.v2.deep .h2-top { background: var(--card); box-shadow: 0 6px 18px rgba(0, 0, 0, .08); border-bottom-color: var(--line); padding-top: calc(var(--safe-t) + 8px); padding-bottom: 10px; }
-#screen.v2.deep .home-dock, #screen.v2.deep.vdeep .home-dock { grid-template-rows: 1fr 0fr 0fr; margin-top: 0; }
-#screen.v2.deep .hd-chips, #screen.v2.deep .hd-view { padding-top: 0 !important; }
 .tabbar.scrollhide { transform: translateY(calc(100% + 30px)); opacity: 0; pointer-events: none; }
 
 /* add-listing tab: round dark button */
@@ -2370,10 +2366,6 @@ html:not([data-theme="light"]) .tabbar .tab[data-tab="add"] .ti { background: va
 .h2-meta .h2-where { flex: none; font-size: 12px; }
 
 /* header: hides while scrolling down, comes back (search + categories) when scrolling up */
-#screen.v2.deep .h2-top { transition: transform .3s var(--ease), box-shadow .3s; }
-#screen.v2.deep.hdr-hide .h2-top { transform: translateY(-110%); box-shadow: none; }
-#screen.v2.deep .home-dock, #screen.v2.deep.vdeep .home-dock { grid-template-rows: 1fr 1fr 0fr; }
-#screen.v2.deep .hd-chips { padding-top: 8px !important; }
 
 /* nothing painted behind the floating bottom bar: the page shows through */
 .tabbar { box-shadow: 0 8px 24px rgba(0, 0, 0, .12); }
@@ -2387,3 +2379,31 @@ html:not([data-theme="light"]) .tabbar .tab[data-tab="add"] .ti { background: va
 .au-otp1 .au-code { width: 100%; max-width: 300px; height: 64px; text-align: center; font-size: 30px; font-weight: 800; letter-spacing: 12px; padding-inline-start: 12px; border-radius: 16px; border: 1px solid var(--line2); background: var(--card2); color: var(--text); font-variant-numeric: tabular-nums; outline: 0; }
 .au-otp1 .au-code:focus { border-color: var(--lime); box-shadow: 0 0 0 4px var(--lime-soft); }
 .au-otp1 .au-code::placeholder { color: var(--muted); letter-spacing: 10px; }
+
+/* ── round 3: header scrolls away normally; a floating bar slides in on scroll up (no layout change = no jump) ── */
+#screen.v2 .h2-top { position: relative; background: transparent !important; box-shadow: none !important; border-bottom-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.fdock { position: sticky; top: 0; height: 0; z-index: 30; pointer-events: none; }
+.fdock .hd-in { position: absolute; inset-inline: 0; top: 0; padding: calc(var(--safe-t) + 8px) 16px 10px; background: var(--card); border-bottom: 1px solid var(--line); box-shadow: 0 8px 20px rgba(0, 0, 0, .08); transform: translateY(-105%); transition: transform .28s var(--ease); will-change: transform; }
+.dock-show > .fdock .hd-in { transform: none; pointer-events: auto; }
+.fdock .hd-chips { padding-top: 8px; }
+html.desk .fdock { display: none; }
+
+/* top row + search: one icon size */
+#screen.v2 .h2-top { padding-top: calc(var(--safe-t) + 6px); padding-bottom: 0; min-height: 0; }
+#screen.v2 .h2-top .ibtn, #screen.v2 .h2-filter { width: 44px; height: 44px; border-radius: 50%; }
+#screen.v2 .h2-top .ibtn svg, #screen.v2 .h2-filter svg, #screen.v2 .h2-as svg { width: 20px; height: 20px; }
+#screen.v2 .h2-search { margin: 8px 16px 10px; gap: 8px; }
+#screen.v2 .h2-search .search, #screen.v2 .h2-search .search.fake { height: 44px; }
+#screen.v2 .h2-as { width: 34px !important; height: 34px !important; }
+#screen.v2 .h2-cats { padding-bottom: 6px; }
+
+/* grid view: smaller cards, more on screen */
+.h2-grid { gap: 10px; padding: 0 14px; }
+.h2-grid:not(.big) .h2-card .media { aspect-ratio: 1 / .82; }
+.h2-grid:not(.big) .h2-card .h2-b { padding: 8px 10px 10px; gap: 3px; }
+.h2-grid:not(.big) .h2-card h3 { font-size: 13.5px; line-height: 1.35; }
+.h2-grid:not(.big) .h2-card .h2-price { font-size: 14.5px; }
+.h2-grid:not(.big) .h2-card .h2-where { font-size: 11.5px; }
+
+/* wanted rows: same compact style */
+.w2-row .h2-meta .h2-seller { font-size: 12.5px; }

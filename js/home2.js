@@ -88,8 +88,7 @@ function h2CardHTML(l, i = 0) {
     ${mediaMultiHTML(l, favBtn(l))}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
-      <div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}
-      ${h2Seller(l)}
+      <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
       <div class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</div>
     </div>
   </article>`;
@@ -316,16 +315,16 @@ function w2List() {
 const w2Where = r => w2Loc().mode === 'near' ? `<span class="num">${kmOf(reqDist(r))} كم</span>` : esc(reqCity(r));
 function w2RowHTML(r, i = 0) {
   const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-ico">${reqIco(r)}</div>`;
-  const tag = r.urgency === 'today' ? '<span class="h2-hot">⚡ يبيه اليوم</span>' : '';
+  const tag = r.urgency === 'today' ? '<span class="pill hot h2-deal">⚡ يبيه اليوم</span>' : '';
   const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
   return `<article class="h2-row w2-row" data-action="req-open" data-id="${r.id}" style="--i:${i}">
-    <div class="h2-ph">${ph}${tag}</div>
+    <div class="h2-ph">${ph}</div>
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <span class="w2-cat">${esc(reqCatName(r))} · ${timeAgo(r.createdAt)}</span>
-      <div class="h2-price w2-budget">${r.maxPrice ? `الميزانية <b class="num">${fmt(r.maxPrice)} ${SAR}</b>` : 'الميزانية على حسب العرض'}</div>
-      ${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}
-      <div class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}${mine ? ' · ' + mine : ''}</div>
+      <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `الميزانية <b class="num">${fmt(r.maxPrice)} ${SAR}</b>` : 'الميزانية على حسب العرض'}</div>${tag}</div>
+      <div class="h2-meta">${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}<div class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</div></div>
+      ${mine}
     </div>
   </article>`;
 }
