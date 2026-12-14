@@ -813,7 +813,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
 
   /* 2) phone hint under every comment box, so nobody is scared to add a number */
-  const HINT = '📞 تبي يتواصلون معك؟ اكتب رقمك عادي — <b>قبل النشر بنسألك</b>: يشوفه صاحب الإعلان بس، ولا الكل';
+  const HINT = '📞 تبي يتواصلون معك؟ اضغط زر الجوال أو اكتب رقمك — وأنت تختار: يشوفه <b>صاحب الإعلان بس</b> ولا <b>الكل</b>';
   const addHint = root => root.querySelectorAll?.('form.cmt-form').forEach(f => {
     if (f.nextElementSibling?.classList.contains('cmt-hint')) return;
     f.insertAdjacentHTML('afterend', `<p class="cmt-hint">${HINT}</p>`);
@@ -882,3 +882,111 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   renderTab = function () { const r = _rt.apply(this, arguments); addLook(); return r; };
   addLook();
 }, 140));
+
+/* ── round 19: «add my number» in comments, settings without duplicates, more languages + search, smarter banned-word check, cleaner listing header ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) 📞 button in every comment box */
+  const VIS_TXT = { owner: '🔒 رقمك يشوفه صاحب الإعلان بس', all: '🌐 رقمك يشوفه الكل' };
+  const addPhoneBtn = root => root.querySelectorAll?.('form.cmt-form').forEach(f => {
+    if (f.querySelector('.ph-add')) return;
+    const mic = f.querySelector('.mic-c') || f.querySelector('.send');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-add'; b.dataset.action = 'cmt-phone';
+    b.setAttribute('aria-label', 'أضف رقم جوالي'); b.innerHTML = icon('phone', 'sm');
+    mic ? mic.before(b) : f.append(b);
+  });
+  let PH_FORM = null;
+  ACTIONS['cmt-phone'] = (d, el) => {
+    PH_FORM = el?.closest('form');
+    if (!S.account.phone) {
+      return openSheet(`<div class="call-sh"><div style="font-size:40px">📱</div><h3>اربط جوالك أول</h3>
+        <p class="sub">عشان نضيف رقمك بضغطة، لازم يكون جوالك مربوط بحسابك.</p>
+        <button class="btn lime block" data-action="link-phone">اربط جوالي</button>
+        <p class="sub" style="margin-top:10px">أو اكتب رقمك بنفسك في التعليق — وقبل النشر بنسألك مين يشوفه 👌</p>
+        <button class="btn block" data-action="close-sheet">تمام</button></div>`);
+    }
+    const who = PH_FORM?.dataset.form === 'rc' ? 'صاحب الطلب' : 'صاحب الإعلان';
+    openSheet(`<h3>📞 أضف رقم جوالي</h3><p class="sub" dir="auto">رقمك <b dir="ltr" class="num">${esc(USER.phone || '')}</b> — مين يشوفه؟</p>
+      <div class="vis-opts">
+        <button class="vis-opt" data-action="cmt-phone-vis" data-v="owner"><span>🔒</span><b>${who} بس</b><small>الباقين يشوفون تعليقك بدون الرقم</small></button>
+        <button class="vis-opt" data-action="cmt-phone-vis" data-v="all"><span>🌐</span><b>الكل</b><small>أي أحد يفتح الصفحة يشوف رقمك</small></button>
+      </div>`);
+  };
+  ACTIONS['cmt-phone-vis'] = d => {
+    const f = PH_FORM; PH_FORM = null; closeSheet(true); if (!f?.isConnected) return;
+    const inp = f.querySelector('[name=c]'), ph = USER.phone || '';
+    if (ph && !inp.value.includes(ph)) inp.value = (inp.value.trim() + ' ' + ph).trim() + ' ';
+    f.dataset.vis = d.v; f.classList.add('has-ph');
+    const hint = f.nextElementSibling?.classList.contains('cmt-hint') ? f.nextElementSibling : null;
+    if (hint) { hint.dataset.vis = d.v; hint.textContent = VIS_TXT[d.v] + ' — تقدر تكتب سؤالك وترسل'; }
+    inp.focus(); inp.setSelectionRange?.(inp.value.length, inp.value.length);
+  };
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => n.nodeType === 1 && addPhoneBtn(n)); }).observe(document.body, { childList: true, subtree: true });
+  addPhoneBtn(document);
+
+  /* 2) settings: theme / font / language now live in «حسابي», so drop the duplicate group */
+  if (OVR.settings?.render) {
+    const _sr = OVR.settings.render;
+    OVR.settings.render = function (o) {
+      const r = _sr.apply(this, arguments);
+      const root = o?.el || stack.at(-1)?.el || document;
+      root.querySelectorAll('.set-group').forEach(g => { if (/المظهر واللغة|Appearance/.test(g.querySelector('h4')?.textContent || '')) g.remove(); });
+      return r;
+    };
+  }
+
+  /* 3) more languages, with a search box */
+  const MORE = [['ur', 'اردو', '🇵🇰', 'الأردية اوردو اردي باكستاني urdu'], ['hi', 'हिन्दी', '🇮🇳', 'الهندية هندي hindi'], ['bn', 'বাংলা', '🇧🇩', 'البنغالية بنغالي بنقالي bengali bangla'],
+    ['fil', 'Filipino', '🇵🇭', 'الفلبينية فلبيني تاغالوغ tagalog filipino'], ['id', 'Bahasa Indonesia', '🇮🇩', 'الإندونيسية اندونيسي indonesian'], ['ne', 'नेपाली', '🇳🇵', 'النيبالية نيبالي nepali'],
+    ['ml', 'മലയാളം', '🇮🇳', 'المالايالامية malayalam'], ['ta', 'தமிழ்', '🇮🇳', 'التاميلية tamil'], ['te', 'తెలుగు', '🇮🇳', 'التيلوغوية telugu'],
+    ['si', 'සිංහල', '🇱🇰', 'السنهالية sinhala'], ['ps', 'پښتو', '🇦🇫', 'البشتو pashto'], ['fa', 'فارسی', '🇮🇷', 'الفارسية فارسي ايراني persian farsi'],
+    ['tr', 'Türkçe', '🇹🇷', 'التركية تركي turkish'], ['fr', 'Français', '🇫🇷', 'الفرنسية فرنسي french'], ['es', 'Español', '🇪🇸', 'الإسبانية اسباني spanish'],
+    ['de', 'Deutsch', '🇩🇪', 'الألمانية الماني german'], ['ru', 'Русский', '🇷🇺', 'الروسية روسي russian'], ['zh', '中文', '🇨🇳', 'الصينية صيني chinese'],
+    ['sw', 'Kiswahili', '🇰🇪', 'السواحيلية swahili'], ['am', 'አማርኛ', '🇪🇹', 'الأمهرية حبشي اثيوبي amharic'], ['so', 'Soomaali', '🇸🇴', 'الصومالية صومالي somali'],
+    ['ha', 'Hausa', '🇳🇬', 'الهوسا hausa'], ['ms', 'Bahasa Melayu', '🇲🇾', 'الماليزية malay']];
+  const LQ = { ar: 'العربية arabic عربي', en: 'الإنجليزية english انجليزي' };
+  if (typeof LANGS !== 'undefined') {
+    MORE.forEach(([k, n, f, q]) => { LQ[k] = q; const ex = LANGS.find(x => x[0] === k); if (!ex) LANGS.push([k, n, f, false]); });
+    const nq = s => String(s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    openLangSheet = function () {
+      const cur = S.settings.lang || 'ar';
+      const row = ([k, name, flag, ready]) => `<button class="opt ${cur === k ? 'on' : ''} ${ready ? '' : 'soon'}" data-action="lang" data-v="${k}" data-q="${esc(nq(name + ' ' + (LQ[k] || '') + ' ' + k))}"><span class="e">${flag}</span><span><b>${name}</b><span>${ready ? 'متاحة' : 'قريباً'}</span></span></button>`;
+      openSheet(`<h3>${icon('globe', 'sm')} لغة التطبيق</h3>
+        <div class="lang-q"><input class="input" id="langQ" type="search" placeholder="ابحث عن لغتك… (عربي أو English)" autocomplete="off"></div>
+        <div class="lang-list">${LANGS.filter(x => x[3]).map(row).join('')}<p class="lang-sub">لغات جاية قريباً</p>${LANGS.filter(x => !x[3]).map(row).join('')}<p class="lang-none" hidden>ما لقينا هاللغة — اقترحها علينا من «تواصل مع الدعم» 💚</p></div>`);
+      const q = $('#langQ'); if (!q) return;
+      q.addEventListener('input', () => {
+        const v = nq(q.value.trim()); let n = 0;
+        $$('#sheet-root .lang-list .opt').forEach(b => { const ok = !v || b.dataset.q.includes(v); b.hidden = !ok; if (ok) n++; });
+        $('#sheet-root .lang-sub').hidden = !!v; $('#sheet-root .lang-none').hidden = n > 0;
+      });
+    };
+  }
+
+  /* 4) banned words: legitimate contexts pass (tools, toys, negations, accessories) */
+  const SAFE_RX = [
+    /(مو|ليس|ليست|غير|بدون|مب|ماهو|ماهي|مهو|مش|مافيه|ما فيه|لا)\s+(ال)?(تقليد|مقلد|مقلده|كوبي|هاي كوبي|ماستر كوبي)/g,
+    /(ال)?مسدس\s+(ال)?(حراري|حراره|سيليكون|شمع|رش|بخاخ|مسامير|دباسه|ماء|مويه|لعبه|العاب|هواء|تنظيف|غسيل|بويه|دهان|مساج|تدليك|غراء|صمغ|قياس)/g,
+    /(ال)?(بندقيه|رشاش)\s+(ال)?(لعبه|العاب|ماء|مويه|خرز|فقاعات|صابون|رش)/g,
+    /(لعبه|العاب|لعبة)\s+(ال)?(مسدس|بندقيه|سلاح|رشاش)/g,
+    /(ال)?سلاح\s+(ال)?(لعبه|العاب|الجو|البحريه)/g,
+    /(ال)?صاعق\s+(ال)?(حشرات|بعوض|ناموس|ذباب)/g,
+    /(حافظه|محفظه|جراب|كفر|غلاف|حامل)\s+(ال)?(هويه|بطاقه)/g,
+    /(محفظه|جهاز)\s+(ال)?(عملات رقميه|بيتكوين|تعدين)/g,
+  ];
+  window.SOUQ_SAFE_RX = SAFE_RX;
+  if (typeof bannedHit === 'function') {
+    const _bh2 = bannedHit;
+    bannedHit = function (text) {
+      let t = ' ' + String(text).toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^ء-يa-z0-9]+/gi, ' ') + ' ';
+      SAFE_RX.forEach(rx => { t = t.replace(rx, ' ✓ '); });
+      return _bh2(t);
+    };
+  }
+  /* the block sheet also offers to ask support when we got it wrong */
+  const _os = openSheet;
+  openSheet = function (html, ...rest) {
+    if (typeof html === 'string' && html.includes('class="ban-sh"') && !html.includes('data-action="support-chat"'))
+      html = html.replace(/<\/div>\s*$/, `<button class="btn block" style="margin-top:8px" data-action="support-chat">شايفينها غلط؟ كلّم الدعم</button></div>`);
+    return _os.call(this, html, ...rest);
+  };
+}, 160));
