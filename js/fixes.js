@@ -1355,3 +1355,19 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return r;
   };
 }, 260));
+
+/* round 30: leaving the compare page ends the comparison (button back to normal); no «start a new comparison» button */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _pop = window.pop;
+  window.pop = pop = function () {
+    const top = stack.at(-1);
+    const r = _pop.apply(this, arguments);
+    if (top?.type === 'cmp' && !stack.some(o => o.type === 'cmp')) {
+      S.compare = []; save();
+      document.querySelectorAll('[data-action="cmp-add"].on').forEach(b => b.classList.remove('on'));
+    }
+    return r;
+  };
+  const _r = OVR.cmp.render;
+  OVR.cmp.render = function (o) { const r = _r.apply(this, arguments); o.el.querySelector('[data-action="cp-clear"]')?.remove(); return r; };
+}, 270));
