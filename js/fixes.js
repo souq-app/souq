@@ -457,3 +457,86 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }, 30));
 })();
+
+/* ── round 7 ── */
+/* long, distinctive listing numbers: 7xxxxxxx (8 digits) — never confused with «آيفون 14» */
+window.refOf = id => (typeof id === 'number' && id > 0 && id < 1e7) ? 70000000 + id : id;
+window.idOfRef = q => {
+  const s = String(q || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/^(?:#|رقم\s*(?:ال)?[اإ]علان\s*:?\s*#?)\s*/, '');
+  return /^7\d{7}$/.test(s) ? +s - 70000000 : null;
+};
+(() => {
+  /* the tab bar captures the pointer, so pointerup lands on the bar itself — remember the add tab at pointerdown */
+  let addDownAt = 0, addX = 0, addY = 0;
+  document.addEventListener('pointerdown', e => {
+    const t = e.target.closest?.('.tabbar .tab[data-tab="add"]');
+    addDownAt = t ? Date.now() : 0; addX = e.clientX; addY = e.clientY;
+  }, true);
+  document.addEventListener('pointerup', e => {
+    if (addDownAt && Math.hypot(e.clientX - addX, e.clientY - addY) > 24) addDownAt = 0; // a drag, not a tap
+  }, true);
+
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    const _st = setTab; // already wrapped by round 5; add the pointerdown-based check in front
+    setTab = function (t, ...a) {
+      if (t === 'add' && ui.tab !== 'add' && addDownAt && Date.now() - addDownAt < 1500) {
+        addDownAt = 0;
+        ACTIONS.tab({ tab: 'add' });
+        try { inkTo(TABS.indexOf(ui.tab)); } catch { }
+        return;
+      }
+      return _st.call(this, t, ...a);
+    };
+
+    /* listing number search + copy */
+    ACTIONS['copy-ref'] = async d => {
+      const t = String(refOf(+d.id || d.id));
+      try { await navigator.clipboard.writeText(t); toast(`📋 نسخت رقم الإعلان ${t}`); } catch { toast(`رقم الإعلان: ${t}`); }
+      haptic?.(8);
+    };
+    const _p = push;
+    push = function (type, data = {}) {
+      if (type === 'results' && data?.f?.q) {
+        const id = idOfRef(data.f.q);
+        if (id != null) {
+          const l = findL(id);
+          if (l) return _p.call(this, 'details', { id: l.id });
+          return toast(`ما لقيت إعلان برقم ${refOf(id)} — يمكن انحذف أو انباع`);
+        }
+      }
+      return _p.apply(this, arguments);
+    };
+    // short numbers are normal text searches now (no «إعلان رقم 14» hint)
+    const R = OVR.results, _ref = R.refresh;
+    R.refresh = function (o) { const x = _ref.apply(this, arguments); o.el.querySelector('.ref-hit')?.remove(); return x; };
+
+    /* map cards show the seller too */
+    if (typeof mapCardHTML === 'function') {
+      const _mc = mapCardHTML;
+      mapCardHTML = function (l) {
+        const n = l.seller?.name;
+        return _mc.apply(this, arguments).replace('<span class="mc-m">', n ? `<span class="mc-s"><span class="h2-ava">${esc(n.trim().charAt(0))}</span>${esc(n)}</span><span class="mc-m">` : '<span class="mc-m">');
+      };
+    }
+
+    /* cancelling a report also removes it from the database */
+    const del = async (target, id) => {
+      if (typeof CLOUD === 'undefined' || !CLOUD.user || !id) return;
+      try { await CLOUD.sb.from('reports').delete().eq('reporter', CLOUD.user.id).eq('target', target).eq('target_id', String(id).slice(0, 60)); } catch { }
+    };
+    const _cg = ACTIONS['can-go'];
+    ACTIONS['can-go'] = d => {
+      if (d.r) {
+        if (d.kind === 'l') {
+          const r = S.reports.find(x => String(x.id ?? x.seller) === String(d.key));
+          if (r) { const l = r.id ? findL(r.id) : null; if (r.id) del('listing', r.id); else del('user', l?.owner || r.seller); }
+        } else {
+          const walk = arr => { for (const c of arr || []) { if (c.id === d.key) return c; const h = walk(c.replies); if (h) return h; } return null; };
+          let c = null; for (const x of [...S.listings, ...(S.buyerRadars || [])]) { c = walk(x.comments); if (c) break; }
+          if (c?.cloudId) { del('comment', c.cloudId); delete c._repSent; }
+        }
+      }
+      return _cg(d);
+    };
+  }, 60));
+})();

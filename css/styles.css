@@ -2506,3 +2506,23 @@ html:not([data-theme="light"]) .fdock .hd-in { border-bottom-color: rgba(255, 25
 /* grid tiles closer together */
 .h2-grid:not(.big) { gap: 6px; padding: 0 8px; }
 .h2-grid:not(.big) .h2-card { border-radius: 14px; }
+
+/* ── round 7 ── */
+/* grid tiles: equal height, title always 2 lines, seller + place pinned to the bottom on one line */
+.h2-grid { align-items: stretch; }
+.h2-grid .h2-card { display: flex; flex-direction: column; }
+.h2-grid .h2-card .h2-b { flex: 1; display: flex; flex-direction: column; }
+.h2-grid:not(.big) .h2-card h3 { min-height: calc(2 * 1.35em); }
+.h2-grid .h2-card .h2-meta { margin-top: auto; padding-top: 2px; gap: 6px; flex-wrap: nowrap; }
+.h2-grid .h2-card .h2-meta .h2-seller { flex: 1 1 auto; min-width: 0; font-size: 11.5px; gap: 4px; }
+.h2-grid .h2-card .h2-meta .h2-ava { width: 18px; height: 18px; font-size: 10px; }
+.h2-grid .h2-card .h2-meta .h2-where { flex: 0 0 auto; white-space: nowrap; }
+.h2-grid .h2-card .h2-pr { margin-top: 0; flex-wrap: nowrap; }
+.h2-grid .h2-card .h2-pr .h2-price { white-space: nowrap; }
+/* map cards: seller line */
+.mc-s { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mc-s .h2-ava { width: 16px; height: 16px; font-size: 9px; }
+/* listing contact bar: icon + text always on one line */
+.d-bar .btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.d-bar .btn.grow { flex: 1 1 0; min-width: 0; padding-inline: 10px; font-size: 14px; }
+.d-bar .btn svg { flex: none; }
