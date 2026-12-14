@@ -1176,3 +1176,39 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   setInterval(check, 120e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 }, 200));
+
+/* ── round 24: admin check retries until sign-in finishes; sign-in code shows 6 boxes over one real field ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  // admin: the first check often ran before the session was ready → keep trying every 4s until it answers
+  const M = window.SOUQ_MOD;
+  if (M && typeof CLOUD !== 'undefined') {
+    let tries = 0;
+    const iv = setInterval(async () => {
+      if (++tries > 60 || M.checked) return clearInterval(iv);
+      if (!CLOUD.on?.() || !CLOUD.user) return;
+      try {
+        const { data, error } = await CLOUD.sb.rpc('is_admin');
+        if (error) return;
+        M.admin = !!data; M.checked = 1;
+        if (M.admin) { if (ui.tab === 'profile') renderTab(); document.dispatchEvent(new Event('visibilitychange')); }
+      } catch (e) {}
+    }, 4000);
+  }
+  // code field: one real input (paste + autofill keep working), drawn as 6 boxes
+  const boxify = () => {
+    const inp = document.getElementById('auCode');
+    if (!inp || inp.dataset.boxed) return;
+    inp.dataset.boxed = 1; inp.placeholder = '';
+    const wrap = inp.parentElement; wrap.classList.add('otp6');
+    wrap.insertAdjacentHTML('beforeend', `<div class="otp6-cells" aria-hidden="true">${'<span></span>'.repeat(6)}</div>`);
+    const cells = [...wrap.querySelectorAll('.otp6-cells span')];
+    const draw = () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 6);
+      const v = inp.value, focus = document.activeElement === inp;
+      cells.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('cur', focus && i === Math.min(v.length, 5)); c.classList.toggle('full', !!v[i]); });
+    };
+    ['input', 'focus', 'blur', 'keyup'].forEach(e => inp.addEventListener(e, draw));
+    draw(); setTimeout(() => inp.focus(), 50);
+  };
+  new MutationObserver(boxify).observe(document.body, { childList: true, subtree: true });
+}, 210));
