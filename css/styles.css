@@ -2492,3 +2492,17 @@ html:not([data-theme="light"]) .fdock .hd-in { border-bottom-color: rgba(255, 25
 /* listing number hit on top of results */
 .ref-hit { display: flex; align-items: center; gap: 8px; width: calc(100% - 32px); margin: 0 16px 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--lime); background: var(--lime-soft); color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .ref-hit span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── round 6 ── */
+.w-count { display: none !important; }
+.input.must { border-color: #e5484d; }
+.input.must::placeholder { color: #e5484d; opacity: .8; }
+.rep-row { align-items: center; }
+.rep-row .sb { flex: 1; min-width: 0; cursor: pointer; }
+.rep-x { flex: none; border: 1px solid var(--line2); background: transparent; color: #e5484d; font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.rep-stat { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card2); margin: 8px 0 4px; }
+.rep-stat b { color: #d97706; }
+.rep-stat span { color: var(--muted); font-size: 12.5px; }
+/* grid tiles closer together */
+.h2-grid:not(.big) { gap: 6px; padding: 0 8px; }
+.h2-grid:not(.big) .h2-card { border-radius: 14px; }
