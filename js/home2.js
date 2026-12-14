@@ -77,16 +77,16 @@ function h2List() {
 const h2Hot = l => { const b = priceBadge(l); return b.cls === 'hot' ? '<span class="h2-hot h2-inl" title="سعر أقل من السوق">🔥 لقطة</span>' : ''; };
 const h2Loc$ = l => h2Loc().mode === 'near' ? `<span class="num">${kmTxt(l)} كم</span>` : esc(lCity(l));
 const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? `<div class="h2-seller"><span class="h2-ava">${esc(n.trim().charAt(0))}</span><span>${esc(n)}</span></div>` : ''; };
+// one quiet line under the price: place · time · account (the account name shrinks with … when long)
+const h2OneLine = (where, t, who) => `<div class="h2-meta h2-one"><span class="h2-where">${icon('pin', 'xs')} ${where}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(t)}</span>${who ? `<span class="h2-who">${who}</span>` : ''}</div>`;
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
     <div class="h2-ph">${mediaHTML(l)}</div>
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
-      <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div></div>
-      <div class="h2-meta h2-wt"><span class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(l.postedAt || l.createdAt)}</span></div>
-      <div class="h2-meta h2-sl">${h2Seller(l)}${h2Hot(l)}</div>
+      <div class="h2-pr h2-pr2"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
+      ${h2OneLine(h2Loc$(l), l.postedAt || l.createdAt, h2Seller(l))}
     </div>
-    ${favBtn(l)}
   </article>`;
 }
 function h2CardHTML(l, i = 0) {
@@ -327,9 +327,8 @@ function w2RowHTML(r, i = 0) {
     <div class="h2-ph">${ph}</div>
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
-      <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b> <small>ميزانية</small>` : '<small>الميزانية حسب العرض</small>'}</div></div>
-      <div class="h2-meta h2-wt"><span class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span></div>
-      <div class="h2-meta h2-sl">${mine || (r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : '<span></span>')}${tag}</div>
+      <div class="h2-pr h2-pr2"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b> <small>ميزانية</small>` : '<small>الميزانية حسب العرض</small>'}</div>${tag}</div>
+      ${h2OneLine(w2Where(r), r.createdAt, mine || (r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''))}
     </div>
   </article>`;
 }
