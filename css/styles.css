@@ -2774,3 +2774,6 @@ html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
 .ov-cmppick .cp-res{padding:0 10px 40px;display:flex;flex-direction:column;gap:8px}
 .ov-cmppick .row{position:relative}
 .ov-cmppick .cp-addb{position:absolute;bottom:10px;inset-inline-end:10px;background:var(--lime);color:#111;font-size:12px;font-weight:800;padding:5px 10px;border-radius:99px}
+
+/* round 26: seller avatar back on one-line rows */
+#screen .h2-one .h2-ava { display: grid !important; }

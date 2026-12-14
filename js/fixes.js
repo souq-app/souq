@@ -1215,7 +1215,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* ── round 25: compare as a page — same category only, «＋» opens that category in a compare-pick mode, up to 3 ── */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const MAX = 3;
+  const MAX = 2;
+  const kind = l => { if (!l) return ""; const b = l.brand ? brandName(l.cat, l.brand) : "", m = l.model ? modelName(l.cat, l.brand, l.model) : ""; return m && b && !m.includes(b) ? `${b} ${m}` : (m || b || catName(l.cat)); };
+  const sameKind = (a, b) => a.cat === b.cat && (!a.brand || a.brand === b.brand) && (!a.model || a.model === b.model);
   const catName = c => { const x = catById(c); return x?.name || x?.label || x?.title || 'القسم'; };
   const list = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted');
   const cmpCat = () => list()[0]?.cat;
@@ -1255,7 +1257,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="شيل">✕</button>
         <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
         <b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span></div>`;
-      const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف إعلان</b><small>من ${esc(catName(cat))}</small></button>`;
+      const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${esc(kind(L[0]))} ثاني</small></button>`;
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>🔀 مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</h2></div>
         <div class="scroll"><div class="cp-body">
           <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}">${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
@@ -1268,14 +1270,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     render(o) {
       const L = list(), cat = cmpCat(), q = (o.q || '').trim().toLowerCase();
       const have = new Set(L.map(l => l.id));
-      const R = active().filter(l => l.cat === cat && !have.has(l.id) && (!q || `${l.title} ${l.desc || ''}`.toLowerCase().includes(q)))
+      const base = L[0]; const R = active().filter(l => base && sameKind(base, l) && !have.has(l.id) && (!q || `${l.title} ${l.desc || ''}`.toLowerCase().includes(q)))
         .sort((a, b) => dist(a) - dist(b)).slice(0, 80);
       const row = l => { const b = priceBadge(l); return `<button class="row" data-action="cp-pick" data-id="${l.id}">${mediaHTML(l)}<div class="row-b"><h3>${esc(l.title)}</h3><div class="price num">${fmt(l.price)} ${SAR}</div><div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span></div><div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${esc(l.hood || '')}</div></div><span class="cp-addb">＋ قارن</span></button>`; };
       const first = !o.el.innerHTML;
-      if (first) o.el.innerHTML = `<div class="cp-mode"><span>🔀 <b>وضع المقارنة</b> — اختر إعلان من ${esc(catName(cat))} <small class="num">(${L.length + 1} من ${MAX})</small></span><button data-action="back" aria-label="إلغاء">✕</button></div>
-        <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="ابحث في ${esc(catName(cat))}…" autocomplete="off"></div>
+      if (first) o.el.innerHTML = `<div class="cp-mode"><span>🔀 <b>وضع المقارنة</b> — اختر <b>${esc(kind(L[0]))}</b> ثاني</span><button data-action="back" aria-label="إلغاء">✕</button></div>
+        <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="ابحث في ${esc(kind(L[0]))}…" autocomplete="off"></div>
         <div class="scroll"><div class="cp-res"></div></div>`;
-      $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint">${q ? 'ما لقينا إعلان يطابق بحثك' : 'ما فيه إعلانات ثانية في هالقسم حالياً'}</p>`;
+      $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint">${q ? 'ما لقينا إعلان يطابق بحثك' : `ما فيه إعلان ${esc(kind(L[0]))} ثاني حالياً — المقارنة تكون بين نفس النوع والموديل عشان تكون عادلة`}</p>`;
       if (first) $('#cpQ', o.el).addEventListener('input', e => { o.q = e.target.value; this.render(o); });
     },
   };
@@ -1285,7 +1287,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['cmp-add'] = d => {
     const id = +d.id, l = findL(id); if (!l) return;
     S.compare = (S.compare || []).filter(x => findL(x));
-    if (S.compare.length && findL(S.compare[0])?.cat !== l.cat) S.compare = [];   // other category → fresh comparison
+    if (S.compare.length && !sameKind(findL(S.compare[0]), l)) S.compare = [];   // other category → fresh comparison
     if (!S.compare.includes(id)) { if (S.compare.length >= MAX) S.compare.pop(); S.compare.push(id); }
     save(); syncBtns(); haptic?.(8); openCmp();
   };
@@ -1300,3 +1302,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['cp-rm'] = d => { S.compare = (S.compare || []).filter(x => x !== +d.id); save(); syncBtns(); const top = stack.at(-1); top?.type === 'cmp' && OVR.cmp.render(top); };
   ACTIONS['cp-clear'] = () => { S.compare = []; save(); syncBtns(); pop(); toast('انمسحت المقارنة'); };
 }, 220));
+
+/* round 26: no red «كان …🔻» next to prices (read like a stock ticker) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => { window.dropHTML = dropHTML = () => ''; refreshAll?.(); }, 230));
