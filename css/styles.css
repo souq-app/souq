@@ -2407,3 +2407,37 @@ html.desk .fdock { display: none; }
 
 /* wanted rows: same compact style */
 .w2-row .h2-meta .h2-seller { font-size: 12.5px; }
+
+/* ── round 4: location/view controls match the category chips ── */
+.h2-pill { height: 36px; padding: 0 12px; gap: 5px; font-size: 13.5px; }
+.h2-pill svg { width: 15px; height: 15px; }
+.h2-views button { width: 36px; height: 34px; }
+.h2-views button svg { width: 17px; height: 17px; }
+#screen.v2 .h2-locrow { gap: 6px; margin: 2px 16px 10px; }
+
+/* listings: one tidy list instead of floating cards with gaps */
+.h2-rows { gap: 0; padding: 0; margin: 0 12px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.h2-row { border: 0; border-radius: 0; background: transparent; padding: 10px 10px; gap: 12px; align-items: center; }
+.h2-row + .h2-row { border-top: 1px solid var(--line); }
+.h2-row .h2-ph { width: 84px; max-width: none; flex: none; }
+.h2-row .h2-ph .media { width: 84px; height: 84px; aspect-ratio: auto; border-radius: 12px; }
+.h2-row .h2-b { gap: 4px; justify-content: center; padding-inline-end: 26px; min-height: 84px; }
+.h2-row h3 { font-size: 14px; line-height: 1.4; }
+.h2-row .h2-pr { margin-top: 0; }
+.h2-row .h2-price { font-size: 15px; }
+.h2-row > .fav { top: 8px; inset-inline-end: 6px; width: 30px; height: 30px; }
+.ov-favs .h2-rows { padding: 0; margin: 6px 12px 30px; }
+/* grid: tighter */
+.h2-grid { gap: 8px; padding: 0 12px; }
+.h2-card { border-radius: 16px; }
+.h2-grid:not(.big) .h2-card .h2-b { padding: 7px 9px 9px; gap: 2px; }
+
+/* add tab: no green blob behind the round button; the button itself lights up */
+.tabbar:has(.tab[data-tab="add"].active) .tab-ink { opacity: 0 !important; }
+.tabbar .tab[data-tab="add"].active .ti { background: var(--lime); color: var(--lime-ink); box-shadow: 0 0 0 4px var(--lime-soft); }
+.tabbar .tab[data-tab="add"] .ti { transition: background .2s, color .2s, box-shadow .2s; }
+
+/* wanted: requests are added from «أضف إعلان» now */
+#screen.v2 .w2-new { display: none; }
+.add-pick { display: grid; gap: 10px; margin-top: 6px; }
+.add-pick .opt b { font-size: 16px; }
