@@ -2777,3 +2777,9 @@ html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
 
 /* round 26: seller avatar back on one-line rows */
 #screen .h2-one .h2-ava { display: grid !important; }
+
+/* round 28: cards line up with the table columns (empty slot above the row labels) */
+.cp-cols{grid-template-columns:79px repeat(var(--n),minmax(0,1fr));gap:0}
+.cp-cols .cp-col{margin-inline:4px}
+.cp-cols .cp-col:last-child{margin-inline-end:1px}
+.cp-sp{align-self:end;text-align:start;font-size:11px;color:var(--muted)}
