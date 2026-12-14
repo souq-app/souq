@@ -966,7 +966,7 @@ function openFieldEditor(f) {
   const opts = (items, cur, act) => items.map(([v, t, sub]) => `<button class="opt ${cur === v ? 'on' : ''}" data-action="${act}" data-v="${esc(v)}"><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span>${cur === v ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('');
   const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'الفئة', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة', orig: 'سعر الشراء الأصلي', brand: taxoOf(d.cat)?.level1, model: taxoOf(d.cat)?.level2, year: 'سنة الصنع' };
   let body = '';
-  if (f === 'title') body = `<form data-form="field" data-f="title"><input class="input" name="v" value="${esc(d.title)}" placeholder="عنوان احترافي واضح" autofocus><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
+  if (f === 'title') body = `<form data-form="field" data-f="title"><textarea class="input title-ta" name="v" rows="2" placeholder="عنوان احترافي واضح" enterkeyhint="done" autofocus>${esc(d.title)}</textarea><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'desc') body = `<form data-form="field" data-f="desc"><textarea class="input" name="v" rows="4" placeholder="تفاصيل تهم المشتري…">${esc(d.desc)}</textarea><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'price') body = `<form data-form="field" data-f="price"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.price}" placeholder="0" id="fPrice"><span>ر.س</span></div><div id="fFair" style="margin-top:10px"></div><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'orig') body = `<form data-form="field" data-f="orig"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.origPrice || ''}" placeholder="0"><span>ر.س</span></div><p class="hint">💡 يظهر للمشتري كم يوفّر مقارنة بسعر الشراء — يرفع ثقته بالسعر</p><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
@@ -1479,6 +1479,7 @@ OVR.details = {
             <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
             ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
             <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
+            <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${l.id}</b></button>
             ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● موجود للحين ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
