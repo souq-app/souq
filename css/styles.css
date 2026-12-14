@@ -2664,3 +2664,16 @@ html.dark .h2-hot.h2-inl, [data-theme="dark"] .h2-hot.h2-inl { color: #ff9a5c; }
 .ov-details .ibtn.fav:not(.on) svg { color: #fff; stroke: #fff; }
 .d-sec-h { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 10px; }
 #screen .h2-one .h2-ava { display: none; }
+
+/* ── round 16: one fixed layout for every row — title on the photo's top edge, data line on its bottom edge ── */
+#screen .h2-rows .h2-row { align-items: stretch; }
+#screen .h2-row .h2-ph { align-self: flex-start; }
+#screen .h2-row .h2-b { justify-content: flex-start; height: 104px; padding: 0; gap: 4px; }
+#screen .h2-row .h2-b > .h2-one { margin-top: auto; }
+#screen .h2-row .h2-pr { margin: 0; min-height: 24px; }
+#screen .h2-row h3 { flex: none; }
+html[data-fs="lg"] #screen .h2-row .h2-ph, html[data-fs="lg"] #screen .h2-row .h2-ph .media, html[data-fs="lg"] #screen .h2-row .w2-ico { width: 110px; height: 110px; }
+html[data-fs="lg"] #screen .h2-row .h2-b { height: 110px; }
+html[data-fs="xl"] #screen .h2-row .h2-ph, html[data-fs="xl"] #screen .h2-row .h2-ph .media, html[data-fs="xl"] #screen .h2-row .w2-ico { width: 122px; height: 122px; }
+html[data-fs="xl"] #screen .h2-row .h2-b { height: 122px; }
+html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
