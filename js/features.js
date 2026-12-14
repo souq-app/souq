@@ -1404,7 +1404,7 @@ function contactModeHTML(d) {
   return `<div class="cm-box"><div class="cm-h">${icon('chat', 'sm')}<b>كيف يتواصل معك المشتري؟</b></div>
     <div class="cm-opts">
       <button type="button" class="cm-opt ${phoneOn ? '' : 'on'}" data-action="contact-mode" data-v="chat"><b>💬 محادثة بس</b><span>رقمك مخفي تماماً</span></button>
-      <button type="button" class="cm-opt ${phoneOn ? 'on' : ''}" data-action="contact-mode" data-v="all"><b>📞 محادثة + اتصال</b><span>${S.account.phone ? `يظهر رقمك <span dir="ltr" class="num">${esc(USER.phone)}</span>` : 'بنطلب توثيق جوالك وقت النشر'}</span></button>
+      <button type="button" class="cm-opt ${phoneOn ? 'on' : ''}" data-action="contact-mode" data-v="all"><b>📞 محادثة + اتصال</b><span>${S.account.phone ? `يظهر رقمك <span dir="ltr" class="num">${esc(USER.phone)}</span>` : 'بنطلب رقمك بضغطة'}</span></button>
     </div></div>`;
 }
 Object.assign(EXTRA_ACTIONS, {

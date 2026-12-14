@@ -892,7 +892,7 @@ const PUBLISH_EXAMPLES = IS_EN ? ['Selling iPhone 14 Pro 256GB, clean, for 2900 
   'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين',
   'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي',
 ];
-const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: S.settings.phoneDefault !== false });
+const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: !!S.account?.phone && S.settings.phoneDefault !== false });
 
 function renderAdd() {
   if (!ui.draft) ui.draft = newDraft();

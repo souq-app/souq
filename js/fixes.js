@@ -812,12 +812,36 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       <div class="f-actions"><button class="btn" data-action="close-sheet">رجوع</button><a class="btn lime grow" href="${esc(u)}" target="_blank" rel="noopener noreferrer nofollow" data-action="close-sheet">افتح الرابط</a></div>`);
   };
 
-  /* 2) phone hint under every comment box, so nobody is scared to add a number */
-  const HINT = '📞 تبي يتواصلون معك؟ اضغط زر الجوال أو اكتب رقمك — وأنت تختار: يشوفه <b>صاحب الإعلان بس</b> ولا <b>الكل</b>';
+  /* 2) one clear row under every comment box: add my number — for everyone, or for the owner only */
+  const phRow = f => {
+    const who = f.dataset.form === 'rc' ? 'صاحب الطلب' : 'صاحب الإعلان';
+    return `<div class="cmt-ph" role="group" aria-label="أضف رقم جوالي"><span class="cmt-ph-l">📞 أضف رقمي</span>
+      <button type="button" data-action="cmt-ph" data-v="owner">🔒 لـ${who} بس</button><button type="button" data-action="cmt-ph" data-v="all">🌐 للكل</button></div>`;
+  };
   const addHint = root => root.querySelectorAll?.('form.cmt-form').forEach(f => {
-    if (f.nextElementSibling?.classList.contains('cmt-hint')) return;
-    f.insertAdjacentHTML('afterend', `<p class="cmt-hint">${HINT}</p>`);
+    if (f.nextElementSibling?.classList.contains('cmt-ph')) return;
+    f.insertAdjacentHTML('afterend', phRow(f));
   });
+  const applyPh = (f, v) => {
+    if (!f?.isConnected) return;
+    const inp = f.querySelector('[name=c]'), ph = USER.phone || ('0' + String(S.account.phone || '').replace(/^\+966/, ''));
+    inp.value = inp.value.replace(/\s*0?5\d{8}\s*/g, ' ').trim();
+    inp.value = (inp.value + ' ' + ph).trim() + ' ';
+    f.dataset.vis = v; f.classList.add('has-ph');
+    f.nextElementSibling?.querySelectorAll('[data-action="cmt-ph"]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    inp.focus(); inp.setSelectionRange?.(inp.value.length, inp.value.length);
+    toast(v === 'owner' ? '🔒 أضفنا رقمك — يشوفه صاحب الإعلان بس' : '🌐 أضفنا رقمك — يشوفه الكل');
+  };
+  ACTIONS['cmt-ph'] = (d, el) => {
+    const f = el?.closest('.cmt-ph')?.previousElementSibling;
+    if (!f?.matches('form.cmt-form')) return;
+    if (f.dataset.vis === d.v && f.classList.contains('has-ph')) {   // tap again = remove it
+      const inp = f.querySelector('[name=c]'); inp.value = inp.value.replace(/\s*0?5\d{8}\s*/g, ' ').trim();
+      delete f.dataset.vis; f.classList.remove('has-ph'); el.classList.remove('on'); return toast('شلنا رقمك من التعليق');
+    }
+    if (!S.account.phone) { const sel = 'form.cmt-form[data-form="' + f.dataset.form + '"][data-id="' + f.dataset.id + '"]'; ui.afterLink = () => setTimeout(() => applyPh(document.querySelector(sel), d.v), 120); return openLinkSheet('phone'); }
+    applyPh(f, d.v);
+  };
 
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { scan(n); addHint(n); if (n.matches?.('#cmts p, .rc-b > p')) linkify(n); } }); })
     .observe(document.body, { childList: true, subtree: true });
@@ -836,37 +860,42 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 
-  /* 4) no phone verification exists yet → never ask for it; contact by chat until it does */
-  const SOON = 'ربط الجوال بيتوفر قريباً 📱 — حالياً التواصل بالمحادثة داخل سوق، وهي الأكثر أماناً';
+  /* 4) phone number: saved straight away (no code) until verification exists; then it fills listings, requests and comments */
   if (typeof openLinkSheet === 'function') {
     const _ols = openLinkSheet;
     openLinkSheet = function (kind) {
       if (kind !== 'phone') return _ols.apply(this, arguments);
-      ui.afterLink = null;
-      openSheet(`<div class="call-sh"><div style="font-size:40px">📱</div><h3>ربط الجوال قريباً</h3><p class="sub">نجهّز طريقة توثيق مجانية وآمنة. لين ذاك، كل شي في سوق يشتغل بحسابك الحالي، والمشترين يتواصلون معك بالمحادثة.</p><button class="btn lime block" data-action="close-sheet">تمام</button></div>`);
+      const cur = S.account.phone ? S.account.phone.replace(/^\+966/, '') : '';
+      openSheet(`<h3>📱 رقم جوالك</h3><p class="sub">نحفظه بحسابك عشان ينضاف بضغطة في إعلاناتك وطلباتك وتعليقاتك — وأنت تختار وين يظهر.</p>
+        <form data-form="phone-save"><div class="phone-in field"><span class="cc">+966</span><input class="input" name="v" type="tel" inputmode="numeric" placeholder="5X XXX XXXX" maxlength="11" required value="${esc(cur)}" autocomplete="tel-national"></div>
+        <button class="btn lime block">حفظ الرقم</button>
+        ${cur ? '<button type="button" class="btn block" style="margin-top:8px" data-action="unlink" data-k="phone">شيل الرقم</button>' : ''}
+        <p class="f-note" style="margin-top:10px">${icon('shield', 'xs')} رقمك ما يظهر لأحد إلا لما تختار أنت إظهاره</p></form>`,
+        { onMount: sh => setTimeout(() => $('input[name=v]', sh)?.focus(), 350) });
     };
   }
-  if (typeof contactModeHTML === 'function') {
-    const _cm = contactModeHTML;
-    contactModeHTML = function (d) {
-      if (S.account.phone) return _cm.apply(this, arguments);
-      if (d) d.showPhone = false;
-      return `<div class="cm-box"><div class="cm-h">${icon('chat', 'sm')}<b>كيف يتواصل معك المشتري؟</b></div>
-        <div class="cm-opts"><button type="button" class="cm-opt on" data-action="contact-mode" data-v="chat"><b>💬 محادثة</b><span>رقمك مخفي تماماً</span></button>
-        <button type="button" class="cm-opt soon" data-action="phone-soon"><b>📞 اتصال <span class="soon-t">قريباً</span></b><span>بعد ما نفعّل ربط الجوال</span></button></div></div>`;
-    };
-  }
-  ACTIONS['phone-soon'] = () => toast(SOON);
-  const _tog = ACTIONS['rn-tog'];
-  if (_tog) ACTIONS['rn-tog'] = (d, el) => (!S.account.phone && (d.k === 'call' || d.k === 'wa')) ? toast(SOON) : _tog(d, el);
-  const markSoon = () => {
-    if (S.account.phone) return;
-    $$('[data-action="rn-tog"][data-k="call"], [data-action="rn-tog"][data-k="wa"]').forEach(b => {
-      if (b.dataset.soon) return; b.dataset.soon = '1'; b.classList.remove('on'); b.classList.add('dis');
-      b.closest('.set-row')?.querySelector('.sb b')?.insertAdjacentHTML('beforeend', ' <span class="soon-t">قريباً</span>');
-    });
+  EXTRA_FORMS['phone-save'] = f => {
+    let v = String(f.v.value || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '').replace(/^(966|0)/, '');
+    if (!/^5\d{8}$/.test(v)) { f.v.focus(); return toast('رقم الجوال لازم يبدأ بـ 5 ويتكون من 9 أرقام'); }
+    S.account.phone = '+966' + v; S.account.phoneVerified = false; USER.phone = '0' + v; save(); haptic?.(12);
+    const after = ui.afterLink; ui.afterLink = null;
+    closeSheet(); refreshAll?.(); toast('✅ حفظنا رقمك');
+    if (typeof after === 'function') setTimeout(after, 380);
   };
-  new MutationObserver(markSoon).observe(document.body, { childList: true, subtree: true });
+  /* «verified» badge only once a number is really verified */
+  new MutationObserver(() => { if (!S.account.phoneVerified && ui.tab === 'profile') $$('#screen h2 .verified-i').forEach(x => x.remove()); }).observe(document.body, { childList: true, subtree: true });
+  /* listing contact: choosing «chat + call» without a number asks for it, then switches */
+  const _cmode = ACTIONS['contact-mode'];
+  if (_cmode) ACTIONS['contact-mode'] = (d, el) => {
+    if (d.v === 'all' && !S.account.phone) { ui.afterLink = () => { if (ui.draft) ui.draft.showPhone = true; renderTab?.(); }; return openLinkSheet('phone'); }
+    return _cmode(d, el);
+  };
+  /* request contact: call / WhatsApp without a number asks for it, then turns on */
+  const _tog = ACTIONS['rn-tog'];
+  if (_tog) ACTIONS['rn-tog'] = (d, el) => {
+    if (!S.account.phone && (d.k === 'call' || d.k === 'wa')) { ui.afterLink = () => _tog(d, el); return openLinkSheet('phone'); }
+    return _tog(d, el);
+  };
 
   /* 5) theme + language one tap away from «حسابي» */
   const addLook = () => {
@@ -885,43 +914,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* ── round 19: «add my number» in comments, settings without duplicates, more languages + search, smarter banned-word check, cleaner listing header ── */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  /* 1) 📞 button in every comment box */
-  const VIS_TXT = { owner: '🔒 رقمك يشوفه صاحب الإعلان بس', all: '🌐 رقمك يشوفه الكل' };
-  const addPhoneBtn = root => root.querySelectorAll?.('form.cmt-form').forEach(f => {
-    if (f.querySelector('.ph-add')) return;
-    const mic = f.querySelector('.mic-c') || f.querySelector('.send');
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'ph-add'; b.dataset.action = 'cmt-phone';
-    b.setAttribute('aria-label', 'أضف رقم جوالي'); b.innerHTML = icon('phone', 'sm');
-    mic ? mic.before(b) : f.append(b);
-  });
-  let PH_FORM = null;
-  ACTIONS['cmt-phone'] = (d, el) => {
-    PH_FORM = el?.closest('form');
-    if (!S.account.phone) {
-      return openSheet(`<div class="call-sh"><div style="font-size:40px">📱</div><h3>اربط جوالك أول</h3>
-        <p class="sub">عشان نضيف رقمك بضغطة، لازم يكون جوالك مربوط بحسابك.</p>
-        <button class="btn lime block" data-action="link-phone">اربط جوالي</button>
-        <p class="sub" style="margin-top:10px">أو اكتب رقمك بنفسك في التعليق — وقبل النشر بنسألك مين يشوفه 👌</p>
-        <button class="btn block" data-action="close-sheet">تمام</button></div>`);
-    }
-    const who = PH_FORM?.dataset.form === 'rc' ? 'صاحب الطلب' : 'صاحب الإعلان';
-    openSheet(`<h3>📞 أضف رقم جوالي</h3><p class="sub" dir="auto">رقمك <b dir="ltr" class="num">${esc(USER.phone || '')}</b> — مين يشوفه؟</p>
-      <div class="vis-opts">
-        <button class="vis-opt" data-action="cmt-phone-vis" data-v="owner"><span>🔒</span><b>${who} بس</b><small>الباقين يشوفون تعليقك بدون الرقم</small></button>
-        <button class="vis-opt" data-action="cmt-phone-vis" data-v="all"><span>🌐</span><b>الكل</b><small>أي أحد يفتح الصفحة يشوف رقمك</small></button>
-      </div>`);
-  };
-  ACTIONS['cmt-phone-vis'] = d => {
-    const f = PH_FORM; PH_FORM = null; closeSheet(true); if (!f?.isConnected) return;
-    const inp = f.querySelector('[name=c]'), ph = USER.phone || '';
-    if (ph && !inp.value.includes(ph)) inp.value = (inp.value.trim() + ' ' + ph).trim() + ' ';
-    f.dataset.vis = d.v; f.classList.add('has-ph');
-    const hint = f.nextElementSibling?.classList.contains('cmt-hint') ? f.nextElementSibling : null;
-    if (hint) { hint.dataset.vis = d.v; hint.textContent = VIS_TXT[d.v] + ' — تقدر تكتب سؤالك وترسل'; }
-    inp.focus(); inp.setSelectionRange?.(inp.value.length, inp.value.length);
-  };
-  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => n.nodeType === 1 && addPhoneBtn(n)); }).observe(document.body, { childList: true, subtree: true });
-  addPhoneBtn(document);
 
   /* 2) settings: theme / font / language now live in «حسابي», so drop the duplicate group */
   if (OVR.settings?.render) {
@@ -990,3 +982,55 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return _os.call(this, html, ...rest);
   };
 }, 160));
+
+/* ── round 20: tag #screen with the current tab (lets the account page style its empty states compactly) ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const tag = () => { const s = baseEl?.(); if (s) s.dataset.tab = ui.tab || ''; };
+  const _rt = renderTab;
+  renderTab = function () { const r = _rt.apply(this, arguments); tag(); return r; };
+  tag();
+}, 170));
+
+/* ── round 21: banned words in two tiers — clearly illegal = blocked; could-be-legal = a «make sure it's legal» confirmation ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof BANNED_RULES === 'undefined') return;
+  const WARN = {
+    'الأسلحة والذخيرة': ['مسدس', 'بندقيه', 'سلاح', 'اسلحه', 'رشاش', 'صاعق كهربائي'],
+    'الوثائق والحسابات والشرائح': ['حساب سناب', 'حساب تيك توك', 'حساب انستقرام', 'متابعين'],
+    'القروض والاستثمار': ['قرض', 'قروض', 'تمويل شخصي', 'بيتكوين', 'عملات رقميه'],
+  };
+  const WARN_RULES = [];
+  BANNED_RULES.forEach(rule => {
+    const w = WARN[rule[0]]; if (!w) return;
+    rule[1] = rule[1].filter(x => !w.includes(x));
+    WARN_RULES.push([rule[0], w]);
+  });
+  const WHY = {
+    'الأسلحة والذخيرة': 'بيع الأسلحة النارية والذخيرة ممنوع. المسموح: الأدوات (مسدس حراري، سيليكون، مساج)، الألعاب، ومستلزمات الصيد المرخّصة بدون السلاح نفسه.',
+    'الوثائق والحسابات والشرائح': 'بيع الحسابات يخالف شروط التطبيقات وكثير منه نصب. المسموح: خدمات التصميم والإدارة والتسويق — مو بيع الحساب أو المتابعين.',
+    'القروض والاستثمار': 'الإقراض وجمع الأموال يحتاج ترخيص، والوعود بأرباح مضمونة نصب. المسموح: بيع أجهزة (مثل أجهزة التعدين أو المحافظ) أو خدمات استشارية نظامية.',
+  };
+  const norm2 = s => ' ' + String(s).toLowerCase().replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^ء-يa-z0-9]+/gi, ' ') + ' ';
+  const warnHit = text => {
+    let t = norm2(text);
+    (window.SOUQ_SAFE_RX || []).forEach(rx => { t = t.replace(rx, ' ✓ '); });
+    for (const [name, words] of WARN_RULES) for (const w of words) if (new RegExp('(\\s)(ال|و|ب|بال)?' + w + '(ات|ه|ين)?(\\s)').test(t)) return { name, word: w };
+    return null;
+  };
+  window.warnHit = warnHit;
+  const _pub = publish;
+  publish = function () {
+    const d = ui.draft;
+    const hit = d && !d.legalOk && !bannedHit(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`) && warnHit(`${d.title || ''} ${d.desc || ''} ${d.raw || ''}`);
+    if (hit) {
+      return openSheet(`<div class="ban-sh warn"><div class="ban-e">⚠️</div><h3>تأكد إن إعلانك نظامي</h3>
+        <p class="sub">إعلانك فيه «<b>${esc(hit.word)}</b>» — وهذا ممكن يكون مسموح أو ممنوع حسب السلعة.</p>
+        <p class="sub">${WHY[hit.name] || ''}</p>
+        <button class="btn lime block big" data-action="legal-ok">إعلاني نظامي — انشر</button>
+        <button class="btn block" style="margin-top:8px" data-action="close-sheet">أعدّل الإعلان</button>
+        <p class="f-note" style="margin-top:10px">${icon('shield', 'xs')} الإعلانات المخالفة تنحذف بعد البلاغ، وتكرارها يوقف الحساب</p></div>`);
+    }
+    return _pub.apply(this, arguments);
+  };
+  ACTIONS['legal-ok'] = () => { if (ui.draft) ui.draft.legalOk = true; closeSheet(true); setTimeout(() => publish(), 250); };
+}, 180));
