@@ -1479,7 +1479,7 @@ OVR.details = {
             <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
             ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
             <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
-            <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${l.id}</b></button>
+            <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${window.refOf ? refOf(l.id) : l.id}</b></button>
             ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● موجود للحين ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
