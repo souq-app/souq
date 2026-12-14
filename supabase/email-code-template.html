@@ -1,13 +1,33 @@
 <!--
-  قالب إيميل رمز الدخول — يُلصق في Supabase:
-  Authentication → Emails → Templates → «Magic Link»
-  الموضوع (Subject):  {{ .Token }} رمز دخولك إلى سوق
-  (الرمز أول شي في الموضوع عشان يبان في قائمة الإيميلات بدون ما تفتح الرسالة، والآيفون يقترحه تلقائياً فوق الكيبورد)
+  قوالب إيميل الرمز — مطبّقة في Supabase (Authentication → Emails → Templates)
+  مدة الرمز: 300 ثانية (5 دقائق) من Sign In / Providers → Email → Email OTP expiration
+
+  «Magic link or OTP» (للي عنده حساب ويسجل دخول):
+    Subject: {{ .Token }} رمز دخولك إلى سوق
+    TITLE  = أهلاً فيك من جديد 👋
+    LEAD   = هذا رمز دخولك إلى حسابك في سوق:
+
+  «Confirm sign up» (للمسجّل الجديد):
+    Subject: {{ .Token }} رمز تفعيل حسابك في سوق
+    TITLE  = أهلاً وسهلاً فيك في سوق 🎉
+    LEAD   = حيّاك معنا! هذا رمز تفعيل حسابك الجديد:
+
+  الرمز أول شي في العنوان وأول سطر (مخفي) في الرسالة: يبان في قائمة الإيميلات بدون فتحها، والآيفون يقترحه فوق الكيبورد.
 -->
-<div dir="rtl" style="font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;max-width:460px;margin:0 auto;padding:24px;color:#111">
-  <p style="font-size:15px;margin:0 0 6px">Your Souq code is {{ .Token }}</p>
-  <h2 style="font-size:20px;margin:0 0 14px">رمز الدخول إلى سوق</h2>
-  <p style="font-size:15px;margin:0 0 10px">اكتب هذا الرمز في التطبيق:</p>
-  <p style="font-size:34px;font-weight:700;letter-spacing:8px;margin:0 0 16px;direction:ltr;text-align:center;background:#f3f5ec;border-radius:12px;padding:14px">{{ .Token }}</p>
-  <p style="font-size:13px;color:#666;margin:0">الرمز صالح لفترة قصيرة. إذا ما طلبته أنت، تجاهل الإيميل.</p>
+<div style="display:none;max-height:0;overflow:hidden">{{ .Token }} رمز دخولك إلى سوق — Your Souq code is {{ .Token }}</div>
+<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#f4f4f0;padding:24px 12px;text-align:center">
+  <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px 22px">
+    <div style="font-size:26px;font-weight:800;color:#3d5a00;letter-spacing:1px">سوق</div>
+    <h2 style="font-size:20px;color:#111;margin:14px 0 6px">TITLE</h2>
+    <p style="font-size:15px;color:#555;margin:0 0 18px;line-height:1.7">LEAD</p>
+    <div dir="ltr" style="font-size:34px;font-weight:800;letter-spacing:8px;color:#0b0d02;background:#d4f53c;border-radius:12px;padding:14px 0;margin:0 0 10px">{{ .Token }}</div>
+    <p dir="ltr" style="font-size:12px;color:#999;margin:0 0 14px">Your Souq code is {{ .Token }}</p>
+    <p style="font-size:13px;color:#777;margin:0 0 16px">الرمز يشتغل مرة وحدة وينتهي خلال 5 دقائق.</p>
+    <div style="background:#f6f7f2;border-radius:12px;padding:12px 14px;margin:0 0 14px;text-align:right">
+      <p style="font-size:14px;font-weight:700;color:#333;margin:0 0 4px">🔒 لا تشارك هذا الرمز مع أي أحد</p>
+      <p style="font-size:13px;color:#666;margin:0;line-height:1.7">فريق سوق ما راح يطلب منك الرمز أبداً، لا باتصال ولا برسالة ولا واتساب.</p>
+    </div>
+    <p style="font-size:13px;color:#777;margin:0">ما طلبت الرمز؟ تجاهل هالرسالة.</p>
+  </div>
+  <p style="font-size:12px;color:#999;margin:14px 0 0">سوق — www.souq-app.com</p>
 </div>
