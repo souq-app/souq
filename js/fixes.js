@@ -678,3 +678,15 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return x;
   };
 }, 100));
+
+/* ── round 14: views next to «posted» on top; the header keeps only the listing number + copy ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const Dt = OVR.details; if (!Dt) return;
+  const _r = Dt.render;
+  Dt.render = function (o) {
+    const x = _r.apply(this, arguments);
+    const meta = o.el.querySelector('.d-sec-meta'), sub = o.el.querySelector('.d-sub');
+    if (meta && sub) [...meta.children].forEach(c => { if (!c.classList.contains('d-ref') && /^\s*[\d,٬]+\s*$/.test(c.textContent)) { const posted = [...sub.children].find(s => /نُشر/.test(s.textContent)); posted ? posted.after(c) : sub.append(c); } });
+    return x;
+  };
+}, 110));

@@ -2611,3 +2611,24 @@ svg.sar { display: inline-block; width: .82em; height: .9em; vertical-align: -.0
 .h2-meta.h2-sl { justify-content: space-between; }
 .h2-hot.h2-inl { position: static; box-shadow: none; background: color-mix(in srgb, #e8590c 12%, transparent); color: #c2410c; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; font-family: var(--font); letter-spacing: 0; }
 html.dark .h2-hot.h2-inl, [data-theme="dark"] .h2-hot.h2-inl { color: #ff9a5c; }
+
+/* ── round 14 ── */
+/* pull-to-refresh: the hidden floating bar must not show when the page is pulled down */
+.fdock .hd-in { visibility: hidden; transition: transform .28s var(--ease, ease), visibility 0s linear .28s; }
+.dock-show > .fdock .hd-in { visibility: visible; transition: transform .28s var(--ease, ease), visibility 0s; }
+/* listing number in the description header: plain, aligned to the title line */
+.d-sec-h { min-height: 28px; }
+.d-ref { background: none; padding: 0; gap: 0; height: 28px; align-items: center; }
+.d-ref .ref-no { font-size: 12.5px; line-height: 28px; color: var(--muted); }
+.d-ref .ref-no .num { color: var(--text2); font-weight: 600; letter-spacing: .3px; }
+.d-copy { width: 28px; height: 28px; color: var(--muted); }
+/* rows: price line (deal on the far side) + one meta line */
+.h2-pr.h2-pr2 { justify-content: space-between; width: 100%; }
+.h2-meta.h2-one { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.h2-one > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; flex: none; }
+.h2-one .h2-who { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.h2-one .h2-who .h2-seller { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11.5px; }
+.h2-one .h2-who .h2-seller span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.h2-one .h2-ava { width: 16px; height: 16px; font-size: 9px; flex: none; }
+.h2-one .w2-mine { overflow: hidden; text-overflow: ellipsis; }
+.h2-row .h2-b { justify-content: center; gap: 4px; }
