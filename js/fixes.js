@@ -1730,18 +1730,14 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // one short format everywhere: 7 · 42 · 999 · 1.2k · 12k · 1.2M (never longer than 4 characters)
   const favFmt = n => n < 1000 ? String(n) : n < 10000 ? (Math.floor(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : n < 1e6 ? Math.floor(n / 1000) + 'k' : (Math.floor(n / 1e5) / 10).toString().replace(/\.0$/, '') + 'M';
   const count = id => (FC[id] ?? 0) || (S.favorites.includes(+id) && !isCloud(id) ? 1 : 0);
-  const paint = () => $$('.fav[data-id]').forEach(b => {
-    const n = count(b.dataset.id); let s = b.querySelector('.fav-n');
-    if (!n) { if (s) s.outerHTML = ''; b.classList.remove('has-n'); return; }
-    if (!s) { s = document.createElement('span'); s.className = 'fav-n'; b.append(s); }
-    const txt = favFmt(n); if (s.textContent !== txt) s.textContent = txt;
-    b.classList.add('has-n');
-  }) || $$('article.h2-row[data-id], article.h2-card[data-id]').forEach(a => {
-    // cards have no heart button: a small «♥ n» next to the price once anyone saved it
-    const n = count(a.dataset.id), pr = $('.h2-pr', a); if (!pr) return; let s = $('.h2-favs', pr);
+  // only on the ad page: a small badge on the corner of the round heart button (the heart keeps its size)
+  const paint = () => $$('.ibtn.fav[data-id]').forEach(b => {
+    const n = count(b.dataset.id); let s = b.querySelector(':scope > .fav-badge');
+    b.classList.toggle('has-badge', !!n);
     if (!n) { if (s) s.outerHTML = ''; return; }
-    if (!s) { s = document.createElement('span'); s.className = 'h2-favs'; pr.append(s); }
-    const txt = '♥ ' + favFmt(n); if (s.textContent !== txt) s.textContent = txt;
+    if (!s) { s = document.createElement('span'); s.className = 'fav-badge num'; b.append(s); }
+    const txt = favFmt(n); if (s.textContent !== txt) s.textContent = txt;
+    b.title = `${n} شخص حفظوا الإعلان`;
   });
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(paint, 60); }).observe(document.body, { childList: true, subtree: true });
   const loadCounts = async () => {
