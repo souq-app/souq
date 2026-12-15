@@ -380,7 +380,7 @@ function enableSheetDrag(sheet) {
   grip.addEventListener('pointermove', move);
   grip.addEventListener('pointerup', end);
   grip.addEventListener('pointercancel', end);
-  body.addEventListener('touchstart', e => start(e.touches[0], true), { passive: true });
+  body.addEventListener('touchstart', e => { if (e.target.closest?.('input, textarea, select, [contenteditable]')) return; start(e.touches[0], true); }, { passive: true });
   body.addEventListener('touchmove', e => { if (y0 != null) move(e.touches[0]); }, { passive: true });
   body.addEventListener('touchend', end);
 }
