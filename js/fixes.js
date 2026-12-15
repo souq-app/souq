@@ -263,7 +263,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const row = (k, n, t) => n ? `<button class="drafts-strip" data-action="drafts-open" data-k="${k}">📥 <span>${t} <b class="num">${n}</b></span></button>` : '';
     return nl || nr ? `<div class="pick-drafts">${row('listing', nl, 'مسودات إعلانات')}${row('request', nr, 'مسودات طلبات')}</div>` : '';
   };
-  const openAddPick = () => openSheet(`<div class="sh-head"><h3>وش تبي تضيف؟</h3><button type="button" class="sh-x" data-action="sheet-close" aria-label="إغلاق">${icon('x', 'sm')}</button></div><p class="sub">اختر نوع الإعلان</p>
+  const openAddPick = () => openSheet(`<div class="sh-head"><h3>وش تبي تضيف؟</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div><p class="sub">اختر نوع الإعلان</p>
     <div class="add-pick">
       <button class="opt" data-action="add-sell"><span class="e">${icon('plus')}</span><span><b>أبيع شي</b><span>إعلان بيع بالصور أو بصوتك</span></span></button>
       <button class="opt" data-action="add-want" data-t="item"><span class="e">${icon('wanted')}</span><span><b>أبي أشتري غرض</b><span>جوال، سيارة، أثاث… والبائعين يجونك بعروضهم</span></span></button>
@@ -1922,4 +1922,47 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (changed) { save(); try { refreshVisible(); } catch { } }
   };
   sweep(); setInterval(sweep, 10 * 60e3);
+}, 0));
+
+/* Sort & view (review): one meaning per option, always exactly one selected (a radio list, so nothing to "unselect"),
+   no «الأنسب» black box, one «الأحدث», «اللقطات أول» uses the same word and fire as the لقطة badge, price both ways.
+   No «موجود للحين» filter: it made the other listings look fake. Legacy keys (auto/fresh) keep working as «الأحدث». */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const ratio = l => l.market ? l.price / l.market : 9;
+  const newest = (a, b) => (b.postedAt || b.createdAt || 0) - (a.postedAt || a.createdAt || 0);
+  SORTS.new = ['الأحدث', newest];
+  SORTS.auto = ['الأحدث', newest];
+  SORTS.fresh = ['الأحدث', newest];
+  SORTS.near[0] = 'الأقرب منك';
+  SORTS.deal = ['اللقطات أول', (a, b) => ratio(a) - ratio(b)];
+  SORTS.cheap = ['السعر: الأقل أول', (a, b) => a.price - b.price];
+  SORTS.exp = ['السعر: الأعلى أول', (a, b) => b.price - a.price];
+  if (S.settings.homeConfirmed) { S.settings.homeConfirmed = false; save(); }
+  if (['auto', 'fresh'].includes(S.settings.homeSort)) S.settings.homeSort = 'new';
+
+  const SORT_UI = () => [
+    ['new', icon('clock', 'sm'), 'آخر الإعلانات المنشورة والمحدّثة'],
+    ['near', icon('pin', 'sm'), `من موقعك (${hoodLabel(S.hood)})`],
+    ['deal', '🔥', 'اللي سعرها أقل من المعتاد في سوق تطلع أول'],
+    ['cheap', '↓', 'من الأرخص للأغلى'],
+    ['exp', '↑', 'من الأغلى للأرخص'],
+  ];
+  const sortRows = (cur, act) => SORT_UI().map(([k, e, sub]) => `<button class="opt sort-opt ${cur === k ? 'on' : ''}" data-action="${act}" data-v="${k}" aria-pressed="${cur === k}"><span class="e">${e}</span><span><b>${SORTS[k][0]}</b><span>${sub}</span></span><span class="rg-radio ${cur === k ? 'on' : ''}"></span></button>`).join('');
+
+  h2FilterSheet = function () {
+    const cur = h2SortKey() === 'auto' || h2SortKey() === 'fresh' ? 'new' : h2SortKey(), v = h2View();
+    openSheet(`<div class="sh-head"><h3>الترتيب والعرض</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+      <div class="f-grp"><h4>رتّب الإعلانات حسب</h4><div class="sort-list">${sortRows(cur, 'h2-sort')}</div></div>
+      <div class="f-grp"><h4>طريقة العرض</h4><div class="wrap-opts">${[['list', 'قائمة'], ['grid', 'شبكة'], ['big', 'صور كبيرة']].map(([k, n]) => `<button class="chip sm ${v === k ? 'on' : ''}" data-action="h2-view" data-v="${k}">${n}</button>`).join('')}</div></div>
+      <button class="opt" data-action="h2-adv"><span class="e">${icon('sliders', 'sm')}</span><span><b>تصفية الإعلانات</b><span>حدّد السعر والقسم والموديل والحالة والمسافة</span></span>${icon('chev', 'xs')}</button>
+      <button class="btn block big h2-primary" data-action="close-sheet">تم</button>`);
+  };
+  ACTIONS['home-sort'] = () => h2FilterSheet();
+  // results page: a sheet with the same five choices instead of cycling blindly on each tap
+  ACTIONS['r-sort'] = () => {
+    const o = curOv('results'); if (!o) return;
+    const cur = ['auto', 'fresh'].includes(o.data.f.sort) ? 'new' : o.data.f.sort;
+    openSheet(`<div class="sh-head"><h3>رتّب النتائج حسب</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div><div class="sort-list">${sortRows(cur, 'r-sort-set')}</div>`);
+  };
+  ACTIONS['r-sort-set'] = d => { const o = curOv('results'); if (!o) return; o.data.f.sort = d.v; closeSheet(); haptic(5); OVR.results.refresh(o, true); };
 }, 0));

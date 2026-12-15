@@ -1452,7 +1452,7 @@ function renderProfile() {
     <div class="pcard">
       <div class="p-top">
         <button class="p-ava" data-action="photo-sheet" aria-label="الصورة الشخصية">${avaHTML(USER.name, 'lg')}<span class="p-cam">${icon('camera', 'xs')}</span></button>
-        <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p class="p-meta">${myRating() ? `<span class="p-rate">${icon('star', 'xs')}<b class="num">${myRating()}</b></span>` : '<span class="p-new">حساب جديد</span>'}<span class="p-since">عضو منذ ${USER.since}</span></p></div>
+        <div style="flex:1;min-width:0" class="p-name-tap" data-action="edit-profile" role="button" tabindex="0" aria-label="تعديل الملف الشخصي"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p class="p-meta">${myRating() ? `<span class="p-rate">${icon('star', 'xs')}<b class="num">${myRating()}</b></span>` : '<span class="p-new">حساب جديد</span>'}<span class="p-since">عضو منذ ${USER.since}</span></p></div>
         <button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button>
       </div>
       <button class="p-hood" data-action="my-loc" aria-label="حدّث حيّك من موقعك">${icon('pin', 'xs')}<span class="p-hood-n">${esc(hoodLabel(S.hood))}</span><em>تحديث</em></button>
@@ -1860,8 +1860,8 @@ function openFilterSheet(base) {
         <span>—</span>
         <input class="input num" name="maxPrice" type="number" inputmode="numeric" placeholder="إلى" value="${f.maxPrice || ''}">
       </div></div>
-      ${grp('المسافة من حي ' + S.hood, 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
-      <div class="f-grp"><h4>المدينة والحي</h4>
+      ${grp('المسافة منك (من ' + hoodLabel(S.hood) + ')', 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
+      <div class="f-grp" id="fLocGrp" ${f.radius ? 'hidden' : ''}><h4>المدينة والحي</h4>
         <input type="hidden" name="city" value="${esc(f.city || '')}"><input type="hidden" name="hood" value="${esc(f.hood || '')}">
         <div class="loc-pick" id="fLocSel"></div>
         <div class="f-search">${icon('search', 'xs')}<input class="input" id="fLocQ" placeholder="اكتب اسم المدينة أو الحي… (مثلاً: جدة، النرجس)" autocomplete="off"></div>
@@ -1870,9 +1870,7 @@ function openFilterSheet(base) {
       ${grp('حالة السلعة', 'cond', [[null, 'الكل'], ...CONDITIONS.map(c => [c, c])])}
       ${grp('تاريخ النشر', 'age', [[null, 'أي وقت'], ...Object.entries(AGE_LBL)])}
       ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
-      ${grp('الترتيب', 'sort', Object.entries(SORTS).map(([k, [n]]) => [k, k === 'auto' ? 'الكل (الأنسب)' : n]))}
       <div class="f-grp"><div class="set-card">
-        <div class="set-row"><span class="sb"><b>اللي أكّد البائع إنه موجود للحين</b></span><button type="button" class="switch ${f.confirmed ? 'on' : ''}" data-fsw="confirmed" role="switch" aria-checked="${f.confirmed}" aria-label="متوفر اليوم فقط"></button></div>
         <div class="set-row"><span class="sb"><b>أسعار اللقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
       </div></div>
       <div class="f-actions"><button type="button" class="btn" id="fReset">مسح الكل</button><button class="btn lime grow" id="fApply">عرض النتائج</button></div>
@@ -1900,6 +1898,8 @@ function openFilterSheet(base) {
           if (k === 'cat') { form.dataset.catTouched = 1; f.brand = f.model = f.yearMin = f.yearMax = null; }
           if (k === 'brand') f.model = null;
           if (k === 'cat' || k === 'brand') $('#fTaxo', sh).innerHTML = taxoFilterHTML(f);
+          // a distance from you and a chosen city/district are two answers to one question: show one at a time
+          if (k === 'radius') { const g = $('#fLocGrp', sh); if (g) g.hidden = !!f.radius; if (f.radius) { form.city.value = ''; form.hood.value = ''; } }
           $$(`[data-fk="${k}"]`, sh).forEach(x => x.classList.toggle('on', x.dataset.fv === raw));
           haptic(5); count();
         }

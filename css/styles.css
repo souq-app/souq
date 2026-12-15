@@ -3048,3 +3048,13 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 /* «أرفق صورة» in a request: a full-width dashed drop area, not a small chip */
 .rq-photo-add > .btn { width: 100%; min-height: 64px; justify-content: center; gap: 8px; border: 1.5px dashed var(--line, #d6d6cf); background: transparent; color: var(--text); font-weight: 600; border-radius: 16px; }
 .rq-photo-add { margin: 4px 0 16px; }
+/* sort list: one radio row per choice */
+.sort-list { display: grid; gap: 6px; }
+.sort-list .opt { align-items: center; }
+.sort-list .opt .e { font-size: 18px; }
+.sort-list .opt.on { box-shadow: inset 0 0 0 1.5px var(--text); }
+.sort-list .rg-radio { margin-inline-start: auto; flex: none; }
+/* profile/seller stats: as many equal columns as there are numbers (3 boxes no longer hug the right edge) */
+.stats { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.p-name-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.p-name-tap:active { opacity: .6; }
