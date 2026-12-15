@@ -4,7 +4,7 @@
 //   3. small per-site hints (Haraj city, price)       4. visible page text (client parses it like «الصق إعلان»)
 // The client never shows an error: whatever is missing it asks for, and if nothing came back it opens the paste box.
 // Deploy: supabase functions deploy import-listing   (needs supabase/009_import.sql first)
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -136,7 +136,7 @@ Deno.serve(async req => {
       return json({ ok: true, status: r.status, len: html.length, hasArticle: html.includes('post-article'), title: res.title, desc: res.desc,
         images: (res.images as string[]).length, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], layers: res.layers, realestate: !!res.realestate,
         ...(body.photos ? await (async () => { const t = Date.now(), ph = (await Promise.all((res.images as string[]).map(s => fetchImage(s)))).filter(Boolean); return { photosOk: ph.length, photoKB: Math.round(ph.reduce((a, p) => a + p.length, 0) / 1024), photoMs: Date.now() - t }; })() : {}),
-        ...(body.db ? await (async () => { const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })(); const { count, error } = await createClient(Deno.env.get('SUPABASE_URL')!, k).from('import_log').select('id', { count: 'exact', head: true }); return { db: error ? 'ERR ' + (error.message || error.code) : 'ok ' + count, keyKind: k.slice(0, 7) }; })() : {}) });
+        ...(body.db ? await (async () => { const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })(); const { count, error } = await createClient(Deno.env.get('SUPABASE_URL')!, k).from('import_log').select('id', { count: 'exact', head: true }); return { db: error ? 'ERR ' + JSON.stringify(error).slice(0, 200) : 'ok ' + count, keyKind: k.slice(0, 7), hasLegacy: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') }; })() : {}) });
     } catch (e) { return json({ ok: false, reason: 'fetch', error: String((e as Error).message || e).slice(0, 120) }); }
   }
   const key =Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })();
