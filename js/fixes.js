@@ -1854,7 +1854,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       try { state = (await navigator.permissions?.query({ name: 'geolocation' }))?.state || 'prompt'; } catch { }
       const blocked = denied && state === 'denied';
       const android = /Android/i.test(navigator.userAgent);
-      const steps = android
+      const steps = (typeof IS_EN !== 'undefined' && IS_EN) ? (android
+        ? ['Open <b>Settings</b> → <b>Apps</b> → <b>Souq</b>', 'Tap <b>Permissions</b> → <b>Location</b>', 'Choose “<b>Allow only while using the app</b>”', 'Make sure <b>Location</b> is on in the quick settings panel']
+        : ['Open <b>Settings</b> → <b>Souq</b>', 'Tap <b>Location</b>', 'Choose “<b>While Using the App</b>”', 'Make sure <b>Location Services</b> is on: Settings → Privacy &amp; Security'])
+        : android
         ? ['افتح <b>الإعدادات</b> ← <b>التطبيقات</b> ← <b>سوق</b>', 'اختر <b>الأذونات</b> ← <b>الموقع</b>', 'اختر «<b>السماح أثناء استخدام التطبيق</b>»', 'وتأكد إن <b>الموقع</b> شغّال من الشريط العلوي في جوالك']
         : ['افتح <b>الإعدادات</b> ← <b>سوق</b>', 'اضغط <b>الموقع</b>', 'اختر «<b>أثناء استخدام التطبيق</b>»', 'وتأكد إن <b>خدمات الموقع</b> شغّالة: الإعدادات ← الخصوصية والأمان'];
       openSheet(`<div class="note-sh">
