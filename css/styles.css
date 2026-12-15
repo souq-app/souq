@@ -2946,3 +2946,19 @@ html[data-fs="lg"] .ov-details .d-bar .btn.dark, html[data-fs="xl"] .ov-details 
 .p-complete .pc-items .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
 /* empty-state rows in «حسابي»: two sentences stack on their own lines (never glued «للحين.اضغط») */
 #screen[data-tab="profile"] .empty br { display: inline !important; }
+/* round 39: profile header — status pill + member-since on one line; the neighbourhood on its own line as a clear «تغيير» button */
+.pcard .p-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--text2); white-space: nowrap; }
+.pcard .p-new { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line2); color: var(--text); font-size: 11px; font-weight: 800; }
+.pcard .p-rate { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px; border-radius: 999px; background: #fff6d9; color: #8a6200; font-size: 12px; font-weight: 800; }
+.pcard .p-rate svg { width: 13px; height: 13px; fill: #f2b01e; stroke: #f2b01e; }
+html.dark .pcard .p-rate { background: #3a2f10; color: #ffd66b; }
+.pcard .p-hood { display: flex; align-items: center; gap: 5px; max-width: 100%; margin-top: 7px; padding: 0; background: none; border: 0; color: var(--text2); font: inherit; font-size: 12px; cursor: pointer; text-align: start; }
+.pcard .p-hood svg { flex: none; color: var(--lime-t); }
+.pcard .p-hood-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard .p-hood em { flex: none; font-style: normal; font-weight: 800; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line2); }
+.bday-hint { display: flex; align-items: center; gap: 5px; }
+.bday-hint svg { flex: none; color: var(--muted); }
+.pcard .p-meta { flex-wrap: wrap; row-gap: 4px; }
+.pcard .p-hood { width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--card2); }
+.pcard .p-hood em { margin-inline-start: auto; padding-inline-start: 8px; }
+#screen .stats .stat span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.3; }

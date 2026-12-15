@@ -50,7 +50,7 @@ const ICONS = {
   compare: '<rect x="3" y="4" width="7" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="14" y="4" width="7" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',
   fontsize: '<path d="M4 7V5h16v2M9 19h6M12 5v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  spark: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  spark: '<g transform="translate(-1.75 0.35)"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></g>', // optically centred (the small star pulls the shape right)
   plus: '<path d="M12 5v14M5 12h14"/>',
   plusc: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>',
@@ -1371,9 +1371,10 @@ function renderProfile() {
     <div class="pcard">
       <div class="p-top">
         <button class="p-ava" data-action="photo-sheet" aria-label="الصورة الشخصية">${avaHTML(USER.name, 'lg')}<span class="p-cam">${icon('camera', 'xs')}</span></button>
-        <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p>${myRating() ? `⭐ ${myRating()}` : '🆕 حساب جديد'} · عضو منذ ${USER.since} · حي ${S.hood}</p></div>
+        <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p class="p-meta">${myRating() ? `<span class="p-rate">${icon('star', 'xs')}<b class="num">${myRating()}</b></span>` : '<span class="p-new">حساب جديد</span>'}<span class="p-since">عضو منذ ${USER.since}</span></p></div>
         <button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button>
       </div>
+      <button class="p-hood" data-action="pick-hood" aria-label="غيّر حيّك">${icon('pin', 'xs')}<span class="p-hood-n">${esc(hoodLabel(S.hood))}</span><em>تغيير</em></button>
       ${S.account.bio ? `<p class="p-bio">${esc(S.account.bio)}</p>` : ''}
       <div class="stats">
         <div class="stat"><b>${numShort(act.length)}</b><span>إعلانات نشطة</span></div>

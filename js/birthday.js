@@ -20,7 +20,7 @@
         <select class="input" name="bday_m" aria-label="الشهر"><option value="">الشهر</option>${MONTHS.map((n, i) => `<option value="${i + 1}" ${m === i + 1 ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <select class="input" name="bday_y" aria-label="السنة"><option value="">السنة</option>${Array.from({ length: Y - 1930 - 9 }, (_, i) => Y - 10 - i).map(v => `<option value="${v}" ${yr === v ? "selected" : ""}>${v}</option>`).join("")}</select>
       </div>
-      <p class="bday-hint">🎂 عشان نشاركك فرحتك بيوم ميلادك. ما يشوفه أحد غيرك، والسنة اختيارية.</p>
+      <p class="bday-hint">${icon('eyeOff', 'xs')} ما يشوفه أحد غيرك</p>
     </div>`;
   }
 
