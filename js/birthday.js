@@ -83,8 +83,8 @@
     save(true);
     if (typeof refreshAll === 'function') refreshAll();
     setTimeout(() => {
-      openSheet(`<div class="bday-sh bday-calm">
-        <div class="bday-ic">${icon('heart')}</div>
+      openSheet(`<div class="note-sh bday-calm">
+        <div class="note-ic">${icon('heart')}</div>
         <h3>يوم ميلادك اليوم${name ? ' يا ' + esc(name) : ''}</h3>
         <p>نسأل الله لك عمراً مديداً على طاعته، وأن يجعل أيامك القادمة عامرة بالخير والصحة والعافية، ويرزقك رزقاً واسعاً، ويكتب لك الخير حيث كان.</p>
         <button class="btn lime block big" data-action="bday-ok">آمين، جزاكم الله خير</button>

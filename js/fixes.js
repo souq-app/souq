@@ -1847,14 +1847,24 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (r.acc > 150) toast('📍 الدقة ضعيفة — تأكد إنه حيّك');
     } catch (e) {
       // No manual pick: your neighbourhood only changes from your real location. Explain, keep it as is, offer a retry.
+      // A web page can't open the phone's settings app, so: if the browser can still ask → one tap asks again;
+      // if it's blocked → the exact steps for this device (iPhone / Android / computer), then «جرّب الحين».
       const denied = e?.code === 1;
-      openSheet(`<div class="loc-deny">
-        <div class="bday-ic">${icon('pin')}</div>
-        <h3>${denied ? 'ما سمحت بالوصول للموقع' : 'ما قدرنا نحدد موقعك'}</h3>
-        <p>${denied ? 'عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من إعدادات جوالك، وبعدها اضغط «حاول مرة ثانية».' : 'تأكد إن الموقع (GPS) شغّال في جوالك وإنك متصل بالنت، وبعدها حاول مرة ثانية.'}</p>
-        <p class="loc-keep">${icon('check', 'xs')} حيّك باقي زي ما هو: <b>${esc(hoodLabel(S.hood))}</b></p>
-        <button class="btn lime block" data-action="my-loc-retry">حاول مرة ثانية</button>
-        <button class="btn block outline" data-action="close-sheet" style="margin-top:8px">تمام</button>
+      let state = 'prompt';
+      try { state = (await navigator.permissions?.query({ name: 'geolocation' }))?.state || 'prompt'; } catch { }
+      const blocked = denied && state === 'denied';
+      const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
+      const steps = ios ? ['في Safari اضغط «<b>aA</b>» جنب عنوان الموقع فوق', 'اختر «<b>إعدادات موقع الويب</b>»', 'من «<b>الموقع</b>» اختر «<b>سماح</b>»', 'ولو ما ضبط: الإعدادات ← الخصوصية والأمان ← <b>خدمات الموقع</b> ← Safari ← «أثناء الاستخدام»']
+        : android ? ['اضغط رمز <b>الإعدادات</b> جنب عنوان الموقع فوق', 'اختر «<b>الأذونات</b>» ← «<b>الموقع</b>»', 'اختر «<b>سماح</b>»', 'وتأكد إن <b>الموقع</b> شغّال من الشريط العلوي في جوالك']
+        : ['اضغط رمز <b>القفل</b> جنب عنوان الموقع فوق', 'من «<b>الموقع</b>» اختر «<b>سماح</b>»', 'وبعدها ارجع هنا'];
+      openSheet(`<div class="note-sh">
+        <div class="note-ic">${icon('pin')}</div>
+        <h3>${blocked ? 'الموقع مقفل لسوق' : denied ? 'نحتاج إذنك للموقع' : 'ما قدرنا نحدد موقعك'}</h3>
+        <p>${blocked ? `عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من ${ios ? 'جوالك' : android ? 'جوالك' : 'المتصفح'}:` : denied ? 'نستخدم موقعك مرة وحدة عشان نعرف حيّك بس، وما نتابعك.' : 'تأكد إن الموقع (GPS) شغّال في جوالك وإنك متصل بالنت.'}</p>
+        ${blocked ? `<ol class="note-steps">${steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>` : ''}
+        <p class="note-keep">${icon('check', 'xs')} <span>حيّك باقي زي ما هو: <b>${esc(hoodLabel(S.hood))}</b></span></p>
+        <button class="btn lime block" data-action="my-loc-retry">${blocked ? 'سمحت، جرّب الحين' : denied ? 'اسمح بالموقع' : 'حاول مرة ثانية'}</button>
+        <button class="btn block outline" data-action="close-sheet">مو الحين</button>
       </div>`);
     } finally { if (lbl?.isConnected) lbl.textContent = old; }
   };

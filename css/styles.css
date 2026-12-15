@@ -2983,3 +2983,24 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .loc-deny p { color: var(--text2); line-height: 1.8; font-size: 14px; }
 .loc-deny .loc-keep { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 16px; padding: 10px; border-radius: 12px; background: var(--card2); font-size: 13px; color: var(--text); }
 .loc-deny .loc-keep svg { color: var(--lime-t); flex: none; }
+/* round 41: one layout for every explanation / greeting sheet — icon tile, title, short text, actions */
+.note-sh { text-align: center; padding: 6px 4px 0; }
+.note-sh .note-ic { width: 60px; height: 60px; margin: 2px auto 14px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); color: var(--lime-t); }
+.note-sh .note-ic svg { width: 26px; height: 26px; }
+.note-sh h3 { font-size: 18px; font-weight: 800; line-height: 1.45; margin: 0 auto 8px; max-width: 30ch; text-wrap: balance; }
+.note-sh > p { font-size: 14px; line-height: 1.85; color: var(--text2); margin: 0 auto; max-width: 34ch; text-wrap: pretty; }
+.note-sh .note-steps { text-align: start; margin: 14px 0 0; padding: 12px 14px; list-style: none; counter-reset: st; border-radius: 14px; background: var(--card2); display: grid; gap: 8px; }
+.note-sh .note-steps li { counter-increment: st; display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.7; color: var(--text); }
+.note-sh .note-steps li::before { content: counter(st); flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 800; }
+.note-sh .note-keep { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line2); font-size: 13px; color: var(--text2); max-width: none; }
+.note-sh .note-keep svg { flex: none; color: var(--lime-t); }
+.note-sh .note-keep b { color: var(--text); }
+.note-sh .btn { margin-top: 16px; }
+.note-sh .btn + .btn { margin-top: 8px; }
+/* round 41: notifications — rows grow with their text (long greetings overlapped), icon top-aligned */
+.notif { height: auto !important; min-height: 64px; align-items: flex-start; }
+.notif > span:not(.e) { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.notif p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--text); text-wrap: pretty; }
+.notif > span:not(.e) > span { font-size: 12px; color: var(--muted); }
+/* steps: bold words stay inline inside the step text */
+.note-sh .note-steps li > span { flex: 1; min-width: 0; }
