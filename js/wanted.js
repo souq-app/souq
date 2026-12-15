@@ -272,10 +272,11 @@ function simulateReqResponse(r) {
 /* ── «طلباتي» في حسابي ── */
 function myRequestsHTML() {
   const mine = (S.buyerRadars || []).filter(reqMine);
-  return `<div class="sec" style="margin-top:0"><h2 style="font-size:16px">طلباتي المنشورة</h2><button class="c link pad" data-action="req-new">+ طلب جديد</button></div>
+  // Empty: one message + one call to action (no header row repeating it). With requests: header + «+ طلب جديد».
+  return `${mine.length ? `<div class="sec" style="margin-top:0"><h2 style="font-size:16px">طلباتي المنشورة</h2><button class="c link pad" data-action="req-new">+ طلب جديد</button></div>` : ''}
     ${mine.length ? `<div class="w-list mine">${mine.map(r => `<div class="w-row" data-action="req-open" data-id="${r.id}" role="button"><span class="w-ico">${reqIco(r)}</span>
       <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${timeAgo(r.createdAt)}</span><span class="${r.responses.length && !r.done ? 'w-match' : ''}">${r.done ? '✓ مغلق' : r.responses.length ? `📨 ${r.responses.length} عروض وصلتك` : 'بانتظار العروض…'}</span></div>${icon('chevL', 'xs')}</div>`).join('')}</div>`
-      : `<div class="empty" style="padding:14px 18px">ما رفعت طلبات. تدوّر على شي أو تحتاج خدمة؟<br><button class="link" data-action="req-new">اطلبه الحين</button></div>`}`;
+      : `<div class="empty"><div class="e">🔎</div>ما رفعت طلبات. تدوّر على شي أو تحتاج خدمة؟<br><button class="link" data-action="req-new">اطلبه الحين</button></div>`}`;
 }
 
 /* ── الطلبات على الخريطة ── */
