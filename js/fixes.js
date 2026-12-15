@@ -1604,7 +1604,9 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   if (typeof GATED_ACTS !== 'undefined') GATED_ACTS['import-link'] = 'عشان تنقل إعلانك';
   const basePaste = EXTRA_FORMS['paste-ad'];
   const canImport = () => typeof CLOUD !== 'undefined' && CLOUD.sb && CLOUD.user;
-  const onlyUrl = raw => { const urls = raw.match(URL_RE) || []; URL_RE.lastIndex = 0; const rest = raw.replace(URL_RE, ' ').trim(); return urls.length && rest.length < 25 ? urls[0] : ''; };
+  // a shared link usually comes with a line like «أعجبني هذا الإعلان في حراج» — keep only the link
+  const firstUrl = raw => (raw.match(/https?:\/\/[^\s]+/i) || raw.match(URL_RE) || [''])[0].replace(/[)\]،.»"']+$/, '');
+  const onlyUrl = raw => { const u = firstUrl(raw); URL_RE.lastIndex = 0; const rest = raw.replace(URL_RE, ' ').trim(); return u && (rest.length < 70 || /أعجبني|شاهد|اطلع|حراج/.test(rest) && rest.length < 140) ? u : ''; };
   const toFile = async src => { const b = await (await fetch(src)).blob(); return new File([b], 'p.jpg', { type: b.type || 'image/jpeg' }); };
 
   // fallback: the paste box, already open, with a calm line — no error wording
@@ -1653,20 +1655,26 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   EXTRA_ACTIONS['import-link'] = () => {
     openSheet(`<h3>🔗 انقل إعلانك</h3><p class="sub">الصق رابط إعلانك من حراج أو أي تطبيق، وننقل العنوان والوصف والسعر والصور بضغطة.</p>
       <form data-form="import-link">
-        <input class="input" name="u" type="url" inputmode="url" dir="ltr" placeholder="https://haraj.com.sa/..." autocomplete="off">
+        <input class="input" name="u" type="text" inputmode="url" dir="ltr" placeholder="https://haraj.com.sa/..." autocomplete="off" autocapitalize="off" spellcheck="false">
         <div class="pa-row"><button type="button" class="chip sm" data-action="import-clip">📋 الصق من الحافظة</button></div>
         <button class="btn lime block" style="margin-top:10px">انقل الإعلان</button>
         <button type="button" class="btn ghost block" data-action="paste-ad" style="margin-top:6px">أو الصق نص الإعلان بدل الرابط</button>
-      </form>`, { onMount(sh) { setTimeout(() => $('input[name=u]', sh)?.focus(), 250); } });
+      </form>`, { onMount(sh) {
+        const i = $('input[name=u]', sh);
+        // pasted share text → keep just the link, so nothing needs deleting by hand
+        const tidy = () => { const u = firstUrl(i.value); if (u && u !== i.value.trim()) i.value = u; };
+        i.addEventListener('paste', () => setTimeout(tidy, 20)); i.addEventListener('input', tidy);
+        setTimeout(() => i.focus(), 250);
+      } });
   };
   EXTRA_ACTIONS['import-clip'] = async () => {
-    try { const t = (await navigator.clipboard.readText() || '').trim(); const i = $('.sheet input[name=u]'); if (t && i) { i.value = t; if (onlyUrl(t) || /^https?:/.test(t)) importLink(onlyUrl(t) || t); } else toast('انسخ رابط إعلانك أول'); }
+    try { const t = (await navigator.clipboard.readText() || '').trim(), u = firstUrl(t); const i = $('.sheet input[name=u]'); if (u && i) { i.value = u; importLink(u); } else toast('انسخ رابط إعلانك أول'); }
     catch { toast('اضغط مطوّل داخل الخانة واختر «لصق»'); }
   };
   EXTRA_FORMS['import-link'] = f => {
     const v = f.u.value.trim();
     if (!v) return toast('الصق رابط إعلانك أول');
-    const u = onlyUrl(v) || (/^https?:\/\//.test(v) ? v : '');
+    const u = firstUrl(v);
     if (!u) { EXTRA_ACTIONS['paste-ad'](); const ta = $('.sheet textarea[name=t]'); if (ta) ta.value = v; return; }
     importLink(u);
   };
