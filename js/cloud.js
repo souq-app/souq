@@ -13,11 +13,29 @@ const CLOUD = {
 /* ── التهيئة ── */
 (function cloudInit() {
   if (!window.supabase?.createClient || typeof CLOUD_CFG === 'undefined') return;
+  // The sign-in must survive a full localStorage (photos and cached ads fill it up). If the refreshed token
+  // can't be written there, the server has already rotated it and the old one stops working → the user is
+  // signed out on the next visit. So: localStorage first, IndexedDB as the spill-over, never a stale copy.
+  const idb = (() => {
+    let dbp; const open = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('souq_auth_db', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+    const run = (mode, fn) => open().then(db => new Promise((ok, no) => { const tx = db.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q?.result); tx.onerror = () => no(tx.error); }));
+    return { get: k => run('readonly', s => s.get(k)).catch(() => null), set: (k, v) => run('readwrite', s => s.put(v, k)).catch(() => { }), del: k => run('readwrite', s => s.delete(k)).catch(() => { }) };
+  })();
+  const authStore = {
+    getItem: async k => { try { const v = localStorage.getItem(k); if (v != null) return v; } catch { } return (await idb.get(k)) ?? null; },
+    setItem: async (k, v) => {
+      try { localStorage.setItem(k, v); idb.del(k); return; }
+      catch { try { localStorage.removeItem(k); } catch { } }   // full: drop the stale copy so it can't be read back
+      await idb.set(k, v);
+      try { localStorage.setItem('souq_auth_on', '1'); } catch { }
+    },
+    removeItem: async k => { try { localStorage.removeItem(k); localStorage.removeItem('souq_auth_on'); } catch { } await idb.del(k); },
+  };
   CLOUD.sb = supabase.createClient(CLOUD_CFG.url, CLOUD_CFG.key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storageKey: 'souq_auth' },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storageKey: 'souq_auth', storage: authStore },
   });
   // قبل ما يرد السيرفر: نعرف من الجلسة المحفوظة إذا هو داخل أو لا
-  try { if (S && S.account) S.account.loggedOut = !localStorage.getItem('souq_auth'); } catch { }
+  try { if (S && S.account) S.account.loggedOut = !localStorage.getItem('souq_auth') && !localStorage.getItem('souq_auth_on'); } catch { }
 })();
 
 const cloudErr = e => {

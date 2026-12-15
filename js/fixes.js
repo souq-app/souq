@@ -1506,17 +1506,17 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const paste = $('.paste-cta', scr), ex = $('.examples', scr);
     const exs = ex ? [...ex.querySelectorAll('.example')].map(b => b.dataset.text) : [];
     paste?.remove(); ex?.remove();
-    // the main way in: one clear button above everything — link or text, from any site
-    if (form && !$('.imp-cta', scr)) form.insertAdjacentHTML('beforebegin', `<button type="button" class="imp-cta" data-action="import-link"><span class="imp-ico">📋</span><span><b>الصق إعلانك</b><small>عندك إعلان في حراج أو مستعمل أو أي موقع؟ الصق رابطه وننقله لك كامل</small></span><span class="imp-go">‹</span></button>`);
+    // one page: the helper box (optional) on top, then the whole form, then publish. The user fills the form;
+    // the helper only pre-fills fields they can see and change.
+    if (bt) bt.innerHTML = '<h1>وش تبي تبيع؟</h1><p>عبّي إعلانك في الخانات تحت 👇</p>';
+    form?.insertAdjacentHTML('beforebegin', `<p class="helper-note">✨ <b>مساعد اختياري:</b> اكتب جملة أو تكلّم، ونعبّي لك الخانات — وأنت راجعها وعدّلها قبل النشر</p>`);
     form?.insertAdjacentHTML('afterend', `<div class="add-quick hs">
       <button class="chip sm" data-action="add-photos">📷 ابدأ بالصور</button>
       ${exs.map(t => `<button class="chip sm" data-action="example" data-text="${esc(t)}">💬 ${esc(t)}</button>`).join('')}</div>`);
-    const panel = $('#draftPanel', scr), pubWrap = panel.nextElementSibling;
-    const empty = !d.auto && !d.title && !d.desc && !d.photos.length && !d.price && !d.cat;
-    if (empty && !ui.addManual) {
-      panel.hidden = true; if (pubWrap) pubWrap.hidden = true;
-      panel.insertAdjacentHTML('beforebegin', `<button class="add-manual" data-action="add-manual">✍️ أو عبّي الإعلان بنفسك خطوة بخطوة</button>`);
-    }
+    const panel = $('#draftPanel', scr);
+    const ph3 = $('.panel-h h3', panel); if (ph3) ph3.innerHTML = 'تفاصيل الإعلان';
+    const tag = $('.ai-tag', panel); if (tag) tag.textContent = '✨ عبّاها المساعد — راجعها';
+    // the form below is already split into simple boxes (photos → title & description → section → price → location → contact)
     // title + description: type straight into them
     const inl = (f, label, val, ph, rows) => `<div class="f-inline" id="fr-${f}"><label for="in-${f}">${label}</label><textarea id="in-${f}" data-f="${f}" rows="${rows}" placeholder="${ph}"${f === 'title' ? ' maxlength="90" enterkeyhint="done"' : ''}>${esc(val || '')}</textarea></div>`;
     $('#fr-title', scr)?.replaceWith(htmlEl(inl('title', 'عنوان الإعلان', d.title, 'مثال: آيفون 13 برو 256 نظيف', 1)));
@@ -1720,3 +1720,58 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['import-clip'] = EXTRA_ACTIONS['import-clip'];
   const gpa = ACTIONS['paste-ad']; ACTIONS['paste-ad'] = (...a) => (isLoggedOut() ? gpa(...a) : EXTRA_ACTIONS['paste-ad'](...a));
 }, 290));
+
+/* ── round 35: how many people saved each ad (♥ count) ──
+   Favorites live in the cloud table `favorites` (011); anyone can read counts through fav_counts(),
+   never who saved. Demo/local ads have no cloud id, so they only count you. */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const FC = window.FAV_COUNTS = {};
+  const isCloud = id => Number.isFinite(+id) && +id >= 100000;
+  const count = id => (FC[id] ?? 0) || (S.favorites.includes(+id) && !isCloud(id) ? 1 : 0);
+  const paint = () => $$('.fav[data-id]').forEach(b => {
+    const n = count(b.dataset.id); let s = b.querySelector('.fav-n');
+    if (!n) { if (s) s.outerHTML = ''; b.classList.remove('has-n'); return; }
+    if (!s) { s = document.createElement('span'); s.className = 'fav-n'; b.append(s); }
+    const txt = n > 999 ? Math.floor(n / 1000) + 'k' : String(n); if (s.textContent !== txt) s.textContent = txt;
+    b.classList.add('has-n');
+  }) || $$('article.h2-row[data-id], article.h2-card[data-id]').forEach(a => {
+    // cards have no heart button: a small «♥ n» next to the price once anyone saved it
+    const n = count(a.dataset.id), pr = $('.h2-pr', a); if (!pr) return; let s = $('.h2-favs', pr);
+    if (!n) { if (s) s.outerHTML = ''; return; }
+    if (!s) { s = document.createElement('span'); s.className = 'h2-favs'; pr.append(s); }
+    const txt = '♥ ' + (n > 999 ? Math.floor(n / 1000) + 'k' : n); if (s.textContent !== txt) s.textContent = txt;
+  });
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(paint, 60); }).observe(document.body, { childList: true, subtree: true });
+  const loadCounts = async () => {
+    if (!CLOUD?.sb) return;
+    const ids = S.listings.map(l => +l.id).filter(isCloud).slice(0, 500); if (!ids.length) return;
+    try {
+      const { data } = await CLOUD.sb.rpc('fav_counts', { ids });
+      ids.forEach(id => { FC[id] = 0; }); (data || []).forEach(r => { FC[r.listing_id] = r.n; }); paint();
+      // favourites saved before this existed: add them once so they count too
+      if (CLOUD.user && !S.favSynced) {
+        const mine = S.favorites.filter(isCloud).map(id => ({ listing_id: +id }));
+        if (mine.length) await CLOUD.sb.from('favorites').upsert(mine, { onConflict: 'user_id,listing_id', ignoreDuplicates: true });
+        S.favSynced = true; save();
+      }
+    } catch (e) { console.warn('fav counts', e); }
+  };
+  const _load = cloudLoadListings;
+  cloudLoadListings = async function () { const r = await _load.apply(this, arguments); loadCounts(); return r; };
+  setTimeout(loadCounts, 1500);
+  const fav = ACTIONS.fav;
+  ACTIONS.fav = (d, el) => {
+    const id = +d.id, was = S.favorites.includes(id);
+    fav(d, el);
+    const now = S.favorites.includes(id); if (now === was) return;
+    if (isCloud(id)) {
+      FC[id] = Math.max(0, (FC[id] || 0) + (now ? 1 : -1));
+      if (CLOUD?.user) {
+        const q = now ? CLOUD.sb.from('favorites').upsert({ listing_id: id }, { onConflict: 'user_id,listing_id', ignoreDuplicates: true })
+          : CLOUD.sb.from('favorites').delete().eq('listing_id', id).eq('user_id', CLOUD.user.id);
+        q.then(({ error }) => error && console.warn('fav sync', error));
+      }
+    }
+    paint();
+  };
+}, 300));

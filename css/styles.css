@@ -2851,3 +2851,11 @@ html[data-fs="lg"] #screen .h2-one .h2-who, html[data-fs="xl"] #screen .h2-one .
 .imp-cta b { display: block; font-size: 17px; }
 .imp-cta small { display: block; opacity: .75; font-size: 12.5px; line-height: 1.5; margin-top: 2px; }
 .imp-cta .imp-go { margin-inline-start: auto; font-size: 22px; opacity: .6; flex: none; }
+/* round 35: one-page ad form */
+.helper-note { margin: 0 18px 8px; font-size: 12.5px; line-height: 1.6; opacity: .8; }
+.f-sec { margin: 18px 0 6px; padding: 0 2px; font-size: 14px; font-weight: 800; }
+.panel .f-sec:first-of-type { margin-top: 6px; }
+/* round 35: heart count */
+.fav.has-n { width: auto; min-width: 34px; padding: 0 9px 0 8px; gap: 4px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
+.fav .fav-n { font-size: 12px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.h2-favs { margin-inline-start: auto; font-size: 11.5px; font-weight: 800; color: var(--hot, #e5484d); white-space: nowrap; font-variant-numeric: tabular-nums; }
