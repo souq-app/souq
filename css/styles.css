@@ -2793,3 +2793,48 @@ html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
 .view-bar{min-width:0}
 .view-bar > .chip{min-width:0;flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .view-bar{flex-wrap:wrap;row-gap:6px}
+
+/* ===== round 32 ===== */
+.no-anim .overlay, .no-anim .layer, .no-anim #sheet-root, .no-anim #sheet-root * { transition: none !important; animation: none !important; }
+.sw-next > *, .sw-prev > * { transition: transform .13s ease, opacity .13s ease; opacity: 0; }
+.sw-next > * { transform: translateX(44px); }
+.sw-prev > * { transform: translateX(-44px); }
+.sw-in-next > * { animation: swInN .28s var(--ease) both; }
+.sw-in-prev > * { animation: swInP .28s var(--ease) both; }
+@keyframes swInN { from { transform: translateX(-44px); opacity: 0; } }
+@keyframes swInP { from { transform: translateX(44px); opacity: 0; } }
+html[dir="ltr"] .sw-next > * { transform: translateX(-44px); }
+html[dir="ltr"] .sw-prev > * { transform: translateX(44px); }
+.thread-foot:focus-within { padding-bottom: 8px; }
+.cp-tb { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.cp-go { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+/* sell page */
+#screen .quick-in { display: flex; align-items: center; gap: 6px; }
+.q-mic { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; border: 0; background: var(--lime); color: var(--lime-ink); cursor: pointer; }
+.add-quick { display: flex; gap: 8px; padding: 10px 18px 2px; overflow-x: auto; scrollbar-width: none; }
+.add-quick::-webkit-scrollbar { display: none; }
+.add-quick .chip { flex: none; max-width: 270px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.add-manual { display: block; width: calc(100% - 36px); margin: 16px 18px 8px; padding: 14px; border-radius: 16px; border: 1.5px dashed var(--line); background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.f-inline { padding: 10px 14px 12px; border-bottom: 1px solid var(--line); }
+.f-inline label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+.f-inline textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; resize: none; overflow: hidden; }
+.f-inline textarea:focus { outline: none; border-color: var(--lime); }
+.f-inline:first-of-type { border-top: 0; }
+.photos .ph { position: relative; cursor: pointer; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.photos .ph img { pointer-events: none; }
+.ph-n { position: absolute; bottom: 5px; inset-inline-start: 5px; padding: 1px 7px; border-radius: 8px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.ph.lift { z-index: 5; box-shadow: 0 14px 30px rgba(0, 0, 0, .4); transition: none; }
+.photos.sorting { scroll-snap-type: none; }
+.ph-tip { margin: -4px 0 8px; font-size: 12px; color: var(--muted); }
+.phv img { display: block; width: 100%; max-height: 58vh; object-fit: contain; border-radius: 16px; background: #000; }
+.phv-b { display: grid; gap: 10px; margin-top: 14px; }
+.ph-del { color: #ff453a; }
+.ph-del.sure { background: #ff453a; color: #fff; }
+/* r32: big font — the bottom bar no longer uses zoom (iPhone missed taps on it); bigger labels/icons instead */
+html[data-fs] .tabbar { zoom: 1 !important; }
+html[data-fs="lg"] .tab { font-size: 12.5px; height: 66px; }
+html[data-fs="xl"] .tab { font-size: 13.5px; height: 70px; }
+html[data-fs="lg"] .tab .ti, html[data-fs="xl"] .tab .ti { transform: scale(1.15); }
+/* r32: big font — the seller name keeps its place (time/distance wrap to a second line) */
+html[data-fs="lg"] #screen .h2-one, html[data-fs="xl"] #screen .h2-one { grid-template-columns: auto auto; justify-content: start; column-gap: 10px; row-gap: 3px; }
+html[data-fs="lg"] #screen .h2-one .h2-who, html[data-fs="xl"] #screen .h2-one .h2-who { grid-column: 1 / -1; }

@@ -39,19 +39,26 @@
   }, 0));
 
   /* ── 2) iPhone mic: after recognition ends, open+close the mic once so iOS drops the orange dot ── */
-  let micReset = false;
-  const releaseMic = async () => {
-    if (!micReset) return; micReset = false;
-    if (document.querySelector('#sheet-root .voice')) return;
-    if (typeof rec !== 'undefined' && rec.mr && rec.mr.state === 'recording') return;
-    try { const p = await navigator.permissions?.query({ name: 'microphone' }); if (!p || p.state !== 'granted') return; } catch { return; }
-    try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); } catch { }
+  /* (round 32) no more open+close trick (it re-lit the dot); every recognizer and mic stream is tracked
+     and killed the moment the voice sheet closes, the tab/page changes or the app goes to background */
+  const RECS = new Set(), STREAMS = new Set();
+  const voiceOpen = () => !!document.querySelector('#sheet-root .voice');
+  const noteRec = () => typeof rec !== 'undefined' && rec.mr && rec.mr.state === 'recording';
+  window.souqMicKill = (force = false) => {
+    if (!force && voiceOpen()) return;
+    RECS.forEach(r => { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch { } }); RECS.clear();
+    if (!force && noteRec()) return;
+    STREAMS.forEach(s => s.getTracks().forEach(t => { try { t.stop(); } catch { } })); STREAMS.clear();
   };
+  const gum2 = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
+  if (gum2) navigator.mediaDevices.getUserMedia = async c => { const s = await gum2(c); STREAMS.add(s); return s; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) window.souqMicKill(true); });
+  window.addEventListener('pagehide', () => window.souqMicKill(true));
   ['SpeechRecognition', 'webkitSpeechRecognition'].forEach(n => {
     const SR = window[n]; if (!SR) return;
     const W = function (...a) {
-      const r = new SR(...a);
-      r.addEventListener?.('end', () => { micReset = true; setTimeout(releaseMic, 700); });
+      const r = new SR(...a); RECS.add(r);
+      r.addEventListener?.('end', () => setTimeout(() => { try { r.abort(); } catch { } RECS.delete(r); }, 50));
       return r;
     };
     W.prototype = SR.prototype;
@@ -1256,7 +1263,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const L = list(), cat = cmpCat();
       const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="شيل">✕</button>
         <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
-        <b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span></div>`;
+        <button class="cp-tb" data-action="open" data-id="${l.id}"><b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span><small class="cp-go">افتح الإعلان ‹</small></button></div>`;
       const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${esc(kind(L[0]))} ثاني</small></button>`;
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>🔀 مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</h2></div>
         <div class="scroll"><div class="cp-body">
@@ -1371,3 +1378,222 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _r = OVR.cmp.render;
   OVR.cmp.render = function (o) { const r = _r.apply(this, arguments); o.el.querySelector('[data-action="cp-clear"]')?.remove(); return r; };
 }, 270));
+
+/* =========================================================
+   round 32 — user test notes: phone back-swipe goes back exactly one step (no double snapshot),
+   swipe to next/previous listing, double-tap guard, WhatsApp opens the normal app,
+   simpler «sell» page, inline title/description, photo preview + long-press reorder
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const NOANIM = fn => {
+    document.documentElement.classList.add('no-anim');
+    try { fn(); } finally { setTimeout(() => document.documentElement.classList.remove('no-anim'), 90); }
+  };
+
+  /* 1) history: one entry per open page/sheet, so the iPhone edge swipe (or Android back) goes back one step.
+        When the browser already animated its own snapshot, our page closes instantly (no second animation). */
+  let navDepth = navGuard ? 1 : 0;
+  const want = () => stack.length + (sheetOn ? 1 : 0);
+  navSync = function () {
+    const w = want();
+    while (navDepth < w) { navDepth += 1; history.pushState({ souq: navDepth }, ''); }
+    if (navDepth > w) { const n = navDepth - w; navDepth = w; navSkip = true; history.go(-n); }
+    navGuard = navDepth > 0;
+  };
+  window.addEventListener('popstate', e => {
+    if (navSkip) return; // our own history.go(); the older handler clears the flag
+    const idx = e.state?.souq || 0;
+    navDepth = idx;
+    if (want() > idx) NOANIM(() => { let g = 12; while (want() > idx && g--) { if (sheetOn) closeSheet(true); else if (stack.length) pop(); } });
+    navSkip = true; queueMicrotask(() => { navSkip = false; }); // the older popstate handler must not pop again
+    setTimeout(navSync, 0);
+  }, true);
+  // the in-app edge swipe pops without pop(): keep history in step
+  const _uc = updateChrome;
+  updateChrome = function () { const r = _uc.apply(this, arguments); navLater(); return r; };
+
+  /* 2) double taps: the same button twice within 380 ms counts once; the same page is never pushed twice */
+  let lastEl = null, lastT = 0;
+  document.addEventListener('click', e => {
+    const t = e.target.closest?.('[data-action]'); if (!t) return;
+    if (/zoom|step|inc|dec|qty/.test(t.dataset.action)) return;
+    const now = Date.now();
+    if (t === lastEl && now - lastT < 380) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    lastEl = t; lastT = now;
+  }, true);
+  const seqFrom = (el, id) => {
+    if (!el) return null;
+    const ids = [...new Set([...el.querySelectorAll('[data-action="open"][data-id]')].map(b => +b.dataset.id))].filter(i => findL(i));
+    return ids.includes(+id) && ids.length > 1 ? ids : null;
+  };
+  const _push = window.push; let lastPush = { k: '', t: 0 };
+  window.push = function (type, data) {
+    const top = stack.at(-1);
+    if (top && data && data.id != null && top.type === type && String(top.data?.id) === String(data.id)) return top;
+    const k = type + ':' + (data ? (data.id ?? data.q ?? data.f?.q ?? '') : '');
+    if (k === lastPush.k && Date.now() - lastPush.t < 700) return top;
+    lastPush = { k, t: Date.now() };
+    if (type === 'details' && data && !data.seq) {
+      data.seq = seqFrom(top ? top.el : baseEl(), data.id);
+      if (!data.seq && $('#sheet-root .sheet')) data.seq = seqFrom($('#sheet-root .sheet'), data.id);
+    }
+    return _push.apply(this, arguments);
+  };
+
+  /* 3) inside a listing: swipe left/right (away from the screen edges) for the next/previous listing */
+  const hScroller = n => { for (; n && n !== document.body; n = n.parentElement) { if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; if (/gal|hero|media|zoom|leaflet/.test(n.className?.toString?.() || '')) return true; } return false; };
+  const step = (o, dir) => {
+    const seq = o.data.seq; if (!seq) return;
+    const i = seq.indexOf(+o.data.id), j = i + dir;
+    if (i < 0 || j < 0 || j >= seq.length) { toast(dir > 0 ? 'هذا آخر إعلان في القائمة' : 'هذا أول إعلان في القائمة'); return; }
+    haptic(6);
+    o.el.classList.add(dir > 0 ? 'sw-next' : 'sw-prev');
+    setTimeout(() => {
+      o.data.id = seq[j]; o.allComments = false;
+      OVR.details.render(o);
+      $('.scroll', o.el)?.scrollTo(0, 0);
+      o.el.classList.remove('sw-next', 'sw-prev'); o.el.classList.add(dir > 0 ? 'sw-in-next' : 'sw-in-prev');
+      setTimeout(() => o.el.classList.remove('sw-in-next', 'sw-in-prev'), 300);
+    }, 130);
+  };
+  const D = OVR.details, _dr = D.render;
+  D.render = function (o) {
+    const r = _dr.apply(this, arguments);
+    if (!o._sw && o.data.seq) {
+      o._sw = true;
+      let x0 = null, y0 = 0, t0 = 0;
+      o.el.addEventListener('touchstart', e => {
+        const t = e.touches[0];
+        if (e.touches.length > 1 || t.clientX < 36 || t.clientX > innerWidth - 36 || e.target.closest('input, textarea, select') || hScroller(e.target)) { x0 = null; return; }
+        x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+      }, { passive: true });
+      o.el.addEventListener('touchend', e => {
+        if (x0 == null) return;
+        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+        if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
+        step(o, (dx > 0 ? 1 : -1) * (IS_EN ? -1 : 1)); // RTL: the next listing comes from the left
+      }, { passive: true });
+      if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => toast('💡 اسحب يمين أو يسار وتنتقل للإعلان التالي'), 900); }
+    }
+    return r;
+  };
+
+  /* 4) WhatsApp: on phones open the WhatsApp app itself (no Business prompt, no stuck web page) */
+  if (matchMedia('(pointer:coarse)').matches) document.addEventListener('click', e => {
+    const a = e.target.closest?.('a[href*="wa.me/"]'); if (!a || e.defaultPrevented) return;
+    let u; try { u = new URL(a.href); } catch { return; }
+    const phone = u.pathname.replace(/\D/g, ''), text = u.searchParams.get('text') || '';
+    e.preventDefault();
+    let left = false; const away = () => { left = true; };
+    document.addEventListener('visibilitychange', away, { once: true });
+    location.href = 'whatsapp://send?' + (phone ? 'phone=' + phone + (text ? '&' : '') : '') + (text ? 'text=' + encodeURIComponent(text) : '');
+    setTimeout(() => { document.removeEventListener('visibilitychange', away); if (!left && !document.hidden) window.open(a.href, '_blank', 'noopener'); }, 1600);
+  });
+
+  /* 5) the «sell» page: one input with the mic inside it, one row of shortcuts, form folded until needed */
+  const htmlEl = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+  const _ra = renderAdd;
+  renderAdd = function () {
+    const r = _ra.apply(this, arguments);
+    const scr = baseEl(), d = ui.draft; if (!d || !$('#draftPanel', scr)) return r;
+    $$('.appbar *', scr).forEach(n => { if (!n.children.length && n.textContent.trim() === 'أعلن بالصوت') n.textContent = 'أعلن'; });
+    const bt = $('.big-title', scr); if (bt) bt.innerHTML = '<h1>وش تبي تبيع؟</h1><p>تكلّم 🎤 أو اكتب جملة وحدة، ونجهّز لك الإعلان كامل</p>';
+    $('.voice-hero', scr)?.remove();
+    const form = $('.quick-in', scr);
+    if (form && !$('.q-mic', form)) form.insertAdjacentHTML('afterbegin', `<button type="button" class="q-mic" data-action="voice" data-mode="publish" aria-label="تكلّم">${icon('mic', 'sm')}</button>`);
+    const qt = $('#quickText', scr); if (qt) qt.placeholder = 'مثال: كنب 7 مقاعد بـ 2000 في العقيق';
+    const paste = $('.paste-cta', scr), ex = $('.examples', scr);
+    const exs = ex ? [...ex.querySelectorAll('.example')].map(b => b.dataset.text) : [];
+    paste?.remove(); ex?.remove();
+    form?.insertAdjacentHTML('afterend', `<div class="add-quick hs">
+      <button class="chip sm" data-action="add-photos">📷 ابدأ بالصور</button>
+      <button class="chip sm" data-action="paste-ad">📋 الصق إعلان جاهز</button>
+      ${exs.map(t => `<button class="chip sm" data-action="example" data-text="${esc(t)}">💬 ${esc(t)}</button>`).join('')}</div>`);
+    const panel = $('#draftPanel', scr), pubWrap = panel.nextElementSibling;
+    const empty = !d.auto && !d.title && !d.desc && !d.photos.length && !d.price && !d.cat;
+    if (empty && !ui.addManual) {
+      panel.hidden = true; if (pubWrap) pubWrap.hidden = true;
+      panel.insertAdjacentHTML('beforebegin', `<button class="add-manual" data-action="add-manual">✍️ أو عبّي الإعلان بنفسك خطوة بخطوة</button>`);
+    }
+    // title + description: type straight into them
+    const inl = (f, label, val, ph, rows) => `<div class="f-inline" id="fr-${f}"><label for="in-${f}">${label}</label><textarea id="in-${f}" data-f="${f}" rows="${rows}" placeholder="${ph}"${f === 'title' ? ' maxlength="90" enterkeyhint="done"' : ''}>${esc(val || '')}</textarea></div>`;
+    $('#fr-title', scr)?.replaceWith(htmlEl(inl('title', 'عنوان الإعلان', d.title, 'مثال: آيفون 13 برو 256 نظيف', 1)));
+    $('#fr-desc', scr)?.replaceWith(htmlEl(inl('desc', 'الوصف', d.desc, 'الحالة، العمر، سبب البيع، أي ملاحظة تهم المشتري…', 3)));
+    $$('.f-inline textarea', scr).forEach(ta => {
+      grow(ta);
+      ta.addEventListener('input', () => { d[ta.dataset.f] = ta.value; grow(ta); });
+      ta.addEventListener('change', () => { d[ta.dataset.f] = ta.value.trim(); if (typeof updateFairBox === 'function') updateFairBox(); });
+      if (ta.dataset.f === 'title') ta.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } });
+    });
+    // photos: tap = preview, long-press and drag = reorder, number shows the order
+    const box = $('.photos', scr);
+    if (box) {
+      $$('.ph', box).forEach((ph, i) => {
+        ph.querySelector('button')?.remove();
+        ph.dataset.i = i; ph.dataset.action = 'ph-view';
+        ph.insertAdjacentHTML('beforeend', `<span class="ph-n">${i ? i + 1 : '⭐ الرئيسية'}</span>`);
+      });
+      if (d.photos.length > 1 && !$('.ph-tip', panel)) box.insertAdjacentHTML('afterend', '<p class="ph-tip">اضغط الصورة تكبرها وتعدّلها · اضغط مطوّل واسحبها ترتّبها</p>');
+      bindReorder(box);
+    }
+    return r;
+  };
+  ACTIONS['add-manual'] = () => { ui.addManual = true; renderAdd(); setTimeout(() => $('#draftPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+  ACTIONS['add-photos'] = () => { ui.addManual = true; renderAdd(); $('#photoInput')?.click(); };
+
+  let dragged = 0;
+  function bindReorder(box) {
+    let drag = null, timer = 0, sx = 0, sy = 0;
+    const place = (x, y) => { drag.style.transform = 'none'; const r = drag.getBoundingClientRect(); drag.style.transform = `translate(${x - r.left - r.width / 2}px, ${y - r.top - r.height / 2}px) scale(1.08)`; };
+    box.addEventListener('touchstart', e => {
+      const ph = e.target.closest('.ph'); if (!ph || e.touches.length > 1) return;
+      const t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+      clearTimeout(timer);
+      timer = setTimeout(() => { drag = ph; ph.classList.add('lift'); box.classList.add('sorting'); haptic(12); place(sx, sy); }, 300);
+    }, { passive: true });
+    box.addEventListener('touchmove', e => {
+      const t = e.touches[0];
+      if (!drag) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 8) clearTimeout(timer); return; }
+      e.preventDefault();
+      const over = document.elementsFromPoint(t.clientX, t.clientY).find(n => n.classList?.contains('ph') && n !== drag && box.contains(n));
+      if (over) { const r = over.getBoundingClientRect(), mid = r.left + r.width / 2; const after = IS_EN ? t.clientX > mid : t.clientX < mid; if (after) over.after(drag); else over.before(drag); }
+      const br = box.getBoundingClientRect();
+      if (t.clientX < br.left + 34) box.scrollLeft -= 10; else if (t.clientX > br.right - 34) box.scrollLeft += 10;
+      place(t.clientX, t.clientY);
+    }, { passive: false });
+    const end = () => {
+      clearTimeout(timer); if (!drag) return;
+      const old = ui.draft.photos.slice(), order = $$('.ph', box).map(n => +n.dataset.i);
+      drag = null; dragged = Date.now();
+      ui.draft.photos = order.map(i => old[i]).filter(Boolean);
+      renderAdd(); haptic(6);
+    };
+    box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
+    box.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  ACTIONS['ph-view'] = d => {
+    if (Date.now() - dragged < 400) return;
+    const i = +d.i, p = ui.draft?.photos?.[i]; if (!p) return;
+    openSheet(`<div class="phv"><img src="${p}" alt=""></div>
+      <div class="phv-b">${i ? `<button class="btn block" data-action="ph-main" data-i="${i}">⭐ خلها الصورة الرئيسية</button>` : '<p class="hint" style="text-align:center;margin:0">⭐ هذي الصورة الرئيسية — تطلع أول شي في إعلانك</p>'}
+      <button class="btn block ph-del" data-action="ph-del" data-i="${i}">🗑️ احذف الصورة</button>
+      <button class="btn lime block" data-action="close-sheet">تم</button></div>`);
+  };
+  ACTIONS['ph-main'] = d => { const a = ui.draft.photos; a.unshift(a.splice(+d.i, 1)[0]); closeSheet(); renderAdd(); toast('صارت الصورة الرئيسية ⭐'); };
+  ACTIONS['ph-del'] = (d, el) => {
+    if (!el.classList.contains('sure')) { el.classList.add('sure'); el.textContent = 'متأكد؟ اضغط مرة ثانية للحذف'; return; }
+    ui.draft.photos.splice(+d.i, 1); closeSheet(); renderAdd(); toast('انحذفت الصورة');
+  };
+
+  /* 6) mic: shut it the moment the voice sheet closes, the tab changes or another page opens */
+  const _cs = window.closeSheet;
+  window.closeSheet = function () { const had = !!$('#sheet-root .voice'); const r = _cs.apply(this, arguments); if (had) setTimeout(() => window.souqMicKill?.(true), 30); return r; };
+  const _st = setTab;
+  setTab = function () { window.souqMicKill?.(); return _st.apply(this, arguments); };
+  const _p3 = window.push;
+  window.push = function () { window.souqMicKill?.(); return _p3.apply(this, arguments); };
+}, 280));
+
+/* r32b: map / wanted-map cards open on the first tap (the "select first, open on second tap" step felt laggy) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => { centerFirstTap = function () { }; }, 285));

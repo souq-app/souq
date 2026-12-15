@@ -782,6 +782,7 @@ function resultsMsgHTML(m) {
       ${m.tip ? `<p class="tip">${esc(m.tip)}</p>` : ''}
     </div>
     <div class="as-actions">
+      ${m.wantQ ? `<button class="chip sm outline-lime" data-action="sm-want" data-q="${esc(m.wantQ)}">${icon('wanted', 'sm')} ارفع طلبك في مطلوب</button>` : ''}
       <button class="chip sm" data-action="nearby" data-q="${esc(m.q)}">${icon('map')} اعرض على الخريطة</button>
       <button class="chip sm" data-action="as-edit" data-text="${esc(m.q)}">${icon('sliders')} عدّل البحث</button>
       ${catName ? `<button class="chip sm" data-action="results" data-q="${esc(catName)}">${icon(CAT_ICON[m.radar.cat])} أظهر ${catName} فقط</button>` : ''}
@@ -1439,7 +1440,7 @@ OVR.details = {
     const st = $('.scroll', o.el)?.scrollTop || 0;
     const slideIdx = o.slide || 0;
     const showPhone = l.showPhone !== false;
-    const waNum = '966' + l.seller.phone.replace(/^0/, '');
+    const waNum = '966' + (l.seller.phone || '').replace(/^0/, '');
     const waText = encodeURIComponent(`السلام عليكم، بخصوص إعلانك في تطبيق سوق: ${l.title} (${fmt(l.price)} ر.س)`);
     const photos = l.photos?.length ? l.photos : [null];
     const shown = o.allComments ? l.comments : l.comments.slice(0, 2);
