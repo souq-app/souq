@@ -456,12 +456,14 @@ function openDrafts(kind) {
 function boxAddPanel(root) {
   const p = $('#draftPanel', root); if (!p || p.dataset.boxed) return;
   p.dataset.boxed = 1;
-  const groups = [['photos', '📷 الصور'], ['text', '📝 العنوان والوصف'], ['cat', '🏷️ القسم والتفاصيل'], ['price', '💰 السعر'], ['loc', '📍 الموقع والحالة'], ['contact', '📞 التواصل']];
+  // Order (review): photos first (fastest, and the helper reads them) → title → section/details → price (fair-price needs the section) → description (longest, last) → location → contact
+  const groups = [['photos', 'الصور'], ['title', 'العنوان'], ['cat', 'القسم والتفاصيل'], ['price', 'السعر'], ['desc', 'الوصف'], ['loc', 'الموقع والحالة'], ['contact', 'التواصل']];
   const box = {}; groups.forEach(([k, t]) => { box[k] = document.createElement('div'); box[k].className = 'add-box'; box[k].innerHTML = `<h4>${t}</h4>`; });
   const pick = el => {
     if (el.classList.contains('photos')) return 'photos';
     const id = el.id || '';
-    if (/^fr-(title|desc)$/.test(id)) return 'text';
+    if (id === 'fr-title') return 'title';
+    if (id === 'fr-desc') return 'desc';
     if (/^fr-(cat|brand|model|year|km|specs?)/.test(id)) return 'cat';
     if (/^fr-(price|orig|ptype)$/.test(id) || id === 'fairBox') return 'price';
     if (/^fr-(hood|cond)$/.test(id) || el.classList.contains('f-note')) return 'loc';

@@ -3004,3 +3004,8 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .notif > span:not(.e) > span { font-size: 12px; color: var(--muted); }
 /* steps: bold words stay inline inside the step text */
 .note-sh .note-steps li > span { flex: 1; min-width: 0; }
+/* round 41: calmer add header — title, one line with room to breathe, then the helper input */
+#screen[data-tab="add"] .big-title p { margin-top: 6px; line-height: 1.6; color: var(--text2); }
+#screen[data-tab="add"] .helper-note, #screen[data-tab="add"] .add-quick { display: none !important; }
+/* title / description boxes: the section heading already names the field — hide the repeated inner label (kept for screen readers) */
+#draftPanel .add-box #fr-title > label, #draftPanel .add-box #fr-desc > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

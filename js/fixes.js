@@ -1508,10 +1508,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     paste?.remove(); ex?.remove();
     // one page: the helper box (optional) on top, then the whole form, then publish. The user fills the form;
     // the helper only pre-fills fields they can see and change.
-    if (bt) bt.innerHTML = '<h1>وش تبي تبيع؟</h1><p>عبّي إعلانك في الخانات تحت 👇</p>';
-    form?.insertAdjacentHTML('beforebegin', `<p class="helper-note">✨ <b>مساعد اختياري:</b> اكتب جملة أو تكلّم، ونعبّي لك الخانات — وأنت راجعها وعدّلها قبل النشر</p>`);
-    form?.insertAdjacentHTML('afterend', `<div class="add-quick hs">
-      ${exs.map(t => `<button class="chip sm" data-action="example" data-text="${esc(t)}">💬 ${esc(t)}</button>`).join('')}</div>`);
+    // Calm header (review): one title + one line, then the optional helper input. No emoji, no example chips
+    // (the placeholder inside the input already shows an example).
+    if (bt) bt.innerHTML = '<h1>وش تبي تبيع؟</h1><p>اكتب أو تكلّم ونعبّي الخانات لك، أو عبّها بنفسك تحت</p>';
+    void exs;
     const panel = $('#draftPanel', scr);
     const ph3 = $('.panel-h h3', panel); if (ph3) ph3.innerHTML = 'تفاصيل الإعلان';
     const tag = $('.ai-tag', panel); if (tag) tag.textContent = '✨ عبّاها المساعد — راجعها';
@@ -1847,26 +1847,35 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (r.acc > 150) toast('📍 الدقة ضعيفة — تأكد إنه حيّك');
     } catch (e) {
       // No manual pick: your neighbourhood only changes from your real location. Explain, keep it as is, offer a retry.
-      // A web page can't open the phone's settings app, so: if the browser can still ask → one tap asks again;
-      // if it's blocked → the exact steps for this device (iPhone / Android / computer), then «جرّب الحين».
+      // Souq ships as a phone app: if the system can still ask → one tap asks again; if location is blocked for Souq →
+      // the phone's own Settings steps (iPhone / Android) and «افتح الإعدادات» (native shell opens the app's settings page).
       const denied = e?.code === 1;
       let state = 'prompt';
       try { state = (await navigator.permissions?.query({ name: 'geolocation' }))?.state || 'prompt'; } catch { }
       const blocked = denied && state === 'denied';
-      const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/i.test(ua);
-      const steps = ios ? ['في Safari اضغط «<b>aA</b>» جنب عنوان الموقع فوق', 'اختر «<b>إعدادات موقع الويب</b>»', 'من «<b>الموقع</b>» اختر «<b>سماح</b>»', 'ولو ما ضبط: الإعدادات ← الخصوصية والأمان ← <b>خدمات الموقع</b> ← Safari ← «أثناء الاستخدام»']
-        : android ? ['اضغط رمز <b>الإعدادات</b> جنب عنوان الموقع فوق', 'اختر «<b>الأذونات</b>» ← «<b>الموقع</b>»', 'اختر «<b>سماح</b>»', 'وتأكد إن <b>الموقع</b> شغّال من الشريط العلوي في جوالك']
-        : ['اضغط رمز <b>القفل</b> جنب عنوان الموقع فوق', 'من «<b>الموقع</b>» اختر «<b>سماح</b>»', 'وبعدها ارجع هنا'];
+      const android = /Android/i.test(navigator.userAgent);
+      const steps = android
+        ? ['افتح <b>الإعدادات</b> ← <b>التطبيقات</b> ← <b>سوق</b>', 'اختر <b>الأذونات</b> ← <b>الموقع</b>', 'اختر «<b>السماح أثناء استخدام التطبيق</b>»', 'وتأكد إن <b>الموقع</b> شغّال من الشريط العلوي في جوالك']
+        : ['افتح <b>الإعدادات</b> ← <b>سوق</b>', 'اضغط <b>الموقع</b>', 'اختر «<b>أثناء استخدام التطبيق</b>»', 'وتأكد إن <b>خدمات الموقع</b> شغّالة: الإعدادات ← الخصوصية والأمان'];
       openSheet(`<div class="note-sh">
         <div class="note-ic">${icon('pin')}</div>
         <h3>${blocked ? 'الموقع مقفل لسوق' : denied ? 'نحتاج إذنك للموقع' : 'ما قدرنا نحدد موقعك'}</h3>
-        <p>${blocked ? `عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من ${ios ? 'جوالك' : android ? 'جوالك' : 'المتصفح'}:` : denied ? 'نستخدم موقعك مرة وحدة عشان نعرف حيّك بس، وما نتابعك.' : 'تأكد إن الموقع (GPS) شغّال في جوالك وإنك متصل بالنت.'}</p>
+        <p>${blocked ? 'عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من إعدادات جوالك:' : denied ? 'نستخدم موقعك وقت ما تضغط «تحديث» بس، عشان نعرف حيّك.' : 'تأكد إن الموقع (GPS) شغّال في جوالك وإنك متصل بالنت.'}</p>
         ${blocked ? `<ol class="note-steps">${steps.map(s => `<li><span>${s}</span></li>`).join('')}</ol>` : ''}
         <p class="note-keep">${icon('check', 'xs')} <span>حيّك باقي زي ما هو: <b>${esc(hoodLabel(S.hood))}</b></span></p>
-        <button class="btn lime block" data-action="my-loc-retry">${blocked ? 'سمحت، جرّب الحين' : denied ? 'اسمح بالموقع' : 'حاول مرة ثانية'}</button>
+        <button class="btn lime block" data-action="${blocked ? 'my-loc-settings' : 'my-loc-retry'}">${blocked ? 'افتح الإعدادات' : denied ? 'اسمح بالموقع' : 'حاول مرة ثانية'}</button>
         <button class="btn block outline" data-action="close-sheet">مو الحين</button>
       </div>`);
     } finally { if (lbl?.isConnected) lbl.textContent = old; }
   };
   ACTIONS['my-loc-retry'] = () => { closeSheet(true); ACTIONS['my-loc']({}, document.querySelector('.p-hood')); };
+  // Native app shell (Capacitor etc.) exposes SouqNative.openAppSettings(); when Souq comes back to the front we re-check once.
+  ACTIONS['my-loc-settings'] = () => {
+    closeSheet(true);
+    if (window.SouqNative?.openAppSettings) {
+      window.SouqNative.openAppSettings();
+      const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); ACTIONS['my-loc']({}, document.querySelector('.p-hood')); };
+      document.addEventListener('visibilitychange', back);
+    } else ACTIONS['my-loc']({}, document.querySelector('.p-hood')); // browser test build: just ask again
+  };
 }, 0));
