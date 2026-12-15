@@ -2898,3 +2898,4 @@ form[data-form="report"] .opt:has(input[value="sold"]) { display: none; }
 .ov-details .d-top { align-items: center; gap: 6px 8px !important; }
 .ov-details .d-top > .pill, .ov-details .d-top > .top-ok, .ov-details .d-price > em.exp { display: inline-flex !important; align-items: center; gap: 4px; height: 26px; min-height: 0; padding: 0 10px !important; border-radius: 999px; border: 0; font-size: 12px !important; font-weight: 700; line-height: 1; font-style: normal; white-space: nowrap; vertical-align: middle; }
 .ov-details .d-price > em.exp { margin-inline-start: 8px; background: var(--card2); color: var(--text2); }
+.spec-posted b small { font-weight: 500; color: var(--muted); font-size: .85em; margin-inline-start: 4px; }

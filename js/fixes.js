@@ -1802,6 +1802,17 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     sub.querySelectorAll(':scope > *').forEach(el => el.childNodes.forEach(n => {
       if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s*ⓘ/g, '').replace(/نُشر\s+/, '');
     }));
+    // the real first-posted time always stays findable: «تاريخ النشر» in the info list (the top row may show «حُدّث»)
+    const ov = sub.closest('.ov-details'), id = ov?.querySelector('[data-action="copy-ref"][data-id]')?.dataset.id;
+    const l = id && findL(+id), specs = ov?.querySelector('.specs');
+    if (l && specs && !specs.querySelector('.spec-posted')) {
+      const t = l.createdAt || l.postedAt, d = new Date(t);
+      const date = d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+      const row = document.createElement('div'); row.className = 'spec spec-posted';
+      row.innerHTML = `<span>تاريخ النشر</span><b>${timeAgo(t)} <small>· ${date}</small></b>`;
+      const cat = [...specs.children].find(s => s.querySelector('span')?.textContent === 'الفئة');
+      cat ? cat.after(row) : specs.append(row);
+    }
   });
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(tidy, 40); }).observe(document.body, { childList: true, subtree: true });
 }, 320));
