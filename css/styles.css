@@ -2976,3 +2976,10 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 /* toast with an action (e.g. «تراجع») */
 #toast.act { pointer-events: auto; display: flex; align-items: center; gap: 12px; }
 #toast .t-act { flex: none; background: none; border: 0; padding: 4px 2px; color: var(--lime); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.loc-deny { text-align: center; padding-top: 6px; }
+.loc-deny .bday-ic { width: 60px; height: 60px; margin: 4px auto 12px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); color: var(--lime-t); }
+.loc-deny .bday-ic svg { width: 26px; height: 26px; }
+.loc-deny h3 { font-size: 18px; margin-bottom: 6px; }
+.loc-deny p { color: var(--text2); line-height: 1.8; font-size: 14px; }
+.loc-deny .loc-keep { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 12px 0 16px; padding: 10px; border-radius: 12px; background: var(--card2); font-size: 13px; color: var(--text); }
+.loc-deny .loc-keep svg { color: var(--lime-t); flex: none; }

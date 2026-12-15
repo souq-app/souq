@@ -79,13 +79,13 @@
     const y = new Date().getFullYear();
     S.account.bdayYear = y;
     // Conservative wording on purpose (approved with the owner): says why it arrived (his birthday), then a du'a — no cake, confetti or party words.
-    S.notifications.unshift({ id: 'n' + uid(), icon: '🤍', text: `في يوم ميلادك${name ? ' يا ' + name : ''} 🤍 نسأل الله لك عمراً مديداً على طاعته، وأن يجعل أيامك القادمة عامرة بالخير والصحة والعافية.`, t: Date.now(), read: false });
+    S.notifications.unshift({ id: 'n' + uid(), icon: '🤍', text: `يوم ميلادك اليوم${name ? ' يا ' + name : ''} 🤍 نسأل الله لك عمراً مديداً على طاعته، وأن يجعل أيامك القادمة عامرة بالخير والصحة والعافية.`, t: Date.now(), read: false });
     save(true);
     if (typeof refreshAll === 'function') refreshAll();
     setTimeout(() => {
       openSheet(`<div class="bday-sh bday-calm">
         <div class="bday-ic">${icon('heart')}</div>
-        <h3>في يوم ميلادك${name ? ' يا ' + esc(name) : ''} 🤍</h3>
+        <h3>يوم ميلادك اليوم${name ? ' يا ' + esc(name) : ''}</h3>
         <p>نسأل الله لك عمراً مديداً على طاعته، وأن يجعل أيامك القادمة عامرة بالخير والصحة والعافية، ويرزقك رزقاً واسعاً، ويكتب لك الخير حيث كان.</p>
         <button class="btn lime block big" data-action="bday-ok">آمين، جزاكم الله خير</button>
       </div>`);

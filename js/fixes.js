@@ -1846,10 +1846,17 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       setMine(r.hood, el);
       if (r.acc > 150) toast('📍 الدقة ضعيفة — تأكد إنه حيّك');
     } catch (e) {
-      const city = cityOf(S.hood);
-      toast(e?.code === 1 ? 'ما سمحت بالوصول للموقع — اختر حيّك من مدينتك' : 'ما قدرنا نحدد موقعك — اختر حيّك من مدينتك');
-      if (el?.closest('form')) return; // keep the edit form; the profile row offers the same fallback
-      openHoodPicker({ lock: city, gps: false, title: 'اختر حيّك', sub: `أحياء ${city} — لتغيير المدينة شغّل الموقع واضغط «تحديث»` });
+      // No manual pick: your neighbourhood only changes from your real location. Explain, keep it as is, offer a retry.
+      const denied = e?.code === 1;
+      openSheet(`<div class="loc-deny">
+        <div class="bday-ic">${icon('pin')}</div>
+        <h3>${denied ? 'ما سمحت بالوصول للموقع' : 'ما قدرنا نحدد موقعك'}</h3>
+        <p>${denied ? 'عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من إعدادات جوالك، وبعدها اضغط «حاول مرة ثانية».' : 'تأكد إن الموقع (GPS) شغّال في جوالك وإنك متصل بالنت، وبعدها حاول مرة ثانية.'}</p>
+        <p class="loc-keep">${icon('check', 'xs')} حيّك باقي زي ما هو: <b>${esc(hoodLabel(S.hood))}</b></p>
+        <button class="btn lime block" data-action="my-loc-retry">حاول مرة ثانية</button>
+        <button class="btn block outline" data-action="close-sheet" style="margin-top:8px">تمام</button>
+      </div>`);
     } finally { if (lbl?.isConnected) lbl.textContent = old; }
   };
+  ACTIONS['my-loc-retry'] = () => { closeSheet(true); ACTIONS['my-loc']({}, document.querySelector('.p-hood')); };
 }, 0));
