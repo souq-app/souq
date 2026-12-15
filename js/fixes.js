@@ -1637,18 +1637,25 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     }
     const photos = [];
     for (const p of (r.photos || []).slice(0, 6)) { try { photos.push(await shrinkImage(await toFile(p), 720)); } catch { } }
-    const text = [r.title, r.desc, r.price ? 'السعر ' + r.price : '', r.city ? 'في ' + r.city : ''].filter(Boolean).join('\n');
-    ui.pastePh = photos;
-    basePaste({ t: { value: text } });
-    setTimeout(() => {
-      const d = ui.draft; if (!d) return;
-      if (r.title) d.title = String(r.title).slice(0, 80);
-      if (r.price && !d.price) d.price = r.price;
-      if (r.desc) d.desc = cleanPasted(String(r.desc)).slice(0, 800);
-      renderAdd();
-      const miss = [!d.price && 'السعر', !(d.photos || []).length && 'الصور'].filter(Boolean);
-      toast(r.dup ? '⚠️ هذا الإعلان انقل قبل — تأكد إنه إعلانك' : miss.length ? `✅ نقلنا إعلانك — باقي ${miss.join(' و')}` : '✅ نقلنا إعلانك — راجعه وانشر');
-    }, 900);
+    // fill the draft directly from the structured result — no free-text guessing over the top
+    const full = [r.title, r.desc].filter(Boolean).join('\n');
+    let p = {}; try { p = parseListing(enQueryToAr(full)) || {}; } catch { }
+    const car = r.car && (r.car.gear || r.car.mileage || r.car.condition) ? r.car : null;
+    const d = ui.draft = { ...newDraft(), photos };
+    d.title = String(r.title || p.title || '').slice(0, 80);
+    d.cat = car ? 'cars' : (p.cat || null);
+    d.price = +r.price || '';   // the server already read «السعر: …»; free-text numbers here are often mileage or sizes
+    d.priceType = d.price ? 'fixed' : 'negotiable';
+    d.condition = car ? (car.condition === 'NEW' ? 'جديد' : 'مستعمل') : (p.condition || 'مستعمل');
+    let tx = {}; try { tx = detectTaxo(d.cat, d.title + ' ' + full + ' ' + (r.tags || []).join(' ')) || {}; } catch { }
+    d.brand = tx.brand || null; d.model = tx.model || null; d.year = (car && car.year) || tx.year || null;
+    d.desc = cleanPasted(String(r.desc || '')).slice(0, 1500);
+    d.auto = true; d.raw = '';
+    closeSheet();
+    renderAdd();
+    $$('.frow').forEach((row, i) => setTimeout(() => row.classList.add('flash'), i * 60));
+    const miss = [!d.cat && 'القسم', !d.desc && 'الوصف', !d.price && 'السعر (أو خلّه على السوم)', !photos.length && 'الصور'].filter(Boolean);
+    toast(r.dup ? '⚠️ هذا الإعلان انقل قبل — تأكد إنه إعلانك' : miss.length ? `✅ نقلنا إعلانك — راجع ${miss.join(' و')}` : '✅ نقلنا إعلانك كامل — راجعه وانشر');
   }
   window.souqImportLink = importLink;
 

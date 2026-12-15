@@ -30,7 +30,8 @@ async function safeUrl(raw: string): Promise<URL | null> {
   return u;
 }
 
-const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+const NAMED: Record<string, string> = { nbsp: ' ', ndash: '–', mdash: '—', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', hellip: '…', laquo: '«', raquo: '»', times: '×' };
+const decode = (s: string) => s.replace(/&(nbsp|ndash|mdash|rsquo|lsquo|rdquo|ldquo|hellip|laquo|raquo|times);/g, (_, k) => NAMED[k]).replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
 const metaAll = (h: string, key: string) => [...h.matchAll(new RegExp(`<meta[^>]+(?:property|name)=["']${key}["'][^>]*>`, 'gi'))]
   .map(m => decode((m[0].match(/content=["']([^"']*)["']/i) || [])[1] || '')).filter(Boolean);
@@ -65,11 +66,52 @@ function extract(html: string, url: URL) {
   (out.images as string[]).push(...metaAll(html, 'og:image'), ...metaAll(html, 'twitter:image'));
   // 3) per-site hints (optional; a miss just means the client asks)
   if (/haraj\.com\.sa$/.test(url.hostname)) {
-    out.city ||= decode((html.match(/data-testid="post-city"[^>]*>(?:<[^>]+>)*([^<]+)/) || [])[1] || '');
+    const strip = (s: string) => decode(s.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+    const block = (k: string) => { const i = html.indexOf(`data-testid="${k}"`); if (i < 0) return ''; const s = html.indexOf('>', i) + 1; const e = html.indexOf('data-testid=', s); return strip(html.slice(s, e < 0 ? s + 6000 : html.lastIndexOf('<', e))); };
+    const t = block('post_title'); if (t) { out.title = t; layers.push('site'); }
+    const art = block('post-article'); if (art.length > String(out.desc).length * 0.8) out.desc = art;   // full text, not the SEO excerpt
+    out.city ||= block('post-city');
+    out.tags = [...html.matchAll(/data-testid="post-tag-([^"]+)"/g)].map(m => decode(m[1]));
+    // car data lives in the page's serialized state as "key",value pairs
+    const num = (k: string) => +((html.match(new RegExp(`\\\\?"${k}\\\\?",(\\d+)`)) || [])[1] || 0);
+    const str = (k: string) => (html.match(new RegExp(`\\\\?"${k}\\\\?",\\\\?"([A-Z_]+)`)) || [])[1] || '';
+    const isCar = /carOrRelated\\?",\\?"CAR/.test(html) && /\\?"(?:gear|mileage)\\?",/.test(html);   // a real car, not parts or plates
+    if (isCar) {
+      out.car = { year: num('model'), mileage: num('mileage'), fuel: str('fuel'), gear: str('gear'), condition: str('condition') };
+      // Haraj takes car prices in thousands (18 = 18,000)
+      const p = +(out.price as number) || 0;
+      out.price = p > 0 && p <= 3 ? 0 : p > 3 && p < 2000 ? p * 1000 : p;   // 1 = «no price» placeholder
+    }
+    // Haraj prefixes the text with generated lines: enum codes (WHITE, DEDICATED) and the category path — drop them
+    const tg = out.tags as string[], tagTxt = tg.join(' ');
+    const lines = String(out.desc).split('\n').filter(l => !/^[A-Z0-9_ ]+$/.test(l.trim()));
+    if (lines.length > 1 && !isCar && lines[0].length < 60 && lines[0].split(/\s+/).every(w => tagTxt.includes(w))) lines.shift();
+    out.desc = lines.join('\n');
+    // cars: a clean title from the structured data — «تويوتا كامري 2019» instead of «كامري2019»
+    const yr = (out.car as any)?.year;
+    if (isCar && yr && tg[1] && tg[2]) {
+      const brand = tg[1].replace(/\s*[A-Za-z].*$/, '') || tg[1];
+      let model = tg[2].replace(tg[1], '').trim() || tg[2];
+      const trim = ((tg.find(x => x.includes(',')) || '').split(',')[1] || '').trim();
+      if (trim && trim.length <= 10 && trim.toUpperCase().startsWith(model.toUpperCase())) model = trim;
+      else if (trim && trim.length <= 10) model += ' ' + trim;
+      const extra = /ايجار|إيجار|تنازل|مصدوم|تشليح|اقساط|أقساط|قطع غيار/.exec(String(out.title));
+      out.title = `${brand} ${model} ${yr}`.replace(/\s+/g, ' ').trim() + (extra ? ' — ' + extra[0] : '');
+    }
   }
-  // 4) visible text — the client runs it through the same parser as «الصق إعلان»
-  if (!out.desc || String(out.desc).length < 30) {
-    const body = (html.match(/<body[\s\S]*<\/body>/i) || [html])[0]
+  out.title = String(out.title).replace(/^للبيع\s*[:：\-]?\s+(?=\S{2,})/, '').replace(/\s+للبيع(?:\s+(?:المستعجل|مستعجل|عاجل))?$/, '').replace(/([؀-ۿ])(\d)/g, '$1 $2').replace(/(\d)([؀-ۿ])/g, '$1 $2').trim();
+  // never hand back a description that just repeats the title
+  { const norm = (s: string) => s.replace(/[\s\p{P}]+/gu, '');
+    const dl = String(out.desc).split('\n'); if (dl.length > 1 && norm(dl[0]) === norm(String(out.title))) dl.shift();
+    out.desc = norm(dl.join('')) === norm(String(out.title)) ? '' : dl.join('\n'); }
+  // a price written in the text («السعر: 18,000») beats a missing or tiny structured one
+  const pm = String(out.desc).match(/(?:السعر|سعر|بسعر|المطلوب|price)\s*[:：\-]?\s*([\d٠-٩][\d٠-٩,٬.]*)\s*(ألف|الف|k)?/i) || [];
+  const said = toNum(pm[1]) * (pm[2] ? 1000 : 1);
+  if ((out.price as number) > 0 && (out.price as number) <= 10) out.price = 0;
+  if (said >= 50 && (!out.price || (out.price as number) < said / 50)) out.price = said;
+  // 4) visible text — only when the page gave nothing structured at all
+  if (!out.desc && !out.title) {
+    const body = (html.match(/<(?:main|article)[\s\S]*<\/(?:main|article)>/i) || html.match(/<body[\s\S]*<\/body>/i) || [html])[0]
       .replace(/<(script|style|noscript|svg|header|footer|nav)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ');
     const text = decode(body).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
     if (text.length > 30) { out.desc = String(out.desc || '') + (out.desc ? '\n' : '') + text.slice(0, 1500); layers.push('text'); }
