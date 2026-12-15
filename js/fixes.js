@@ -1637,25 +1637,34 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     }
     const photos = [];
     for (const p of (r.photos || []).slice(0, 6)) { try { photos.push(await shrinkImage(await toFile(p), 720)); } catch { } }
-    // fill the draft directly from the structured result — no free-text guessing over the top
-    const full = [r.title, r.desc].filter(Boolean).join('\n');
-    let p = {}; try { p = parseListing(enQueryToAr(full)) || {}; } catch { }
+    // LITERAL copy, field to field: their title → title, their text → description, their price → price.
+    // Nothing is reworded or merged; anything odd only gets a note.
     const car = r.car && (r.car.gear || r.car.mileage || r.car.condition) ? r.car : null;
+    const tags = (r.tags || []).concat(r.crumbs || []).join(' ');
     const d = ui.draft = { ...newDraft(), photos };
-    d.title = String(r.title || p.title || '').slice(0, 80);
-    d.cat = car ? 'cars' : (p.cat || null);
-    d.price = +r.price || '';   // the server already read «السعر: …»; free-text numbers here are often mileage or sizes
+    d.title = String(r.title || '');
+    d.desc = String(r.desc || '');
+    d.price = +r.price || '';
     d.priceType = d.price ? 'fixed' : 'negotiable';
-    d.condition = car ? (car.condition === 'NEW' ? 'جديد' : 'مستعمل') : (p.condition || 'مستعمل');
-    let tx = {}; try { tx = detectTaxo(d.cat, d.title + ' ' + full + ' ' + (r.tags || []).join(' ')) || {}; } catch { }
-    d.brand = tx.brand || null; d.model = tx.model || null; d.year = (car && car.year) || tx.year || null;
-    d.desc = cleanPasted(String(r.desc || '')).slice(0, 1500);
+    // the section comes from the site's own category path, not from reading the text
+    const CAT_MAP = [[/قطع غيار|ملحقات|لوحة|لوحه/, 'parts'], [/شاحنات|معدات ثقيلة|معدات/, 'equipment'], [/مواشي|حيوانات|طيور/, 'animals'], [/مستلزمات شخصية|ازياء|أزياء|ملابس|عطور/, 'fashion'], [/السيارات|سيارات/, 'cars'], [/اثاث|أثاث|مفروشات|مجالس|أسرة|خزائن/, 'furniture'], [/ايفون|iPhone|جوال|سامسونج|هواوي|شاومي/i, 'phones'],
+      [/ساعات|ساعة/, 'watches'], [/بلاي ?ستيشن|PS\d|اكس ?بوكس|نينتندو|العاب|ألعاب/i, 'games'], [/اجهزة منزليه|أجهزة منزلية|مكيف|ثلاج|غسال/, 'appliances'],
+      [/الأجهزة|الاجهزة|كمبيوتر|لابتوب|شاشات|كاميرا|سماعات/, 'electronics']];
+    d.cat = car ? 'cars' : ((CAT_MAP.find(([re]) => re.test(tags)) || [])[1] || null);
+    let tx = {}; try { if (d.cat) tx = detectTaxo(d.cat, tags + ' ' + d.title) || {}; } catch { }
+    d.brand = tx.brand || null; d.model = tx.model || null; d.year = (car && car.year) || null;
+    d.condition = car ? (car.condition === 'NEW' ? 'جديد' : 'مستعمل') : null;
     d.auto = true; d.raw = '';
     closeSheet();
     renderAdd();
     $$('.frow').forEach((row, i) => setTimeout(() => row.classList.add('flash'), i * 60));
-    const miss = [!d.cat && 'القسم', !d.desc && 'الوصف', !d.price && 'السعر (أو خلّه على السوم)', !photos.length && 'الصور'].filter(Boolean);
-    toast(r.dup ? '⚠️ هذا الإعلان انقل قبل — تأكد إنه إعلانك' : miss.length ? `✅ نقلنا إعلانك — راجع ${miss.join(' و')}` : '✅ نقلنا إعلانك كامل — راجعه وانشر');
+    // notes only — the user decides
+    const miss = [!d.cat && 'القسم', !d.condition && 'الحالة', !d.desc && 'الوصف', !photos.length && 'الصور'].filter(Boolean);
+    const notes = [];
+    if (/(?:\+?966|0)5\d{8}/.test(d.desc.replace(/[\s-]/g, ''))) notes.push('في الوصف رقم جوال — تقدر تشيله وتخلي التواصل من التطبيق');
+    if (d.price && d.price < 100) notes.push('السعر ' + d.price + ' — تأكد منه');
+    toast(r.dup ? '⚠️ هذا الإعلان انقل قبل — تأكد إنه إعلانك'
+      : `✅ نقلنا إعلانك زي ما هو${miss.length ? ' — اختر ' + miss.join(' و') : ''}${notes.length ? ' · ' + notes[0] : ''}`);
   }
   window.souqImportLink = importLink;
 
