@@ -48,12 +48,16 @@ function extract(html: string, url: URL) {
   // 1) JSON-LD
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let data: any; try { data = JSON.parse(m[1]); } catch { continue; }
-    for (const n of (Array.isArray(data) ? data : data['@graph'] || [data])) {
+    // nested shapes too (WebPage.mainEntity, Offer.itemOffered, @graph); only the FIRST product is the ad — later ones are «related ads»
+    const nodes: any[] = []; const walk = (x: any, d = 0) => { if (!x || typeof x !== 'object' || d > 4) return; if (Array.isArray(x)) return x.forEach(y => walk(y, d + 1)); nodes.push(x); ['@graph', 'mainEntity', 'itemOffered'].forEach(k => x[k] && walk(x[k], d + 1)); };
+    walk(data);
+    for (const n of nodes) {
       const t = String(n?.['@type'] || '');
-      if (/Product|Thing|Offer|Vehicle|Car|Residence|Accommodation|Article/i.test(t) && n.name) {
+      if (/Product|Thing|Vehicle|Car|Residence|Accommodation|Article|Offer/i.test(t) && n.name && !layers.includes('jsonld')) {
         out.title ||= String(n.name); out.desc ||= String(n.description || '');
         const of = Array.isArray(n.offers) ? n.offers[0] : n.offers; out.price ||= toNum(of?.price ?? of?.lowPrice);
         const im = n.image; if (im) (out.images as string[]).push(...(Array.isArray(im) ? im : [im]).map((x: any) => x?.url || x).filter((x: any) => typeof x === 'string'));
+        if (n.category && !(out.crumbs as string[]).length) out.crumbs = String(n.category).split(/[\/>›|]/).map(s => s.trim()).filter(Boolean);
         layers.push('jsonld');
       }
       if (/BreadcrumbList/i.test(t)) out.crumbs = (n.itemListElement || []).map((x: any) => x?.item?.name || x?.name).filter(Boolean);
@@ -125,16 +129,16 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, reason: 'method' }, 405);
   const body = await req.json().catch(() => ({}));
-  // self-test: Haraj links only, numbers only (no photos, nothing stored), capped per instance — used to measure accuracy
+  // self-test: public listing pages, nothing stored, photos only counted, capped per instance — used to measure accuracy
   if (body.selftest) {
     const u = await safeUrl(String(body.url || ''));
-    if (!u || !/(^|\.)haraj\.com\.sa$/.test(u.hostname)) return json({ ok: false, reason: 'url' });
+    if (!u) return json({ ok: false, reason: 'url' });
     if (++selftests > 400) return json({ ok: false, reason: 'limit' });
     try {
       const r = await fetch(u, { headers: { 'User-Agent': body.ua === 'mobile' ? UA_MOBILE : UA, 'Accept-Language': 'ar,en;q=0.8', Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
       const html = await r.text(), res = extract(html, new URL(r.url || u.href));
       return json({ ok: true, status: r.status, len: html.length, hasArticle: html.includes('post-article'), title: res.title, desc: res.desc,
-        images: (res.images as string[]).length, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], layers: res.layers, realestate: !!res.realestate,
+        images: (res.images as string[]).length, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], crumbs: res.crumbs, layers: res.layers, realestate: !!res.realestate,
         ...(body.photos ? await (async () => { const t = Date.now(), ph = (await Promise.all((res.images as string[]).map(s => fetchImage(s)))).filter(Boolean); return { photosOk: ph.length, photoKB: Math.round(ph.reduce((a, p) => a + p.length, 0) / 1024), photoMs: Date.now() - t }; })() : {}),
         ...(body.db ? await (async () => { const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })(); const { count, error } = await createClient(Deno.env.get('SUPABASE_URL')!, k).from('import_log').select('id', { count: 'exact', head: true }); return { db: error ? 'ERR ' + JSON.stringify(error).slice(0, 200) : 'ok ' + count, keyKind: k.slice(0, 7), hasLegacy: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') }; })() : {}) });
     } catch (e) { return json({ ok: false, reason: 'fetch', error: String((e as Error).message || e).slice(0, 120) }); }

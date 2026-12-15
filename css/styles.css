@@ -2844,3 +2844,10 @@ html[data-fs="lg"] #screen .h2-one .h2-who, html[data-fs="xl"] #screen .h2-one .
 .imp-spin{width:42px;height:42px;margin:0 auto 12px;border-radius:50%;border:4px solid var(--line,#ddd);border-top-color:var(--lime,#9be15d);animation:impspin .8s linear infinite}
 @keyframes impspin{to{transform:rotate(360deg)}}
 .imp-note{margin:0 0 8px;padding:9px 11px;border-radius:12px;background:var(--soft,rgba(155,225,93,.12));font-size:13.5px;line-height:1.6}
+/* round 34: prominent «الصق إعلانك» */
+.imp-cta { display: flex; align-items: center; gap: 12px; width: calc(100% - 36px); margin: 4px 18px 12px; padding: 14px 16px; border: 1.5px solid var(--lime, #c6f432); border-radius: 18px; background: linear-gradient(135deg, rgba(198,244,50,.16), rgba(198,244,50,.04)); color: inherit; text-align: start; font: inherit; cursor: pointer; }
+.imp-cta:active { transform: scale(.98); }
+.imp-cta .imp-ico { font-size: 26px; flex: none; }
+.imp-cta b { display: block; font-size: 17px; }
+.imp-cta small { display: block; opacity: .75; font-size: 12.5px; line-height: 1.5; margin-top: 2px; }
+.imp-cta .imp-go { margin-inline-start: auto; font-size: 22px; opacity: .6; flex: none; }

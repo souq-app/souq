@@ -1506,10 +1506,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const paste = $('.paste-cta', scr), ex = $('.examples', scr);
     const exs = ex ? [...ex.querySelectorAll('.example')].map(b => b.dataset.text) : [];
     paste?.remove(); ex?.remove();
+    // the main way in: one clear button above everything — link or text, from any site
+    if (form && !$('.imp-cta', scr)) form.insertAdjacentHTML('beforebegin', `<button type="button" class="imp-cta" data-action="import-link"><span class="imp-ico">📋</span><span><b>الصق إعلانك</b><small>عندك إعلان في حراج أو مستعمل أو أي موقع؟ الصق رابطه وننقله لك كامل</small></span><span class="imp-go">‹</span></button>`);
     form?.insertAdjacentHTML('afterend', `<div class="add-quick hs">
       <button class="chip sm" data-action="add-photos">📷 ابدأ بالصور</button>
-      <button class="chip sm" data-action="import-link">🔗 انقل إعلانك من حراج</button>
-      <button class="chip sm" data-action="paste-ad">📋 الصق إعلان جاهز</button>
       ${exs.map(t => `<button class="chip sm" data-action="example" data-text="${esc(t)}">💬 ${esc(t)}</button>`).join('')}</div>`);
     const panel = $('#draftPanel', scr), pubWrap = panel.nextElementSibling;
     const empty = !d.auto && !d.title && !d.desc && !d.photos.length && !d.price && !d.cat;
@@ -1654,7 +1654,10 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       [/الأجهزة|الاجهزة|كمبيوتر|لابتوب|شاشات|كاميرا|سماعات/, 'electronics']];
     d.cat = car ? 'cars' : ((CAT_MAP.find(([re]) => re.test(tags)) || [])[1] || null);
     let tx = {}; try { if (d.cat) tx = detectTaxo(d.cat, tags + ' ' + d.title) || {}; } catch { }
-    d.brand = tx.brand || null; d.model = tx.model || null; d.year = (car && car.year) || null;
+    d.brand = tx.brand || null; d.model = tx.model || null;
+    // the year from the site's own car data, or its model tag (e.g. «سبارك 2020») — never from the free text
+    const tagYear = d.cat === 'cars' ? +((r.tags || []).join(' ').match(/(?:19[89]\d|20[0-3]\d)/) || [])[0] || null : null;
+    d.year = (car && car.year) || tagYear;
     d.condition = car ? (car.condition === 'NEW' ? 'جديد' : 'مستعمل') : null;
     d.auto = true; d.raw = '';
     closeSheet();
@@ -1671,9 +1674,9 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   window.souqImportLink = importLink;
 
   EXTRA_ACTIONS['import-link'] = () => {
-    openSheet(`<h3>🔗 انقل إعلانك</h3><p class="sub">الصق رابط إعلانك من حراج أو أي تطبيق، وننقل العنوان والوصف والسعر والصور بضغطة.</p>
+    openSheet(`<h3>📋 الصق إعلانك</h3><p class="sub">الصق رابط إعلانك من حراج أو مستعمل أو أي موقع أو تطبيق — وننقل العنوان والوصف والسعر والصور زي ما هي.</p>
       <form data-form="import-link">
-        <input class="input" name="u" type="text" inputmode="url" dir="ltr" placeholder="https://haraj.com.sa/..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input class="input" name="u" type="text" inputmode="url" dir="ltr" placeholder="الصق الرابط هنا" autocomplete="off" autocapitalize="off" spellcheck="false">
         <div class="pa-row"><button type="button" class="chip sm" data-action="import-clip">📋 الصق من الحافظة</button></div>
         <button class="btn lime block" style="margin-top:10px">انقل الإعلان</button>
         <button type="button" class="btn ghost block" data-action="paste-ad" style="margin-top:6px">أو الصق نص الإعلان بدل الرابط</button>
