@@ -78,10 +78,10 @@ function extract(html: string, url: URL) {
     if (ai > -1) {
       const s = html.indexOf('>', ai) + 1, e = html.indexOf('</article>', s);
       const parts = html.slice(s, e < 0 ? s + 20000 : e).split(/<!--\s*-->\s*<!--\s*-->/).map(strip).filter(Boolean);
-      const isSpecList = (p: string) => p.split('\n').every(l => /^[^:\n]{2,30}:\s*\S/.test(l.trim()));
-      const own = parts.length >= 3 ? parts[1] : parts.length === 2 ? (isSpecList(parts[1]) ? parts[0] : parts[1]) : parts[0];
+      // part 0 is Haraj's own generated line whenever a separator exists; the seller's text is part 1 (key: value lines included)
+      const own = parts.length >= 2 ? parts[1] : parts[0];
       if (own) { out.desc = own; layers.push('site'); }
-      const sp = parts.find((p, i) => i > 0 && p !== own && isSpecList(p)); if (sp) out.specs = sp;
+      if (parts.length >= 3) out.specs = parts[2];
     }
     out.city ||= block('post-city');
     out.tags = [...html.matchAll(/data-testid="post-tag-([^"]+)"/g)].map(m => decode(m[1]));
@@ -103,13 +103,14 @@ function extract(html: string, url: URL) {
     const text = decode(body).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
     if (text.length > 30) { out.desc = String(out.desc || '') + (out.desc ? '\n' : '') + text.slice(0, 1500); layers.push('text'); }
   }
-  out.desc = String(out.desc).slice(0, 2000);
+  out.desc = String(out.desc).slice(0, 6000);
   out.images = [...new Set((out.images as string[]).map(s => { try { return new URL(s, url).href; } catch { return ''; } }))]
-    .filter(s => /^https:/.test(s) && !/logo|icon|avatar|sprite/i.test(s)).slice(0, 20);
+    .filter(s => /^https:/.test(s) && !/logo|icon|avatar|sprite/i.test(s)).slice(0, 30);
+  if (/معلومات العقار حسب الرخصة|تاريخ انتهاء رخصة الإعلان/.test(html)) out.realestate = true;
   return out;
 }
 
-async function fetchImage(src: string): Promise<string> {
+async function fetchImage(src: string, retry = 1): Promise<string> {
   const u = await safeUrl(src); if (!u) return '';
   try {
     const r = await fetch(u, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(6000) });
@@ -117,7 +118,7 @@ async function fetchImage(src: string): Promise<string> {
     const buf = new Uint8Array(await r.arrayBuffer()); if (buf.length > 3_000_000) return '';
     let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
     return `data:${type.split(';')[0]};base64,${btoa(bin)}`;
-  } catch { return ''; }
+  } catch { return retry ? fetchImage(src, 0) : ''; }
 }
 
 Deno.serve(async req => {
@@ -133,7 +134,9 @@ Deno.serve(async req => {
       const r = await fetch(u, { headers: { 'User-Agent': body.ua === 'mobile' ? UA_MOBILE : UA, 'Accept-Language': 'ar,en;q=0.8', Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
       const html = await r.text(), res = extract(html, new URL(r.url || u.href));
       return json({ ok: true, status: r.status, len: html.length, hasArticle: html.includes('post-article'), title: res.title, desc: res.desc,
-        images: res.images, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], layers: res.layers });
+        images: (res.images as string[]).length, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], layers: res.layers, realestate: !!res.realestate,
+        ...(body.photos ? await (async () => { const t = Date.now(), ph = (await Promise.all((res.images as string[]).map(s => fetchImage(s)))).filter(Boolean); return { photosOk: ph.length, photoKB: Math.round(ph.reduce((a, p) => a + p.length, 0) / 1024), photoMs: Date.now() - t }; })() : {}),
+        ...(body.db ? await (async () => { const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })(); const { count, error } = await createClient(Deno.env.get('SUPABASE_URL')!, k).from('import_log').select('id', { count: 'exact', head: true }); return { db: error ? 'ERR ' + (error.message || error.code) : 'ok ' + count, keyKind: k.slice(0, 7) }; })() : {}) });
     } catch (e) { return json({ ok: false, reason: 'fetch', error: String((e as Error).message || e).slice(0, 120) }); }
   }
   const key =Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })();
@@ -158,6 +161,7 @@ Deno.serve(async req => {
     const html = (await r.text()).slice(0, 1_500_000);
     res = extract(html, new URL(r.url || url.href));
     ok = !!(res.title || String(res.desc || '').length > 30);
+    if (res.realestate) { ok = false; err = 'realestate'; }
     if (ok) res.photos = (await Promise.all((res.images as string[]).map(fetchImage))).filter(Boolean);
   } catch (e) { err = String((e as Error).message || e).slice(0, 120); }
 
@@ -175,5 +179,6 @@ Deno.serve(async req => {
   }
   if (!ok) return json({ ok: false, reason: 'read' });
   delete res.images;
+  if (err === 'realestate') return json({ ok: false, reason: 'realestate' });
   return json({ ok: true, dup: (dup || 0) > 0, source: url.hostname, ...res });
 });

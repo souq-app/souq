@@ -1632,11 +1632,13 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       r = res && !res.error ? res.data : null;
     } catch { }
     if (!r?.ok) {
+      if (r?.reason === 'realestate') { closeSheet(); return toast('قسم العقار ما هو متاح في سوق للحين'); }
       const note = r?.reason === 'limit' ? 'نقلت إعلانات كثير اليوم 👍 هذا الإعلان انسخ نصه والصقه هنا' : 'ما قدرنا نقرأ الصفحة هذي المرة — انسخ نص إعلانك من هناك والصقه هنا، ونعبّي لك الباقي 👇';
       return softFallback(note);
     }
     const photos = [];
-    for (const p of (r.photos || []).slice(0, 6)) { try { photos.push(await shrinkImage(await toFile(p), 720)); } catch { } }
+    // every photo they had (up to the app's limit); the first 6 a bit sharper, like the normal picker
+    for (const p of (r.photos || []).slice(0, r.car ? 30 : 20)) { try { photos.push(await shrinkImage(await toFile(p), photos.length < 6 ? 720 : 600)); } catch { } }
     // LITERAL copy, field to field: their title → title, their text → description, their price → price.
     // Nothing is reworded or merged; anything odd only gets a note.
     const car = r.car && (r.car.gear || r.car.mileage || r.car.condition) ? r.car : null;
