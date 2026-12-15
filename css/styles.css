@@ -2939,3 +2939,10 @@ html[data-fs="lg"] .ov-details .d-bar .btn.dark, html[data-fs="xl"] .ov-details 
 #screen .stats .stat { min-width: 0; }
 #screen .stats .stat b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #screen .stats .stat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* round 38: «اكتمال ملفك» — even two-column grid, one button shape, text from the start edge */
+.p-complete .pc-items { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.p-complete .pc-items .chip { width: 100%; height: 40px; justify-content: flex-start; gap: 7px; padding-inline: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line2); color: var(--text); font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-complete .pc-items .chip svg { flex: none; color: var(--lime-t); }
+.p-complete .pc-items .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* empty-state rows in «حسابي»: two sentences stack on their own lines (never glued «للحين.اضغط») */
+#screen[data-tab="profile"] .empty br { display: inline !important; }

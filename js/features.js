@@ -1081,7 +1081,7 @@ function profileCompleteHTML() {
     ['bio', !!a.bio, 'نبذة عنك', 'edit-profile'],
     ['phone', !!a.phone, 'ربط الجوال', 'link-phone'],
     ['email', !!a.email, 'ربط الإيميل', 'link-email'],
-    ['bday', !!a.bday, 'تاريخ ميلادك 🎂', 'edit-profile'],
+    ['bday', !!a.bday, 'تاريخ ميلادك', 'edit-profile'],
   ];
   const done = items.filter(x => x[1]).length;
   if (done === items.length) return '';
