@@ -1789,3 +1789,32 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   });
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wrap, 30); }).observe(document.body, { childList: true, subtree: true });
 }, 300));
+
+/* ── round 36: «السلعة مباعة» is no longer a report (not a violation) — a light «انباع؟ اسأل البائع» opens a chat
+   with the question ready, the seller confirms or closes the ad. Old «sold» reports still get a readable name. ── */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof REPORT_REASONS !== 'undefined' && !REPORT_REASONS.some(r => r[0] === 'sold')) REPORT_REASONS.push(['sold', '✅', 'السلعة مباعة', '']);
+  ACTIONS['sold-ask'] = d => {
+    if (typeof isLoggedOut === 'function' && isLoggedOut()) return requireLogin('عشان تسأل البائع');
+    startChat(+d.id);
+    setTimeout(() => {
+      const inp = [...document.querySelectorAll('form[data-form="chat"] [name="msg"]')].pop();
+      if (inp && !inp.value) { inp.value = 'السلام عليكم، الإعلان لسا متوفر؟'; inp.focus(); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+    }, 350);
+  };
+  // ad info row: short labels so place · time · views fit in one even line (the place stays tappable for the map note)
+  const tidy = () => $$('.ov-details .d-sub:not(.tidy)').forEach(sub => {
+    sub.classList.add('tidy');
+    const kids = [...sub.children], bumped = kids.find(e => /حُدّث/.test(e.textContent));
+    const posted = kids.find(e => /نُشر/.test(e.textContent));
+    if (bumped && posted) posted.replaceWith(bumped);   // a bumped ad shows only «حُدّث منذ…», in the time slot (one time, not two)
+    sub.querySelectorAll(':scope > *').forEach(el => el.childNodes.forEach(n => {
+      if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s*ⓘ/g, '').replace(/نُشر\s+/, '');
+    }));
+  });
+  const add = () => tidy() || $$('.safety .report-l[data-id]').forEach(r => {
+    if (r.previousElementSibling?.classList.contains('sold-ask')) return;
+    r.insertAdjacentHTML('beforebegin', `<button class="link sold-ask" data-action="sold-ask" data-id="${r.dataset.id}">${icon('chat', 'xs')} انباع؟ اسأل البائع إذا لسا متوفر</button>`);
+  });
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(add, 40); }).observe(document.body, { childList: true, subtree: true });
+}, 320));

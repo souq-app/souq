@@ -2883,3 +2883,20 @@ html.dark .d-ad > .d-head-body, [data-theme="dark"] .d-ad > .d-head-body { backg
 .ohead#dHead .ibtn:not([data-action="back"]) { width: 36px !important; height: 36px !important; }
 .ohead#dHead .ibtn:not([data-action="back"]) svg { width: 17px; height: 17px; }
 .ohead#dHead .fav-badge { top: -5px; right: -6px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
+/* round 36 */
+form[data-form="report"] .opt:has(input[value="sold"]) { display: none; }
+.safety .sold-ask { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--text2, inherit); }
+.safety .sold-ask + .report-l { margin-top: 8px; }
+/* round 36: ad info row — three even columns split by thin lines (place · posted · views), same size and colour */
+.ov-details .d-sub { display: grid !important; grid-template-columns: minmax(0, auto) auto auto; justify-content: space-between; align-items: center; gap: 0 !important; margin: 10px 0 12px !important; padding: 9px 0; border-block: 1px solid color-mix(in srgb, var(--line2) 70%, transparent); overflow: visible; }
+.ov-details .d-sub > * { min-width: 0; justify-content: center; gap: 4px !important; font-size: 12px !important; font-weight: 500; color: var(--text2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px !important; }
+.ov-details .d-sub > * + * { border-inline-start: 1px solid var(--line2) !important; border-radius: 0 !important; }
+.ov-details .d-sub > *:first-child { justify-content: flex-start; padding-inline-start: 0 !important; }
+.ov-details .d-sub > *:last-child { justify-content: flex-end; padding-inline-end: 0 !important; }
+.ov-details .d-sub b { font-weight: 600; color: inherit; }
+.ov-details .d-sub svg { width: 13px; height: 13px; flex: none; opacity: .6; }
+
+/* round 36: price badges (لقطة / سعر عادل / موجود للحين / قابل للسوم) — one size: 26px tall, 12px text */
+.ov-details .d-top { align-items: center; gap: 6px 8px !important; }
+.ov-details .d-top > .pill, .ov-details .d-top > .top-ok, .ov-details .d-price > em.exp { display: inline-flex !important; align-items: center; gap: 4px; height: 26px; min-height: 0; padding: 0 10px !important; border-radius: 999px; border: 0; font-size: 12px !important; font-weight: 700; line-height: 1; font-style: normal; white-space: nowrap; vertical-align: middle; }
+.ov-details .d-price > em.exp { margin-inline-start: 8px; background: var(--card2); color: var(--text2); }
