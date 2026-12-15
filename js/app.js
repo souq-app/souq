@@ -1374,7 +1374,7 @@ function renderProfile() {
         <div style="flex:1;min-width:0"><h2>${esc(USER.name)} ${S.account.phone ? `<span class="verified-i" title="حساب موثق">${icon('badge', 'xs')}</span>` : ''}</h2><p class="p-meta">${myRating() ? `<span class="p-rate">${icon('star', 'xs')}<b class="num">${myRating()}</b></span>` : '<span class="p-new">حساب جديد</span>'}<span class="p-since">عضو منذ ${USER.since}</span></p></div>
         <button class="ibtn" data-action="edit-profile" aria-label="تعديل الملف الشخصي">${icon('edit', 'sm')}</button>
       </div>
-      <button class="p-hood" data-action="pick-hood" aria-label="غيّر حيّك">${icon('pin', 'xs')}<span class="p-hood-n">${esc(hoodLabel(S.hood))}</span><em>تغيير</em></button>
+      <button class="p-hood" data-action="my-loc" aria-label="حدّث حيّك من موقعك">${icon('pin', 'xs')}<span class="p-hood-n">${esc(hoodLabel(S.hood))}</span><em>تحديث</em></button>
       ${S.account.bio ? `<p class="p-bio">${esc(S.account.bio)}</p>` : ''}
       <div class="stats">
         <div class="stat"><b>${numShort(act.length)}</b><span>إعلانات نشطة</span></div>
@@ -2089,7 +2089,7 @@ function openProfileSheet() {
       <button type="button" class="pe-photo" data-action="photo-sheet">${avaHTML(USER.name, 'xl')}<span>${S.account.photo ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</span></button>
       <div class="field"><label>الاسم</label><input class="input" name="name" value="${esc(USER.name)}" maxlength="30" required autocomplete="name"></div>
       <div class="field"><label>نبذة عنك (اختياري)</label><textarea class="input" name="bio" maxlength="140" rows="2" placeholder="مثال: أبيع أجهزة أصلية مع الفاتورة، والمعاينة في العقيق">${esc(S.account.bio || '')}</textarea></div>
-      <div class="field"><label>الحي الافتراضي</label><select class="input" name="hood">${hoodSelectOpts(S.hood)}</select></div>
+      <div class="field"><label>حيّك</label><button type="button" class="input p-loc-field" data-action="my-loc">${icon('pin', 'xs')}<span class="p-hood-n">${esc(hoodLabel(S.hood))}</span><em>تحديث من موقعي</em></button></div>
       <div class="set-card" style="margin-bottom:14px">${accountRow('phone')}${accountRow('email')}</div>
       <button class="btn lime block">حفظ</button>
     </form>`);
@@ -2158,18 +2158,19 @@ function linkVerify(f) {
 function hoodOptsHTML(q = '', act = 'set-hood', cur = S.hood) {
   const nq = norm(q.trim()).replace(/^(حي\s*)/, '').replace(/^ال/, '');
   if (!ui.hoodCity) ui.hoodCity = cityOf(cur);
-  const city = nq ? null : ui.hoodCity;
+  const lock = ui.hoodLock || null; // your own neighbourhood: manual fallback stays inside your current city
+  const city = lock || (nq ? null : ui.hoodCity);
   const hoods = Object.keys(HOODS)
-    .filter(h => nq ? (norm(h).includes(nq) || norm(cityOf(h)).includes(nq)) : cityOf(h) === city)
+    .filter(h => (lock ? cityOf(h) === lock : true) && (nq ? (norm(h).includes(nq) || norm(cityOf(h)).includes(nq)) : cityOf(h) === city))
     .map(h => [h, active().filter(l => haversine(HOODS[h], l) <= 5).length])
     .sort((a, b) => (b[0] === cur) - (a[0] === cur) || b[1] - a[1]);
-  const cities = nq ? '' : `<div class="chips hood-cities">${CITIES.map(c => `<button class="chip sm ${c.id === city ? 'on' : ''}" data-action="hood-city" data-c="${c.id}">${c.id}</button>`).join('')}</div>`;
+  const cities = (nq || lock) ? '' : `<div class="chips hood-cities">${CITIES.map(c => `<button class="chip sm ${c.id === city ? 'on' : ''}" data-action="hood-city" data-c="${c.id}">${c.id}</button>`).join('')}</div>`;
   return cities + (hoods.map(([h, n]) => `<button class="opt ${cur === h ? 'on' : ''}" data-action="${act}" data-v="${h}"><span class="e">🏘️</span><span><b>${hoodLabel(h)}</b><span>${n ? `${n} إعلان خلال 5 كم` : 'ما فيه إعلانات قريبة للحين'}</span></span>${cur === h ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('')
     || `<div class="empty" style="padding:24px 10px"><div class="e">🔎</div>ما لقينا حي أو مدينة باسم «${esc(q)}»</div>`);
 }
 function openHoodPicker(o = {}) {
   const act = o.act || 'set-hood', cur = o.cur || S.hood;
-  ui.hoodCity = cityOf(cur);
+  ui.hoodCity = cityOf(cur); ui.hoodLock = o.lock || null;
   openSheet(`<h3>${o.title || '📍 غيّر موقعك'}</h3><p class="sub">${o.sub || 'المسافات والنتائج القريبة تتحدث حسب الحي المختار'}</p>
     <label class="search hood-q">${icon('search', 'sm')}<input id="hoodQ" type="search" placeholder="ابحث عن حي أو مدينة… (مثلاً: حطين، جدة)" autocomplete="off"></label>
     ${o.gps === false ? '' : `<button class="opt gps" data-action="use-gps"><span class="e">🎯</span><span><b>استخدم موقعي الحالي</b><span>نحدد أقرب حي لك تلقائياً</span></span></button>`}

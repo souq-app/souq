@@ -1826,3 +1826,30 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   paint(document);
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) paint(n.parentNode || n); }).observe(document.body, { childList: true, subtree: true });
 }, 0));
+
+/* round 40: your neighbourhood comes from where you really are (GPS). Manual pick is only a fallback when location
+   is unavailable, and only inside your current city — browsing other cities belongs to search/filters, not your profile. */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const setMine = (h, el) => {
+    const inForm = el?.closest('form');
+    if (h === S.hood) return toast(`📍 موقعك نفسه — ${hoodLabel(h)}`);
+    if (!inForm) return ACTIONS['set-hood']({ v: h });
+    S.hood = h; save(); // inside «تعديل الملف»: update in place, keep the form open
+    const n = el.querySelector('.p-hood-n'); if (n) n.textContent = hoodLabel(h);
+    toast(`📍 موقعك الحين: ${hoodLabel(h)}`); refreshVisible();
+  };
+  ACTIONS['my-loc'] = async (d, el) => {
+    const lbl = el?.querySelector('em'), old = lbl?.textContent;
+    if (lbl) lbl.textContent = 'جاري التحديد…';
+    try {
+      const r = await souqLocateHood();
+      setMine(r.hood, el);
+      if (r.acc > 150) toast('📍 الدقة ضعيفة — تأكد إنه حيّك');
+    } catch (e) {
+      const city = cityOf(S.hood);
+      toast(e?.code === 1 ? 'ما سمحت بالوصول للموقع — اختر حيّك من مدينتك' : 'ما قدرنا نحدد موقعك — اختر حيّك من مدينتك');
+      if (el?.closest('form')) return; // keep the edit form; the profile row offers the same fallback
+      openHoodPicker({ lock: city, gps: false, title: 'اختر حيّك', sub: `أحياء ${city} — لتغيير المدينة شغّل الموقع واضغط «تحديث»` });
+    } finally { if (lbl?.isConnected) lbl.textContent = old; }
+  };
+}, 0));

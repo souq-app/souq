@@ -2968,3 +2968,7 @@ html.dark .pcard .p-rate { background: #3a2f10; color: #ffd66b; }
 .bday-calm .bday-ic svg { width: 28px; height: 28px; }
 .bday-calm h3 { font-size: 22px; margin-bottom: 8px; }
 .bday-calm p { color: var(--text2); line-height: 1.8; margin-bottom: 18px; }
+.p-loc-field { display: flex; align-items: center; gap: 6px; width: 100%; text-align: start; cursor: pointer; }
+.p-loc-field svg { flex: none; color: var(--lime-t); }
+.p-loc-field .p-hood-n { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-loc-field em { flex: none; font-style: normal; font-weight: 800; font-size: 12px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line2); }

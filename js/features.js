@@ -1089,7 +1089,7 @@ function profileCompleteHTML() {
   return `<div class="p-complete">
     <div class="pc-h"><b>اكتمال ملفك</b><span class="num">${pct}%</span></div>
     <i class="pc-bar"><b style="width:${pct}%"></b></i>
-    <p>الملف المكتمل يزيد ثقة المشترين ويرفع ظهور إعلاناتك</p>
+    <p>الملف المكتمل يزيد ثقة المشترين فيك ويشجعهم يتواصلون معك</p>
     <div class="pc-items">${items.filter(x => !x[1]).map(x => `<button class="chip sm" data-action="${x[3]}">${icon('plus', 'xs')} ${x[2]}</button>`).join('')}</div>
   </div>`;
 }
