@@ -212,7 +212,8 @@ window.addEventListener('DOMContentLoaded', () => {
     ui.asCtx = f;
     let res = applyFilters(f), exact = true, used = f;
     if (!res.length) { const r = smartRelax(f); res = r.res; used = r.f; exact = false; }
-    const name = smartItemName(f);
+    const yr = f.yearMin ? (f.yearMin === f.yearMax || !f.yearMax ? ` ${f.yearMin}` : ` ${f.yearMin}–${f.yearMax}`) : '';
+    const name = smartItemName(f) + yr;
     if (!res.length) return say(`للأسف ما لقيت إعلانات عن «${name}» حالياً 😕\nتبيني أرفع لك طلب في «مطلوب» عشان البائعين يجونك؟`, [['اطلبه في مطلوب', 'sm-want', f.q]]);
     const prices = res.map(l => l.price), avgP = Math.round(avg(prices) / 10) * 10, budget = f.maxPrice || null;
     let lo = Math.min(...prices), hi = Math.max(...prices);
@@ -229,7 +230,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (budget && exact) tip = budget < avgP * 0.85 ? '💡 ميزانيتك أقل من متوسط السوق — ركّز على الإعلانات «على السوم».' : budget >= avgP * 1.1 ? '👌 ميزانيتك فوق المتوسط، تقدر تختار براحتك وتفاوض.' : '✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» فرصتك.';
     if (!exact) tip = '🎯 تقدر ترفع طلبك في «مطلوب» والبائعين اللي عندهم يجونك.';
     void used;
-    return { from: 'bot', type: 'results', text: txt, q: f.q || text, ids: res.slice(0, 6).map(l => l.id), tip,
+    return { from: 'bot', type: 'results', text: txt, q: f.q || text, wantQ: exact ? null : (f.q || text), ids: res.slice(0, 6).map(l => l.id), tip,
       stats: { lo, hi, avgP, budget, series }, radar: { item: name, cat: f.cat, maxPrice: budget || avgP, hood: f.hood || 'أي حي' } };
   };
 
