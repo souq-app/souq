@@ -78,16 +78,16 @@
     const name = (USER.name && USER.name !== 'مستخدم سوق') ? USER.name : '';
     const y = new Date().getFullYear();
     S.account.bdayYear = y;
-    S.notifications.unshift({ id: 'n' + uid(), icon: '🎂', text: `كل عام وأنت بخير${name ? ' يا ' + name : ''}! فريق سوق يشاركك فرحتك بيوم ميلادك 🎉`, t: Date.now(), read: false });
+    // Conservative wording on purpose: a warm wish for good things, no «birthday» celebration words, no cake/confetti.
+    S.notifications.unshift({ id: 'n' + uid(), icon: '🤍', text: `يومك طيّب${name ? ' يا ' + name : ''} — نتمنى لك الخير والصحة والتوفيق، وبارك الله لك في عمرك ورزقك.`, t: Date.now(), read: false });
     save(true);
     if (typeof refreshAll === 'function') refreshAll();
     setTimeout(() => {
-      openSheet(`<div class="bday-sh">
-        <div class="bday-conf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .18}s;--c:${['#d4f53c', '#ff8a65', '#64b5f6', '#ffd54f', '#ba68c8'][i % 5]}"></i>`).join('')}</div>
-        <div class="bday-cake">🎂</div>
-        <h3>كل عام وأنت بخير${name ? ' يا ' + esc(name) : ''}!</h3>
-        <p>اليوم يومك 🎉 فريق سوق يشاركك فرحتك، الله يجعلها سنة خير وبركة وتوفيق عليك.</p>
-        <button class="btn lime block big" data-action="bday-ok">الله يسعدك 🌷</button>
+      openSheet(`<div class="bday-sh bday-calm">
+        <div class="bday-ic">${icon('heart')}</div>
+        <h3>يومك طيّب${name ? ' يا ' + esc(name) : ''}</h3>
+        <p>نتمنى لك الخير والصحة والتوفيق، وبارك الله لك في عمرك ورزقك وأهلك.</p>
+        <button class="btn lime block big" data-action="bday-ok">جزاكم الله خير</button>
       </div>`);
       haptic?.(20);
     }, 900);
