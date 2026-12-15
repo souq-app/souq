@@ -12,7 +12,10 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const DAILY_LIMIT = 15;
-const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+// desktop browser: sites give it the full page (mobile UAs often get a lighter one)
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const UA_MOBILE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+let selftests = 0;
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 // ── SSRF guard: public http(s) hosts only ──
@@ -102,7 +105,7 @@ function extract(html: string, url: URL) {
   }
   out.desc = String(out.desc).slice(0, 2000);
   out.images = [...new Set((out.images as string[]).map(s => { try { return new URL(s, url).href; } catch { return ''; } }))]
-    .filter(s => /^https:/.test(s) && !/logo|icon|avatar|sprite/i.test(s)).slice(0, 6);
+    .filter(s => /^https:/.test(s) && !/logo|icon|avatar|sprite/i.test(s)).slice(0, 20);
   return out;
 }
 
@@ -120,13 +123,26 @@ async function fetchImage(src: string): Promise<string> {
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, reason: 'method' }, 405);
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })();
+  const body = await req.json().catch(() => ({}));
+  // self-test: Haraj links only, numbers only (no photos, nothing stored), capped per instance — used to measure accuracy
+  if (body.selftest) {
+    const u = await safeUrl(String(body.url || ''));
+    if (!u || !/(^|\.)haraj\.com\.sa$/.test(u.hostname)) return json({ ok: false, reason: 'url' });
+    if (++selftests > 400) return json({ ok: false, reason: 'limit' });
+    try {
+      const r = await fetch(u, { headers: { 'User-Agent': body.ua === 'mobile' ? UA_MOBILE : UA, 'Accept-Language': 'ar,en;q=0.8', Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
+      const html = await r.text(), res = extract(html, new URL(r.url || u.href));
+      return json({ ok: true, status: r.status, len: html.length, hasArticle: html.includes('post-article'), title: res.title, desc: res.desc,
+        images: res.images, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], layers: res.layers });
+    } catch (e) { return json({ ok: false, reason: 'fetch', error: String((e as Error).message || e).slice(0, 120) }); }
+  }
+  const key =Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })();
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, key);
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const { data: { user } } = await admin.auth.getUser(jwt);
   if (!user) return json({ ok: false, reason: 'auth' }, 401);
 
-  const { url: raw } = await req.json().catch(() => ({}));
+  const raw = body.url;
   const url = await safeUrl(String(raw || ''));
   if (!url) return json({ ok: false, reason: 'url' });
 
