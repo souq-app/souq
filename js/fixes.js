@@ -1163,7 +1163,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <button class="btn danger sm" data-action="mod-act" data-a="delete" data-t="${x.target}" data-id="${esc(x.target_id)}">🗑️ احذف</button>
       </div></div>`;
     openSheet(`<h3>🛡️ لوحة الإدارة</h3>
-      <p class="sub">الإعلان ينخفي تلقائياً لما يبلّغ عنه 5 مستخدمين موثوقين. «سليم» يرجّعه ويحسب بلاغ كاذب على اللي بلّغوا.</p>
+      <p class="sub">الإعلان يختفي تلقائياً لما يبلّغ عنه 5 مستخدمين موثوقين. «سليم» يرجّعه ويحسب بلاغ كاذب على اللي بلّغوا.</p>
       ${items.length ? `<div class="mod-list">${items.map(card).join('')}</div>` : `<div class="mod-empty">🎉 ما فيه بلاغات مفتوحة</div>`}`);
   };
   ACTIONS['mod-open'] = openPanel;

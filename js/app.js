@@ -221,6 +221,8 @@ const confirmBtnHTML = l => isConfirmed(l)
 
 function priceBadge(l) {
   const r = l.price / l.market;
+  // Way below market (1, 50 meaning 50K, "no price") is a typo or a placeholder, not a deal: no badge.
+  if (!l.price || !l.market || r < 0.45) return { cls: 'odd', text: 'السعر غير واضح', ico: '❔' };
   if (r <= 0.86) return { cls: 'hot', text: 'سعر لقطة', ico: '🔥' };
   if (r <= 1.05) return { cls: 'fair', text: 'سعر عادل', ico: '✓' };
   return { cls: 'high', text: 'أعلى من السوق', ico: '' };
@@ -252,7 +254,7 @@ function mediaHTML(l, extra = '', idx = 0) {
 // المفضلة لإعلانات غيرك النشطة بس — إعلانك أو المباع ما ينحفظ (إلا لو محفوظ من قبل عشان تقدر تشيله)
 const canFav = l => !l.mine && (l.status === 'active' || S.favorites.includes(l.id));
 const favBtn = l => !canFav(l) ? '' : `<button class="fav ${S.favorites.includes(l.id) ? 'on' : ''}" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart')}</button>`;
-const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
+const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' || b.cls === 'odd' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
 
 // صور الكرت تتحرك يمين ويسار من برى لو فيه أكثر من صورة
 function mediaMultiHTML(l, extra = '') {
@@ -946,7 +948,7 @@ function fairHTML(market, price) {
   let msg = '', cls = '';
   if (price) {
     cls = priceBadge({ price: +price, market }).cls;
-    msg = cls === 'hot' ? '🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة' : cls === 'fair' ? '✓ سعرك ضمن النطاق العادل — بشارة «سعر عادل»' : `⚠️ أعلى من السوق بـ ${Math.round((price / market - 1) * 100)}% — ننصح بـ ${fmt(b)} أو أقل`;
+    msg = cls === 'odd' ? `⚠️ السعر أقل بكثير من السوق (${fmt(a)} – ${fmt(b)}). ${+price < 1000 ? `تقصد ${fmt(+price * 1000)}؟ ` : ''}اكتب السعر كامل، أو خله فاضي «على السوم» — وما راح تطلع عليه شارة «لقطة»` : cls === 'hot' ? '🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة' : cls === 'fair' ? '✓ سعرك ضمن النطاق العادل — بشارة «سعر عادل»' : `⚠️ أعلى من السوق بـ ${Math.round((price / market - 1) * 100)}% — ننصح بـ ${fmt(b)} أو أقل`;
   }
   return `<div class="fair">
     <div class="fair-top"><span>📊 نطاق السعر العادل المقترح</span><b class="num">${fmt(a)} – ${fmt(b)}</b></div>
