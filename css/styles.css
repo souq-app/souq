@@ -2856,5 +2856,13 @@ html[data-fs="lg"] #screen .h2-one .h2-who, html[data-fs="xl"] #screen .h2-one .
 .f-sec { margin: 18px 0 6px; padding: 0 2px; font-size: 14px; font-weight: 800; }
 .panel .f-sec:first-of-type { margin-top: 6px; }
 /* round 35: saved-count badge on the ad page heart */
-.ibtn.fav.has-badge { position: relative !important; overflow: visible; }
+.ibtn.fav.has-badge { position: relative !important; inset: auto !important; overflow: visible; }
 .fav-badge { position: absolute; top: -6px; right: -7px; left: auto; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; line-height: 1; color: #fff; background: var(--ink, #151612); border: 2px solid var(--bg, #fff); direction: ltr; pointer-events: none; }
+/* round 35: report = soft red, so it reads as a warning action but stays calm */
+.ov-details .ohead .ibtn.rep-h { color: #d64545; background: rgba(214, 69, 69, .09); }
+.ov-details .ohead .ibtn.rep-h.on { color: #fff; background: #d64545; }
+html.dark .ov-details .ohead .ibtn.rep-h, [data-theme="dark"] .ov-details .ohead .ibtn.rep-h { color: #ff7a7a; background: rgba(255, 122, 122, .13); }
+/* round 35: one frame for the ad content; the header (title, price, seller) stays outside it */
+.d-ad { margin-top: 16px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line2); box-shadow: 0 6px 18px -12px rgba(0,0,0,.18); overflow: hidden; }
+.d-ad > .d-sec.boxed { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.d-ad > .d-sec.boxed + .d-sec.boxed { border-top: 1px solid var(--line2); }

@@ -1773,3 +1773,13 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     paint();
   };
 }, 300));
+
+/* ── round 35: ad page — the ad itself (description + photos) sits in ONE frame, so it's clear where it starts ── */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const wrap = () => $$('.d-body > .d-sec.first.boxed').forEach(desc => {
+    const box = document.createElement('div'); box.className = 'd-ad';
+    desc.before(box); box.append(desc);
+    const ph = box.nextElementSibling; if (ph?.matches('.d-sec.boxed') && ph.querySelector('.d-photos')) box.append(ph);
+  });
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wrap, 30); }).observe(document.body, { childList: true, subtree: true });
+}, 300));
