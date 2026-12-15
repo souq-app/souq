@@ -242,8 +242,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (d.tab !== 'add' || ui.tab === 'add' || d.direct) return _tab(d, el);
     openSheet(`<h3>وش تبي تضيف؟</h3><p class="sub">بيع غرض، أو اطلب شي تدوّر عليه والبائعين يجونك بعروضهم</p>
       <div class="add-pick">
-        <button class="opt" data-action="add-sell"><span class="e">🏷️</span><span><b>أبيع شي</b><span>أضف إعلان بالصور أو بصوتك</span></span></button>
-        <button class="opt" data-action="add-want"><span class="e">🔎</span><span><b>أدوّر على شي</b><span>اكتب وش تبي وكم ميزانيتك، ونعرضه في «مطلوب»</span></span></button>
+        <button class="opt" data-action="add-sell"><span class="e">${icon('plus')}</span><span><b>أبيع شي</b><span>أضف إعلان بالصور أو بصوتك</span></span></button>
+        <button class="opt" data-action="add-want"><span class="e">${icon('wanted')}</span><span><b>أدوّر على شي</b><span>اكتب وش تبي وكم ميزانيتك، ونعرضه في «مطلوب»</span></span></button>
       </div>`);
   };
   ACTIONS['add-sell'] = () => { closeSheet(true); _tab({ tab: 'add' }); };
@@ -257,9 +257,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   document.addEventListener('pointerup', e => { if (e.target.closest?.('.tabbar .tab[data-tab="add"]')) addTapAt = Date.now(); }, true);
   const openAddPick = () => openSheet(`<h3>وش تبي تضيف؟</h3><p class="sub">اختر نوع الإعلان</p>
     <div class="add-pick">
-      <button class="opt" data-action="add-sell"><span class="e">🏷️</span><span><b>أبيع شي</b><span>إعلان بيع بالصور أو بصوتك</span></span></button>
-      <button class="opt" data-action="add-want" data-t="item"><span class="e">🛍️</span><span><b>أبي أشتري غرض</b><span>جوال، سيارة، أثاث… والبائعين يجونك بعروضهم</span></span></button>
-      <button class="opt" data-action="add-want" data-t="service"><span class="e">🛠️</span><span><b>أحتاج خدمة</b><span>سباك، نقل عفش، تدريس… وأصحاب الخدمة يتواصلون معك</span></span></button>
+      <button class="opt" data-action="add-sell"><span class="e">${icon('plus')}</span><span><b>أبيع شي</b><span>إعلان بيع بالصور أو بصوتك</span></span></button>
+      <button class="opt" data-action="add-want" data-t="item"><span class="e">${icon('wanted')}</span><span><b>أبي أشتري غرض</b><span>جوال، سيارة، أثاث… والبائعين يجونك بعروضهم</span></span></button>
+      <button class="opt" data-action="add-want" data-t="service"><span class="e">${icon('gear')}</span><span><b>أحتاج خدمة</b><span>سباك، نقل عفش، تدريس… وأصحاب الخدمة يتواصلون معك</span></span></button>
     </div>`);
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _st = setTab;
@@ -1815,3 +1815,14 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   });
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(tidy, 40); }).observe(document.body, { childList: true, subtree: true });
 }, 320));
+
+/* round 38: one icon language — empty states and the «add» choices use the same line icons as the tab bar (no emoji stand-ins) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const MAP = { '📦': 'tag', '🏷️': 'tag', '🔎': 'search', '🔍': 'search', '👥': 'user', '💬': 'chat', '🤍': 'heart', '🔔': 'bell', '✉️': 'mail', '📍': 'pin', '🗺️': 'map', '🖼️': 'image', '🛡️': 'shield', '🎯': 'target', '🔄': 'refresh', '📱': 'mobile' };
+  const paint = root => (root.querySelectorAll ? root : document).querySelectorAll('.empty > .e:not(.ic-done)').forEach(e => {
+    e.classList.add('ic-done'); const k = MAP[e.textContent.trim()]; if (k && typeof ICONS !== "undefined" && ICONS[k]) { e.innerHTML = icon(k); e.classList.add('e-ic'); }
+    else if (e.querySelector('svg')) e.classList.add('e-ic');
+  });
+  paint(document);
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) paint(n.parentNode || n); }).observe(document.body, { childList: true, subtree: true });
+}, 0));

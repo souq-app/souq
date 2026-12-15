@@ -2927,3 +2927,15 @@ html[data-fs="lg"] .ov-details .d-bar .btn.dark, html[data-fs="xl"] .ov-details 
 #screen .h2-locrow .h2-pill b { overflow: visible; text-overflow: clip; max-width: none; }
 #screen .h2-ava { width: 22px !important; height: 22px !important; font-size: 12px !important; flex: none; }
 .msg-hint:has(span:empty) { display: none; }
+/* round 38: empty-state icons = tab-bar line icons in a soft round tile */
+.empty > .e.e-ic { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); color: var(--text2); font-size: 0; }
+.empty > .e.e-ic svg { width: 24px; height: 24px; }
+#screen[data-tab="profile"] .empty > .e.e-ic { width: 44px; height: 44px; margin: 0; }
+#screen[data-tab="profile"] .empty > .e.e-ic svg { width: 21px; height: 21px; }
+.add-pick .opt .e { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--card2); color: var(--text); font-size: 0; }
+.add-pick .opt .e svg { width: 21px; height: 21px; }
+/* round 38: profile stats — four equal columns whatever the numbers */
+#screen .stats { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#screen .stats .stat { min-width: 0; }
+#screen .stats .stat b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#screen .stats .stat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

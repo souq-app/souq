@@ -190,6 +190,8 @@ function save() {
 }
 
 const ui = { tab: 'home', cat: 'all', profileTab: 'listings', assistant: [], draft: null, scroll: {}, seg: {}, animate: true, msgQ: '', msgF: 'all' };
+// Short counts for tight spots (stats, badges): 999 · 1.2k · 98k · 1.5M · max 4 characters
+const numShort = n => { n = +n || 0; if (n < 1000) return String(n); if (n < 1e4) return (Math.floor(n / 100) / 10) + "k"; if (n < 1e6) return Math.floor(n / 1000) + "k"; if (n < 1e7) return (Math.floor(n / 1e5) / 10) + "M"; return Math.min(999, Math.floor(n / 1e6)) + "M"; };
 
 /* ───────── المظهر: ليلي / نهاري / تلقائي ───────── */
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
@@ -1374,10 +1376,10 @@ function renderProfile() {
       </div>
       ${S.account.bio ? `<p class="p-bio">${esc(S.account.bio)}</p>` : ''}
       <div class="stats">
-        <div class="stat"><b>${act.length}</b><span>إعلانات نشطة</span></div>
-        <div class="stat"><b>${sold.length}</b><span>تم البيع</span></div>
-        <button class="stat" data-action="my-reviews"><b>${myReviews().length}</b><span>تقييمات</span></button>
-        <button class="stat" data-action="ptab" data-v="following"><b>${S.following.length}</b><span>أتابعهم</span></button>
+        <div class="stat"><b>${numShort(act.length)}</b><span>إعلانات نشطة</span></div>
+        <div class="stat"><b>${numShort(sold.length)}</b><span>تم البيع</span></div>
+        <button class="stat" data-action="my-reviews"><b>${numShort(myReviews().length)}</b><span>تقييمات</span></button>
+        <button class="stat" data-action="ptab" data-v="following"><b>${numShort(S.following.length)}</b><span>أتابعهم</span></button>
       </div>
       ${profileCompleteHTML()}
     </div>
