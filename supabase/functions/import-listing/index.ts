@@ -93,6 +93,8 @@ function extract(html: string, url: URL) {
         const of = Array.isArray(n.offers) ? n.offers[0] : n.offers; out.price ||= toNum(of?.price ?? of?.lowPrice);
         const im = n.image; if (im) (out.images as string[]).push(...(Array.isArray(im) ? im : [im]).map((x: any) => x?.url || x?.contentUrl || x).filter((x: any) => typeof x === 'string'));
         if (n.category && !(out.crumbs as string[]).length) out.crumbs = String(n.category).split(/[\/>›|]/).map(s => s.trim()).filter(Boolean);
+        // cars described the schema.org way (OpenSooq and others): year, mileage, gear, new/used — the site's own fields
+        if (/Car|Vehicle/i.test(t)) { const yr = parseInt(String(n.vehicleModelDate || n.modelDate || n.productionDate || '')); const cond = String(n.itemCondition || of?.itemCondition || ''); out.car = { year: yr > 1950 && yr < 2100 ? yr : null, mileage: toNum(n.mileageFromOdometer?.value), fuel: n.fuelType || null, gear: n.vehicleTransmission || null, condition: /New/i.test(cond) ? 'NEW' : /Used/i.test(cond) ? 'USED' : null }; }
         layers.push('jsonld');
       }
       if (/BreadcrumbList/i.test(t)) out.crumbs = (n.itemListElement || []).map((x: any) => x?.item?.name || x?.name).filter(Boolean);
@@ -230,6 +232,7 @@ Deno.serve(async req => {
   if (/^http (401|403|429|503)/.test(err)) err = 'blocked';   // the site turned us away (bot check)
   if (err === 'realestate' || err === 'blocked') return json({ ok: false, reason: err });
   if (!ok) return json({ ok: false, reason: 'read' });
+  res.imagesTotal = (res.images as string[] || []).length;
   delete res.images;
   return json({ ok: true, dup: (dup || 0) > 0, source: url.hostname, ...res });
 });

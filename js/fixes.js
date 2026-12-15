@@ -1651,10 +1651,13 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     d.price = +r.price || '';
     d.priceType = d.price ? 'fixed' : 'negotiable';
     // the section comes from the site's own category path, not from reading the text
-    const CAT_MAP = [[/قطع غيار|ملحقات|لوحة|لوحه/, 'parts'], [/شاحنات|معدات ثقيلة|معدات/, 'equipment'], [/مواشي|حيوانات|طيور/, 'animals'], [/مستلزمات شخصية|ازياء|أزياء|ملابس|عطور/, 'fashion'], [/السيارات|سيارات/, 'cars'], [/اثاث|أثاث|مفروشات|مجالس|أسرة|خزائن/, 'furniture'], [/ايفون|iPhone|جوال|سامسونج|هواوي|شاومي/i, 'phones'],
+    const CAT_MAP = [[/قطع غيار|ملحقات|لوحة|لوحه/, 'parts'], [/شاحنات|معدات ثقيلة|معدات/, 'equipment'], [/مواشي|حيوانات|طيور/, 'animals'], [/مستلزمات شخصية|ازياء|أزياء|ملابس|عطور/, 'fashion'], [/السيارات|سيارات/, 'cars'], [/اثاث|أثاث|مفروشات|مجالس|أسرة|خزائن/, 'furniture'], [/ايفون|iPhone|جوال|موبايل|سامسونج|هواوي|شاومي/i, 'phones'], [/ايباد|iPad|تابلت/i, 'electronics'],
       [/ساعات|ساعة/, 'watches'], [/بلاي ?ستيشن|PS\d|اكس ?بوكس|نينتندو|العاب|ألعاب/i, 'games'], [/اجهزة منزليه|أجهزة منزلية|مكيف|ثلاج|غسال/, 'appliances'],
       [/الأجهزة|الاجهزة|كمبيوتر|لابتوب|شاشات|كاميرا|سماعات/, 'electronics']];
-    d.cat = car ? 'cars' : ((CAT_MAP.find(([re]) => re.test(tags)) || [])[1] || null);
+    // most specific first: the deepest step of the site's path that names a section wins (موبايل beats أجهزة منزلية)
+    const path = (r.crumbs || []).concat(r.tags || []).filter(Boolean);
+    const byPath = [...path].reverse().map(p => (CAT_MAP.find(([re]) => re.test(p)) || [])[1]).find(Boolean);
+    d.cat = car ? 'cars' : (byPath || null);
     let tx = {}; try { if (d.cat) tx = detectTaxo(d.cat, tags + ' ' + d.title) || {}; } catch { }
     d.brand = tx.brand || null; d.model = tx.model || null;
     // the year from the site's own car data, or its model tag (e.g. «سبارك 2020») — never from the free text
@@ -1670,6 +1673,8 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const notes = [];
     if (/(?:\+?966|0)5\d{8}/.test(d.desc.replace(/[\s-]/g, ''))) notes.push('في الوصف رقم جوال — تقدر تشيله وتخلي التواصل من التطبيق');
     if (d.price && d.price < 100) notes.push('السعر ' + d.price + ' — تأكد منه');
+    const want = Math.min(r.imagesTotal || 0, r.car ? 30 : 20);
+    if (want && photos.length < want) notes.unshift(`نقلنا ${photos.length} من ${want} صورة — الباقي أضفه من جوالك`);
     toast(r.dup ? '⚠️ هذا الإعلان انقل قبل — تأكد إنه إعلانك'
       : `✅ نقلنا إعلانك زي ما هو${miss.length ? ' — اختر ' + miss.join(' و') : ''}${notes.length ? ' · ' + notes[0] : ''}`);
   }
