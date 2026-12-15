@@ -1189,7 +1189,7 @@ function openVoice(mode) {
    4) الرسائل
    ========================================================= */
 const MSG_FILTERS = [
-  ['all', 'الكل', () => true, 'كل محادثاتك مع البائعين والمشترين'],
+  ['all', 'الكل', () => true, ''],
   ['unread', 'غير مقروءة', c => c.unread > 0, 'محادثات فيها رسائل جديدة ما قرأتها'],
   ['selling', 'على إعلاناتي', c => findL(c.listingId)?.mine, 'ناس تواصلوا معك يبون يشترون شي أنت معلن عنه'],
   ['buying', 'مع البائعين', c => !findL(c.listingId)?.mine, 'محادثاتك أنت مع بائعين عن إعلانات تبي تشتريها'],
@@ -1381,7 +1381,7 @@ function renderProfile() {
       </div>
       ${profileCompleteHTML()}
     </div>
-    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'طلباتي'], ['alerts', 'تنبيهاتي'], ['favs', 'المفضلة'], ['following', 'أتابعهم']], t, 'ptab')}</div>
+    <div class="ptabs" style="margin-top:18px">${segHTML('ptab', [['listings', 'إعلاناتي'], ['radar', 'طلباتي'], ['alerts', 'تنبيهاتي'], ['favs', 'المفضلة']], t, 'ptab')}</div>
     <div class="screen-enter" id="pBody">${body}</div>
     ${profileMenuHTML()}`;
 }

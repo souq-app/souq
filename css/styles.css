@@ -2918,3 +2918,12 @@ html[data-fs="lg"] .ov-details .d-bar .btn.dark, html[data-fs="xl"] .ov-details 
 #draftPanel .add-box { margin: 0; padding: 16px 2px 8px; background: transparent; border: 0; border-radius: 0; border-top: 1px solid var(--line2); }
 #draftPanel .add-box:first-of-type { border-top: 0; padding-top: 4px; }
 #draftPanel .add-box > h4 { font-size: 14px; font-weight: 800; margin: 0 0 10px; padding: 0; border: 0; color: var(--text); }
+/* round 37 (review F6–F10) */
+#screen .search .h2-as { background: var(--card2) !important; color: var(--text) !important; border: 1px solid var(--line2); box-shadow: none !important; }
+#screen .search .h2-as svg { color: var(--lime-t); }
+#screen .h2-locrow { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#screen .h2-locrow::-webkit-scrollbar { display: none; }
+#screen .h2-locrow > * { flex: none !important; }
+#screen .h2-locrow .h2-pill b { overflow: visible; text-overflow: clip; max-width: none; }
+#screen .h2-ava { width: 22px !important; height: 22px !important; font-size: 12px !important; flex: none; }
+.msg-hint:has(span:empty) { display: none; }
