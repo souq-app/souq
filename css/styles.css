@@ -2885,8 +2885,6 @@ html.dark .d-ad > .d-head-body, [data-theme="dark"] .d-ad > .d-head-body { backg
 .ohead#dHead .fav-badge { top: -5px; right: -6px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
 /* round 36 */
 form[data-form="report"] .opt:has(input[value="sold"]) { display: none; }
-.safety .sold-ask { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--text2, inherit); }
-.safety .sold-ask + .report-l { margin-top: 8px; }
 /* round 36: ad info row — three even columns split by thin lines (place · posted · views), same size and colour */
 .ov-details .d-sub { display: grid !important; grid-template-columns: minmax(0, auto) auto auto; justify-content: space-between; align-items: center; gap: 0 !important; margin: 10px 0 12px !important; padding: 9px 0; border-block: 1px solid color-mix(in srgb, var(--line2) 70%, transparent); overflow: visible; }
 .ov-details .d-sub > * { min-width: 0; justify-content: center; gap: 4px !important; font-size: 12px !important; font-weight: 500; color: var(--text2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px !important; }
