@@ -94,7 +94,8 @@ async function fetchImage(src: string): Promise<string> {
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, reason: 'method' }, 405);
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })();
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, key);
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const { data: { user } } = await admin.auth.getUser(jwt);
   if (!user) return json({ ok: false, reason: 'auth' }, 401);
