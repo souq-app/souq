@@ -3,6 +3,14 @@
    الحين: ياخذ أدق قراءة من الجوال، ويسأل عن اسم الحي الفعلي، ولو الحي جديد علينا نضيفه بإحداثياتك. */
 const MYHOODS_KEY = 'souq_my_hoods';
 
+/* Map tiles source. The public OSM servers forbid heavy/commercial use, so the provider is one setting:
+   set CLOUD_CFG.tiles = { url: 'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=…', attr: '© MapTiler © OpenStreetMap' }
+   (a domain-restricted public key — safe in the front end). Until then we fall back to OSM. */
+function souqTiles() {
+  const t = (typeof CLOUD_CFG === 'object' && CLOUD_CFG.tiles) || null;
+  return t && t.url ? t : { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '© OpenStreetMap' };
+}
+
 /* كل أحياء ومدن السعودية (من sa-places.js) — نضيفها بدون ما نلمس أحياءنا الأساسية.
    لو نفس اسم الحي موجود في مدينة ثانية نسميه «الحي - المدينة» عشان ما يتلخبطون */
 const CORE_HOODS = new Set(Object.keys(HOODS));
@@ -66,8 +74,15 @@ async function souqLocateHood() {
   const near = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], p)]).sort((a, b) => a[1] - b[1]);
   let city = near[0] ? cityOf(near[0][0]) : 'الرياض';
   let name = null;
+  /* Local first (free, instant, no rate limits): our own list has ~4k neighbourhood centres.
+     If the nearest one is close and clearly closer than the runner-up, that's the answer — no network call.
+     Only ambiguous spots (on a border, or far from any known centre) ask the public geocoder, and the answer is cached. */
+  const [h1, d1] = near[0] || [], d2 = near[1] ? near[1][1] : Infinity;
+  if (h1 && d1 <= 1.5 && d2 - d1 >= 0.35) return { hood: h1, acc: p.acc, p, local: true };
+  const ck = 'souq_geo_' + p.lat.toFixed(3) + ',' + p.lng.toFixed(3);
   try {
-    const g = await souqReverse(p);
+    let g = null; try { g = JSON.parse(localStorage.getItem(ck) || 'null'); } catch { }
+    if (!g) { g = await souqReverse(p); try { localStorage.setItem(ck, JSON.stringify(g)); } catch { } }
     const c = CITIES.find(x => g.city && (_nh(g.city).includes(_nh(x.id)) || _nh(x.id).includes(_nh(g.city))));
     if (c) city = c.id;
     if (g.hood && _nh(g.hood) !== _nh(g.city)) {

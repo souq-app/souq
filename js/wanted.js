@@ -156,7 +156,7 @@ const OVR_WANTED = {
     if (!window.L) { el.innerHTML = '<div class="fake-map"><div class="fake-ring" style="left:50%;top:50%;width:120px;height:120px"></div></div>'; return; }
     try {
       const map = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false }).setView([reqSpot(r).lat, reqSpot(r).lng], 13);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      L.tileLayer(souqTiles().url, { maxZoom: 19, attribution: souqTiles().attr }).addTo(map);
       L.circle([reqSpot(r).lat, reqSpot(r).lng], { radius: 1300, color: '#d4f53c', weight: 2, fillColor: '#d4f53c', fillOpacity: .18 }).addTo(map);
       o.destroy = () => { try { map.remove(); } catch { } o.destroy = null; };
       setTimeout(() => { try { if (el.isConnected && map._loaded) map.invalidateSize(); } catch { } }, 450);
@@ -308,7 +308,7 @@ const OVR_WMAP = {
     if (!window.L) return;
     try {
       const map = L.map(el, { zoomControl: false, maxZoom: 14, minZoom: 10 }).setView([c.lat, c.lng], 12);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      L.tileLayer(souqTiles().url, { maxZoom: 19, attribution: souqTiles().attr }).addTo(map);
       L.marker([c.lat, c.lng], { icon: L.divIcon({ className: 'me-pin', html: '<span></span>', iconSize: null }), interactive: false }).addTo(map);
       o.layer = L.layerGroup().addTo(map); o.map = map;
       o.destroy = () => { o.map = null; try { map.stop(); } catch { } setTimeout(() => { try { map.remove(); } catch { } }, 450); };

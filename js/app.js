@@ -1993,7 +1993,7 @@ OVR.map = {
     if (!window.L) { o.map = null; return; }
     try {
       const map = L.map(el, { zoomControl: false, attributionControl: true }).setView([c.lat, c.lng], 12);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      L.tileLayer(souqTiles().url, { maxZoom: 19, attribution: souqTiles().attr }).addTo(map);
       o.me = L.marker([c.lat, c.lng], { icon: L.divIcon({ className: 'me-pin', html: '<span></span>', iconSize: null }), interactive: false }).addTo(map);
       o.circle = L.circle([c.lat, c.lng], { radius: 1000, color: '#d4f53c', weight: 1.5, fillColor: '#d4f53c', fillOpacity: .1 }).addTo(map);
       o.layer = L.layerGroup().addTo(map);
