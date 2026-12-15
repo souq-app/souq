@@ -843,7 +843,7 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   [places, hoods].forEach(o => Object.entries(o).forEach(([k, v]) => EN_NOUNS.set(k, v)));
   Object.entries({
     'عقارات': 'Real estate', 'إلكترونيات': 'Electronics', 'أجهزة منزلية': 'Home appliances', 'ألعاب فيديو': 'Video games', 'قطع غيار': 'Car parts',
-    'حيوانات ومواشي': 'Animals & livestock', 'أزياء وعطور': 'Fashion & perfumes', 'مستلزمات أطفال': 'Kids & baby', 'رياضة وكشتات': 'Sports & camping', 'معدات': 'Equipment', 'أخرى': 'Other',
+    'حيوانات ومواشي': 'Animals & livestock', 'أزياء وعطور': 'Fashion & perfumes', 'مستلزمات أطفال': 'Kids & baby', 'رياضة وكشتات': 'Sports & camping', 'رياضة وتخييم': 'Sports & camping', 'معدات': 'Equipment', 'أخرى': 'Other',
   }).forEach(([k, v]) => EN_NOUNS.set(k, v));
   Object.entries({
     'اختر المدينة': 'City', 'كل المدن': 'All cities', 'أو اختر مدينتك وحيّك': 'Or pick your city and district',

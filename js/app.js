@@ -229,10 +229,12 @@ const confirmBtnHTML = l => isConfirmed(l)
 function priceBadge(l) {
   const r = l.price / l.market;
   // Way below market (1, 50 meaning 50K, "no price") is a typo or a placeholder, not a deal: no badge.
-  if (!l.price || !l.market || r < 0.45) return { cls: 'odd', text: 'السعر غير واضح', ico: '❔' };
+  // No reliable market estimate (unknown or new model): no badge at all, never a guess.
+  if (!l.market) return { cls: 'none', text: '', ico: '' };
+  if (!l.price || r < 0.45) return { cls: 'odd', text: 'السعر غير واضح', ico: '❔' };
   if (r <= 0.86) return { cls: 'hot', text: 'سعر لقطة', ico: '🔥' };
   if (r <= 1.05) return { cls: 'fair', text: 'سعر عادل', ico: '✓' };
-  return { cls: 'high', text: 'أعلى من السوق', ico: '' };
+  return { cls: 'high', text: 'أعلى من المعتاد', ico: '' };
 }
 const fairRange = m => [Math.round(m * 0.9 / 50) * 50, Math.round(m * 1.08 / 50) * 50];
 const shortPrice = p => p >= 1000 ? (p >= 100000 ? Math.round(p / 1000) : +(p / 1000).toFixed(1)) + 'K' : String(p);
@@ -261,7 +263,7 @@ function mediaHTML(l, extra = '', idx = 0) {
 // المفضلة لإعلانات غيرك النشطة بس — إعلانك أو المباع ما ينحفظ (إلا لو محفوظ من قبل عشان تقدر تشيله)
 const canFav = l => !l.mine && (l.status === 'active' || S.favorites.includes(l.id));
 const favBtn = l => !canFav(l) ? '' : `<button class="fav ${S.favorites.includes(l.id) ? 'on' : ''}" data-action="fav" data-id="${l.id}" aria-label="المفضلة">${icon('heart')}</button>`;
-const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' || b.cls === 'odd' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
+const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' || b.cls === 'odd' || b.cls === 'none' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
 
 // صور الكرت تتحرك يمين ويسار من برى لو فيه أكثر من صورة
 function mediaMultiHTML(l, extra = '') {
@@ -293,7 +295,7 @@ function rowHTML(l, i = 0) {
     <div class="row-b">
       <h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
-      <div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span>${isConfirmed(l) ? '<span class="pill ok">موجود للحين ✓</span>' : ''}</div>
+      <div class="pills">${b.cls !== 'none' && b.cls !== 'high' ? `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>` : ''}${isConfirmed(l) ? '<span class="pill ok">موجود للحين ✓</span>' : ''}</div>
       <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${timeAgo(l.createdAt || l.postedAt)}${wasBumped(l) ? ' <span class="bumped">· حُدّث</span>' : ''}</div>
     </div></button>`;
 }
@@ -940,12 +942,11 @@ function renderAdd() {
       </div>
       ${row('title', 'type', 'عنوان الإعلان', esc(d.title))}
       ${row('desc', 'text', 'الوصف', esc(d.desc))}
-      ${row('cat', 'tag', 'الفئة', d.cat ? catById(d.cat).name : '')}
+      ${row('cat', 'tag', 'القسم', d.cat ? catById(d.cat).name : '')}
       ${taxoOf(d.cat) ? row('brand', 'tag', taxoOf(d.cat).level1, d.brand ? esc(brandName(d.cat, d.brand)) : '') + (d.brand ? row('model', 'tag', taxoOf(d.cat).level2, d.model ? esc(modelName(d.cat, d.brand, d.model)) : '') : '') + (taxoOf(d.cat).years ? row('year', 'clock', 'سنة الصنع', d.year ? String(d.year) : '', 'num') : '') : ''}
-      ${row('price', 'money', 'السعر المقترح', d.price ? `${fmt(d.price)} ر.س` : '', 'price-v num')}
+      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'}` : '', 'price-v num')}
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
-      ${row('ptype', 'hand', 'طريقة التسعير', d.priceType === 'negotiable' ? `على السوم${d.minOffer ? ` · أقل سوم ${fmt(d.minOffer)} ر.س` : ''}` : 'سعر نهائي')}
       ${row('hood', 'pin', 'الحي', hoodLabel(d.hood))}
       <p class="f-note">${icon('shield', 'xs')} يظهر للناس اسم الحي بس، مو موقعك بالضبط</p>
       ${row('cond', 'badge', 'حالة السلعة', d.condition || '')}
@@ -964,12 +965,16 @@ function fairHTML(market, price) {
   const lo = market * 0.6, hi = market * 1.35;
   const pos = v => clamp(((v - lo) / (hi - lo)) * 100, 2, 98).toFixed(1);
   let msg = '', cls = '';
+  // Every message says exactly what buyers will see on the listing. Never a scary warning, never a percentage.
   if (price) {
     cls = priceBadge({ price: +price, market }).cls;
-    msg = cls === 'odd' ? `⚠️ السعر أقل بكثير من السوق (${fmt(a)} – ${fmt(b)}). ${+price < 1000 ? `تقصد ${fmt(+price * 1000)}؟ ` : ''}اكتب السعر كامل، أو خله فاضي «على السوم» — وما راح تطلع عليه شارة «لقطة»` : cls === 'hot' ? '🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة' : cls === 'fair' ? '✓ سعرك ضمن النطاق العادل — بشارة «سعر عادل»' : `⚠️ أعلى من السوق بـ ${Math.round((price / market - 1) * 100)}% — ننصح بـ ${fmt(b)} أو أقل`;
+    msg = cls === 'odd' ? `سعرك أقل بكثير من المعتاد لهالسلعة. تأكد إنك كتبته كامل. إعلانك بينزل عادي، بس بدون شارة.`
+      : cls === 'hot' ? `سعرك أقل من المعتاد، فبيطلع على إعلانك شارة <b>🔥 لقطة</b>.`
+      : cls === 'fair' ? `سعرك ضمن المعتاد، فبيطلع على إعلانك شارة <b>✓ سعر عادل</b>.`
+      : `سعرك أعلى من المعتاد شوي، وهذا حقك. إعلانك بينزل عادي بدون أي تنبيه للمشترين، بس بدون شارة. لو تبي شارة «سعر عادل» خله <b class="num">${fmt(b)}</b> أو أقل.`;
   }
   return `<div class="fair">
-    <div class="fair-top"><span>📊 نطاق السعر العادل المقترح</span><b class="num">${fmt(a)} – ${fmt(b)}</b></div>
+    <div class="fair-top"><span>السعر المعتاد لهالسلعة في سوق</span><b class="num">${fmt(a)} – ${fmt(b)}</b></div>
     <div class="fair-bar"><span class="zone" style="right:${pos(a)}%;left:${100 - pos(b)}%"></span>${price ? `<i style="right:${pos(+price)}%"></i>` : ''}</div>
     <div class="legend"><span>أرخص</span><span class="num">متوسط السوق ${fmt(market)}</span><span>أغلى</span></div>
     ${msg ? `<p class="fair-msg ${cls}">${msg}</p>` : ''}</div>`;
@@ -977,59 +982,119 @@ function fairHTML(market, price) {
 function updateFairBox(box = $('#fairBox')) {
   if (!box) return;
   const d = ui.draft;
-  const market = d.cat ? estimateMarket(d.title, d.cat, d.condition) : null;
-  box.innerHTML = fairHTML(market, d.price);
+  box.innerHTML = fairHTML(draftMarket(d), d.price);
+}
+// The estimate reads the title AND the picked brand / model / year, and returns null unless the item is clearly identified.
+function draftMarket(d) {
+  if (!d || !d.cat) return null;
+  const parts = [d.title, d.brand && brandName(d.cat, d.brand), d.model && modelName(d.cat, d.brand, d.model), d.year].filter(Boolean).join(' ');
+  return estimateMarket(parts, d.cat, d.condition);
 }
 
 /* محرر الحقول (bottom sheet) */
 function openFieldEditor(f) {
   const d = ui.draft;
   const opts = (items, cur, act) => items.map(([v, t, sub]) => `<button class="opt ${cur === v ? 'on' : ''}" data-action="${act}" data-v="${esc(v)}"><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span>${cur === v ? `<span class="chk">${icon('check')}</span>` : ''}</button>`).join('');
-  const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'الفئة', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة', orig: 'سعر الشراء الأصلي', brand: taxoOf(d.cat)?.level1, model: taxoOf(d.cat)?.level2, year: 'سنة الصنع' };
+  const titles = { title: 'عنوان الإعلان', desc: 'الوصف', cat: 'القسم', price: 'السعر', ptype: 'طريقة التسعير', hood: 'الحي', cond: 'حالة السلعة', orig: 'سعر الشراء الأصلي', brand: taxoOf(d.cat)?.level1, model: taxoOf(d.cat)?.level2, year: 'سنة الصنع' };
   let body = '';
   if (f === 'title') body = `<form data-form="field" data-f="title"><textarea class="input title-ta" name="v" rows="2" placeholder="عنوان احترافي واضح" enterkeyhint="done" autofocus>${esc(d.title)}</textarea><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'desc') body = `<form data-form="field" data-f="desc"><textarea class="input" name="v" rows="4" placeholder="تفاصيل تهم المشتري…">${esc(d.desc)}</textarea><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
-  if (f === 'price') body = `<form data-form="field" data-f="price"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.price}" placeholder="0" id="fPrice"><span>ر.س</span></div><div id="fFair" style="margin-top:10px"></div><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
-  if (f === 'orig') body = `<form data-form="field" data-f="orig"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" value="${d.origPrice || ''}" placeholder="0"><span>ر.س</span></div><p class="hint">💡 يظهر للمشتري كم يوفّر مقارنة بسعر الشراء — يرفع ثقته بالسعر</p><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
+  // Price + how it's priced live in ONE sheet. Nothing here is forced: closing keeps what you had,
+  // an empty price is allowed while editing (only publishing asks for it), numbers get thousands separators as you type.
+  if (f === 'price' || f === 'ptype') {
+    f = 'price';
+    const neg = d.priceType === 'negotiable';
+    body = `<form data-form="field" data-f="price" class="price-sh">
+      <div class="money"><input class="input num" name="v" type="text" inputmode="numeric" autocomplete="off" data-money value="${d.price ? fmt(d.price) : ''}" placeholder="مثال: 2,500" id="fPrice"><span>ر.س</span></div>
+      <p class="ps-lab">طريقة البيع</p>
+      ${segHTML('ptype', [['fixed', 'سعر نهائي'], ['negotiable', 'يقبل السوم']], d.priceType, 'ptype')}
+      <p class="hint ps-why" id="ptHint">${neg ? 'المشترين يقدرون يرسلون لك سومهم، وأنت تقرر.' : 'المشتري يشوف السعر ثابت، وما يطلع له زر السوم.'}</p>
+      <div id="minBox" ${neg ? '' : 'hidden'}>
+        <label class="ps-lab" for="fMin">أقل سوم تقبله <small>(اختياري)</small></label>
+        <div class="money"><input class="input num" id="fMin" name="min" type="text" inputmode="numeric" autocomplete="off" data-money value="${d.minOffer ? fmt(d.minOffer) : ''}" placeholder="بدون حد"><span>ر.س</span></div>
+        <p class="hint">ما يشوفه أحد. لو أحد سام أقل منه نقول له بأدب إن سومه أقل من اللي تقبله، ويقدر يسوم من جديد، وأنت ما يوصلك شي.</p>
+      </div>
+      <input type="hidden" name="pt" value="${d.priceType}">
+      <div id="fFair" style="margin-top:12px"></div>
+      <button class="btn lime block" style="margin-top:14px">حفظ</button></form>`;
+  }
+  if (f === 'orig') body = `<form data-form="field" data-f="orig"><div class="money"><input class="input num" name="v" type="text" inputmode="numeric" autocomplete="off" data-money value="${d.origPrice ? fmt(d.origPrice) : ''}" placeholder="0"><span>ر.س</span></div><p class="hint">💡 يظهر للمشتري كم يوفّر مقارنة بسعر الشراء — يرفع ثقته بالسعر</p><button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
   if (f === 'brand') body = opts(taxoOf(d.cat).brands.map(b => [b.id, tn(b.n)]), d.brand, 'set-field');
   if (f === 'model') body = opts(taxoBrand(d.cat, d.brand).models.map(m => [m[0], IS_EN ? m[2] : m[1]]), d.model, 'set-field');
   if (f === 'year') body = `<div class="year-grid">${YEARS.slice(0, 40).map(y => `<button class="chip sm ${d.year === y ? 'on' : ''}" data-action="set-field" data-v="${y}">${y}</button>`).join('')}</div>`;
-  if (f === 'cat') body = opts(CATS.map(c => [c.id, `${c.emoji} ${c.name}`]), d.cat, 'set-field');
-  if (f === 'hood') return openHoodPicker({ act: 'set-field', cur: d.hood, field: 'hood', title: 'الحي', sub: 'اختر المدينة والحي — يظهر للناس اسم الحي بس', gps: false });
+  if (f === 'cat') body = `<div class="cat-find"><input class="input" type="search" id="catFind" placeholder="ابحث: ايفون، كنب، كامري…" autocomplete="off" enterkeyhint="search"></div><p class="hint cat-sug" id="catSug" hidden></p>` + opts(CATS.map(c => [c.id, `${c.emoji} ${c.name}`]), d.cat, 'set-field');
+  if (f === 'hood') return openHoodPicker({ act: 'set-field', cur: d.hood, field: 'hood', title: 'حي السلعة', sub: 'وين السلعة؟ يظهر للناس اسم الحي بس، مو موقعك بالضبط', gps: true, gpsAct: 'draft-gps' });
   if (f === 'cond') body = opts(CONDITIONS.map(c => [c, c]), d.condition, 'set-field');
-  if (f === 'ptype') body = `<form data-form="field" data-f="ptype">
-      ${segHTML('ptype', [['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']], d.priceType, 'ptype')}
-      <div id="minBox" style="margin-top:12px;${d.priceType === 'negotiable' ? '' : 'display:none'}">
-        <label class="hint" style="display:block;margin:0 0 6px">أقل سوم مقبول</label>
-        <div class="money"><input class="input" name="min" type="number" inputmode="numeric" value="${d.minOffer || (d.price ? Math.round(d.price * 0.92 / 50) * 50 : '')}"><span>ر.س</span></div>
-        <p class="hint">🔐 لا يظهر للمشترين — أي سوم أقل منه يُرفض تلقائياً بلطف.</p></div>
-      <input type="hidden" name="v" value="${d.priceType}">
-      <button class="btn lime block" style="margin-top:12px">حفظ</button></form>`;
-  openSheet(`<h3>${titles[f]}</h3><p class="sub">${d.auto ? '✨ تم الاقتراح بواسطة المساعد — عدّل براحتك' : 'عدّل القيمة ثم احفظ'}</p>${body}`, {
+  const subs = { price: 'اكتب سعرك واختر طريقة البيع' };
+  openSheet(`<h3>${titles[f]}</h3><p class="sub">${subs[f] || (d.auto ? 'اقترحه المساعد، عدّله براحتك' : 'عدّل القيمة ثم احفظ')}</p>${body}`, {
     onMount(sh) {
       sh.dataset.field = f;
       const inp = $('input[name=v], textarea[name=v]', sh);
       if (inp && inp.type !== 'hidden') setTimeout(() => inp.focus({ preventScroll: true }), 380);
+      $$('[data-money]', sh).forEach(moneyInput);
+      // Category search: matches the section name, or understands the item («ايفون» → جوالات) and floats it to the top.
+      const cf = $('#catFind', sh);
+      if (cf) {
+        const list = $$('.opt', sh);
+        cf.addEventListener('input', () => {
+          const q = norm(cf.value.trim()), guess = q ? detectCat(cf.value) : null;
+          list.forEach(b => { const hit = !q || norm(b.textContent).includes(q) || b.dataset.v === guess; b.hidden = !hit; b.classList.toggle('sug', !!guess && b.dataset.v === guess); });
+          const g = guess && list.find(b => b.dataset.v === guess); if (g) g.parentNode.insertBefore(g, list.find(b => !b.hidden && b !== g) || null);
+          const sug = $('#catSug', sh); sug.hidden = !guess; if (guess) sug.textContent = `غالباً قسمه «${catById(guess).name}»`;
+        });
+      }
       const fp = $('#fPrice', sh);
       if (fp) {
-        const up = () => { $('#fFair', sh).innerHTML = d.cat ? fairHTML(estimateMarket(d.title, d.cat, d.condition), +fp.value || '') : '<p class="hint">حدّد الفئة لنقترح نطاق السعر العادل</p>'; };
-        fp.addEventListener('input', up); up();
+        // The fair-price note waits until you stop typing, so «5» on the way to «5,600» never shouts "too low".
+        let t = 0;
+        const up = (now) => {
+          clearTimeout(t);
+          const run = () => {
+            const m = draftMarket(d), v = moneyVal(fp.value);
+            $('#fFair', sh).innerHTML = m ? fairHTML(m, v || '') : '';
+          };
+          now === true ? run() : (t = setTimeout(run, 700));
+        };
+        fp.addEventListener('input', up); fp.addEventListener('blur', () => up(true)); up(true);
       }
     },
   });
 }
+/* Money inputs: digits only (Arabic digits too), thousands separators while typing, caret kept in place. */
+const moneyVal = s => { const n = +String(s || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); return n > 0 ? n : ''; };
+function moneyInput(el) {
+  el.addEventListener('input', () => {
+    const before = el.value, pos = el.selectionStart ?? before.length;
+    const digitsLeft = before.slice(0, pos).replace(/[^\d٠-٩]/g, '').length;
+    const v = moneyVal(before);
+    const out = v === '' ? '' : fmt(Math.min(v, 999999999));
+    if (out === before) return;
+    el.value = out;
+    let i = 0, seen = 0; while (i < out.length && seen < digitsLeft) { if (/\d/.test(out[i])) seen++; i++; }
+    try { el.setSelectionRange(i, i); } catch { }
+  });
+}
 function applyField(f, v, extra = {}) {
   const d = ui.draft;
-  if (f === 'price') d.price = v === '' ? '' : +v;
-  else if (f === 'orig') d.origPrice = +v > 0 ? +v : '';
+  if (f === 'price') {
+    d.price = moneyVal(v);
+    if (extra.pt) d.priceType = extra.pt === 'negotiable' ? 'negotiable' : 'fixed';
+    const mn = moneyVal(extra.min);
+    d.minOffer = d.priceType === 'negotiable' && mn && (!d.price || mn < d.price) ? mn : '';
+  }
+  else if (f === 'orig') d.origPrice = moneyVal(v);
   else if (f === 'cat') { if (d.cat !== v) { d.brand = d.model = d.year = null; } d.cat = v; }
   else if (f === 'brand') { if (d.brand !== v) d.model = null; d.brand = v; }
   else if (f === 'year') d.year = +v || null;
   else if (f === 'cond') d.condition = v;
   else if (f === 'ptype') { d.priceType = v; if (v === 'negotiable') d.minOffer = +extra.min || Math.round((d.price || 0) * 0.92 / 50) * 50; }
   else d[f] = v;
+  // A clear title picks the section for you (still a suggestion: the row flashes and stays editable).
+  let autoCat = null;
+  if (f === 'title' && !d.cat && String(v).trim().length >= 3) { const g = detectCat(v); if (g && g !== 'other') { d.cat = autoCat = g; } }
   closeSheet();
   renderAdd();
+  if (autoCat) { setTimeout(() => $('#fr-cat')?.classList.add('flash'), 60); toast(`اخترنا القسم «${catById(autoCat).name}» من العنوان، تقدر تغيّره`); }
   const r = $('#fr-' + f); r?.classList.add('flash');
 }
 
@@ -1082,9 +1147,9 @@ function runExtraction(text) {
 
 function publish() {
   const d = ui.draft;
-  if (!d.title?.trim()) return openFieldEditor('title');
-  if (!d.cat) return openFieldEditor('cat');
-  if (!d.price || d.price <= 0) return openFieldEditor('price');
+  if (!d.title?.trim()) { toast('باقي العنوان'); $('#in-title')?.focus(); return $('#in-title') ? null : openFieldEditor('title'); }
+  if (!d.cat) { toast('باقي القسم'); return openFieldEditor('cat'); }
+  if (!d.price || d.price <= 0) { toast('باقي السعر، اكتبه وننشر إعلانك'); return openFieldEditor('price'); }
   if (typeof requireLogin === 'function' && requireLogin('عشان تنشر إعلانك')) { ui.afterLink = () => publish(); return; }
   if (d.showPhone && !S.account.phone) d.showPhone = false;
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
@@ -1092,11 +1157,11 @@ function publish() {
   if (!d.condition) d.condition = 'مستعمل';
   let minOffer = null;
   if (d.priceType === 'negotiable') {
-    minOffer = d.minOffer ? +d.minOffer : Math.round(d.price * 0.9);
-    if (minOffer > d.price) return toast('أقل سوم لازم يكون أقل من السعر');
+    minOffer = d.minOffer ? +d.minOffer : null; // no minimum unless the seller set one (no silent 90% floor)
+    if (minOffer && d.price && minOffer >= d.price) return toast('أقل سوم لازم يكون أقل من سعرك');
   }
   const c = HOODS[d.hood];
-  const market = estimateMarket(d.title, d.cat, d.condition) || d.price;
+  const market = draftMarket(d) || null; // no estimate = no badge (never pretend the asking price is the market)
   const emoji = d.cat === 'furniture' ? (/سرير|نوم/.test(d.title) ? '🛏️' : /طاول|كرسي|مكتب/.test(d.title) ? '🪑' : '🛋️') : catById(d.cat).emoji;
   const l = {
     id: S.nextId++, cat: d.cat, title: d.title.trim(), price: +d.price, market, priceType: d.priceType, minOffer, hood: d.hood,
@@ -1495,7 +1560,7 @@ OVR.details = {
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
             <div class="d-price num">${fmt(l.price)} <small>ر.س</small>${l.priceType === 'negotiable' ? '<em class="exp" data-action="explain" data-k="nego" role="button">قابل للسوم ⓘ</em>' : ''}</div>
-            ${b.cls !== 'high' ? `<button class="pill ${b.cls} exp" data-action="explain" data-k="${b.cls}">${b.ico} ${b.text} ⓘ</button>` : ''}
+            ${b.cls !== 'high' && b.cls !== 'none' ? `<button class="pill ${b.cls} exp" data-action="explain" data-k="${b.cls}">${b.ico} ${b.text} ⓘ</button>` : ''}
           </div>
           <div class="d-sub">
             <button class="exp-plain" data-action="explain" data-k="loc">${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
@@ -1532,7 +1597,7 @@ OVR.details = {
               ${origPriceSpec(l)}
               ${spec('الفئة', c.name)}
               ${spec('التسعير', l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي')}
-              ${spec('<button class="exp-plain" data-action="explain" data-k="fairrange">السعر العادل ⓘ</button>', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
+              ${!l.market ? '' : spec('<button class="exp-plain" data-action="explain" data-k="fairrange">السعر العادل ⓘ</button>', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
               <button class="spec link-row" data-action="nearby" data-focus="${l.id}"><span>الموقع</span><b>حي ${l.hood} ${icon('chevL', 'xs')}</b></button>
             </div>
           </div>
@@ -1690,7 +1755,7 @@ function submitOffer(id, v) {
   const l = findL(id);
   if (!v) return;
   closeSheet();
-  if (v < l.minOffer) return toast('سومك أقل من الحد المقبول عند البائع — جرّب سوم أعلى 🙏');
+  if (l.minOffer && v < l.minOffer) return toast('سومك أقل من اللي يقبله البائع. جرّب سوم أعلى 🙏');
   toast('✅ سومك ضمن المقبول — أرسلناه للبائع');
   startChat(id);
   setTimeout(() => { const o = stack.at(-1); if (o?.type === 'chat') OVR.chat.send(o, `أسوم بـ ${fmt(v)} ريال`); }, 500);
@@ -2188,7 +2253,7 @@ function openHoodPicker(o = {}) {
   ui.hoodCity = cityOf(cur); ui.hoodLock = o.lock || null;
   openSheet(`<h3>${o.title || '📍 غيّر موقعك'}</h3><p class="sub">${o.sub || 'المسافات والنتائج القريبة تتحدث حسب الحي المختار'}</p>
     <label class="search hood-q">${icon('search', 'sm')}<input id="hoodQ" type="search" placeholder="ابحث عن حي أو مدينة… (مثلاً: حطين، جدة)" autocomplete="off"></label>
-    ${o.gps === false ? '' : `<button class="opt gps" data-action="use-gps"><span class="e">🎯</span><span><b>استخدم موقعي الحالي</b><span>نحدد أقرب حي لك تلقائياً</span></span></button>`}
+    ${o.gps === false ? '' : `<button class="opt gps" data-action="${o.gpsAct || 'use-gps'}"><span class="e">🎯</span><span><b>استخدم موقعي الحالي</b><span>نحدد أقرب حي لك تلقائياً</span></span></button>`}
     <div id="hoodList">${hoodOptsHTML('', act, cur)}</div>`, {
     onMount(sh) {
       if (o.field) sh.dataset.field = o.field;
@@ -2304,6 +2369,7 @@ const ACTIONS = {
   },
   'chat-start': d => startChat(+d.id),
   'open-chat': d => push('chat', { id: d.id }),
+  'draft-gps': (d, el) => souqGps(h => { if (!ui.draft) return; ui.draft.hood = h; closeSheet(); renderAdd(); $('#fr-hood')?.classList.add('flash'); }, el),
   'quick-msg': d => { const o = curOv('chat'); if (o) OVR.chat.send(o, d.text); },
   offer: d => openOfferSheet(+d.id),
   'all-comments': () => { const o = curOv('details'); o.allComments = true; OVR.details.render(o); },
@@ -2350,8 +2416,9 @@ const ACTIONS = {
     const sh = el.closest('.sheet');
     $$('[data-action="ptype"]', sh).forEach(b => b.classList.toggle('on', b === el));
     layoutSegs(sh);
-    $('input[name=v]', sh).value = d.v;
-    $('#minBox', sh).style.display = d.v === 'negotiable' ? '' : 'none';
+    const pt = $('input[name=pt]', sh); if (pt) pt.value = d.v;
+    const h = $('#ptHint', sh); if (h) h.textContent = d.v === 'negotiable' ? 'المشترين يقدرون يرسلون لك سومهم، وأنت تقرر.' : 'المشتري يشوف السعر ثابت، وما يطلع له زر السوم.';
+    const mb = $('#minBox', sh); if (mb) mb.hidden = d.v !== 'negotiable';
   },
   'radar-open': d => openRadarSheet({ item: d.item, cat: d.cat, max: d.max, hood: d.hood }),
   'radar-del': d => { S.myRadars = S.myRadars.filter(r => r.id !== d.id); save(); renderProfile(); layoutSegs(baseEl()); toast('تم حذف التنبيه'); },
@@ -2403,7 +2470,7 @@ document.addEventListener('submit', e => {
     case 'chat': { if (rec.mr) { stopRec(true); break; } const o = curOv('chat'); const inp = f.querySelector('input'); OVR.chat.send(o, inp.value); inp.value = ''; f.querySelector('.send').classList.remove('ready'); f.classList.remove('typing'); break; }
     case 'radar': saveRadar(fd); break;
     case 'offer': submitOffer(+f.dataset.id, +fd.get('v')); break;
-    case 'field': applyField(f.dataset.f, fd.get('v'), { min: fd.get('min') }); break;
+    case 'field': applyField(f.dataset.f, fd.get('v'), { min: fd.get('min'), pt: fd.get('pt') }); break;
     case 'link-start': linkStart(f.dataset.k, fd.get('v')); break;
     case 'link-verify': linkVerify(f); break;
     case 'filters': applyFilterForm(f); break;

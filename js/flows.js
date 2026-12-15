@@ -29,7 +29,7 @@ function openPublishReview() {
       ${row('الحالة', esc(d.condition || 'مستعمل'))}
       ${row('طريقة التسعير', neg ? `على السوم${d.minOffer ? ` · أقل سوم <span class="num">${fmt(+d.minOffer)}</span> ر.س` : ''}` : 'سعر نهائي')}
       ${+d.origPrice > +d.price ? row('سعر الشراء الأصلي', `<span class="num">${fmt(+d.origPrice)}</span> ر.س`) : ''}
-      ${(() => { const m = estimateMarket(d.title, d.cat, d.condition); if (!m) return ''; const [a, b] = fairRange(m); return row('السعر العادل', `<span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س`); })()}
+      ${(() => { const m = draftMarket(d); if (!m) return ''; const [a, b] = fairRange(m); return row('السعر العادل', `<span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س`); })()}
       ${row('الموقع', esc(hoodLabel(d.hood)))}
       ${row('الصور', d.photos.length ? `<span class="num">${d.photos.length}</span>` : 'بدون صور')}
       ${row('رقم جوالك', d.showPhone !== false ? 'يظهر للمشتري' : 'مخفي — محادثة بس')}
@@ -105,7 +105,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (d?.editId) {
       if (!d.title?.trim()) return openFieldEditor('title');
       if (!d.cat) return openFieldEditor('cat');
-      if (!d.price || d.price <= 0) return openFieldEditor('price');
+      if (!d.price || d.price <= 0) { toast('باقي السعر، اكتبه وننشر إعلانك'); return openFieldEditor('price'); }
       return saveEdit(d);
     }
     return _publish();
@@ -504,6 +504,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!o.data.edit) {
       const pub = $('button.btn.lime.block.big', f);
       pub?.insertAdjacentHTML('afterend', `<button type="button" class="btn block outline" data-action="req-store" style="margin-top:8px">📥 احفظ كمسودة وكمّل بعدين</button>`);
+      // «save as draft» only appears once there is something to save (same as the sell page)
+      const sb = $('[data-action="req-store"]', f);
+      const has = () => !!(f.item?.value.trim() || f.note?.value.trim());
+      if (sb) { sb.hidden = !has(); f.addEventListener('input', () => { sb.hidden = !has(); }); }
       const strip = draftsStripHTML('request'); if (strip) f.insertAdjacentHTML('afterbegin', strip);
     }
   };
@@ -520,12 +524,12 @@ window.addEventListener('DOMContentLoaded', () => {
       const d = ui.draft; if (!draftHasContent(d)) return toast('ما فيه شي تحفظه');
       storeDraft('listing', d, d.title || d.raw || 'إعلان بدون عنوان');
       ui.draft = null; S.savedDraft = null; save(); renderAdd(); baseEl().scrollTop = 0; haptic(8);
-      toast('📥 حفظنا إعلانك كمسودة — تلقاه فوق صفحة «أضف إعلان»');
+      toast('📥 حفظنا إعلانك كمسودة. تلقاه في «أضف إعلان»');
     },
     'req-store': () => {
       const d = readReq(); if (!d || !(d.item?.trim() || d.note?.trim())) return toast('اكتب وش تدوّر عليه أول');
       storeDraft('request', d, d.item || 'طلب بدون عنوان'); haptic(8); pop();
-      toast('📥 حفظنا طلبك كمسودة — تلقاه أول ما تفتح «اطلب شي»');
+      toast('📥 حفظنا طلبك كمسودة. تلقاه في «أضف إعلان»');
     },
     'drafts-open': d => openDrafts(d.k),
     'draft-load': d => {
@@ -733,10 +737,11 @@ document.addEventListener('submit', e => {
   const f = e.target;
   const stop = msg => { e.preventDefault(); e.stopImmediatePropagation(); toast(msg); };
   if (f.matches?.('form[data-form="field"][data-f="price"], form[data-form="field"][data-f="orig"]')) {
-    const raw = f.v?.value?.trim();
-    if (f.dataset.f === 'orig' && !raw) return;
-    const v = +raw;
-    if (!Number.isFinite(v) || v < 1 || v > LIMITS.maxPrice || !Number.isInteger(v)) return stop('اكتب سعر صحيح بين 1 و 100 مليون ريال');
+    // Empty is fine while editing (publishing asks for the price once, clearly). Only an absurd number is stopped.
+    const v = moneyVal(f.v?.value);
+    if (v && v > LIMITS.maxPrice) return stop('السعر كبير مرة، تأكد منه (الحد 100 مليون)');
+    const mn = moneyVal(f.min?.value);
+    if (f.dataset.f === 'price' && mn && v && mn >= v && f.pt?.value === 'negotiable') return stop('أقل سوم لازم يكون أقل من سعرك');
   }
   if (f.matches?.('form[data-form="req-new"]') && f.max && !f.max.disabled && f.max.value) {
     const v = +f.max.value; if (!(v >= 1 && v <= LIMITS.maxPrice)) return stop('الميزانية لازم تكون بين 1 و 100 مليون');
@@ -757,7 +762,7 @@ document.addEventListener('submit', e => {
   BUSY_KEYS.set(key, now); f._busy = true; setTimeout(() => { f._busy = false; }, BUSY_MS);
   const b = e.submitter || f.querySelector('button:not([type=button])'); if (b) markBusy(b);
 }, true);
-const BUSY_ACTS = new Set(['publish', 'pub-confirm', 'sold', 'sold-outside', 'cf-yes', 'draft-store', 'req-store', 'bump', 'relist', 'confirm', 'req-done', 'req-reopen', 'rate-buyer', 'chat-start', 'req-chat', 'have-it']);
+const BUSY_ACTS = new Set(['publish', 'pub-confirm', 'sold', 'sold-outside', 'cf-yes', 'bump', 'relist', 'confirm', 'req-done', 'req-reopen', 'rate-buyer', 'chat-start', 'req-chat', 'have-it']);
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-action]'); if (!b || !BUSY_ACTS.has(b.dataset.action)) return;
   if (b._busy) { e.preventDefault(); e.stopImmediatePropagation(); return; }

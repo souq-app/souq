@@ -80,7 +80,7 @@ const NEW_CATS = [
   { id: 'animals', name: 'حيوانات ومواشي', emoji: '🐑', grad: 'linear-gradient(145deg,#f6fbe9,#e5f3c8)' },
   { id: 'fashion', name: 'أزياء وعطور', emoji: '👔', grad: 'linear-gradient(145deg,#fff0f5,#ffdbe8)' },
   { id: 'kids', name: 'مستلزمات أطفال', emoji: '🧸', grad: 'linear-gradient(145deg,#fff8e8,#ffecc2)' },
-  { id: 'sports', name: 'رياضة وكشتات', emoji: '⛺', grad: 'linear-gradient(145deg,#eefbf3,#d3f2df)' },
+  { id: 'sports', name: 'رياضة وتخييم', emoji: '⛺', grad: 'linear-gradient(145deg,#eefbf3,#d3f2df)' },
   { id: 'equipment', name: 'معدات', emoji: '🏗️', grad: 'linear-gradient(145deg,#fbf6ea,#f1e4c3)' },
   { id: 'other', name: 'أخرى', emoji: '📦', grad: 'linear-gradient(145deg,#f3f3f3,#e4e4e4)' },
 ];

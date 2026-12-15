@@ -203,38 +203,39 @@ function estimateMarket(text, cat, condition) {
   if (cat === 'phones') {
     const ip = t.match(/(?:ايفون|iphone)\s*(\d{1,2})/);
     if (ip) {
-      v = ({ 11: 900, 12: 1250, 13: 1700, 14: 2350, 15: 2900, 16: 3500, 17: 4300 })[ip[1]] || 1500;
+      v = ({ 11: 900, 12: 1250, 13: 1700, 14: 2350, 15: 2900, 16: 3500, 17: 4300 })[ip[1]] || null; // unknown generation (e.g. a new model) = no estimate, never a guess
+      if (!v) return null;
       if (/برو ماكس|pro max/.test(t)) v *= 1.55; else if (/برو|pro/.test(t)) v *= 1.35; else if (/بلس|plus/.test(t)) v *= 1.12;
       if (/512/.test(t)) v *= 1.12; if (/1 ?تيرا|1tb/.test(t)) v *= 1.22;
     } else if (/s(2[2-5])/.test(t)) {
       v = ({ 22: 1500, 23: 2100, 24: 2900, 25: 3700 })[t.match(/s(2[2-5])/)[1]];
       if (/الترا|ultra/.test(t)) v *= 1.3;
-    } else if (/بكسل|pixel/.test(t)) v = 2300;
-    else if (/سامسونج|جالكسي/.test(t)) v = 1400;
-    else v = 1200;
+    } else return null; // brand only (Pixel, Samsung…) or unknown phone: not enough to judge a price
   } else if (cat === 'cars') {
     const models = [['لاندكروزر', 260000], ['لاند كروزر', 260000], ['باترول', 230000], ['تاهو', 230000], ['يوكن', 220000], ['لكزس', 190000],
       ['كامري', 115000], ['اكورد', 105000], ['سوناتا', 90000], ['k5', 95000], ['هايلكس', 100000], ['كورولا', 80000], ['النترا', 75000], ['اكسنت', 55000]];
-    let base = 75000;
+    let base = null;
     for (const [k, b] of models) if (t.includes(k)) { base = b; break; }
     const y = (t.match(/(20[0-2]\d|19[89]\d)/) || [])[1];
-    const age = y ? Math.max(0, 2026 - +y) : 4;
+    if (!base || !y) return null; // model + year are both needed for a fair car price
+    const age = Math.max(0, new Date().getFullYear() - +y);
     v = base * Math.pow(0.92, age);
   } else if (cat === 'furniture') {
     const items = [['غرفه نوم', 5000], ['كنب', 2400], ['مجلس', 1800], ['جلسه', 1300], ['طاوله', 1500], ['سرير', 1500], ['دولاب', 1200], ['تسريحه', 700], ['مكتب', 850], ['كرسي', 400], ['مرتبه', 700]];
-    v = 1000;
+    v = null;
     for (const [k, b] of items) if (t.includes(k)) { v = b; break; }
   } else if (cat === 'watches') {
     const items = [['رولكس', 55000], ['اوميغا', 19000], ['اوميجا', 19000], ['تاغ', 9000], ['الترا', 2900], ['ابل واتش', 1300], ['واتش', 1300], ['جي شوك', 650], ['كاسيو', 350], ['سيكو', 1400], ['جارمن', 1800]];
-    v = 800;
+    v = null;
     for (const [k, b] of items) if (t.includes(k)) { v = b; break; }
   } else if (CAT_PRICES[cat]) {
     const [def, items] = CAT_PRICES[cat];
-    v = def;
+    v = null; void def;
     for (const [k, b] of items) if (t.includes(k)) { v = b; break; }
   } else {
     return null;
   }
+  if (!v) return null;
   if (condition === 'جديد') v *= 1.12;
   return Math.round(v / 50) * 50;
 }

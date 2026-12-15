@@ -11,7 +11,9 @@ const SVC_CATS = [
   ['repair', 'صيانة أجهزة', '🛠️'], ['clean', 'تنظيف', '🧽'], ['tutor', 'تدريس', '📚'], ['other', 'خدمة ثانية', '✨'],
 ];
 const svcCat = k => SVC_CATS.find(x => x[0] === k) || SVC_CATS.at(-1);
-const URGENCY = [['today', 'اليوم ⚡'], ['week', 'هالأسبوع'], ['any', 'مو مستعجل']];
+const URGENCY = [['today', 'اليوم'], ['week', 'خلال أسبوع'], ['month', 'خلال شهر'], ['any', 'مو مستعجل']];
+// how long a request stays visible follows «when do you need it»; after that it leaves «مطلوب» and waits in «طلباتي»
+const URG_DAYS = { today: 3, week: 7, month: 30, any: 30 };
 const urgLabel = k => (URGENCY.find(x => x[0] === k) || URGENCY[2])[1];
 const COND_REQ = { any: 'أي حالة', used: 'مستعمل نظيف', new: 'جديد' };
 const REQ_NAMES = { b1: 'سعود', b2: 'أم فيصل', b3: 'ماجد', b4: 'ريم', b5: 'عبدالله', b6: 'خالد', b7: 'نورة', b8: 'فهد', b9: 'تركي' };
@@ -215,7 +217,7 @@ const OVR_REQNEW = {
           <button type="button" class="${svc ? 'on' : ''}" data-action="rn-set" data-k="type" data-v="service"><span>🛠️</span><b>أحتاج خدمة</b><small>سباك، نقل عفش، تدريس…</small></button>
         </div>`}
         <div class="field"><label>${svc ? 'وش الخدمة اللي تحتاجها؟' : 'وش تدوّر عليه؟'}</label><input class="input big" name="item" maxlength="80" value="${esc(d.item)}" placeholder="${svc ? 'مثال: سبّاك لتسريب بالمطبخ' : 'مثال: آيفون 14 برو 256'}"></div>
-        <div class="field"><label>القسم</label><div class="chips wrap">${svc ? SVC_CATS.map(s => chip('scat', s[0], d.scat, `${s[2]} ${s[1]}`)).join('') : CATS.map(c => chip('cat', c.id, d.cat, `${icon(CAT_ICON[c.id], 'xs')} ${c.name}`)).join('') + chip('cat', '', d.cat, 'شي ثاني')}</div></div>
+        <div class="field"><label>القسم</label><div class="chips wrap">${svc ? SVC_CATS.map(s => chip('scat', s[0], d.scat, `${s[2]} ${s[1]}`)).join('') : CATS.map(c => chip('cat', c.id, d.cat, `${icon(CAT_ICON[c.id], 'xs')} ${c.name}`)).join('')}</div></div>
         ${reqFieldsFormHTML(d)}
         <div class="field"><label>التفاصيل <small>كل ما وضّحت، جتك عروض أدق</small></label><textarea class="input" name="note" rows="4" maxlength="2000" placeholder="${svc ? 'وش المشكلة بالضبط؟ وأي وقت يناسبك؟' : 'الموديل، اللون، السعة، أي شي مهم لك'}">${esc(d.note || '')}</textarea></div>
         <div class="rq-photo-add">${d.photo ? `<img src="${d.photo}" alt=""><button type="button" class="link" data-action="rn-photo-x">إزالة الصورة</button>` : `<button type="button" class="btn sm" data-action="rn-photo">${icon('image', 'xs')} أرفق صورة توضيحية (اختياري)</button>`}</div>
@@ -223,7 +225,8 @@ const OVR_REQNEW = {
           <div class="money ${d.open ? 'dis' : ''}"><input class="input" name="max" type="number" inputmode="numeric" min="1" value="${d.open ? '' : esc(d.maxPrice || '')}" placeholder="مثال: 3000" ${d.open ? 'disabled' : ''}><span>ر.س</span></div>
           <button type="button" class="chk ${d.open ? 'on' : ''}" data-action="rn-tog" data-k="open"><i>${d.open ? '✓' : ''}</i> ما عندي رقم محدد — على حسب العروض</button></div>
         ${svc ? '' : `<div class="field"><label>الحالة</label><div class="chips wrap">${Object.entries(COND_REQ).map(([k, t]) => chip('cond', k, d.cond, t)).join('')}</div></div>`}
-        <div class="field"><label>متى تحتاجه؟</label><div class="chips wrap">${URGENCY.map(([k, t]) => chip('urgency', k, d.urgency, t)).join('')}</div></div>
+        <div class="field"><label>متى تحتاجه؟</label><div class="chips wrap">${URGENCY.map(([k, t]) => chip('urgency', k, d.urgency, t)).join('')}</div>
+          <p class="f-note" style="margin:8px 0 0">${icon('clock', 'xs')} يبقى طلبك ظاهر ${({ today: '3 أيام', week: 'أسبوع', month: 'شهر', any: 'شهر' })[d.urgency] || 'أسبوع'}. بعدها ينشال من «مطلوب» ويبقى عندك في «طلباتي»، وتقدر ترجّعه بضغطة</p></div>
         <div class="field"><label>الموقع</label>
           <div class="rq-loc"><select class="input" name="hood">${hoodSelectOpts(d.hood)}</select>
           <button type="button" class="btn sm outline" data-action="rn-gps">${icon('locate', 'xs')} موقعي</button></div>
@@ -234,7 +237,6 @@ const OVR_REQNEW = {
             <div class="set-row"><span class="si g">${icon('phone', 'sm')}</span><span class="sb"><b>اتصال</b><span>يظهر رقمك للي يردون</span></span><button type="button" class="switch ${d.call ? 'on' : ''}" role="switch" aria-checked="${!!d.call}" aria-label="اتصال" data-action="rn-tog" data-k="call"></button></div>
             <div class="set-row"><span class="si g">${icon('wa', 'sm')}</span><span class="sb"><b>واتساب</b><span>يراسلونك واتساب على رقمك</span></span><button type="button" class="switch ${d.wa ? 'on' : ''}" role="switch" aria-checked="${!!d.wa}" aria-label="واتساب" data-action="rn-tog" data-k="wa"></button></div>
           </div></div>
-        <div class="field"><label>مدة الطلب</label><div class="chips wrap">${[[3, '3 أيام'], [7, 'أسبوع'], [14, 'أسبوعين'], [30, 'شهر']].map(([k, t]) => chip('days', k, d.days, t)).join('')}</div></div>
         ${svc || o.data.edit ? '' : `<div class="set-card"><div class="set-row"><span class="si g">${icon('target', 'sm')}</span><span class="sb"><b>نبّهني إذا نزل إعلان يطابق</b><span>غير العروض اللي توصلك، نبلغك بالإعلانات الجديدة</span></span><button type="button" class="switch ${d.alert ? 'on' : ''}" role="switch" aria-checked="${!!d.alert}" aria-label="نبّهني" data-action="rn-tog" data-k="alert"></button></div></div>`}
         <button class="btn lime block big" style="margin-top:18px">${o.data.edit ? 'حفظ التعديل' : 'انشر الطلب'}</button>
         ${o.data.edit ? `<button type="button" class="btn block danger" style="margin-top:8px" data-action="req-del" data-id="${o.data.edit}">${icon('trash', 'sm')} حذف الطلب</button>` : ''}
@@ -416,7 +418,7 @@ Object.assign(EXTRA_FORMS, {
     const base = {
       type: d.type, item: d.item, cat: d.type === 'item' ? (d.cat || detectCat(d.item) || '') : '', scat: d.type === 'service' ? d.scat : '', keywords: keywords(d.item),
       note: d.note, maxPrice: d.maxPrice, cond: d.type === 'item' ? d.cond : '', urgency: d.urgency, hoodName: d.hood, buyer: `${USER.name} في حي ${d.hood}`,
-      hood: 'أي حي', call: d.call, wa: d.wa, days: d.days, photo: d.photo, name: USER.name, specs: d.specs || {},
+      hood: 'أي حي', call: d.call, wa: d.wa, days: URG_DAYS[d.urgency] || d.days || 7, photo: d.photo, name: USER.name, specs: d.specs || {},
       lat: c.lat + ((h % 100) - 50) / 9000, lng: c.lng + (((h >> 3) % 100) - 50) / 9000,
     };
     let r;
@@ -445,7 +447,7 @@ function paintIncoming(c) {
 /* =========================================================
    v3.1 — تفاصيل حسب القسم، تعليقات على الطلب، رجوع صحيح
    ========================================================= */
-const RF_TIME = { k: 'time', t: 'chips', label: 'الوقت المناسب', opts: [['am', 'الصباح'], ['pm', 'العصر'], ['eve', 'المساء'], ['any', 'أي وقت']] };
+const RF_TIME = { k: 'time', t: 'chips', label: 'الوقت المناسب من اليوم (اختياري)', opts: [['am', 'الصباح'], ['pm', 'العصر'], ['eve', 'المساء'], ['any', 'أي وقت']] };
 const RF = {
   cars: [
     { k: 'brand', t: 'brand', label: 'الشركة' }, { k: 'models', t: 'models', label: 'الموديل' }, { k: 'years', t: 'years', label: 'سنة الصنع' },
@@ -540,7 +542,7 @@ function reqFieldsFormHTML(d) {
       return `<div class="field"><label>${f.label}</label><div class="rq-yrs"><select class="input" data-spec="yFrom">${opt(s.yFrom, 'من أي سنة')}</select><span>إلى</span><select class="input" data-spec="yTo">${opt(s.yTo, 'لأي سنة')}</select></div></div>`;
     }
     if (f.t === 'chips') return `<div class="field"><label>${f.label}</label><div class="chips wrap">${f.opts.map(([v, t]) => ch(f.k, v, s[f.k] === v, t)).join('')}</div></div>`;
-    if (f.t === 'multi') return `<div class="field"><label>${f.label} <small>تقدر تختار أكثر من واحد</small></label><div class="chips wrap">${f.opts.map(([v, t]) => ch(f.k, v, (s[f.k] || []).includes(v), t, 'rs-multi')).join('')}</div></div>`;
+    if (f.t === 'multi') return `<div class="field"><label>${f.label} <small>اختياري، وتقدر تختار أكثر من واحد</small></label><div class="chips wrap">${(f.k === 'job' && !f.opts.some(x => x[0] === 'other') ? [...f.opts, ['other', 'شي ثاني (وضّحه بالتفاصيل)']] : f.opts).map(([v, t]) => ch(f.k, v, (s[f.k] || []).includes(v), t, 'rs-multi')).join('')}</div></div>`;
     if (f.t === 'hood') return `<div class="field"><label>${f.label}</label><select class="input" data-spec="${f.k}"><option value="">اختر الحي</option>${hoodSelectOpts(s[f.k])}</select></div>`;
     return `<div class="field"><label>${f.label}</label><input class="input" data-spec="${f.k}" maxlength="40" value="${esc(s[f.k] || '')}" placeholder="${f.ph || ''}"></div>`;
   }).join('') + '</div>';

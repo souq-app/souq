@@ -255,16 +255,25 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* «أضف إعلان»: the tab bar calls setTab directly from pointerup, so catch the tap there */
   let addTapAt = 0;
   document.addEventListener('pointerup', e => { if (e.target.closest?.('.tabbar .tab[data-tab="add"]')) addTapAt = Date.now(); }, true);
-  const openAddPick = () => openSheet(`<h3>وش تبي تضيف؟</h3><p class="sub">اختر نوع الإعلان</p>
+  // The X is explicit (older users don't know tapping outside closes it); tapping outside still works.
+  // saved drafts (listings + requests) are reachable from here, the one place everyone starts from
+  const draftsRow = () => {
+    if (typeof draftsOf !== 'function') return '';
+    const nl = draftsOf('listing').length, nr = draftsOf('request').length;
+    const row = (k, n, t) => n ? `<button class="drafts-strip" data-action="drafts-open" data-k="${k}">📥 <span>${t} <b class="num">${n}</b></span></button>` : '';
+    return nl || nr ? `<div class="pick-drafts">${row('listing', nl, 'مسودات إعلانات')}${row('request', nr, 'مسودات طلبات')}</div>` : '';
+  };
+  const openAddPick = () => openSheet(`<div class="sh-head"><h3>وش تبي تضيف؟</h3><button type="button" class="sh-x" data-action="sheet-close" aria-label="إغلاق">${icon('x', 'sm')}</button></div><p class="sub">اختر نوع الإعلان</p>
     <div class="add-pick">
       <button class="opt" data-action="add-sell"><span class="e">${icon('plus')}</span><span><b>أبيع شي</b><span>إعلان بيع بالصور أو بصوتك</span></span></button>
       <button class="opt" data-action="add-want" data-t="item"><span class="e">${icon('wanted')}</span><span><b>أبي أشتري غرض</b><span>جوال، سيارة، أثاث… والبائعين يجونك بعروضهم</span></span></button>
       <button class="opt" data-action="add-want" data-t="service"><span class="e">${icon('gear')}</span><span><b>أحتاج خدمة</b><span>سباك، نقل عفش، تدريس… وأصحاب الخدمة يتواصلون معك</span></span></button>
-    </div>`);
+    </div>${draftsRow()}`);
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _st = setTab;
     setTab = function (t, ...a) {
-      if (t === 'add' && ui.tab !== 'add' && Date.now() - addTapAt < 600) {
+      // «أضف إعلان» always offers the three choices, also when you're already on the sell page (your draft stays)
+      if (t === 'add' && Date.now() - addTapAt < 600) {
         addTapAt = 0; openAddPick();
         try { inkTo(TABS.indexOf(ui.tab)); } catch { }
         return;
@@ -272,9 +281,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       return _st.call(this, t, ...a);
     };
     const _tab = ACTIONS.tab;
-    ACTIONS.tab = (d, el) => (d.tab === 'add' && ui.tab !== 'add') ? openAddPick() : _tab(d, el);
-    ACTIONS['add-sell'] = () => { closeSheet(true); _st('add'); };
-    ACTIONS['add-want'] = d => { closeSheet(true); if (requireLogin('عشان ترفع طلب')) return; push('reqnew', { type: d.t === 'service' ? 'service' : 'item' }); };
+    ACTIONS.tab = (d, el) => d.tab === 'add' ? openAddPick() : _tab(d, el);
+    ACTIONS['add-sell'] = () => { closeSheet(true); if (ui.tab === 'add') { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); return; } _st('add'); };
+    ACTIONS['add-want'] = d => { closeSheet(true); if (requireLogin('عشان ترفع طلب')) return; push('reqnew', { type: d.t === 'service' ? 'service' : 'item', fromPick: true }); };
+    // opened from the «أضف إعلان» chooser: the back arrow returns to the chooser, not to the page behind it
+    const _back = ACTIONS.back;
+    ACTIONS.back = (d, el) => { const top = stack.at(-1); const r = _back(d, el); if (top?.type === 'reqnew' && top.data?.fromPick) setTimeout(openAddPick, 260); return r; };
 
     /* messages: just «الكل» and «غير مقروءة» */
     if (typeof MSG_FILTERS !== 'undefined') { MSG_FILTERS.splice(2); if (!MSG_FILTERS.some(f => f[0] === ui.msgF)) ui.msgF = 'all'; }
@@ -1528,7 +1540,15 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     $$('.f-inline textarea', scr).forEach(ta => {
       grow(ta);
       ta.addEventListener('input', () => { d[ta.dataset.f] = ta.value; grow(ta); });
-      ta.addEventListener('change', () => { d[ta.dataset.f] = ta.value.trim(); if (typeof updateFairBox === 'function') updateFairBox(); });
+      ta.addEventListener('change', () => {
+        d[ta.dataset.f] = ta.value.trim();
+        // a clear title picks the section (a suggestion: the row flashes and stays editable)
+        if (ta.dataset.f === 'title' && !d.cat && d.title.length >= 3) {
+          const g = detectCat(d.title);
+          if (g && g !== 'other') { d.cat = g; renderAdd(); setTimeout(() => $('#fr-cat')?.classList.add('flash'), 60); toast(`اخترنا القسم «${catById(g).name}» من العنوان، تقدر تغيّره`); return; }
+        }
+        if (typeof updateFairBox === 'function') updateFairBox();
+      });
       if (ta.dataset.f === 'title') ta.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } });
     });
     // photos: tap = preview, long-press and drag = reorder, number shows the order
@@ -1886,4 +1906,20 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       document.addEventListener('visibilitychange', back);
     } else ACTIONS['my-loc']({}, document.querySelector('.p-hood')); // browser test build: just ask again
   };
+}, 0));
+
+/* Request expiry: a request is up for as long as «متى تحتاجه» says (URG_DAYS). After that it leaves «مطلوب»;
+   the owner's copy is closed (kept in «طلباتي», one tap to re-post) and they get one notification. */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const sweep = () => {
+    let changed = false;
+    (S.buyerRadars || []).forEach(r => {
+      if (r.done || !r.createdAt) return;
+      if (Date.now() < r.createdAt + (r.days || 14) * 864e5) return;
+      r.done = true; r.expired = true; changed = true;
+      if (r.mine) S.notifications.unshift({ id: 'n' + uid(), icon: '⏳', text: `انتهت مدة طلبك «${r.item}». تلقاه في «طلباتي» وتقدر ترجّعه بضغطة`, t: Date.now(), read: false });
+    });
+    if (changed) { save(); try { refreshVisible(); } catch { } }
+  };
+  sweep(); setInterval(sweep, 10 * 60e3);
 }, 0));
