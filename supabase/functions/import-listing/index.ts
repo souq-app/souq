@@ -42,6 +42,33 @@ const meta = (h: string, key: string) => metaAll(h, key)[0] || '';
 const cleanTitle = (t: string) => t.replace(/\s+\|\s+[^|]{2,30}$/, '').trim();   // only a « | Site name» suffix
 const toNum = (v: unknown) => { const n = +String(v ?? '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[^\d.]/g, ''); return n > 0 ? Math.round(n) : 0; };
 
+// The same text, uncut: look for the short description's first words in the page (plain, JSON-escaped once or
+// twice as in React/Next payloads) and read to that string's end. Only a longer copy that starts the same way wins.
+function fullText(html: string, short: string): string {
+  const s = short.trim(), ns = (x: string) => x.replace(/\s+/g, '');
+  const pre = s.split('\n')[0].slice(0, 30); if (pre.length < 12 || s.length < 120) return short;
+  const esc = (x: string) => JSON.stringify(x).slice(1, -1);
+  const head = ns(s).slice(0, Math.min(200, ns(s).length - 5));
+  let best = short;
+  for (const [L, p] of [[0, pre], [1, esc(pre)], [2, esc(esc(pre))]] as [number, string][]) {
+    let i = -1, guard = 0;
+    while ((i = html.indexOf(p, i + 1)) > -1 && guard++ < 40) {
+      let k = i, raw = '';
+      while (k < html.length && k - i < 30000) {
+        const c = html[k];
+        if (L === 0 && (c === '<' || c === '"')) break;
+        if (L > 0 && c === '"') { let b = 0, q = k - 1; while (html[q] === '\\') { b++; q--; } if (b === (L === 2 ? 1 : 0)) { if (L === 2) raw = raw.slice(0, -1); break; } }
+        raw += c; k++;
+      }
+      let t = raw; try { for (let n = 0; n < L; n++) t = JSON.parse('"' + t + '"'); } catch { continue; }
+      t = decode(t);
+      if (/[{}]|=>|;\s*\n/.test(t.slice(s.length))) continue;   // ran into code, not text
+      if (t.length > best.length && ns(t).startsWith(head)) best = t;
+    }
+  }
+  return best;
+}
+
 function extract(html: string, url: URL) {
   const out: Record<string, unknown> = { title: '', desc: '', price: 0, city: '', crumbs: [] as string[], images: [] as string[], layers: [] as string[] };
   const layers = out.layers as string[];
@@ -56,7 +83,7 @@ function extract(html: string, url: URL) {
       if (/Product|Thing|Vehicle|Car|Residence|Accommodation|Article|Offer/i.test(t) && n.name && !layers.includes('jsonld')) {
         out.title ||= String(n.name); out.desc ||= String(n.description || '');
         const of = Array.isArray(n.offers) ? n.offers[0] : n.offers; out.price ||= toNum(of?.price ?? of?.lowPrice);
-        const im = n.image; if (im) (out.images as string[]).push(...(Array.isArray(im) ? im : [im]).map((x: any) => x?.url || x).filter((x: any) => typeof x === 'string'));
+        const im = n.image; if (im) (out.images as string[]).push(...(Array.isArray(im) ? im : [im]).map((x: any) => x?.url || x?.contentUrl || x).filter((x: any) => typeof x === 'string'));
         if (n.category && !(out.crumbs as string[]).length) out.crumbs = String(n.category).split(/[\/>›|]/).map(s => s.trim()).filter(Boolean);
         layers.push('jsonld');
       }
@@ -71,6 +98,14 @@ function extract(html: string, url: URL) {
   out.title = cleanTitle(String(out.title));
   out.price ||= toNum(meta(html, 'product:price:amount') || meta(html, 'og:price:amount'));
   (out.images as string[]).push(...metaAll(html, 'og:image'), ...metaAll(html, 'twitter:image'));
+  // 2b) any site: JSON-LD/meta descriptions are often cut (150–300 chars). The seller's full text is usually
+  // further down the same page (HTML or the app's JSON payload) — find it by its opening words and take it whole.
+  out.desc = fullText(html, String(out.desc || ''));
+  // OpenSooq: the ad's own photo list (JSON-LD only carries the first one)
+  if (/(^|\.)opensooq\.com$/.test(url.hostname)) {
+    const g = html.match(/\\*"gallery\\*":\{[\s\S]{0,400}?\\*"media\\*":\[([\s\S]*?)\]/);
+    if (g) { const ims = [...new Set([...g[1].matchAll(/\\*"uri\\*":\\*"([^"\\]+)/g)].map(x => x[1]))].map(u => 'https://opensooq-imagesv2.os-cdn.com/previews/1024x0/' + u + '.webp'); if (ims.length) { out.images = ims; layers.push('site'); } }
+  }
   // 3) per-site hints (optional; a miss just means the client asks)
   if (/haraj\.com\.sa$/.test(url.hostname)) {
     const strip = (s: string) => decode(s.replace(/<br\s*\/?>|<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();   // keeps the seller's line breaks

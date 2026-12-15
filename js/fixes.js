@@ -1605,8 +1605,9 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const basePaste = EXTRA_FORMS['paste-ad'];
   const canImport = () => typeof CLOUD !== 'undefined' && CLOUD.sb && CLOUD.user;
   // a shared link usually comes with a line like «أعجبني هذا الإعلان في حراج» — keep only the link
-  const firstUrl = raw => (raw.match(/https?:\/\/[^\s]+/i) || raw.match(URL_RE) || [''])[0].replace(/[)\]،.»"']+$/, '');
-  const onlyUrl = raw => { const u = firstUrl(raw); URL_RE.lastIndex = 0; const rest = raw.replace(URL_RE, ' ').trim(); return u && (rest.length < 70 || /أعجبني|شاهد|اطلع|حراج/.test(rest) && rest.length < 140) ? u : ''; };
+  // a link however it was copied: full URL, or a bare «haraj.com.sa/…» / «www.…» from a phone share sheet
+  const firstUrl = raw => { const m = raw.match(/https?:\/\/[^\s]+/i) || raw.match(/(?:^|[\s(])((?:www\.|m\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|sa|net|org|me|app|co)(?:\.sa)?\/[^\s]+)/i); const u = m ? (m[1] && !/^https?:/i.test(m[0]) ? 'https:\/\/' + m[1] : m[0]) : ''; return u.trim().replace(/[)\]،.»"']+$/, ''); };
+  const onlyUrl = raw => { const u = firstUrl(raw); URL_RE.lastIndex = 0; const rest = raw.replace(URL_RE, ' ').trim(); return u && (rest.length < 70 || /أعجبني|شاهد|اطلع|حراج|مستعمل|السوق المفتوح|سوم|إعلان|اعلان/.test(rest) && rest.length < 140) ? u : ''; };
   const toFile = async src => { const b = await (await fetch(src)).blob(); return new File([b], 'p.jpg', { type: b.type || 'image/jpeg' }); };
 
   // fallback: the paste box, already open, with a calm line — no error wording
