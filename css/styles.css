@@ -2914,3 +2914,7 @@ html[data-fs="lg"] .ov-details .d-bar .btn.dark, html[data-fs="xl"] .ov-details 
 .seller .follow.on, button.follow.on { background: var(--card2) !important; color: var(--text2) !important; border: 1px solid transparent !important; }
 #screen .seg > .ink { background: var(--text) !important; }
 #screen .seg > button.on, #screen .seg > .on { color: var(--bg) !important; }
+/* round 37 (review F4): one layer on the ad form — sections are headings + hairlines inside the panel, not boxes in a box */
+#draftPanel .add-box { margin: 0; padding: 16px 2px 8px; background: transparent; border: 0; border-radius: 0; border-top: 1px solid var(--line2); }
+#draftPanel .add-box:first-of-type { border-top: 0; padding-top: 4px; }
+#draftPanel .add-box > h4 { font-size: 14px; font-weight: 800; margin: 0 0 10px; padding: 0; border: 0; color: var(--text); }

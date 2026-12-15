@@ -1511,7 +1511,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (bt) bt.innerHTML = '<h1>وش تبي تبيع؟</h1><p>عبّي إعلانك في الخانات تحت 👇</p>';
     form?.insertAdjacentHTML('beforebegin', `<p class="helper-note">✨ <b>مساعد اختياري:</b> اكتب جملة أو تكلّم، ونعبّي لك الخانات — وأنت راجعها وعدّلها قبل النشر</p>`);
     form?.insertAdjacentHTML('afterend', `<div class="add-quick hs">
-      <button class="chip sm" data-action="add-photos">📷 ابدأ بالصور</button>
       ${exs.map(t => `<button class="chip sm" data-action="example" data-text="${esc(t)}">💬 ${esc(t)}</button>`).join('')}</div>`);
     const panel = $('#draftPanel', scr);
     const ph3 = $('.panel-h h3', panel); if (ph3) ph3.innerHTML = 'تفاصيل الإعلان';
