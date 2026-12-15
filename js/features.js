@@ -1160,7 +1160,8 @@ const FAQ = [
 Object.assign(EXTRA_ACTIONS, {
   'photo-sheet': () => openPhotoSheet(),
   'photo-pick': () => pickImage(setMyPhoto),
-  'photo-del': () => { delete S.account.photo; save(); closeSheet(); refreshAll(); toast('تم حذف الصورة'); },
+  // No confirm dialog: delete at once and offer «تراجع» for a few seconds (faster, and still reversible)
+  'photo-del': () => { const was = S.account.photo; delete S.account.photo; save(); closeSheet(); refreshAll(); toastUndo('حذفنا صورتك الشخصية', () => { S.account.photo = was; save(); refreshAll(); toast('رجّعنا صورتك'); }); },
   'set-toggle2': (d, el) => { const def = d.def === '1'; S.settings[d.k] = !(S.settings[d.k] ?? def); save(); el.classList.toggle('on', S.settings[d.k]); el.setAttribute('aria-checked', S.settings[d.k]); haptic(8); },
   'my-reviews': () => push('myreviews'),
   help: () => openSheet(`<h3>المساعدة والأسئلة الشائعة</h3>

@@ -331,6 +331,17 @@ function toast(text, kind = '') {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), kind === 'radar' ? 4200 : 2400);
 }
+// Toast with an «تراجع» button for reversible deletes (instead of an «are you sure?» dialog)
+function toastUndo(text, undo, label = 'تراجع') {
+  const el = $('#toast');
+  el.textContent = text;
+  const b = document.createElement('button'); b.className = 't-act'; b.type = 'button'; b.textContent = label;
+  b.onclick = () => { clearTimeout(toastTimer); el.classList.remove('show', 'act'); undo(); };
+  el.append(b); el.className = 'act';
+  raf2(() => el.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 5000);
+}
 
 /* ───────── Bottom sheet (drag to dismiss) ───────── */
 let sheetCleanup = null;
@@ -2089,9 +2100,8 @@ function openProfileSheet() {
       <button type="button" class="pe-photo" data-action="photo-sheet">${avaHTML(USER.name, 'xl')}<span>${S.account.photo ? 'تغيير الصورة' : 'إضافة صورة شخصية'}</span></button>
       <div class="field"><label>الاسم</label><input class="input" name="name" value="${esc(USER.name)}" maxlength="30" required autocomplete="name"></div>
       <div class="field"><label>نبذة عنك (اختياري)</label><textarea class="input" name="bio" maxlength="140" rows="2" placeholder="مثال: أبيع أجهزة أصلية مع الفاتورة، والمعاينة في العقيق">${esc(S.account.bio || '')}</textarea></div>
-      <div class="field"><label>حيّك</label><button type="button" class="input p-loc-field" data-action="my-loc">${icon('pin', 'xs')}<span class="p-hood-n">${esc(hoodLabel(S.hood))}</span><em>تحديث من موقعي</em></button></div>
       <div class="set-card" style="margin-bottom:14px">${accountRow('phone')}${accountRow('email')}</div>
-      <button class="btn lime block">حفظ</button>
+      <div class="pe-save"><button class="btn lime block">حفظ</button></div>
     </form>`);
 
 }
