@@ -1634,6 +1634,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     } catch { }
     if (!r?.ok) {
       if (r?.reason === 'realestate') { closeSheet(); return toast('قسم العقار ما هو متاح في سوق للحين'); }
+      if (r?.reason === 'blocked') return softFallback('الموقع هذا ما يسمح بالنقل بالرابط — انسخ نص إعلانك من هناك والصقه هنا، والصور أضفها من جوالك');
       const note = r?.reason === 'limit' ? 'نقلت إعلانات كثير اليوم 👍 هذا الإعلان انسخ نصه والصقه هنا' : 'ما قدرنا نقرأ الصفحة هذي المرة — انسخ نص إعلانك من هناك والصقه هنا، ونعبّي لك الباقي 👇';
       return softFallback(note);
     }

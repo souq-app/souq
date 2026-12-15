@@ -56,6 +56,7 @@ function fullText(html: string, short: string): string {
       let k = i, raw = '';
       while (k < html.length && k - i < 30000) {
         const c = html[k];
+        if (L === 0 && c === '<' && /^<br\s*\/?>/i.test(html.slice(k, k + 8))) { raw += '\n'; k = html.indexOf('>', k) + 1; continue; }   // line breaks inside the text
         if (L === 0 && (c === '<' || c === '"')) break;
         if (L > 0 && c === '"') { let b = 0, q = k - 1; while (html[q] === '\\') { b++; q--; } if (b === (L === 2 ? 1 : 0)) { if (L === 2) raw = raw.slice(0, -1); break; } }
         raw += c; k++;
@@ -146,6 +147,8 @@ function extract(html: string, url: URL) {
   out.images = [...new Set((out.images as string[]).map(s => { try { return new URL(s, url).href; } catch { return ''; } }))]
     .filter(s => /^https:/.test(s) && !/logo|icon|avatar|sprite/i.test(s)).slice(0, 30);
   if (/معلومات العقار حسب الرخصة|تاريخ انتهاء رخصة الإعلان/.test(html)) out.realestate = true;
+  // a bot-check / blocked page is never an ad
+  if (/^(Just a moment|Attention Required|Access denied|Please wait|Security check|One more step)/i.test(String(out.title)) || /challenge-platform|cf-chl-|captcha-delivery/i.test(html.slice(0, 20000))) out.blocked = true;
   return out;
 }
 
@@ -173,7 +176,7 @@ Deno.serve(async req => {
       const r = await fetch(u, { headers: { 'User-Agent': body.ua === 'mobile' ? UA_MOBILE : UA, 'Accept-Language': 'ar,en;q=0.8', Accept: 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(9000) });
       const html = await r.text(), res = extract(html, new URL(r.url || u.href));
       return json({ ok: true, status: r.status, len: html.length, hasArticle: html.includes('post-article'), title: res.title, desc: res.desc,
-        images: (res.images as string[]).length, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], crumbs: res.crumbs, layers: res.layers, realestate: !!res.realestate,
+        images: (res.images as string[]).length, price: res.price, city: res.city, car: res.car || null, tags: res.tags || [], crumbs: res.crumbs, layers: res.layers, realestate: !!res.realestate, blocked: !!res.blocked,
         ...(body.photos ? await (async () => { const t = Date.now(), ph = (await Promise.all((res.images as string[]).map(s => fetchImage(s)))).filter(Boolean); return { photosOk: ph.length, photoKB: Math.round(ph.reduce((a, p) => a + p.length, 0) / 1024), photoMs: Date.now() - t }; })() : {}),
         ...(body.db ? await (async () => { const k = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return String(Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] || ''); } catch { return ''; } })(); const { count, error } = await createClient(Deno.env.get('SUPABASE_URL')!, k).from('import_log').select('id', { count: 'exact', head: true }); return { db: error ? 'ERR ' + JSON.stringify(error).slice(0, 200) : 'ok ' + count, keyKind: k.slice(0, 7), hasLegacy: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') }; })() : {}) });
     } catch (e) { return json({ ok: false, reason: 'fetch', error: String((e as Error).message || e).slice(0, 120) }); }
@@ -201,6 +204,7 @@ Deno.serve(async req => {
     res = extract(html, new URL(r.url || url.href));
     ok = !!(res.title || String(res.desc || '').length > 30);
     if (res.realestate) { ok = false; err = 'realestate'; }
+    if (res.blocked) { ok = false; err = 'blocked'; }
     if (ok) res.photos = (await Promise.all((res.images as string[]).map(fetchImage))).filter(Boolean);
   } catch (e) { err = String((e as Error).message || e).slice(0, 120); }
 
@@ -216,8 +220,9 @@ Deno.serve(async req => {
       if (first) await admin.rpc('notify_admin', { msg: `⚠️ سوق: نقل الإعلانات من ${url.hostname} يفشل (${fails} مرات اليوم). غالباً الموقع غيّر صفحته — الناس تتحول تلقائياً للصق النص.` });
     }
   }
+  if (/^http (401|403|429|503)/.test(err)) err = 'blocked';   // the site turned us away (bot check)
+  if (err === 'realestate' || err === 'blocked') return json({ ok: false, reason: err });
   if (!ok) return json({ ok: false, reason: 'read' });
   delete res.images;
-  if (err === 'realestate') return json({ ok: false, reason: 'realestate' });
   return json({ ok: true, dup: (dup || 0) > 0, source: url.hostname, ...res });
 });
