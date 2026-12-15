@@ -57,12 +57,19 @@ function fullText(html: string, short: string): string {
       while (k < html.length && k - i < 30000) {
         const c = html[k];
         if (L === 0 && c === '<' && /^<br\s*\/?>/i.test(html.slice(k, k + 8))) { raw += '\n'; k = html.indexOf('>', k) + 1; continue; }   // line breaks inside the text
-        if (L === 0 && (c === '<' || c === '"')) break;
+        if (L === 0 && c === '<') {
+          const tag = html.slice(k, k + 300).match(/^<(\/?)(span|b|strong|i|em|a|u|font|bdi|mark)\b[^>]*>/i);
+          if (!tag) break;                                   // a block ends the text
+          // the site's own «tap to show the number» button inside the text is not the seller's words
+          if (!tag[1] && /placeholder|phone_key|show-?phone/i.test(tag[0])) { const end = html.indexOf('</' + tag[2], k); if (end < 0) break; k = html.indexOf('>', end) + 1; continue; }
+          k += tag[0].length; continue;                     // inline formatting: keep its text
+        }
         if (L > 0 && c === '"') { let b = 0, q = k - 1; while (html[q] === '\\') { b++; q--; } if (b === (L === 2 ? 1 : 0)) { if (L === 2) raw = raw.slice(0, -1); break; } }
         raw += c; k++;
       }
+      if (L === 0) raw = raw.split(/"\s*\/?>|"\s+[a-z-]+="/i)[0];   // ran out of an attribute (content="…"/>) — text may hold quotes itself
       let t = raw; try { for (let n = 0; n < L; n++) t = JSON.parse('"' + t + '"'); } catch { continue; }
-      t = decode(t);
+      t = decode(t).replace(/<br\s*\/?>/gi, '\n').replace(/<span[^>]*(?:placeholder|phone_key)[^>]*>[\s\S]*?<\/span>/gi, '').replace(/<\/?[a-z][^>]*(?:>|$)/gi, '').trim();   // markup that came along in a JSON copy
       if (/[{}]|=>|;\s*\n/.test(t.slice(s.length))) continue;   // ran into code, not text
       if (t.length > best.length && ns(t).startsWith(head)) best = t;
     }
