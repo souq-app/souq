@@ -1728,7 +1728,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const FC = window.FAV_COUNTS = {};
   const isCloud = id => Number.isFinite(+id) && +id >= 100000;
   // one short format everywhere: 7 · 42 · 999 · 1.2k · 12k · 1.2M (never longer than 4 characters)
-  const favFmt = n => n < 1000 ? String(n) : n < 10000 ? (Math.floor(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : n < 1e6 ? Math.floor(n / 1000) + 'k' : (Math.floor(n / 1e5) / 10).toString().replace(/\.0$/, '') + 'M';
+  const favFmt = n => n < 1000 ? String(n) : n < 10000 ? (Math.floor(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : n < 1e6 ? Math.floor(n / 1000) + 'k' : n < 1e7 ? (Math.floor(n / 1e5) / 10).toString().replace(/\.0$/, '') + 'M' : Math.min(999, Math.floor(n / 1e6)) + 'M';
   const count = id => (FC[id] ?? 0) || (S.favorites.includes(+id) && !isCloud(id) ? 1 : 0);
   // only on the ad page: a small badge on the corner of the round heart button (the heart keeps its size)
   const paint = () => $$('.ibtn.fav[data-id]').forEach(b => {
@@ -1774,12 +1774,18 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
 }, 300));
 
-/* ── round 35: ad page — the ad itself (description + photos) sits in ONE frame, so it's clear where it starts ── */
+/* ── round 35: ad page — ONE frame from the title to the last photo, so it's clear where the ad starts and ends:
+   top band (title, price, place, seller) on a tinted background, description + photos below on a light one ── */
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const wrap = () => $$('.d-body > .d-sec.first.boxed').forEach(desc => {
+  const wrap = () => $$('.d-head-body').forEach(head => {
+    if (head.parentElement.classList.contains('d-ad')) return;
+    const body = head.nextElementSibling; if (!body?.classList.contains('d-body')) return;
+    const desc = body.querySelector(':scope > .d-sec.first.boxed');
     const box = document.createElement('div'); box.className = 'd-ad';
-    desc.before(box); box.append(desc);
-    const ph = box.nextElementSibling; if (ph?.matches('.d-sec.boxed') && ph.querySelector('.d-photos')) box.append(ph);
+    body.prepend(box); box.append(head);
+    if (!desc) return;
+    const main = document.createElement('div'); main.className = 'd-ad-main'; box.append(main); main.append(desc);
+    const ph = box.nextElementSibling; if (ph?.matches('.d-sec.boxed') && ph.querySelector('.d-photos')) main.append(ph);
   });
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(wrap, 30); }).observe(document.body, { childList: true, subtree: true });
 }, 300));

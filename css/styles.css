@@ -2862,7 +2862,24 @@ html[data-fs="lg"] #screen .h2-one .h2-who, html[data-fs="xl"] #screen .h2-one .
 .ov-details .ohead .ibtn.rep-h { color: #d64545; background: rgba(214, 69, 69, .09); }
 .ov-details .ohead .ibtn.rep-h.on { color: #fff; background: #d64545; }
 html.dark .ov-details .ohead .ibtn.rep-h, [data-theme="dark"] .ov-details .ohead .ibtn.rep-h { color: #ff7a7a; background: rgba(255, 122, 122, .13); }
-/* round 35: one frame for the ad content; the header (title, price, seller) stays outside it */
-.d-ad { margin-top: 16px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line2); box-shadow: 0 6px 18px -12px rgba(0,0,0,.18); overflow: hidden; }
-.d-ad > .d-sec.boxed { margin: 0; border: 0; border-radius: 0; background: transparent; }
-.d-ad > .d-sec.boxed + .d-sec.boxed { border-top: 1px solid var(--line2); }
+/* round 35: ad/seller report = the same short list as the comment report (one line each, red pick), button visible without scrolling */
+form[data-form="report"] .opts { display: grid; gap: 7px; }
+form[data-form="report"] .opt { margin: 0; padding: 11px 14px; gap: 10px; }
+form[data-form="report"] .opt b + span { display: none; }
+form[data-form="report"] .opt .e { font-size: 16px; }
+form[data-form="report"] .opt.radio:has(input:checked) { border-color: #e5484d; }
+form[data-form="report"] .opt.radio .dot-r { border-width: 2px; }
+form[data-form="report"] .opt.radio:has(input:checked) .dot-r { border-color: #e5484d; box-shadow: inset 0 0 0 4px var(--card), inset 0 0 0 10px #e5484d; border-width: 2px; }
+/* round 35: one frame for the whole ad — tinted top band, light body */
+.d-ad { margin-top: 6px; border-radius: 22px; border: 1px solid var(--line2); overflow: hidden; background: var(--card); box-shadow: 0 8px 22px -16px rgba(0,0,0,.22); }
+.d-ad > .d-head-body { margin: 0 !important; padding: 16px 14px 14px !important; background: color-mix(in srgb, var(--lime, #d4f04a) 13%, var(--bg, #f6f6f3)); border-bottom: 1px solid var(--line2); }
+.d-ad > .d-head-body .seller { background: var(--card); }
+.d-ad-main > .d-sec.boxed { margin: 0; border: 0; border-radius: 0; background: transparent; }
+.d-ad-main > .d-sec.boxed + .d-sec.boxed { border-top: 1px solid var(--line2); }
+html.dark .d-ad > .d-head-body, [data-theme="dark"] .d-ad > .d-head-body { background: color-mix(in srgb, var(--lime, #d4f04a) 8%, var(--card)); }
+/* round 35: ad page top bar — smaller action buttons grouped on the left, the section name gets room on the right */
+.ohead#dHead { gap: 5px; }
+.ohead#dHead h2 { text-align: start; margin-inline: 4px 10px; font-size: 18px; }
+.ohead#dHead .ibtn:not([data-action="back"]) { width: 36px !important; height: 36px !important; }
+.ohead#dHead .ibtn:not([data-action="back"]) svg { width: 17px; height: 17px; }
+.ohead#dHead .fav-badge { top: -5px; right: -6px; min-width: 18px; height: 18px; font-size: 10px; padding: 0 4px; }
