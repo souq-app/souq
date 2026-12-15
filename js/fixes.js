@@ -1508,6 +1508,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     paste?.remove(); ex?.remove();
     form?.insertAdjacentHTML('afterend', `<div class="add-quick hs">
       <button class="chip sm" data-action="add-photos">📷 ابدأ بالصور</button>
+      <button class="chip sm" data-action="import-link">🔗 انقل إعلانك من حراج</button>
       <button class="chip sm" data-action="paste-ad">📋 الصق إعلان جاهز</button>
       ${exs.map(t => `<button class="chip sm" data-action="example" data-text="${esc(t)}">💬 ${esc(t)}</button>`).join('')}</div>`);
     const panel = $('#draftPanel', scr), pubWrap = panel.nextElementSibling;
@@ -1597,3 +1598,88 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* r32b: map / wanted-map cards open on the first tap (the "select first, open on second tap" step felt laggy) */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => { centerFirstTap = function () { }; }, 285));
+
+/* ───────── Round 33: «انقل إعلانك بالرابط» — Edge Function import-listing, never a dead end ───────── */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof GATED_ACTS !== 'undefined') GATED_ACTS['import-link'] = 'عشان تنقل إعلانك';
+  const basePaste = EXTRA_FORMS['paste-ad'];
+  const canImport = () => typeof CLOUD !== 'undefined' && CLOUD.sb && CLOUD.user;
+  const onlyUrl = raw => { const urls = raw.match(URL_RE) || []; URL_RE.lastIndex = 0; const rest = raw.replace(URL_RE, ' ').trim(); return urls.length && rest.length < 25 ? urls[0] : ''; };
+  const toFile = async src => { const b = await (await fetch(src)).blob(); return new File([b], 'p.jpg', { type: b.type || 'image/jpeg' }); };
+
+  // fallback: the paste box, already open, with a calm line — no error wording
+  function softFallback(note) {
+    {
+      EXTRA_ACTIONS['paste-ad']();
+      const ta = $('.sheet textarea[name=t]');
+      ta?.insertAdjacentHTML('beforebegin', `<p class="imp-note">${note}</p>`);
+      setTimeout(() => ta?.focus(), 250);
+    }
+  }
+
+  async function importLink(url) {
+    if (!/^https?:/i.test(url)) url = 'https://' + url;
+    let host = ''; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { }
+    if (!canImport()) return softFallback('انسخ نص إعلانك من هناك والصقه هنا، ونعبّي لك الباقي 👇');
+    openSheet(`<div class="imp-load"><div class="imp-spin"></div><h3>ننقل إعلانك…</h3>
+      <p class="sub">نقرأ العنوان والوصف والصور من ${esc(host || 'الرابط')}</p></div>`);
+    let r = null;
+    try {
+      const call = CLOUD.sb.functions.invoke('import-listing', { body: { url } });
+      const res = await Promise.race([call, new Promise(ok => setTimeout(() => ok({ error: 'timeout' }), 25000))]);
+      r = res && !res.error ? res.data : null;
+    } catch { }
+    if (!r?.ok) {
+      const note = r?.reason === 'limit' ? 'نقلت إعلانات كثير اليوم 👍 هذا الإعلان انسخ نصه والصقه هنا' : 'ما قدرنا نقرأ الصفحة هذي المرة — انسخ نص إعلانك من هناك والصقه هنا، ونعبّي لك الباقي 👇';
+      return softFallback(note);
+    }
+    const photos = [];
+    for (const p of (r.photos || []).slice(0, 6)) { try { photos.push(await shrinkImage(await toFile(p), 720)); } catch { } }
+    const text = [r.title, r.desc, r.price ? 'السعر ' + r.price : '', r.city ? 'في ' + r.city : ''].filter(Boolean).join('\n');
+    ui.pastePh = photos;
+    basePaste({ t: { value: text } });
+    setTimeout(() => {
+      const d = ui.draft; if (!d) return;
+      if (r.title) d.title = String(r.title).slice(0, 80);
+      if (r.price && !d.price) d.price = r.price;
+      if (r.desc) d.desc = cleanPasted(String(r.desc)).slice(0, 800);
+      renderAdd();
+      const miss = [!d.price && 'السعر', !(d.photos || []).length && 'الصور'].filter(Boolean);
+      toast(r.dup ? '⚠️ هذا الإعلان انقل قبل — تأكد إنه إعلانك' : miss.length ? `✅ نقلنا إعلانك — باقي ${miss.join(' و')}` : '✅ نقلنا إعلانك — راجعه وانشر');
+    }, 900);
+  }
+  window.souqImportLink = importLink;
+
+  EXTRA_ACTIONS['import-link'] = () => {
+    openSheet(`<h3>🔗 انقل إعلانك</h3><p class="sub">الصق رابط إعلانك من حراج أو أي تطبيق، وننقل العنوان والوصف والسعر والصور بضغطة.</p>
+      <form data-form="import-link">
+        <input class="input" name="u" type="url" inputmode="url" dir="ltr" placeholder="https://haraj.com.sa/..." autocomplete="off">
+        <div class="pa-row"><button type="button" class="chip sm" data-action="import-clip">📋 الصق من الحافظة</button></div>
+        <button class="btn lime block" style="margin-top:10px">انقل الإعلان</button>
+        <button type="button" class="btn ghost block" data-action="paste-ad" style="margin-top:6px">أو الصق نص الإعلان بدل الرابط</button>
+      </form>`, { onMount(sh) { setTimeout(() => $('input[name=u]', sh)?.focus(), 250); } });
+  };
+  EXTRA_ACTIONS['import-clip'] = async () => {
+    try { const t = (await navigator.clipboard.readText() || '').trim(); const i = $('.sheet input[name=u]'); if (t && i) { i.value = t; if (onlyUrl(t) || /^https?:/.test(t)) importLink(onlyUrl(t) || t); } else toast('انسخ رابط إعلانك أول'); }
+    catch { toast('اضغط مطوّل داخل الخانة واختر «لصق»'); }
+  };
+  EXTRA_FORMS['import-link'] = f => {
+    const v = f.u.value.trim();
+    if (!v) return toast('الصق رابط إعلانك أول');
+    const u = onlyUrl(v) || (/^https?:\/\//.test(v) ? v : '');
+    if (!u) { EXTRA_ACTIONS['paste-ad'](); const ta = $('.sheet textarea[name=t]'); if (ta) ta.value = v; return; }
+    importLink(u);
+  };
+  // a link pasted into «الصق إعلان جاهز» gets the full import too
+  EXTRA_FORMS['paste-ad'] = f => { const u = onlyUrl(f.t.value.trim()); return u && canImport() ? importLink(u) : basePaste(f); };
+  const pa = EXTRA_ACTIONS['paste-ad'];
+  EXTRA_ACTIONS['paste-ad'] = (...a) => {
+    pa(...a);
+    if (canImport()) { const b = $('.sheet .pa-link'); if (b) b.innerHTML = '<b>🔗 رابط إعلان — تمام!</b><span>اضغط «عبّي الإعلان» وننقل لك العنوان والوصف والسعر والصور.</span>'; }
+  };
+  // register in the live dispatch table too (the login gate wrapped ACTIONS at load time)
+  if (typeof GATED_FORMS !== 'undefined') GATED_FORMS['import-link'] = 'عشان تنقل إعلانك';
+  ACTIONS['import-link'] = (...a) => (isLoggedOut() ? requireLogin('عشان تنقل إعلانك') : EXTRA_ACTIONS['import-link'](...a));
+  ACTIONS['import-clip'] = EXTRA_ACTIONS['import-clip'];
+  const gpa = ACTIONS['paste-ad']; ACTIONS['paste-ad'] = (...a) => (isLoggedOut() ? gpa(...a) : EXTRA_ACTIONS['paste-ad'](...a));
+}, 290));
