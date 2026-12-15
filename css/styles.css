@@ -3009,3 +3009,11 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 #screen[data-tab="add"] .helper-note, #screen[data-tab="add"] .add-quick { display: none !important; }
 /* title / description boxes: the section heading already names the field — hide the repeated inner label (kept for screen readers) */
 #draftPanel .add-box #fr-title > label, #draftPanel .add-box #fr-desc > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ── iOS/WebKit: a blurred (backdrop-filter) header inside a sliding layer goes blank after the slide ends,
+   leaving an invisible-but-tappable bar (listing, chat, seller, wanted headers). Headers inside layers are solid,
+   and layers only promote to their own GPU layer while they actually move. ── */
+.layer .ohead, .layer .ohead.float.solid, .layer .chat-head, .layer .ch-head, .layer .appbar, .layer .h2-top { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.layer .ohead:not(.float), .layer .ohead.float.solid { background: var(--bg) !important; }
+.layer, .overlay.in { will-change: auto; }
+.overlay:not(.in), .overlay.dragging, .layer.base.dragging, .layer.base.behind { will-change: transform; }

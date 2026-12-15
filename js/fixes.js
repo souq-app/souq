@@ -1392,20 +1392,25 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   /* 1) history: one entry per open page/sheet, so the iPhone edge swipe (or Android back) goes back one step.
         When the browser already animated its own snapshot, our page closes instantly (no second animation). */
+  window.__navV2 = true;
   let navDepth = navGuard ? 1 : 0;
   const want = () => stack.length + (sheetOn ? 1 : 0);
+  // The browser's own history.state is the source of truth (a counter kept on the side drifted and left
+  // a stale entry, so one back press did nothing). Duplicate entries converge: we keep stepping back until in step.
   navSync = function () {
+    if (navSkip) return; // a history.go() of ours is still landing
     const w = want();
+    navDepth = history.state?.souq || 0;
     while (navDepth < w) { navDepth += 1; history.pushState({ souq: navDepth }, ''); }
     if (navDepth > w) { const n = navDepth - w; navDepth = w; navSkip = true; history.go(-n); }
     navGuard = navDepth > 0;
   };
   window.addEventListener('popstate', e => {
-    if (navSkip) return; // our own history.go(); the older handler clears the flag
+    if (navSkip) { navSkip = false; setTimeout(navSync, 0); return; } // our own history.go(); re-check in case it landed on a duplicate entry
     const idx = e.state?.souq || 0;
     navDepth = idx;
     if (want() > idx) NOANIM(() => { let g = 12; while (want() > idx && g--) { if (sheetOn) closeSheet(true); else if (stack.length) pop(); } });
-    navSkip = true; queueMicrotask(() => { navSkip = false; }); // the older popstate handler must not pop again
+    // the legacy handler in wanted.js is disabled (__navV2), so exactly one page closes per back step
     setTimeout(navSync, 0);
   }, true);
   // the in-app edge swipe pops without pop(): keep history in step

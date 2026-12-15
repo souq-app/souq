@@ -631,6 +631,7 @@ function navSync() {
 }
 const navLater = () => { clearTimeout(navLater.t); navLater.t = setTimeout(navSync, 0); };
 window.addEventListener('popstate', () => {
+  if (window.__navV2) return; // fixes.js installs the one-step handler; this legacy one must never pop a second page
   if (navSkip) { navSkip = false; return; }
   navGuard = false;
   if (sheetOn) closeSheet(); else if (stack.length) pop();
