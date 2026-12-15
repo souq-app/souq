@@ -22,9 +22,13 @@ function haversine(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-const here = () => HOODS[S.hood];
-const dist = l => haversine(here(), l);
-const kmTxt = l => { const d = dist(l); return d < 10 ? d.toFixed(1) : Math.round(d); };
+// A saved or listed neighbourhood can be missing from HOODS (renamed in a data update, a GPS name we don't list,
+// a corrupt save). Never let that crash rendering: fall back to the default neighbourhood / the listing's own hood.
+const FALLBACK_HOOD = 'العقيق';
+const hasLL = p => p && Number.isFinite(+p.lat) && Number.isFinite(+p.lng);
+const here = () => (hasLL(HOODS[S.hood]) ? HOODS[S.hood] : HOODS[FALLBACK_HOOD] || Object.values(HOODS).find(hasLL));
+const dist = l => { const p = hasLL(l) ? l : HOODS[l?.hood]; const h = here(); return hasLL(p) && hasLL(h) ? haversine(h, p) : Infinity; };
+const kmTxt = l => { const d = dist(l); return !Number.isFinite(d) ? '—' : d < 10 ? d.toFixed(1) : Math.round(d); };
 
 function timeAgo(ts) {
   const m = Math.max(1, Math.round((Date.now() - ts) / 60000));
@@ -183,6 +187,7 @@ if (S.account.name) USER.name = S.account.name;
 if (S.account.since) USER.since = S.account.since;
 if (S.account.phone) USER.phone = '0' + S.account.phone.replace(/^\+966/, '');
 migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); migrateV11(S);
+if (!S.hood || !HOODS[S.hood]) S.hood = FALLBACK_HOOD; // repaired on start (all cities + GPS-saved hoods are already in HOODS here)
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
