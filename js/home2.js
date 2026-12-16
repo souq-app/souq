@@ -171,6 +171,7 @@ function renderHomeV2() {
     </div>
     ${homeSubHTML()}
     ${h2LocRowHTML()}
+    ${typeof homeRadarHTML === 'function' ? homeRadarHTML() : ''}
     <div id="homeGrid" class="${ui.animate ? 'stagger' : ''}">${h2ItemsHTML(list)}</div>
     <div style="height:24px"></div>`;
   requestAnimationFrame(() => $$('.sub-lvl .chips, .h2-cats', baseEl()).forEach(row => {
@@ -187,7 +188,7 @@ function h2RegionSheet() {
       <div class="rg-col"><label class="rg-q">${icon('search', 'xs')}<input id="rgRq" type="search" placeholder="ابحث عن منطقة" autocomplete="off"></label><div id="rgR"></div></div>
       <div class="rg-col"><label class="rg-q">${icon('search', 'xs')}<input id="rgCq" type="search" placeholder="ابحث عن مدينة" autocomplete="off"></label><div id="rgC"></div></div>
     </div>
-    <button class="rg-me" data-action="use-gps">${icon('target', 'xs')} <span>«القريب» يحسب من موقعك: <b>${esc(hoodLabel(S.hood))}</b></span> <u>حدّث موقعي</u></button>
+    <button class="rg-me" data-action="rg-gps">${icon('target', 'xs')} <span>«القريب» يحسب من موقعك: <b>${esc(hoodLabel(S.hood))}</b></span> <u>حدّث موقعي</u></button>
     <button class="btn block big h2-primary" data-action="rg-apply">عرض الإعلانات</button>`, {
     onMount(sh) {
       $('#rgRq', sh).addEventListener('input', e => { ui.rg.rq = e.target.value; rgPaint(); });

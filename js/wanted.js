@@ -430,7 +430,7 @@ Object.assign(EXTRA_FORMS, {
       simulateReqResponse(r);
     }
     save(); haptic(16);
-    const edit = o.data.edit;
+    const edit = o.data.edit; o.data.fromPick = false; // published: don't reopen the add chooser
     pop(); setTimeout(() => { if (!edit) push('wanted', { id: r.id }); else refreshVisible(); toast(edit ? '✅ تم حفظ التعديل' : '📢 نشرنا طلبك — بنبلغك أول ما يوصلك عرض'); }, 380);
   },
 });
@@ -529,7 +529,7 @@ function reqFieldsFormHTML(d) {
   const s = d.specs = d.specs || {};
   const ch = (k, v, on, t, act = 'rs-set') => `<button type="button" class="chip ${on ? 'on' : ''}" data-action="${act}" data-k="${k}" data-v="${v}">${esc(t)}</button>`;
   const tx = taxoOf(d.cat);
-  return `<div class="rq-specs"><div class="rq-specs-h">${icon('tag', 'xs')} تفاصيل تساعد اللي عندهم يردون عليك بدقة</div>` + fl.map(f => {
+  return `<div class="rq-specs"><div class="rq-specs-h"><b>حدّد اللي تبيه بالضبط <small>(اختياري)</small></b><span>نوصّل طلبك للي عندهم نفس الشي بالضبط، وننبهك بالإعلانات المطابقة. اضغط الخيار مرة ثانية تلغيه</span></div>` + fl.map(f => {
     if (f.t === 'brand') return `<div class="field"><label>${f.label}</label><div class="chips wrap">${ch('brand', 'any', !s.brand || s.brand === 'any', f.label === 'النوع' ? 'أي نوع' : 'أي شركة')}${tx.brands.map(b => ch('brand', b.id, s.brand === b.id, tn(b.n))).join('')}</div></div>`;
     if (f.t === 'models') {
       const b = s.brand && s.brand !== 'any' && taxoBrand(d.cat, s.brand); if (!b) return '';
@@ -556,7 +556,9 @@ Object.assign(EXTRA_ACTIONS, {
     const o = rnO(); if (!o) return; const s = o.data.d.specs = o.data.d.specs || {};
     if (d.k === 'brand' && s.brand !== d.v) { s.models = []; s.mmode = 'any'; }
     if (d.k === 'mmode' && d.v === 'one') s.models = (s.models || []).slice(0, 1);
-    s[d.k] = d.v; haptic(5); rerenderKeep(o);
+    // tapping the chosen chip again clears it (these are all optional)
+    if (s[d.k] === d.v) s[d.k] = (d.k === 'brand' || d.k === 'mmode') ? 'any' : undefined; else s[d.k] = d.v;
+    haptic(5); rerenderKeep(o);
   },
   'rs-multi': d => { const o = rnO(); if (!o) return; const s = o.data.d.specs = o.data.d.specs || {}; const a = s[d.k] || []; s[d.k] = a.includes(d.v) ? a.filter(x => x !== d.v) : [...a, d.v]; haptic(5); rerenderKeep(o); },
   'rs-model': d => {

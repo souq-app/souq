@@ -142,3 +142,20 @@
   });
   window.addEventListener('DOMContentLoaded', () => { let n = 0; fill(); const t = setInterval(() => { fill(); if (++n > 10) clearInterval(t); }, 3000); });
 })();
+
+/* New models go on top (newest first). To add the next generation: one line here.
+   Order inside a generation matters for title matching: «برو ماكس» before «برو» before the plain name. */
+(() => {
+  const newest = (cat, bid, models) => {
+    const b = taxoBrand(cat, bid); if (!b) return;
+    models.slice().reverse().forEach(m => { if (!b.models.some(x => x[0] === m[0])) b.models.unshift(m); });
+  };
+  newest('phones', 'apple', [
+    ['ip18pm', 'آيفون 18 برو ماكس', 'iPhone 18 Pro Max', 'ايفون 18 برو ماكس'],
+    ['ip18p', 'آيفون 18 برو', 'iPhone 18 Pro', 'ايفون 18 برو'],
+    ['ipfold', 'آيفون فولد', 'iPhone Fold', 'ايفون فولد', 'ايفون فولد'],
+    ['ip18', 'آيفون 18', 'iPhone 18', 'ايفون 18'],
+    ['ipair', 'آيفون إير', 'iPhone Air', 'ايفون اير', 'آيفون اير'],
+    ['ip17e', 'آيفون 17e', 'iPhone 17e', 'ايفون 17 اي'],
+  ]);
+})();

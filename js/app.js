@@ -477,7 +477,8 @@ function enableSwipeBack(o) {
     if (dx > el.clientWidth * 0.32 || v > 0.55) {
       el.style.transform = `translateX(${XS() * 100}%)`;
       prev.style.transform = ''; prev.style.filter = '';
-      if (stack.at(-1) === o) { stack.pop(); prev.classList.remove('behind'); setTimeout(() => { o.destroy?.(); el.remove(); }, 520); updateChrome(); refreshVisible(); }
+      // same path as the back button (pop and all its wrappers), so a finger swipe does exactly what the arrow does
+      if (stack.at(-1) === o) { el.classList.add('swiped'); pop(); }
     } else {
       el.style.transform = ''; prev.style.transform = ''; prev.style.filter = '';
     }
@@ -1090,11 +1091,10 @@ function applyField(f, v, extra = {}) {
   else if (f === 'ptype') { d.priceType = v; if (v === 'negotiable') d.minOffer = +extra.min || Math.round((d.price || 0) * 0.92 / 50) * 50; }
   else d[f] = v;
   // A clear title picks the section for you (still a suggestion: the row flashes and stays editable).
-  let autoCat = null;
-  if (f === 'title' && !d.cat && String(v).trim().length >= 3) { const g = detectCat(v); if (g && g !== 'other') { d.cat = autoCat = g; } }
+  const got = f === 'title' && window.fillFromTitle ? fillFromTitle(d) : [];
   closeSheet();
   renderAdd();
-  if (autoCat) { setTimeout(() => $('#fr-cat')?.classList.add('flash'), 60); toast(`اخترنا القسم «${catById(autoCat).name}» من العنوان، تقدر تغيّره`); }
+  if (got.length) { setTimeout(() => ['cat', 'brand', 'model', 'year'].forEach(k => $('#fr-' + k)?.classList.add('flash')), 60); toast(`عبّينا ${got.join(' و')} من العنوان، تقدر تغيّرها`); }
   const r = $('#fr-' + f); r?.classList.add('flash');
 }
 
@@ -1755,7 +1755,7 @@ function submitOffer(id, v) {
   const l = findL(id);
   if (!v) return;
   closeSheet();
-  if (l.minOffer && v < l.minOffer) return toast('سومك أقل من اللي يقبله البائع. جرّب سوم أعلى 🙏');
+  if (l.minOffer && v < l.minOffer) return toast('سومك تحت الحد اللي حطه البائع، جرّب رقم أعلى');
   toast('✅ سومك ضمن المقبول — أرسلناه للبائع');
   startChat(id);
   setTimeout(() => { const o = stack.at(-1); if (o?.type === 'chat') OVR.chat.send(o, `أسوم بـ ${fmt(v)} ريال`); }, 500);
@@ -1843,11 +1843,12 @@ const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.repla
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
 const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
 const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
-function openFilterSheet(base) {
+function openFilterSheet(base, opts = {}) {
   const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
   const grp = (title, key, opts) => `<div class="f-grp"><h4>${title}</h4><div class="wrap-opts">${opts.map(([v, t]) => `<button type="button" class="chip sm ${String(f[key] ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="${key}" data-fv="${v ?? ''}">${t}</button>`).join('')}</div></div>`;
-  openSheet(`<h3>${icon('sliders', 'sm')} فلترة البحث</h3>
-    <form data-form="filters" id="fForm">
+  openSheet(`<div class="sh-head"><h3>${opts.home ? 'الترتيب والفلترة' : 'فلترة البحث'}</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+    <form data-form="filters" id="fForm" ${opts.home ? 'data-home="1"' : ''}>
+      ${opts.home && typeof homeSortHTML === 'function' ? homeSortHTML() : ''}
       <div class="field"><input class="input" name="q" value="${esc(f.q || '')}" placeholder="كلمة البحث (اختياري): آيفون، كامري…" autocomplete="off"></div>
       <div class="f-grp"><h4>القسم</h4>
         <div class="f-search">${icon('search', 'xs')}<input class="input" id="fCatQ" placeholder="ابحث عن قسم… (مثلاً: سيارات، ألعاب)" autocomplete="off"></div>
@@ -1871,7 +1872,7 @@ function openFilterSheet(base) {
       ${grp('تاريخ النشر', 'age', [[null, 'أي وقت'], ...Object.entries(AGE_LBL)])}
       ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
       <div class="f-grp"><div class="set-card">
-        <div class="set-row"><span class="sb"><b>أسعار اللقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
+        <div class="set-row"><span class="sb"><b>سعر لقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
       </div></div>
       <div class="f-actions"><button type="button" class="btn" id="fReset">مسح الكل</button><button class="btn lime grow" id="fApply">عرض النتائج</button></div>
     </form>`, {
@@ -1887,7 +1888,7 @@ function openFilterSheet(base) {
         if (f.q && !f.cat && p.cat && !form.dataset.catTouched) { f.cat = p.cat; f.brand = p.brand; f.model = p.model; $('#fTaxo', sh).innerHTML = taxoFilterHTML(f); }
         return f;
       };
-      const count = () => { const n = applyFilters(read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
+      const count = () => { if (opts.home && !filterCount(read()) && !f.q) { apply.textContent = 'تم'; return; } const n = applyFilters(read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
       sh.addEventListener('click', e => {
         const c = e.target.closest('[data-fk]');
         if (c) {
@@ -1939,13 +1940,14 @@ function openFilterSheet(base) {
         locQ.value = ''; drawRes(); drawSel(); haptic(5); count();
       });
       drawSel();
-      $('#fReset', sh).addEventListener('click', () => { closeSheet(true); openFilterSheet({ q: f.q, kws: f.kws }); });
+      $('#fReset', sh).addEventListener('click', () => { closeSheet(true); if (opts.home) { S.settings.homeSort = 'new'; save(); refreshHomeList?.(); } openFilterSheet({ q: f.q, kws: f.kws }, opts); });
       form._read = read;
       count();
     },
   });
 }
 function applyFilterForm(form) {
+  if (form.dataset.home && !filterCount(form._read()) && !form._read().q) return closeSheet(); // home: only sort/view changed
   const f = form._read();
   closeSheet();
   if (f.q) addRecent(f.q);

@@ -78,7 +78,7 @@
   }, true);
 
   /* ── 4) filter sheet ── */
-  const fActive = () => (typeof h2SortKey === 'function' && h2SortKey() !== 'auto') || !!S.settings.homeConfirmed;
+  const fActive = () => (typeof h2SortKey === 'function' && !['auto', 'new', 'fresh'].includes(h2SortKey())) || !!S.settings.homeConfirmed;
   const markFilter = () => document.querySelectorAll('[data-action="home-filter"]').forEach(b => b.classList.toggle('has-dot', fActive()));
   window.markFilter = markFilter;
   const syncSheet = () => {
@@ -282,11 +282,35 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
     const _tab = ACTIONS.tab;
     ACTIONS.tab = (d, el) => d.tab === 'add' ? openAddPick() : _tab(d, el);
-    ACTIONS['add-sell'] = () => { closeSheet(true); if (ui.tab === 'add') { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); return; } _st('add'); };
+    // «أبيع شي» with an unfinished listing: say so and let them choose (the old way just landed on the same page)
+    ACTIONS['add-sell'] = () => {
+      closeSheet(true);
+      const d = ui.draft;
+      if (typeof draftHasContent === 'function' && draftHasContent(d) && !d.editId) {
+        return openSheet(`<div class="sh-head"><h3>عندك إعلان ما كمّلته</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+          <p class="sub">«${esc(d.title || 'إعلان بدون عنوان')}»</p>
+          <div class="add-pick">
+            <button class="opt" data-action="sell-continue"><span class="e">${icon('edit')}</span><span><b>كمّل إعلانك</b><span>من وين ما وقفت</span></span></button>
+            <button class="opt" data-action="sell-new"><span class="e">${icon('plus')}</span><span><b>ابدأ إعلان جديد</b><span>نحفظ اللي كتبته في المسودات</span></span></button>
+          </div>`);
+      }
+      if (ui.tab === 'add') { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      _st('add');
+    };
+    ACTIONS['sell-continue'] = () => { closeSheet(true); if (ui.tab !== 'add') _st('add'); else baseEl().scrollTo({ top: 0, behavior: 'smooth' }); };
+    ACTIONS['sell-new'] = () => {
+      closeSheet(true);
+      storeDraft('listing', ui.draft, ui.draft.title || ui.draft.raw || 'إعلان بدون عنوان');
+      ui.draft = null; S.savedDraft = null; save();
+      if (ui.tab !== 'add') _st('add'); else { renderAdd(); baseEl().scrollTop = 0; }
+      toast('📥 حفظنا إعلانك السابق في المسودات');
+    };
     ACTIONS['add-want'] = d => { closeSheet(true); if (requireLogin('عشان ترفع طلب')) return; push('reqnew', { type: d.t === 'service' ? 'service' : 'item', fromPick: true }); };
     // opened from the «أضف إعلان» chooser: the back arrow returns to the chooser, not to the page behind it
     const _back = ACTIONS.back;
-    ACTIONS.back = (d, el) => { const top = stack.at(-1); const r = _back(d, el); if (top?.type === 'reqnew' && top.data?.fromPick) setTimeout(openAddPick, 260); return r; };
+    void _back;
+    const _popP = window.pop;
+    window.pop = pop = function () { const top = stack.at(-1); const r = _popP.apply(this, arguments); if (top?.type === 'reqnew' && top.data?.fromPick) setTimeout(openAddPick, 260); return r; };
 
     /* messages: just «الكل» and «غير مقروءة» */
     if (typeof MSG_FILTERS !== 'undefined') { MSG_FILTERS.splice(2); if (!MSG_FILTERS.some(f => f[0] === ui.msgF)) ui.msgF = 'all'; }
@@ -1542,11 +1566,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ta.addEventListener('input', () => { d[ta.dataset.f] = ta.value; grow(ta); });
       ta.addEventListener('change', () => {
         d[ta.dataset.f] = ta.value.trim();
-        // a clear title picks the section (a suggestion: the row flashes and stays editable)
-        if (ta.dataset.f === 'title' && !d.cat && d.title.length >= 3) {
-          const g = detectCat(d.title);
-          if (g && g !== 'other') { d.cat = g; renderAdd(); setTimeout(() => $('#fr-cat')?.classList.add('flash'), 60); toast(`اخترنا القسم «${catById(g).name}» من العنوان، تقدر تغيّره`); return; }
-        }
+        // a clear title fills section, brand, model and year (only empty ones; rows flash and stay editable)
+        const got = ta.dataset.f === 'title' && window.fillFromTitle ? fillFromTitle(d) : [];
+        if (got.length) { renderAdd(); setTimeout(() => ['cat', 'brand', 'model', 'year'].forEach(k => $('#fr-' + k)?.classList.add('flash')), 60); toast(`عبّينا ${got.join(' و')} من العنوان، تقدر تغيّرها`); return; }
         if (typeof updateFairBox === 'function') updateFairBox();
       });
       if (ta.dataset.f === 'title') ta.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); } });
@@ -1933,31 +1955,36 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   SORTS.new = ['الأحدث', newest];
   SORTS.auto = ['الأحدث', newest];
   SORTS.fresh = ['الأحدث', newest];
-  SORTS.near[0] = 'الأقرب منك';
-  SORTS.deal = ['اللقطات أول', (a, b) => ratio(a) - ratio(b)];
-  SORTS.cheap = ['السعر: الأقل أول', (a, b) => a.price - b.price];
-  SORTS.exp = ['السعر: الأعلى أول', (a, b) => b.price - a.price];
+  // names: short, same shape, same words as elsewhere in the app (the 🔥 «لقطة» badge)
+  SORTS.near[0] = 'الأقرب';
+  SORTS.deal = ['سعر لقطة', (a, b) => ratio(a) - ratio(b)];
+  SORTS.cheap = ['الأقل سعراً', (a, b) => a.price - b.price];
+  SORTS.exp = ['الأعلى سعراً', (a, b) => b.price - a.price];
   if (S.settings.homeConfirmed) { S.settings.homeConfirmed = false; save(); }
   if (['auto', 'fresh'].includes(S.settings.homeSort)) S.settings.homeSort = 'new';
 
   const SORT_UI = () => [
     ['new', icon('clock', 'sm'), 'آخر الإعلانات المنشورة والمحدّثة'],
     ['near', icon('pin', 'sm'), `من موقعك (${hoodLabel(S.hood)})`],
-    ['deal', '🔥', 'اللي سعرها أقل من المعتاد في سوق تطلع أول'],
+    ['deal', '🔥', 'اللي سعرها أقل من المعتاد في سوق'],
     ['cheap', '↓', 'من الأرخص للأغلى'],
     ['exp', '↑', 'من الأغلى للأرخص'],
   ];
-  const sortRows = (cur, act) => SORT_UI().map(([k, e, sub]) => `<button class="opt sort-opt ${cur === k ? 'on' : ''}" data-action="${act}" data-v="${k}" aria-pressed="${cur === k}"><span class="e">${e}</span><span><b>${SORTS[k][0]}</b><span>${sub}</span></span><span class="rg-radio ${cur === k ? 'on' : ''}"></span></button>`).join('');
-
-  h2FilterSheet = function () {
-    const cur = h2SortKey() === 'auto' || h2SortKey() === 'fresh' ? 'new' : h2SortKey(), v = h2View();
-    openSheet(`<div class="sh-head"><h3>الترتيب والعرض</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
-      <div class="f-grp"><h4>رتّب الإعلانات حسب</h4><div class="sort-list">${sortRows(cur, 'h2-sort')}</div></div>
-      <div class="f-grp"><h4>طريقة العرض</h4><div class="wrap-opts">${[['list', 'قائمة'], ['grid', 'شبكة'], ['big', 'صور كبيرة']].map(([k, n]) => `<button class="chip sm ${v === k ? 'on' : ''}" data-action="h2-view" data-v="${k}">${n}</button>`).join('')}</div></div>
-      <button class="opt" data-action="h2-adv"><span class="e">${icon('sliders', 'sm')}</span><span><b>تصفية الإعلانات</b><span>حدّد السعر والقسم والموديل والحالة والمسافة</span></span>${icon('chev', 'xs')}</button>
-      <button class="btn block big h2-primary" data-action="close-sheet">تم</button>`);
-  };
-  ACTIONS['home-sort'] = () => h2FilterSheet();
+  const sortRows = (cur, act) => SORT_UI().map(([k, e, sub]) => `<button type="button" class="opt sort-opt ${cur === k ? 'on' : ''}" data-action="${act}" data-v="${k}" aria-pressed="${cur === k}"><span class="e">${e}</span><span><b>${SORTS[k][0]}</b><span>${sub}</span></span><span class="rg-radio ${cur === k ? 'on' : ''}"></span></button>`).join('');
+  const homeCur = () => { const k = h2SortKey(); return ['auto', 'fresh'].includes(k) ? 'new' : k; };
+  // one sheet for everything on home: sort + view on top (they apply at once), then every filter below
+  window.homeSortHTML = () => `<div class="f-grp"><h4>الترتيب</h4><div class="sort-list">${sortRows(homeCur(), 'h2-sort')}</div></div>
+    <div class="f-grp"><h4>طريقة العرض</h4><div class="wrap-opts">${[['list', 'قائمة'], ['grid', 'شبكة'], ['big', 'صور كبيرة']].map(([k, n]) => `<button type="button" class="chip sm ${h2View() === k ? 'on' : ''}" data-action="h2-view" data-v="${k}">${n}</button>`).join('')}</div></div>`;
+  const paintRadios = (root, cur) => root?.querySelectorAll('.sort-opt').forEach(b => { const on = b.dataset.v === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.rg-radio')?.classList.toggle('on', on); });
+  h2FilterSheet = () => openFilterSheet(ui.cat !== 'all' ? { cat: ui.cat, brand: ui.brand, model: ui.model } : null, { home: true });
+  Object.assign(ACTIONS, {
+    'home-filter': () => h2FilterSheet(),
+    'home-sort': () => h2FilterSheet(),
+    'h2-adv': () => h2FilterSheet(),
+    // a radio: picking one moves the dot; there is always exactly one
+    'h2-sort': d => { S.settings.homeSort = d.v; save(); haptic(5); refreshHomeList(); paintRadios(document.querySelector('#sheet-root .sheet'), d.v); window.markFilter?.(); },
+    'h2-view': d => { S.settings.homeView = d.v; save(); haptic(5); refreshHomeList(); document.querySelectorAll('#sheet-root [data-action="h2-view"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
+  });
   // results page: a sheet with the same five choices instead of cycling blindly on each tap
   ACTIONS['r-sort'] = () => {
     const o = curOv('results'); if (!o) return;
@@ -1965,4 +1992,67 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     openSheet(`<div class="sh-head"><h3>رتّب النتائج حسب</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div><div class="sort-list">${sortRows(cur, 'r-sort-set')}</div>`);
   };
   ACTIONS['r-sort-set'] = d => { const o = curOv('results'); if (!o) return; o.data.f.sort = d.v; closeSheet(); haptic(5); OVR.results.refresh(o, true); };
+}, 0));
+
+/* region sheet: «حدّث موقعي» refreshes your location and keeps you in the sheet (the note updates in place) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  ACTIONS['rg-gps'] = (d, el) => souqGps(h => {
+    S.hood = h; save(); refreshVisible();
+    // after souqGps restores its «جاري…» label
+    setTimeout(() => { const b = document.querySelector('#sheet-root [data-action="rg-gps"] b'); if (b) b.textContent = hoodLabel(h); }, 0);
+  }, el);
+}, 0));
+
+/* title → section + brand + model + year («كامري 2018» fills سيارات › تويوتا › كامري › 2018).
+   Only empty fields are filled, never what the seller already picked. */
+window.fillFromTitle = function (d) {
+  if (!d?.title || d.title.trim().length < 3) return [];
+  const got = [];
+  if (!d.cat) { const g = detectCat(d.title); if (g && g !== 'other') { d.cat = g; got.push('القسم'); } }
+  if (d.cat && typeof detectTaxo === 'function') {
+    const x = detectTaxo(d.cat, d.title);
+    if (x.brand && !d.brand) { d.brand = x.brand; got.push(d.cat === 'cars' ? 'الشركة' : 'النوع'); }
+    if (x.model && !d.model && (!d.brand || d.brand === x.brand)) { d.model = x.model; got.push('الموديل'); }
+    if (x.year && !d.year) { d.year = x.year; got.push('السنة'); }
+  }
+  return got;
+};
+
+/* «نبّهني» where people look: one quiet line (never a popup) in a section, in search results, and under similar
+   listings on an ad. Hidden once an alert for the same thing exists. Tapping opens the usual alert sheet, pre-filled. */
+window.radarLineHTML = (item, cat, txt) => {
+  if (!item) return '';
+  const have = (S.myRadars || []).some(r => norm(r.item || '') === norm(item) && (!cat || !r.cat || r.cat === cat));
+  if (have) return `<p class="radar-line on">${icon('check', 'xs')} عندك تنبيه على «${esc(item)}»</p>`;
+  return `<button type="button" class="radar-line" data-action="radar-open" data-item="${esc(item)}" data-cat="${cat || ''}">🔔 <span>${txt || `نبّهني إذا نزل جديد في «${esc(item)}»`}</span>${icon('chev', 'xs')}</button>`;
+};
+window.homeRadarHTML = () => {
+  if (!ui.cat || ui.cat === 'all') return '';
+  const item = ui.model ? modelName(ui.cat, ui.brand, ui.model) : ui.brand ? brandName(ui.cat, ui.brand) : catById(ui.cat).name;
+  return `<div class="radar-wrap">${radarLineHTML(item, ui.cat)}</div>`;
+};
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  // search / section results: under the chips
+  const rr = OVR.results.refresh;
+  OVR.results.refresh = function (o) {
+    const x = rr.apply(this, arguments);
+    const f = o.data.f || {}; o.el.querySelector('.radar-wrap')?.remove();
+    const item = f.q || (f.model ? modelName(f.cat, f.brand, f.model) : f.brand ? brandName(f.cat, f.brand) : f.cat ? catById(f.cat).name : '');
+    if (item) o.el.querySelector('#rChips')?.insertAdjacentHTML('afterend', `<div class="radar-wrap">${radarLineHTML(item, f.cat)}</div>`);
+    return x;
+  };
+  // ad page: under «إعلانات مشابهة قريبة»
+  const dr = OVR.details.render;
+  OVR.details.render = function (o) {
+    const x = dr.apply(this, arguments);
+    const l = findL(o.data.id); const h = [...o.el.querySelectorAll('.d-sec h3')].find(e => e.textContent.trim() === 'إعلانات مشابهة قريبة');
+    // share: a labelled button next to the views line (the top icon alone was easy to miss)
+    const sub = o.el.querySelector('.d-sub');
+    if (l && sub && !o.el.querySelector('.d-share-row')) sub.insertAdjacentHTML('afterend', `<div class="d-share-row"><button type="button" class="d-share" data-action="share" data-id="${l.id}">${icon('share', 'xs')} شارك الإعلان</button></div>`);
+    if (l && h && !o.el.querySelector('.radar-wrap')) {
+      const item = l.model ? modelName(l.cat, l.brand, l.model) : l.brand ? brandName(l.cat, l.brand) : catById(l.cat).name;
+      h.closest('.d-sec').nextElementSibling?.insertAdjacentHTML('afterend', `<div class="radar-wrap d">${radarLineHTML(item, l.cat, `نبّهني إذا نزل مثله («${esc(item)}»)`)}</div>`);
+    }
+    return x;
+  };
 }, 0));

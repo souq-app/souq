@@ -3058,3 +3058,23 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .stats { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .p-name-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .p-name-tap:active { opacity: .6; }
+/* a page closed by a finger swipe is already off-screen: no second slide */
+.overlay.swiped, .layer.swiped { transition: none !important; }
+/* drafts: big, clear actions under each draft (were tiny and pushed to the left) */
+.dr-item { flex-wrap: wrap; }
+.dr-item .dr-acts { flex-basis: 100%; display: flex; gap: 8px; margin-top: 10px; }
+.dr-item .dr-acts .btn { flex: 1; min-height: 44px; justify-content: center; }
+.dr-item .dr-acts .btn.lime { flex: 2; }
+.rq-specs-h { display: grid; gap: 3px; color: var(--text); }
+.rq-specs-h b { font-size: 15px; } .rq-specs-h b small { font-weight: 500; color: var(--muted, #77776f); }
+.rq-specs-h span { font-size: 12.5px; font-weight: 400; color: var(--muted, #77776f); line-height: 1.6; }
+/* «نبّهني» line: quiet, one line, never a popup */
+.radar-wrap { padding: 2px 18px 8px; }
+.radar-wrap.d { padding: 12px 18px 0; }
+.radar-line { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border-radius: 14px; background: var(--card2); color: var(--text); border: 0; font: inherit; font-size: 13.5px; text-align: start; }
+.radar-line span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radar-line.on { background: transparent; color: var(--muted, #77776f); padding: 4px 2px; margin: 0; font-size: 12.5px; }
+/* labelled share on the ad page */
+.d-share-row { display: flex; margin-top: 12px; }
+.d-share-row .d-share { flex: 1; justify-content: center; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 0; background: var(--card, #fff); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line, #d6d6cf); font: inherit; font-size: 13px; font-weight: 600; }
+.d-share-row .d-share .i { stroke: currentColor; }

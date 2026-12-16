@@ -54,7 +54,7 @@ function saveEdit(d) {
   const l = findL(d.editId); if (!l) { ui.draft = null; return renderAdd(); }
   let minOffer = null;
   if (d.priceType === 'negotiable') {
-    minOffer = d.minOffer ? +d.minOffer : Math.round(d.price * 0.9);
+    minOffer = d.minOffer ? +d.minOffer : null; // no hidden floor unless the seller sets one
     if (minOffer > d.price) return toast('أقل سوم لازم يكون أقل من السعر');
   }
   const oldPrice = l.price;
@@ -448,8 +448,8 @@ function openDrafts(kind) {
     <div class="dr-list">${L.map(x => `<div class="dr-item">
       ${x.data.photos?.[0] || x.data.photo ? `<img src="${x.data.photos?.[0] || x.data.photo}" alt="">` : `<span class="dr-e">${kind === 'request' ? '🔎' : (x.data.cat ? catById(x.data.cat).emoji : '📦')}</span>`}
       <span class="dr-b"><b>${esc(x.title)}</b><span>${+(x.data.price || x.data.maxPrice) ? `<span class="num">${fmt(+(x.data.price || x.data.maxPrice))}</span> ر.س · ` : ''}${timeAgo(x.t)}</span></span>
-      <button class="btn lime sm" data-action="draft-load" data-id="${x.id}">كمّل</button>
-      <button class="ibtn sm" data-action="draft-del" data-id="${x.id}" aria-label="حذف">${icon('trash', 'xs')}</button></div>`).join('')}</div>`);
+      <span class="dr-acts"><button class="btn lime" data-action="draft-load" data-id="${x.id}">كمّل المسودة</button>
+      <button class="btn outline" data-action="draft-del" data-id="${x.id}">${icon('trash', 'xs')} حذف</button></span></div>`).join('')}</div>`);
 }
 
 /* ── صفحة النشر: نقسّمها إطارات واضحة ── */
@@ -618,7 +618,7 @@ openOfferSheet = function (id) {
   const opts = [...new Set([0.9, 0.94, 0.97].map(k => Math.max(rd(p * k), floor ? Math.ceil(floor / step) * step : 0)))].filter(v => v > 0 && v < p);
   const left = OFFER_TRIES - tr.n;
   openSheet(`<h3>🤝 قدّم سومك</h3>
-    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س — البائع حدّد أقل سوم يقبله (سري).</p>
+    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س${floor ? '. البائع حاط حد أدنى للسوم ما يظهر للناس، لو سومك تحته نقول لك على طول' : ''}</p>
     <form data-form="offer" data-id="${l.id}">
       <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" min="1" max="${p - 1}" required value="${opts[1] ?? opts[0] ?? ''}"><span>ر.س</span></div></div>
       <div class="wrap-opts" style="margin-bottom:10px">${opts.map(v => `<button type="button" class="chip sm" data-set="${v}"><span class="num">${fmt(v)}</span></button>`).join('')}</div>
