@@ -153,9 +153,35 @@
   newest('phones', 'apple', [
     ['ip18pm', 'آيفون 18 برو ماكس', 'iPhone 18 Pro Max', 'ايفون 18 برو ماكس'],
     ['ip18p', 'آيفون 18 برو', 'iPhone 18 Pro', 'ايفون 18 برو'],
-    ['ipfold', 'آيفون فولد', 'iPhone Fold', 'ايفون فولد', 'ايفون فولد'],
+    ['ipfold', 'آيفون المطوي (فولد)', 'iPhone Fold', 'ايفون فولد', 'آيفون فولد', 'ايفون دو', 'آيفون دو', 'ايفون المطوي', 'ايفون مطوي'],
     ['ip18', 'آيفون 18', 'iPhone 18', 'ايفون 18'],
     ['ipair', 'آيفون إير', 'iPhone Air', 'ايفون اير', 'آيفون اير'],
     ['ip17e', 'آيفون 17e', 'iPhone 17e', 'ايفون 17 اي'],
   ]);
+})();
+
+/* Server model list (supabase/012_catalog_models.sql): new models appear without an app update.
+   Merged on top of the built-in lists, newest first; the last copy is kept on the phone for offline starts.
+   If the table isn't there yet, nothing changes. */
+(() => {
+  const KEY = 'souq_catalog_v1';
+  const merge = rows => {
+    (rows || []).slice().sort((a, b) => (b.rank || 100) - (a.rank || 100)).forEach(r => {
+      const b = typeof taxoBrand === 'function' && taxoBrand(r.cat, r.brand); if (!b) return;
+      const m = [r.id, r.ar, r.en || r.ar, ...(r.aliases || [])];
+      const i = b.models.findIndex(x => x[0] === r.id);
+      if (i >= 0) b.models.splice(i, 1);
+      b.models.unshift(m);
+    });
+  };
+  try { merge(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { }
+  const pull = async (n = 0) => {
+    if (typeof CLOUD === 'undefined' || !CLOUD.sb) { if (n < 20) setTimeout(() => pull(n + 1), 1500); return; }
+    try {
+      const { data, error } = await CLOUD.sb.from('catalog_models').select('cat,brand,id,ar,en,aliases,rank').eq('active', true).limit(2000);
+      if (error || !Array.isArray(data)) return;
+      localStorage.setItem(KEY, JSON.stringify(data)); merge(data);
+    } catch { }
+  };
+  window.addEventListener('DOMContentLoaded', () => setTimeout(pull, 2500));
 })();

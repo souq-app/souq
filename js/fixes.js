@@ -273,7 +273,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _st = setTab;
     setTab = function (t, ...a) {
       // «أضف إعلان» always offers the three choices, also when you're already on the sell page (your draft stays)
-      if (t === 'add' && Date.now() - addTapAt < 600) {
+      if (t === 'add' && Date.now() - addTapAt < 600 && !window.__addDirect) {
         addTapAt = 0; openAddPick();
         try { inkTo(TABS.indexOf(ui.tab)); } catch { }
         return;
@@ -282,30 +282,43 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
     const _tab = ACTIONS.tab;
     ACTIONS.tab = (d, el) => d.tab === 'add' ? openAddPick() : _tab(d, el);
-    // «أبيع شي» with an unfinished listing: say so and let them choose (the old way just landed on the same page)
+    // straight to the sell page: the tab-bar tap rules must not turn this into another «أضف إعلان» tap
+    const goSell = () => { addTapAt = 0; window.__addDirect = true; try { setTab('add'); } finally { window.__addDirect = false; } };
+    // «أبيع شي» with an unfinished listing: one box (the preview-card one), never two
     ACTIONS['add-sell'] = () => {
       closeSheet(true);
       const d = ui.draft;
-      if (typeof draftHasContent === 'function' && draftHasContent(d) && !d.editId) {
-        return openSheet(`<div class="sh-head"><h3>عندك إعلان ما كمّلته</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
-          <p class="sub">«${esc(d.title || 'إعلان بدون عنوان')}»</p>
-          <div class="add-pick">
-            <button class="opt" data-action="sell-continue"><span class="e">${icon('edit')}</span><span><b>كمّل إعلانك</b><span>من وين ما وقفت</span></span></button>
-            <button class="opt" data-action="sell-new"><span class="e">${icon('plus')}</span><span><b>ابدأ إعلان جديد</b><span>نحفظ اللي كتبته في المسودات</span></span></button>
-          </div>`);
-      }
+      if (typeof draftHasContent === 'function' && draftHasContent(d) && !d.editId && typeof openResumeDraft === 'function') { ui.draftAway = false; return openResumeDraft(); }
       if (ui.tab === 'add') { baseEl().scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      _st('add');
+      ui.draftAway = false; goSell();
     };
-    ACTIONS['sell-continue'] = () => { closeSheet(true); if (ui.tab !== 'add') _st('add'); else baseEl().scrollTo({ top: 0, behavior: 'smooth' }); };
-    ACTIONS['sell-new'] = () => {
-      closeSheet(true);
-      storeDraft('listing', ui.draft, ui.draft.title || ui.draft.raw || 'إعلان بدون عنوان');
-      ui.draft = null; S.savedDraft = null; save();
-      if (ui.tab !== 'add') _st('add'); else { renderAdd(); baseEl().scrollTop = 0; }
-      toast('📥 حفظنا إعلانك السابق في المسودات');
+    // continue: just go there (the automatic «عندك إعلان» box is switched off for this trip)
+    ACTIONS['draft-resume'] = () => { closeSheet(true); haptic(5); ui.draftAway = false; if (ui.tab !== 'add') goSell(); else baseEl().scrollTo({ top: 0, behavior: 'smooth' }); };
+    // new: the old listing is kept in drafts (it used to be wiped)
+    ACTIONS['draft-new'] = () => {
+      const d = ui.draft; closeSheet(true);
+      if (d?.editId) { clearDraft(); renderAdd(); return toast('ألغينا التعديل، إعلانك مثل ما كان'); }
+      if (draftHasContent(d)) storeDraft('listing', d, d.title || d.raw || 'إعلان بدون عنوان');
+      ui.draft = null; S.savedDraft = null; ui.draftAway = false; save();
+      if (ui.tab !== 'add') goSell(); else { renderAdd(); baseEl().scrollTop = 0; }
+      toast('📥 حفظنا إعلانك السابق في المسودات، وبدينا إعلان جديد');
     };
-    ACTIONS['add-want'] = d => { closeSheet(true); if (requireLogin('عشان ترفع طلب')) return; push('reqnew', { type: d.t === 'service' ? 'service' : 'item', fromPick: true }); };
+    // «أبي أشتري» / «أحتاج خدمة» with a saved request of that kind: the same box as selling (continue or start fresh)
+    ACTIONS['add-want'] = d => {
+      closeSheet(true); if (requireLogin('عشان ترفع طلب')) return;
+      const type = d.t === 'service' ? 'service' : 'item';
+      const dr = (S.drafts || []).find(x => x.kind === 'request' && (x.data.type || 'item') === type);
+      if (!dr) return push('reqnew', { type, fromPick: true });
+      const x = dr.data, c = x.cat ? catById(x.cat) : null;
+      openSheet(`<div class="resume-sh"><div class="sold-hero">📝</div><h3>عندك ${type === 'service' ? 'طلب خدمة' : 'طلب'} ما كمّلته</h3>
+        <div class="pv-card">${x.photo ? `<img src="${x.photo}" alt="">` : `<div class="pv-ph">${type === 'service' ? '🛠️' : (c?.emoji || '🔎')}</div>`}
+          <div class="pv-b"><b>${esc(dr.title)}</b>${+x.maxPrice ? `<div class="pv-price num">${fmt(+x.maxPrice)} <small>ر.س</small></div>` : ''}<div class="pv-meta">${c ? c.name + ' · ' : ''}${timeAgo(dr.t)}</div></div></div>
+        <div class="btn-col"><button class="btn lime block big" data-action="req-resume" data-id="${dr.id}">✏️ كمّل طلبي</button>
+          <button class="btn block" data-action="req-fresh" data-t="${type}">🆕 ابدأ طلب جديد</button></div>
+        <p class="f-note" style="text-align:center;margin-top:10px">طلبك المحفوظ يبقى في المسودات</p></div>`);
+    };
+    ACTIONS['req-resume'] = d => { closeSheet(true); ACTIONS['draft-load']({ id: d.id }); const o = curOv('reqnew'); if (o) o.data.fromPick = true; };
+    ACTIONS['req-fresh'] = d => { closeSheet(true); push('reqnew', { type: d.t === 'service' ? 'service' : 'item', fromPick: true }); };
     // opened from the «أضف إعلان» chooser: the back arrow returns to the chooser, not to the page behind it
     const _back = ACTIONS.back;
     void _back;
@@ -522,7 +535,7 @@ window.idOfRef = q => {
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _st = setTab; // already wrapped by round 5; add the pointerdown-based check in front
     setTab = function (t, ...a) {
-      if (t === 'add' && ui.tab !== 'add' && addDownAt && Date.now() - addDownAt < 1500) {
+      if (t === 'add' && ui.tab !== 'add' && addDownAt && Date.now() - addDownAt < 1500 && !window.__addDirect) {
         addDownAt = 0;
         ACTIONS.tab({ tab: 'add' });
         try { inkTo(TABS.indexOf(ui.tab)); } catch { }
@@ -1973,8 +1986,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const sortRows = (cur, act) => SORT_UI().map(([k, e, sub]) => `<button type="button" class="opt sort-opt ${cur === k ? 'on' : ''}" data-action="${act}" data-v="${k}" aria-pressed="${cur === k}"><span class="e">${e}</span><span><b>${SORTS[k][0]}</b><span>${sub}</span></span><span class="rg-radio ${cur === k ? 'on' : ''}"></span></button>`).join('');
   const homeCur = () => { const k = h2SortKey(); return ['auto', 'fresh'].includes(k) ? 'new' : k; };
   // one sheet for everything on home: sort + view on top (they apply at once), then every filter below
-  window.homeSortHTML = () => `<div class="f-grp"><h4>الترتيب</h4><div class="sort-list">${sortRows(homeCur(), 'h2-sort')}</div></div>
-    <div class="f-grp"><h4>طريقة العرض</h4><div class="wrap-opts">${[['list', 'قائمة'], ['grid', 'شبكة'], ['big', 'صور كبيرة']].map(([k, n]) => `<button type="button" class="chip sm ${h2View() === k ? 'on' : ''}" data-action="h2-view" data-v="${k}">${n}</button>`).join('')}</div></div>`;
+  window.homeSortHTML = () => `<div class="f-grp"><h4>الترتيب</h4><div class="sort-list">${sortRows(homeCur(), 'h2-sort')}</div></div>`;
   const paintRadios = (root, cur) => root?.querySelectorAll('.sort-opt').forEach(b => { const on = b.dataset.v === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.querySelector('.rg-radio')?.classList.toggle('on', on); });
   h2FilterSheet = () => openFilterSheet(ui.cat !== 'all' ? { cat: ui.cat, brand: ui.brand, model: ui.model } : null, { home: true });
   Object.assign(ACTIONS, {
@@ -2046,13 +2058,63 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   OVR.details.render = function (o) {
     const x = dr.apply(this, arguments);
     const l = findL(o.data.id); const h = [...o.el.querySelectorAll('.d-sec h3')].find(e => e.textContent.trim() === 'إعلانات مشابهة قريبة');
-    // share: a labelled button next to the views line (the top icon alone was easy to miss)
-    const sub = o.el.querySelector('.d-sub');
-    if (l && sub && !o.el.querySelector('.d-share-row')) sub.insertAdjacentHTML('afterend', `<div class="d-share-row"><button type="button" class="d-share" data-action="share" data-id="${l.id}">${icon('share', 'xs')} شارك الإعلان</button></div>`);
+    // bottom bar (review): one «تواصل» button opens chat / call / WhatsApp; the space goes to ♡ and share.
+    // Report and compare stay on top. The original call/WhatsApp buttons stay hidden in the bar and are clicked from the sheet.
+    const inner = o.el.querySelector('.inner'), chat = inner?.querySelector('[data-action="chat-start"]');
+    if (l && inner && chat && !inner.dataset.merged) {
+      inner.dataset.merged = 1;
+      inner.querySelectorAll('[data-action="call"], [data-action="wa"], [data-action="contact-login"], a.wa').forEach(b => b.classList.add('ct-hidden'));
+      // a hidden real «محادثة» button, so the normal checks (login, busy state) run when it's picked from the sheet
+      chat.insertAdjacentHTML('beforebegin', `<button type="button" class="ct-hidden ct-chat" data-action="chat-start" data-id="${chat.dataset.id || l.id}"></button>`);
+      chat.dataset.action = 'contact-menu'; chat.innerHTML = `${icon('chat', 'sm')} تواصل`;
+      const fav = o.el.querySelector('.ohead [data-action="fav"]'), sh = o.el.querySelector('.ohead [data-action="share"]');
+      if (fav) { fav.classList.add('bar-ic'); inner.appendChild(fav); }
+      if (sh) { sh.classList.add('bar-ic'); inner.appendChild(sh); }
+    }
     if (l && h && !o.el.querySelector('.radar-wrap')) {
       const item = l.model ? modelName(l.cat, l.brand, l.model) : l.brand ? brandName(l.cat, l.brand) : catById(l.cat).name;
-      h.closest('.d-sec').nextElementSibling?.insertAdjacentHTML('afterend', `<div class="radar-wrap d">${radarLineHTML(item, l.cat, `نبّهني إذا نزل مثله («${esc(item)}»)`)}</div>`);
+      h.closest('.d-sec').insertAdjacentHTML('beforebegin', `<div class="radar-wrap d">${radarLineHTML(item, l.cat, `نبّهني إذا نزل مثله («${esc(item)}»)`)}</div>`);
     }
     return x;
   };
+}, 0));
+
+/* «تواصل» sheet on the ad page: the seller's ways to be reached, chat first (safest) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  ACTIONS['contact-menu'] = () => {
+    const o = stack.at(-1), inner = o?.el.querySelector('.inner'); if (!inner) return;
+    const call = inner.querySelector('.ct-hidden[data-action="call"]'), wa = inner.querySelector('.ct-hidden.wa');
+    const row = (k, ico, t, sub) => `<button class="opt" data-action="contact-pick" data-k="${k}"><span class="e">${icon(ico)}</span><span><b>${t}</b><span>${sub}</span></span>${icon('chev', 'xs')}</button>`;
+    openSheet(`<div class="sh-head"><h3>تواصل مع البائع</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+      <div class="add-pick">
+        ${row('chat', 'chat', 'محادثة داخل سوق', 'الأكثر أماناً، ومحفوظة عندك')}
+        ${call ? row('call', 'phone', 'اتصال', 'يتصل على رقم البائع') : ''}
+        ${wa ? row('wa', 'wa', 'واتساب', 'يفتح واتساب برسالة جاهزة عن الإعلان') : ''}
+      </div>
+      ${call || wa ? '' : '<p class="f-note">البائع اختار التواصل بالمحادثة بس</p>'}`);
+  };
+  ACTIONS['contact-pick'] = d => {
+    const inner = stack.at(-1)?.el.querySelector('.inner'); if (!inner) return closeSheet(true);
+    const el = d.k === 'chat' ? inner.querySelector('.ct-chat') : d.k === 'call' ? inner.querySelector('.ct-hidden[data-action="call"]') : inner.querySelector('.ct-hidden.wa');
+    if (!el) return closeSheet(true);
+    // signed out: the sign-in box replaces this one (closing first raced with it and the sign-in box vanished)
+    if (d.k === 'chat') { if (requireLogin('عشان تراسل البائع')) return; closeSheet(true); return startChat(+el.dataset.id); }
+    closeSheet(true); el.click();
+  };
+}, 0));
+
+/* drafts: «حذف الكل» (one confirm) next to the title; single drafts keep their own delete button */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  ACTIONS['drafts-clear'] = d => {
+    const k = d.k === 'request' ? 'request' : 'listing', n = (S.drafts || []).filter(x => x.kind === k).length;
+    confirmSheet(`تحذف كل المسودات (${n})؟`, 'ما تقدر ترجعها بعد الحذف.', '🗑️ احذف الكل', () => {
+      S.drafts = (S.drafts || []).filter(x => x.kind !== k); save();
+      if (ui.tab === 'add' && !stack.length) renderAdd();
+      const o = curOv('reqnew'); if (o) OVR_REQNEW.render(o);
+      toast('حذفنا المسودات');
+    });
+  };
+}, 0));
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  ACTIONS['offer-at'] = d => { closeSheet(true); submitOffer(+d.id, +d.v); };
 }, 0));

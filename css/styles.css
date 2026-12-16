@@ -3078,3 +3078,10 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .d-share-row { display: flex; margin-top: 12px; }
 .d-share-row .d-share { flex: 1; justify-content: center; min-height: 42px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 0; background: var(--card, #fff); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line, #d6d6cf); font: inherit; font-size: 13px; font-weight: 600; }
 .d-share-row .d-share .i { stroke: currentColor; }
+/* ad page bottom bar: «تواصل» + offer + ♡ + share; call/WhatsApp live in the «تواصل» sheet */
+.inner .ct-hidden { display: none !important; }
+.inner .bar-ic { flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--card2); color: var(--text); border: 0; }
+.inner .bar-ic .i { stroke: currentColor; }
+.d-share-row { display: none !important; }
+.inner [data-action="contact-menu"] { order: -1; }
+.sh-head .dr-clear { color: #c0392b; font-weight: 600; font-size: 14px; padding: 8px 4px; }

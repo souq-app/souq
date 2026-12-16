@@ -1878,6 +1878,8 @@ function openFilterSheet(base, opts = {}) {
     </form>`, {
     onMount(sh) {
       const form = $('#fForm', sh), apply = $('#fApply', sh);
+      // home already has «المنطقة» and «القريب» on the page: no second copy in the sheet
+      if (opts.home) { const lg = $('#fLocGrp', sh); if (lg) { lg.hidden = true; lg.style.display = 'none'; } $('[data-fk="radius"]', sh)?.closest('.f-grp')?.remove(); }
       const read = () => {
         const fd = new FormData(form);
         f.q = fd.get('q').trim();

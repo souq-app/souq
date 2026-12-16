@@ -123,7 +123,8 @@ function h2LocRowHTML() {
     <button class="h2-pill ${L.mode === 'near' ? 'on' : ''}" data-action="h2-near">${icon('target', 'xs')} <b>القريب</b></button>
     <div class="h2-views" role="group" aria-label="طريقة العرض">
       <button class="${v === 'list' ? 'on' : ''}" data-action="home-view" data-v="list" aria-label="قائمة">${icon('list', 'sm')}</button>
-      <button class="${v !== 'list' ? 'on' : ''}" data-action="home-view" data-v="grid" aria-label="شبكة">${icon('grid', 'sm')}</button>
+      <button class="${v === 'grid' ? 'on' : ''}" data-action="home-view" data-v="grid" aria-label="شبكة">${icon('grid', 'sm')}</button>
+      <button class="${v === 'big' ? 'on' : ''}" data-action="home-view" data-v="big" aria-label="صور كبيرة">${icon('image', 'sm')}</button>
       <button data-action="nearby" aria-label="خريطة">${icon('map', 'sm')}</button>
     </div>
   </div>`;

@@ -386,7 +386,8 @@ window.addEventListener('DOMContentLoaded', () => {
       h = (cut >= 0 ? h.slice(0, cut) : h) + row;
     }
     const path = [ui.brand && brandName(ui.cat, ui.brand), ui.model && modelName(ui.cat, ui.brand, ui.model), ui.year].filter(Boolean);
-    if (path.length) h += `<div class="sub-path">${icon('check', 'xs')} <span>اخترت: <b>${esc(path.join(' › '))}</b></span><button class="link" data-action="sub-brand" data-v="">مسح ✕</button></div>`;
+    // (review) no «اخترت: …» line: the selected chips already show it
+    if (false && path.length) h += `<div class="sub-path">${icon('check', 'xs')} <span>اخترت: <b>${esc(path.join(' › '))}</b></span><button class="link" data-action="sub-brand" data-v="">مسح ✕</button></div>`;
     return h;
   };
   // الخيار المختار يجي في النص دايماً (ما يضيع آخر الصف)

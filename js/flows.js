@@ -444,7 +444,7 @@ function draftsStripHTML(kind) {
 function openDrafts(kind) {
   const L = draftsOf(kind);
   if (!L.length) return closeSheet(true);
-  openSheet(`<h3>📥 ${kind === 'request' ? 'طلبات محفوظة' : 'إعلانات محفوظة'}</h3><p class="sub">كمّل اللي تبي وانشره متى ما جهزت</p>
+  openSheet(`<div class="sh-head"><h3>📥 ${kind === 'request' ? 'طلبات محفوظة' : 'إعلانات محفوظة'}</h3>${L.length > 1 ? `<button type="button" class="link dr-clear" data-action="drafts-clear" data-k="${kind}">حذف الكل</button>` : ''}</div><p class="sub">كمّل اللي تبي وانشره متى ما جهزت</p>
     <div class="dr-list">${L.map(x => `<div class="dr-item">
       ${x.data.photos?.[0] || x.data.photo ? `<img src="${x.data.photos?.[0] || x.data.photo}" alt="">` : `<span class="dr-e">${kind === 'request' ? '🔎' : (x.data.cat ? catById(x.data.cat).emoji : '📦')}</span>`}
       <span class="dr-b"><b>${esc(x.title)}</b><span>${+(x.data.price || x.data.maxPrice) ? `<span class="num">${fmt(+(x.data.price || x.data.maxPrice))}</span> ر.س · ` : ''}${timeAgo(x.t)}</span></span>
@@ -618,7 +618,7 @@ openOfferSheet = function (id) {
   const opts = [...new Set([0.9, 0.94, 0.97].map(k => Math.max(rd(p * k), floor ? Math.ceil(floor / step) * step : 0)))].filter(v => v > 0 && v < p);
   const left = OFFER_TRIES - tr.n;
   openSheet(`<h3>🤝 قدّم سومك</h3>
-    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س${floor ? '. البائع حاط حد أدنى للسوم ما يظهر للناس، لو سومك تحته نقول لك على طول' : ''}</p>
+    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س${floor ? '. البائع حاط حد أدنى للسوم، لو سومك تحته نقول لك وش أقل رقم يقبله' : ''}</p>
     <form data-form="offer" data-id="${l.id}">
       <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" min="1" max="${p - 1}" required value="${opts[1] ?? opts[0] ?? ''}"><span>ر.س</span></div></div>
       <div class="wrap-opts" style="margin-bottom:10px">${opts.map(v => `<button type="button" class="chip sm" data-set="${v}"><span class="num">${fmt(v)}</span></button>`).join('')}</div>
@@ -635,7 +635,16 @@ submitOffer = function (id, v) {
   if (v >= l.price) return toast('هذا السعر المطلوب نفسه، مو سوم — اكتب رقم أقل أو راسل البائع وتشتري بالسعر');
   const tr = offerTries(id);
   if (tr.n >= OFFER_TRIES) { closeSheet(true); return openOfferSheet(id); }
-  if (l.minOffer && v < l.minOffer) { S.offerTries[id] = { n: tr.n + 1, t: tr.t }; save(); }
+  if (l.minOffer && v < l.minOffer) {
+    // no guessing game: one honest try, then we tell the buyer where the seller starts (rounded up) with a one-tap offer
+    S.offerTries[id] = { n: tr.n + 1, t: tr.t }; save();
+    const p = l.price, step = p <= 300 ? 5 : p <= 2000 ? 10 : p <= 20000 ? 50 : p <= 200000 ? 500 : 1000;
+    const from = Math.min(Math.ceil(l.minOffer / step) * step, p - 1);
+    return openSheet(`<div class="resume-sh"><div class="sold-hero">🤝</div><h3>البائع يقبل السوم من <span class="num">${fmt(from)}</span> ر.س</h3>
+      <p class="sub" style="text-align:center">سومك <span class="num">${fmt(v)}</span> أقل من الحد اللي حطه. تقدر تسوم بهالرقم أو أعلى منه، والسعر المطلوب <span class="num">${fmt(p)}</span></p>
+      <div class="btn-col"><button class="btn lime block big" data-action="offer-at" data-id="${id}" data-v="${from}">سوم بـ <span class="num">${fmt(from)}</span> ر.س</button>
+      <button class="btn block" data-action="offer" data-id="${id}">اكتب رقم ثاني</button></div></div>`);
+  }
   else if (S.offerTries) delete S.offerTries[id];
   _submitOffer(id, v);
 };
