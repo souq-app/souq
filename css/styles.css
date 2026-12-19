@@ -3213,3 +3213,16 @@ html:is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-bar .inner > .bar-ic { fl
 /* large font: the place/nearby/view row wraps instead of pushing the view switcher off the screen */
 html:is([data-fs="lg"], [data-fs="xl"]) #screen.v2 .h2-locrow { flex-wrap: wrap; row-gap: 8px; }
 html:is([data-fs="lg"], [data-fs="xl"]) .h2-views { margin-inline-start: auto; }
+/* ===== batch 2 (UX) ===== */
+/* support chat: the open ticket, with a way to cancel it */
+.sup-tk { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 14px 0; padding: 8px 8px 8px 12px; border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line2); font-size: 13.5px; color: var(--text2); }
+html[dir="rtl"] .sup-tk { padding: 8px 12px 8px 8px; }
+.sup-tk > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.sup-tk b { color: var(--text); }
+.sup-tk .btn.sm { flex: none; padding: 6px 12px; font-size: 13px; color: #d64545; }
+/* «واجهتك مشكلة؟»: photo preview with a remove button */
+.prob-ph { margin-top: 10px; display: grid; gap: 8px; }
+.prob-add { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.prob-thumb { position: relative; width: 96px; height: 96px; border-radius: var(--r-sm); overflow: hidden; background: var(--card2); }
+.prob-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sheet .prob-thumb .sh-x { position: absolute; top: 4px; inset-inline-end: 4px; width: 28px; height: 28px; }

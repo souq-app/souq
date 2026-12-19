@@ -2515,3 +2515,163 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   document.addEventListener('input', e => { if (e.target.matches?.(SEL)) fit(e.target); });
   document.addEventListener('focusin', e => { if (e.target.matches?.(SEL)) fit(e.target); });
 })();
+
+/* =========================================================
+   Batch 2 (UX): unfollow asks first, review report looks like the listing report,
+   settings without the account duplicate, cancel a support ticket, «واجهتك مشكلة؟» in «حسابي»
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+
+  /* 1) unfollow asks first (following stays one tap) */
+  const _fol = ACTIONS.follow;
+  if (_fol) ACTIONS.follow = (d, el, e) => {
+    e?.stopPropagation?.();
+    if (!(S.following || []).includes(d.name)) return _fol(d, el, e);
+    confirmSheet(`تلغي متابعة ${esc(d.name)}؟`, 'ما بتوصلك إعلاناته الجديدة، وتقدر ترجع تتابعه أي وقت.', 'إلغاء المتابعة', () => _fol(d, el, null), true);
+  };
+
+  /* 2) review report: the same cards as the listing report (emoji, title, hint, round dot) */
+  const REV_INFO = {
+    abuse: ['🤬', 'سب، شتم، أو تهديد'], nodeal: ['🙅', 'ما صار بيننا بيع ولا محادثة'], fake: ['🎭', 'حساب وهمي أو منافس يبي يضرّك'],
+    private: ['🪪', 'رقم جوال، عنوان، أو اسم كامل'], wrong: ['✏️', 'السعر أو تفاصيل الصفقة غلط'], other: ['💬', ''],
+  };
+  const _rvr = ACTIONS['rv-report'];
+  if (_rvr && typeof REV_REPORT !== 'undefined') ACTIONS['rv-report'] = (d, el) => {
+    _rvr(d, el);
+    const f = $('#sheet-root form[data-form="rv-report"]'); if (!f) return;
+    f.querySelectorAll('label.opt.radio').forEach(x => x.remove());
+    f.insertAdjacentHTML('afterbegin', `<div class="opts">${REV_REPORT.map(([k, t]) => { const [e, s] = REV_INFO[k] || ['💬', '']; return `<label class="opt radio"><input type="radio" name="reason" value="${k}" required><span class="e">${e}</span><span><b>${t}</b>${s ? `<span>${s}</span>` : ''}</span><span class="dot-r"></span></label>`; }).join('')}</div>`);
+    const note = f.querySelector('textarea[name=note]');
+    if (note) { note.hidden = false; note.rows = 2; note.placeholder = 'تفاصيل إضافية (اختياري)'; note.style.marginTop = '10px'; }
+    const go = f.querySelector('button.btn.danger'); if (go && !go.querySelector('svg')) go.insertAdjacentHTML('afterbegin', icon('flag', 'sm') + ' ');
+  };
+  const _rvf = EXTRA_FORMS['rv-report'];
+  if (_rvf) EXTRA_FORMS['rv-report'] = f => {
+    if (!f.reason?.value) return toast('اختر سبب البلاغ');
+    return _rvf(f);
+  };
+
+  /* 3) back to where you were: the photo chosen or removed from «تعديل الملف» returns to it (name/bio kept),
+        and unblocking someone keeps «المحظورين» open while others are still there */
+  let photoBack = null;
+  const _ps = ACTIONS['photo-sheet'];
+  if (_ps) ACTIONS['photo-sheet'] = (d, el) => {
+    const pf = $('#sheet-root form[data-form="profile"]');
+    photoBack = null;
+    if (pf) {
+      const keep = { name: pf.name?.value, bio: pf.bio?.value };
+      photoBack = () => {
+        openProfileSheet();
+        setTimeout(() => { const f = $('#sheet-root form[data-form="profile"]'); if (!f) return; if (f.name && keep.name != null) f.name.value = keep.name; if (f.bio && keep.bio != null) f.bio.value = keep.bio; }, 30);
+      };
+    }
+    return _ps(d, el);
+  };
+  const takeBack = () => { const b = photoBack; photoBack = null; if (b) setTimeout(b, 380); };
+  if (typeof setMyPhoto === 'function') {
+    const _smp = setMyPhoto;
+    setMyPhoto = async function () { const had = S.account.photo; const r = await _smp.apply(this, arguments); if (S.account.photo && S.account.photo !== had) takeBack(); else photoBack = null; return r; };
+  }
+  const _pdel = ACTIONS['photo-del'];
+  if (_pdel) ACTIONS['photo-del'] = (d, el) => { const r = _pdel(d, el); takeBack(); return r; };
+  const _unb = ACTIONS.unblock;
+  if (_unb) ACTIONS.unblock = (d, el) => {
+    const r = _unb(d, el);
+    if (S.convos.some(c => c.blocked) && ACTIONS['blocked-list']) setTimeout(() => ACTIONS['blocked-list'](), 380);
+    return r;
+  };
+
+  /* 4) settings: profile / phone / email already sit at the top of «حسابي» and in «تعديل الملف» — drop the duplicate group */
+  if (OVR.settings?.render) {
+    const _sr2 = OVR.settings.render;
+    OVR.settings.render = function (o) {
+      const r = _sr2.apply(this, arguments);
+      const root = o?.el || stack.at(-1)?.el || document;
+      root.querySelectorAll('.set-group').forEach(g => { if (/الحساب وتسجيل الدخول|Account & login/.test(g.querySelector('h4')?.textContent || '')) g.remove(); });
+      return r;
+    };
+  }
+  /* 5) the «الإعدادات» row says what is really inside (appearance lives in «حسابي») */
+  const fixSetSub = () => {
+    if (ui.tab !== 'profile' || !$('#screen .look-row')) return;
+    const s = $('#screen [data-action="go-settings"] .sb > span'); if (!s || !/المظهر|appearance/i.test(s.textContent)) return;
+    const blocked = S.convos.filter(c => c.blocked).length;
+    s.textContent = T('الإشعارات، الخصوصية، البيانات') + (blocked ? ` · ${blocked} ${T('محظور')}` : '');
+  };
+  const _rt2 = renderTab;
+  renderTab = function () { const r = _rt2.apply(this, arguments); fixSetSub(); return r; };
+  fixSetSub();
+
+  /* 6) support chat: an open ticket can be cancelled (asks first) */
+  const supConvo = () => S.convos.find(x => x.support);
+  const ticketBar = o => {
+    const c = S.convos.find(x => x.id === o?.data?.id); if (!c?.support) return;
+    $('.sup-tk', o.el)?.remove();
+    if (!c.ticket || !['ticket', 'human'].includes(c.flow)) return;
+    $('.ohead', o.el)?.insertAdjacentHTML('afterend', `<div class="sup-tk"><span>${icon('chat', 'xs')} تذكرة <b class="num">#${c.ticket}</b> مفتوحة</span><button type="button" class="btn sm" data-action="sup-cancel">إلغاء التذكرة</button></div>`);
+  };
+  if (OVR.chat?.render) {
+    const _cr2 = OVR.chat.render;
+    OVR.chat.render = function (o) { const r = _cr2.apply(this, arguments); ticketBar(o); return r; };
+    const _rm = OVR.chat.renderMsgs;
+    if (_rm) OVR.chat.renderMsgs = function (o) { const r = _rm.apply(this, arguments); ticketBar(o); return r; };
+  }
+  ACTIONS['sup-cancel'] = () => {
+    const c = supConvo(); if (!c?.ticket) return;
+    const n = c.ticket;
+    confirmSheet(`تلغي التذكرة #${n}؟`, 'نقفل طلبك وما بنكمل عليه. تقدر تفتح طلب جديد أي وقت.', 'إلغاء التذكرة', () => {
+      c.messages.push({ id: 'm' + uid(), from: 'them', t: Date.now(), text: `تم إلغاء التذكرة #${n} ✓\nإذا احتجت شي ثاني اختر نوع الطلب.`, chips: SUP_TOPICS.map(x => x[0]) });
+      delete c.ticket; c.flow = 'topic'; delete c.topic; save(); haptic?.(8);
+      const o = curOv('chat'); if (o) OVR.chat.renderMsgs(o);
+      toast('تم إلغاء التذكرة');
+    }, true);
+  };
+
+  /* 7) «واجهتك مشكلة؟» in «حسابي»: pick a kind or write it, add a photo — it opens a ticket in the support chat */
+  if (typeof profileMenuHTML === 'function') {
+    const _pm2 = profileMenuHTML;
+    profileMenuHTML = function () {
+      return _pm2.apply(this, arguments).replace(/(<button class="set-row[^"]*" data-action="support-chat")/, `<button class="set-row" data-action="problem-open"><span class="si g">${icon('wrench', 'sm')}</span><span class="sb"><b>واجهتك مشكلة؟</b><span>اختر نوعها أو اكتبها، وأرفق صورة لو تحب</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>$1`);
+    };
+  }
+  let probImg = null;
+  ACTIONS['problem-open'] = () => {
+    probImg = null;
+    openSheet(`<h3>واجهتك مشكلة؟</h3><p class="sub">قل لنا وش صار، ونفتح لك تذكرة في محادثة الدعم ونرد عليك فيها.</p>
+      <form data-form="problem-send">
+        <div class="opts">${SUP_TOPICS.map(([t], i) => `<label class="opt radio"><input type="radio" name="k" value="${i}" required><span><b>${esc(t)}</b></span><span class="dot-r"></span></label>`).join('')}</div>
+        <textarea class="input" name="t" rows="3" maxlength="1000" placeholder="اكتب وش صار بالتفصيل…" style="margin-top:10px"></textarea>
+        <div class="prob-ph"><label class="btn block prob-add">${icon('camera', 'sm')} <span>أرفق صورة (اختياري)</span><input type="file" accept="image/*" hidden></label></div>
+        <button class="btn lime block" style="margin-top:12px">إرسال للدعم</button>
+      </form>`, {
+      onMount: sh => {
+        const inp = $('.prob-add input', sh), box = $('.prob-ph', sh);
+        inp?.addEventListener('change', async () => {
+          const file = inp.files?.[0]; if (!file) return;
+          try { probImg = await shrinkImage(file, 1200); } catch { probImg = null; return toast('تعذّر قراءة الصورة'); }
+          $('.prob-thumb', box)?.remove();
+          box.insertAdjacentHTML('afterbegin', `<div class="prob-thumb"><img alt="" src="${probImg}"><button type="button" class="sh-x" data-action="problem-img-x" aria-label="شيل الصورة">${icon('x', 'sm')}</button></div>`);
+          $('.prob-add span', box).textContent = 'غيّر الصورة';
+        });
+      },
+    });
+  };
+  ACTIONS['problem-img-x'] = () => { probImg = null; $('#sheet-root .prob-thumb')?.remove(); const s = $('#sheet-root .prob-add span'); if (s) s.textContent = 'أرفق صورة (اختياري)'; };
+  EXTRA_FORMS['problem-send'] = f => {
+    const k = f.k?.value, text = String(f.t.value || '').trim();
+    if (k === '' || k == null) return toast('اختر نوع المشكلة');
+    if (text.length < 3 && !probImg) { f.t.focus(); return toast('اكتب وش صار، أو أرفق صورة'); }
+    const topic = SUP_TOPICS[+k]?.[0] || SUP_TOPICS.at(-1)[0], img = probImg; probImg = null;
+    closeSheet(true);
+    ACTIONS['support-chat']();
+    const c = supConvo(); if (!c) return;
+    const now = Date.now(), add = m => c.messages.push({ id: 'm' + uid(), t: now, ...m });
+    add({ from: 'me', text: topic });
+    if (text) add({ from: 'me', text });
+    if (img) add({ from: 'me', img });
+    c.flow = 'details'; c.topic = topic;
+    add({ from: 'them', ...supportReply(c, { text: text || '📷' }) });
+    save(); haptic?.(10);
+    const o = curOv('chat'); if (o) OVR.chat.renderMsgs(o);
+  };
+}, 450));
