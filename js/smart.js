@@ -175,7 +175,16 @@ window.addEventListener('DOMContentLoaded', () => {
     _ref.call(this, o, animate);
     const list = $('#rList', o.el);
     if (!list || !$('.empty', list)) return;
-    const f = o.data.f, near = smartRelax(f), name = smartItemName(f);
+    const f = o.data.f;
+    // a chosen city with nothing matching: say so, and one tap shows every city
+    if (f.city) {
+      list.className = o.data.view === 'list' ? 'rows' : 'grid';
+      list.innerHTML = `<div style="grid-column:1/-1"><div class="sm-ask"><b>لا توجد إعلانات مطابقة في ${esc(typeof cityLbl === 'function' ? cityLbl(f.city) : f.city)} حالياً</b><span>جرّب كل المدن، أو فعّل التنبيه وأبلغك أول ما ينزل.</span>
+        <div class="sm-ask-b"><button class="btn lime sm" data-action="r-city-clear">${icon('pin', 'sm')} عرض النتائج في كل المدن</button>
+        <button class="btn sm" data-action="save-search">${icon('bell', 'sm')} نبّهني</button></div></div></div>`;
+      return;
+    }
+    const near = smartRelax(f), name = smartItemName(f);
     const ask = `<div class="sm-ask"><b>ما لقيت «${esc(name)}» حالياً</b><span>اطلبه في «مطلوب» والبائعين يجونك، أو فعّل التنبيه وأبلغك أول ما ينزل.</span>
       <div class="sm-ask-b"><button class="btn lime sm" data-action="sm-want" data-q="${esc(f.q || name)}">${icon('wanted', 'sm')} اطلبه في مطلوب</button>
       <button class="btn sm" data-action="save-search">${icon('bell', 'sm')} نبّهني</button></div></div>`;

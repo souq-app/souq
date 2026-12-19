@@ -46,18 +46,31 @@
   const noteRec = () => typeof rec !== 'undefined' && rec.mr && rec.mr.state === 'recording';
   window.souqMicKill = (force = false) => {
     if (!force && voiceOpen()) return;
-    RECS.forEach(r => { r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch { } try { r.stop(); } catch { } }); RECS.clear();
+    RECS.forEach(r => { r.onresult = r.onend = r.onerror = null; window.souqRecOff(r); });
     if (!force && noteRec()) return;
     STREAMS.forEach(s => s.getTracks().forEach(t => { try { t.stop(); } catch { } })); STREAMS.clear();
   };
   const gum2 = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
   if (gum2) navigator.mediaDevices.getUserMedia = async c => { const s = await gum2(c); STREAMS.add(s); return s; };
   // background / leaving the page: smart.js «souqStopMic» calls souqMicKill(true) (one listener, not two)
+  // iPhone: every new recognizer opened its own mic session, and abort() on one that had already ended could
+  // keep the orange dot on. Now the whole app shares ONE recognizer; it is stopped only while it is live —
+  // stop() first (iOS releases the mic on a clean stop), abort() only if it is still live a moment later.
+  window.souqRecOff = r => {
+    if (!r || !r._live || r._offT) return; // already stopping: one stop() per session
+    try { r.stop(); } catch { }
+    r._offT = setTimeout(() => { r._offT = 0; if (r._live) { try { r.abort(); } catch { } } }, 400);
+  };
   ['SpeechRecognition', 'webkitSpeechRecognition'].forEach(n => {
     const SR = window[n]; if (!SR) return;
-    const W = function (...a) {
-      const r = new SR(...a); RECS.add(r);
-      r.addEventListener?.('end', () => setTimeout(() => { try { r.abort(); } catch { } RECS.delete(r); }, 50));
+    let one = null;
+    const W = function () {
+      if (one) return one;
+      const r = one = new SR(); r._live = false; RECS.add(r);
+      // live from the moment start() succeeds (a close right after tapping the mic must still stop it)
+      const st = r.start.bind(r); r.start = () => { st(); r._live = true; };
+      r.addEventListener('start', () => { r._live = true; });
+      r.addEventListener('end', () => { r._live = false; clearTimeout(r._offT); r._offT = 0; });
       return r;
     };
     W.prototype = SR.prototype;

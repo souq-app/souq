@@ -1251,8 +1251,8 @@ function openVoice(mode) {
       const killRec = () => {
         clearInterval(iv);
         const r = rec; rec = null;
-        if (r) { r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch { } try { r.stop(); } catch { } }
-        window.souqMicKill?.(true);
+        if (r) { r.onresult = r.onend = r.onerror = null; if (window.souqRecOff) window.souqRecOff(r); else { try { r.stop(); } catch { } } }
+        window.souqMicKill?.(true); // also stops every open mic track
         setIdle(true);
       };
       const renderEx = () => { $('#vEx', sheet).innerHTML = examples().map(e => `<button class="example" data-ex="${esc(e)}">💬 ${esc(e)}</button>`).join(''); };
@@ -1286,9 +1286,22 @@ function openVoice(mode) {
       const start = () => {
         if (!SR) { setIdle(true); vText.textContent = 'التعرّف الصوتي غير مدعوم في هذا المتصفح'; vStatus.textContent = 'اضغط أي مثال تحت لمحاكاة التسجيل 👇 (الصوت الحقيقي يعمل في Chrome و Edge)'; return; }
         killRec();
-        const r = rec = new SR();
+        const r = new SR(); // the app shares one recognizer (fixes.js): wait if it is still finishing the last session
+        if (r._live) {
+          vStatus.textContent = 'لحظة…';
+          let again = false; const go2 = () => { if (again) return; again = true; if (!done && !rec) start(); };
+          r.addEventListener('end', go2, { once: true });
+          setTimeout(() => { if (r._live) { try { r.abort(); } catch { } r._live = false; } go2(); }, 1500); // never stuck waiting
+          return;
+        }
+        rec = r;
         r.lang = IS_EN ? 'en-US' : 'ar-SA'; r.interimResults = true; r.continuous = false;
-        r.onresult = e => { if (rec === r) show([...e.results].map(x => x[0].transcript).join(' ')); };
+        r.onresult = e => {
+          if (rec !== r) return;
+          show([...e.results].map(x => x[0].transcript).join(' '));
+          // iPhone keeps listening after the sentence: a final result ends the session right away
+          if ([...e.results].some(x => x.isFinal)) window.souqRecOff ? window.souqRecOff(r) : r.stop();
+        };
         r.onerror = e => {
           if (rec !== r) return;
           killRec();
@@ -2423,16 +2436,27 @@ const ACTIONS = {
     if (f.radius) { f.radius = 0; if (f.sort === 'near') f.sort = 'auto'; } else { f.radius = NEAR_KM; f.city = f.hood = null; if (f.sort === 'auto') f.sort = 'near'; }
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
-  // «المدينة» opens a picker: «كل المدن» + every city that has results for this search (yours first), with counts
+  // «المدينة» opens the full, fixed list of supported cities («كل المدن» first, yours next) with a search box;
+  // every city can be picked, results or not (no counts)
   'r-city': () => {
     const o = curOv('results'); if (!o) return;
-    const f = o.data.f, mine = cityOf(S.hood), pool = applyFilters({ ...f, city: null, hood: null, radius: 0 }), n = {};
-    pool.forEach(l => { const c = cityOf(l.hood); if (c) n[c] = (n[c] || 0) + 1; });
-    const cities = Object.keys(n).sort((a, b) => (b === mine) - (a === mine) || n[b] - n[a]);
-    if (mine && !n[mine]) cities.unshift(mine);
-    const row = (v, ico, t, sub) => `<button type="button" class="opt sort-opt ${(f.city || '') === v ? 'on' : ''}" data-action="r-city-set" data-v="${esc(v)}" aria-pressed="${(f.city || '') === v}"><span class="e">${ico}</span><span><b>${t}</b><span>${sub}</span></span><span class="rg-radio ${(f.city || '') === v ? 'on' : ''}"></span></button>`;
+    const f = o.data.f, mine = cityOf(S.hood), cur = f.city || '';
+    const cities = CITIES.map(c => c.id).sort((a, b) => (b === mine) - (a === mine));
+    const row = (v, ico, t, sub = '') => `<button type="button" class="opt sort-opt ${cur === v ? 'on' : ''}" data-action="r-city-set" data-v="${esc(v)}" data-n="${esc(norm(t + ' ' + v))}" aria-pressed="${cur === v}"><span class="e">${ico}</span><span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="rg-radio ${cur === v ? 'on' : ''}"></span></button>`;
     openSheet(`<div class="sh-head"><h3>اختر المدينة</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
-      <div class="sort-list">${row('', '🇸🇦', 'كل المدن', `${pool.length} نتيجة`)}${cities.map(c => row(c, icon('pin', 'sm'), esc(cityLbl(c)), `${n[c] || 0} نتيجة${c === mine ? ' · مدينتك' : ''}`)).join('')}</div>`);
+      <input class="input city-q" id="cityQ" type="search" placeholder="ابحث عن مدينة" autocomplete="off" enterkeyhint="search" aria-label="ابحث عن مدينة">
+      <div class="sort-list" id="cityList">${row('', '🇸🇦', 'كل المدن')}${cities.map(c => row(c, icon('pin', 'sm'), esc(cityLbl(c)), c === mine ? 'مدينتك' : '')).join('')}</div>
+      <p class="f-note city-none" id="cityNone" hidden>ما لقينا مدينة بهالاسم</p>`, {
+      onMount: sh => {
+        const q = $('#cityQ', sh);
+        q.addEventListener('input', () => {
+          const t = norm(q.value.trim()).replace(/^ال/, '');
+          let shown = 0;
+          $$('#cityList [data-action="r-city-set"]', sh).forEach(b => { const ok = !t || b.dataset.n.includes(t); b.hidden = !ok; if (ok) shown++; });
+          $('#cityNone', sh).hidden = shown > 0;
+        });
+      },
+    });
   },
   'r-city-set': d => {
     const o = curOv('results'); if (!o) return;
