@@ -3133,6 +3133,9 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .voice #vDone:disabled { opacity: .45; }
 /* city picker: search box above the full list */
 .city-q { margin: 0 0 10px; }
-.sort-list [hidden] { display: none !important; }
+/* the window keeps one height while typing — only the list below changes */
+#sheet-root .sheet:has(.city-q) { height: 85%; }
+#sheet-root .sheet:has(.city-q) .sheet-body { flex: 1; }
+.sort-list [hidden], .city-none[hidden] { display: none !important; } /* «ما لقينا مدينة» only when nothing matches */
 /* every inner screen's way back is an easy tap (search «إلغاء», compare-pick ✕ were ~34px) */
 .h2-srow .h2-cancel, .cp-mode [data-action="back"] { min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; }
