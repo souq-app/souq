@@ -56,7 +56,7 @@ const NEAR_KM = 30;
 // t = 'h2' للرئيسية ، 'w2' لـ«مطلوب» — كل شاشة لها اختيارها
 const locOf = t => {
   const st = S.settings;
-  if (!st[t + 'loc']) st[t + 'loc'] = { mode: 'near', region: null, city: null };
+  if (!st[t + 'loc']) st[t + 'loc'] = { mode: 'region', region: null, city: null }; // batch 1: a new account starts on «كل المناطق», not «القريب»
   return st[t + 'loc'];
 };
 const h2Loc = () => locOf('h2');
@@ -243,8 +243,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     // «القريب»: تشغيله يرجّع القريب، وإطفاؤه يرجّع آخر منطقة اخترتها
     'h2-near': d => {
       const t = d?.t || 'h2', L = locOf(t);
-      if (L.mode === 'near') { const last = S.settings[t + 'last'] || {}; Object.assign(L, { mode: 'region', region: last.region || null, city: last.city || null }); }
-      else L.mode = 'near';
+      // batch 1: «القريب» يرتّب من الأقرب للأبعد (9 كم قبل 21 كم)، وإطفاؤه يرجّع «الأحدث»
+      const sk = t === 'w2' ? 'wSort' : 'homeSort';
+      if (L.mode === 'near') {
+        const last = S.settings[t + 'last'] || {}; Object.assign(L, { mode: 'region', region: last.region || null, city: last.city || null });
+        if (S.settings[sk] === 'near') S.settings[sk] = 'new';
+      } else { L.mode = 'near'; S.settings[sk] = 'near'; }
       save(); haptic(5); locRepaint(t);
     },
     'rg-r': d => { ui.rg.region = d.v || null; ui.rg.city = null; haptic(4); rgPaint(); },

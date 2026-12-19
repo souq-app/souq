@@ -56,7 +56,6 @@ const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   spark: '<g transform="translate(-1.75 0.35)"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></g>', // optically centred (the small star pulls the shape right)
   plus: '<path d="M12 5v14M5 12h14"/>',
-  plusc: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -90,7 +89,6 @@ const ICONS = {
   watch: '<circle cx="12" cy="12" r="5"/><path d="M12 10v2l1.5 1M9 7.5 9.5 3h5l.5 4.5M9 16.5 9.5 21h5l.5-4.5"/>',
   all: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   locate: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/>',
-  nav: '<path d="M20 4 4 11l7 2 2 7z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
@@ -283,7 +281,7 @@ function cardHTML(l, i = 0) {
   return `<article class="card" data-action="open" data-id="${l.id}" style="--i:${i}">
     ${mediaMultiHTML(l, `${isConfirmed(l) ? `<span class="check" title="موجود للحين — أكّده البائع اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
     <div class="card-b">
-      <h3>${esc(l.title)}</h3>
+      ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}<h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
       <div class="meta">${icon('pin', 'xs')} ${l.hood} · <span class="km num">${kmTxt(l)} كم</span></div>
     </div></article>`;
@@ -439,6 +437,14 @@ function pop() {
   refreshVisible();
 }
 function clearStack() { while (stack.length) { const o = stack.pop(); o.destroy?.(); o.el.remove(); } baseEl().classList.remove('behind'); updateChrome(); }
+// المشاهدات: مرة وحدة لكل جهاز لكل إعلان، والرقم يتحدث فوراً في كل مكان ظاهر
+const paintViews = l => $$(`[data-views="${l.id}"]`).forEach(x => { x.textContent = l.views || 0; });
+function countView(l) {
+  S.seenL = S.seenL || {};
+  if (S.seenL[l.id]) return;
+  S.seenL[l.id] = 1; l.views = (l.views || 0) + 1; save(); paintViews(l);
+  if (l.cloud && typeof cloudBumpView === 'function') cloudBumpView(l);
+}
 function refreshVisible() {
   renderTab(false);
   stack.forEach(o => OVR[o.type].refresh?.(o));
@@ -949,7 +955,7 @@ function renderAdd() {
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('hood', 'pin', 'الحي', hoodLabel(d.hood))}
-      <p class="f-note">${icon('shield', 'xs')} يظهر للناس اسم الحي بس، مو موقعك بالضبط</p>
+      ${locModeHTML(d)}
       ${row('cond', 'badge', 'حالة السلعة', d.condition || '')}
       ${contactModeHTML(d)}
     </div>
@@ -1165,8 +1171,8 @@ function publish() {
   const emoji = d.cat === 'furniture' ? (/سرير|نوم/.test(d.title) ? '🛏️' : /طاول|كرسي|مكتب/.test(d.title) ? '🪑' : '🛋️') : catById(d.cat).emoji;
   const l = {
     id: S.nextId++, cat: d.cat, title: d.title.trim(), price: +d.price, market, priceType: d.priceType, minOffer, hood: d.hood,
-    lat: c.lat + (Math.random() - 0.5) * 0.02, lng: c.lng + (Math.random() - 0.5) * 0.02,
-    condition: d.condition, emoji, showPhone: d.showPhone !== false, seller: { name: USER.name, phone: USER.phone, rating: USER.rating },
+    ...listingLL(d), exactLoc: !!(d.exactLoc && d.exactPt),
+    condition: d.condition, emoji, showPhone: d.showPhone !== false, seller: { name: USER.name, phone: USER.phone, rating: typeof myRating === 'function' ? myRating() : USER.rating },
     mine: true, status: 'active', photos: d.photos.slice(), confirmed: todayStr(), postedAt: Date.now(), createdAt: Date.now(), views: 0,
     desc: d.desc?.trim() || d.title, comments: [], origPrice: +d.origPrice > d.price ? +d.origPrice : null,
     ...(() => { const x = detectTaxo(d.cat, d.title + ' ' + (d.desc || '')); return { brand: d.brand || x.brand || null, model: d.model || (d.brand && d.brand !== x.brand ? null : x.model) || null, year: d.year || x.year || null }; })(),
@@ -1428,7 +1434,10 @@ function renderProfile() {
   let body = '';
   if (t === 'listings') {
     body = act.length ? act.map(mineHTML).join('') : '<div class="empty"><div class="e">📦</div>ما عندك إعلانات نشطة.<br><button class="link" data-action="tab" data-tab="add">أضف إعلانك الأول</button></div>';
-    if (sold.length) body += `<div class="sec" style="margin-top:8px"><h2 style="font-size:15px">المؤرشفة (تم البيع)</h2><span class="c">${sold.length}</span></div>` + sold.map(mineHTML).join('');
+    if (sold.length) {
+      const vis = S.settings.archiveVis === 'private' ? '🔒 أنا فقط' : '👁️ ظاهر للعامة';
+      body += `<div class="sec" style="margin-top:8px"><h2 style="font-size:15px">المؤرشفة (تم البيع) <span class="c">${sold.length}</span></h2><button class="more" data-action="archive-vis">${vis}</button></div>` + sold.map(mineHTML).join('');
+    }
   } else if (t === 'radar') {
     body = myRequestsHTML();
   } else if (t === 'alerts') {
@@ -1504,7 +1513,7 @@ function mineHTML(l) {
     <div class="mine-top" data-action="open" data-id="${l.id}">${mediaHTML(l)}
       <div class="row-b"><h3 style="font-size:14px">${esc(l.title)}</h3>
         <div class="price num">${fmt(l.price)} ${SAR} <small style="color:var(--muted)">· ${l.priceType === 'negotiable' ? 'على السوم' : 'نهائي'}</small></div>
-        <div class="meta">${icon('eye', 'xs')} ${l.views} مشاهدة · ${timeAgo(l.postedAt)} ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}</div></div>
+        <div class="meta">${icon('eye', 'xs')} <span class="num" data-views="${l.id}">${l.views || 0}</span> مشاهدة · ${timeAgo(l.postedAt)} ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}</div></div>
     </div>
     ${l.status === 'active' ? `<div class="mine-actions">
       ${confirmBtnHTML(l)}
@@ -1520,7 +1529,7 @@ OVR.details = {
   render(o) {
     const l = findL(o.data.id);
     if (!l) return;
-    if (!o.viewed) { o.viewed = true; if (!l.mine) { l.views++; save(); } }
+    if (!o.viewed) { o.viewed = true; if (!l.mine) countView(l); }
     const c = catById(l.cat), b = priceBadge(l);
     const similar = active().filter(x => x.cat === l.cat && x.id !== l.id).sort((a, b2) => dist(a) - dist(b2)).slice(0, 6);
     const st = $('.scroll', o.el)?.scrollTop || 0;
@@ -1556,6 +1565,8 @@ OVR.details = {
       </div>
       <div class="scroll" id="dScroll">
         <div class="d-body d-head-body">
+          ${l.status === 'sold' && !l.mine ? `<p class="d-note d-sold">${icon('check', 'xs')} <b>تم البيع</b> — هذا الإعلان انباع وما عاد متاح للتواصل</p>` : ''}
+          ${l.acceptedOffer && l.status === 'active' ? `<p class="d-note offer-neg">🤝 <b>قيد التفاوض</b> — ${l.mine ? `قبلت سوم ${esc(l.acceptedOffer.by || '')} بـ <span class="num">${fmt(l.acceptedOffer.v)}</span> ريال` : 'فيه سوم مقبول حالياً، وتقدر تقدّم سومك'}</p>` : ''}
           ${tagsHTML(l)}
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
@@ -1563,16 +1574,16 @@ OVR.details = {
             ${b.cls !== 'high' && b.cls !== 'none' ? `<button class="pill ${b.cls} exp" data-action="explain" data-k="${b.cls}">${b.ico} ${b.text} ⓘ</button>` : ''}
           </div>
           <div class="d-sub">
-            <button class="exp-plain" data-action="explain" data-k="loc">${icon('pin', 'xs')} حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
+            <button class="exp-plain" data-action="explain" data-k="${l.exactLoc ? 'locx' : 'loc'}">${icon('pin', 'xs')} ${l.exactLoc ? '🏪 ' : ''}حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
             <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
             ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
-            <span>${icon('eye', 'xs')} <b class="num">${l.views}</b></span>
+            <span>${icon('eye', 'xs')} <b class="num" data-views="${l.id}">${l.views || 0}</b></span>
             <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${window.refOf ? refOf(l.id) : l.id}</b></button>
             ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● موجود للحين ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
           <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
-            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></b><span>⭐ ${l.seller.rating} · يرد عادة خلال ساعة</span></div>${l.mine ? '' : followBtnHTML(l.seller.name)}
+            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} ${l.cloud ? '' : `<span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span>`}</b><span>${+l.seller.rating ? `⭐ ${l.seller.rating}` : 'بائع جديد'}${l.cloud ? '' : ' · يرد عادة خلال ساعة'}</span></div>${l.mine ? '' : followBtnHTML(l.seller.name)}
           </div>
           ${!l.mine && !showPhone ? `<p class="d-note">${icon('eyeOff', 'xs')} البائع يفضّل التواصل بالمحادثة داخل التطبيق</p>` : ''}
           ${ownerBox}
@@ -1609,7 +1620,7 @@ OVR.details = {
           <div style="height:${l.mine ? 40 : 110}px"></div>
         </div>
       </div>
-      ${l.mine ? '' : `<div class="d-bar"><div class="inner">
+      ${l.mine || l.status === 'sold' ? '' : `<div class="d-bar"><div class="inner">
         ${showPhone ? `<button class="btn ic dark" data-action="call" data-lid="${l.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>
         <a class="btn ic wa" href="https://wa.me/${waNum}?text=${waText}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
         ${l.priceType === 'negotiable' ? `<button class="btn dark grow" data-action="offer" data-id="${l.id}"><span class="bem">🤝</span> قدّم سومك</button>` : ''}
@@ -2409,7 +2420,7 @@ const ACTIONS = {
   'unlink': d => { S.account[d.k] = null; save(); closeSheet(); refreshAll(); toast(d.k === 'phone' ? 'تم فك ربط الجوال' : 'تم فك ربط الإيميل'); },
   'go-settings': () => push('settings'),
   confirm: d => { const l = findL(d.id); if (!l) return; if (isConfirmed(l)) return toast('أكّدته اليوم ✓ — تقدر تأكده مرة ثانية بكرة'); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تمام — إعلانك عليه «موجود للحين» اليوم'); },
-  sold: d => { const l = findL(d.id); l.status = 'sold'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
+  sold: d => { const l = findL(d.id); l.status = 'sold'; l.archive = S.settings.archiveVis === 'private' ? 'private' : 'public'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
   relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = l.createdAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
   ptab: d => {
     if (ui.profileTab === d.v) return;
@@ -2501,6 +2512,6 @@ renderTab(true);
 inkTo(0, true);
 document.fonts?.ready.then(() => inkTo(TABS.indexOf(ui.tab), true));
 // رابط إعلان مباشر (#l/ID) من زر المشاركة
-function openFromHash() { const m = location.hash.match(/^#l\/(\d+)$/); if (m && findL(m[1])) { push('details', { id: +m[1] }); history.replaceState(null, '', location.pathname + location.search); } }
+function openFromHash() { if (Date.now() - (window.__popAt || 0) < 400) return; const m = location.hash.match(/^#l\/(\d+)$/); if (m && findL(m[1]) && !(stack.at(-1)?.type === 'details' && +stack.at(-1).data?.id === +m[1])) push('details', { id: +m[1] }); } // batch 1: the #l/ID link stays, so a second refresh still opens the ad
 openFromHash();
 window.addEventListener('hashchange', openFromHash);

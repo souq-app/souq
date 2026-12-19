@@ -5,11 +5,12 @@
    ========================================================= */
 
 /* ── نافذة تأكيد عامة ── */
-let CF_FN = null;
-function confirmSheet(title, sub, yes, fn, danger = true) {
-  CF_FN = fn;
+let CF_FN = null, CF_BACK = null;
+// back (اختياري): وين يرجع «تراجع» — مثلاً مربع المسودات اللي فتحت منه الحذف
+function confirmSheet(title, sub, yes, fn, danger = true, back = null) {
+  CF_FN = fn; CF_BACK = back;
   openSheet(`<div class="cf-sh"><h3>${title}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}
-    <div class="f-actions"><button class="btn" data-action="close-sheet">تراجع</button><button class="btn ${danger ? 'danger' : 'lime'} grow" data-action="cf-yes">${yes}</button></div></div>`);
+    <div class="f-actions"><button class="btn" data-action="cf-no">تراجع</button><button class="btn ${danger ? 'danger' : 'lime'} grow" data-action="cf-yes">${yes}</button></div></div>`);
 }
 
 /* ── مراجعة الإعلان قبل النشر ── */
@@ -46,6 +47,7 @@ function startEditListing(id) {
     ...newDraft(), editId: l.id, title: l.title, cat: l.cat, price: l.price, hood: l.hood, condition: l.condition,
     priceType: l.priceType, minOffer: l.minOffer || '', desc: l.desc || '', photos: (l.photos || []).slice(),
     showPhone: l.showPhone !== false, origPrice: l.origPrice || '', brand: l.brand, model: l.model, year: l.year, noPhotoOk: true,
+    exactLoc: !!l.exactLoc, exactPt: l.exactLoc ? { lat: l.lat, lng: l.lng } : undefined,
   };
   clearStack(); setTab('add');
   baseEl().scrollTop = 0;
@@ -63,7 +65,9 @@ function saveEdit(d) {
     desc: d.desc?.trim() || d.title.trim(), photos: d.photos.slice(), showPhone: d.showPhone !== false,
     origPrice: +d.origPrice > d.price ? +d.origPrice : null, editedAt: Date.now(),
   });
-  if (d.hood && d.hood !== l.hood && HOODS[d.hood]) { const c = HOODS[d.hood]; l.hood = d.hood; l.lat = c.lat + (Math.random() - 0.5) * 0.02; l.lng = c.lng + (Math.random() - 0.5) * 0.02; }
+  // batch 1: exact location only when the seller chose it; otherwise an approximate point in the district
+  if (d.exactLoc && d.exactPt) { l.lat = d.exactPt.lat; l.lng = d.exactPt.lng; l.exactLoc = true; if (d.hood && HOODS[d.hood]) l.hood = d.hood; }
+  else if (l.exactLoc || (d.hood && d.hood !== l.hood && HOODS[d.hood])) { if (d.hood && HOODS[d.hood]) l.hood = d.hood; Object.assign(l, approxLL(l.hood)); l.exactLoc = false; }
   l.market = estimateMarket(l.title, l.cat, l.condition) || l.market;
   const x = detectTaxo(l.cat, l.title + ' ' + l.desc); l.brand = d.brand || x.brand || null; l.model = d.model || x.model || null; l.year = d.year || x.year || null;
   save(); ui.draft = null; haptic(14);
@@ -153,7 +157,8 @@ window.addEventListener('DOMContentLoaded', () => {
   guard('radar-del', () => ['حذف التنبيه؟', 'ما بنبلغك إذا نزل إعلان يطابقه.', '🗑️ احذف']);
 
   Object.assign(ACTIONS, {
-    'cf-yes': () => { const f = CF_FN; CF_FN = null; closeSheet(true); if (f) setTimeout(f, 60); },
+    'cf-yes': () => { const f = CF_FN; CF_FN = CF_BACK = null; closeSheet(true); if (f) setTimeout(f, 60); },
+    'cf-no': () => { const b = CF_BACK; CF_FN = CF_BACK = null; closeSheet(true); if (b) setTimeout(b, 60); },
     'pub-confirm': () => { closeSheet(true); if (!ui.draft) return; ui.draft.reviewed = true; publish(); },
     'l-edit': d => startEditListing(+d.id),
     'edit-cancel': () => confirmSheet('تلغي التعديل؟', 'إعلانك بيبقى مثل ما كان.', 'إيه، ألغِ', () => { const id = ui.draft?.editId; clearDraft(); baseEl().classList.remove('editing'); renderAdd(); if (id) { setTab('home'); setTimeout(() => push('details', { id }), 100); } }),
@@ -189,7 +194,7 @@ compareHTML = function () {
     ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
     ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—'],
     ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`, wDist],
-    ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${l.seller.rating}</small>`, wRate],
+    ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${+l.seller.rating || '—'}</small>`, wRate],
     ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
     ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
     ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
@@ -544,11 +549,14 @@ window.addEventListener('DOMContentLoaded', () => {
       if (x.kind === 'listing' && draftHasContent(ui.draft) && !ui.draft.editId) { storeDraft('listing', ui.draft, ui.draft.title || 'إعلان بدون عنوان'); toast('حفظنا اللي كنت تكتبه بالمسودات'); }
       go();
     },
-    'draft-del': d => confirmSheet('تحذف المسودة؟', 'ما تقدر ترجعها بعد الحذف.', '🗑️ احذف', () => {
-      const x = (S.drafts || []).find(y => y.id === d.id); S.drafts = (S.drafts || []).filter(y => y.id !== d.id); save();
-      if (x) { if (ui.tab === 'add' && !stack.length) renderAdd(); const o = curOv('reqnew'); if (o) OVR_REQNEW.render(o); if (draftsOf(x.kind).length) openDrafts(x.kind); }
-      toast('حذفنا المسودة');
-    }),
+    'draft-del': d => {
+      const k = (S.drafts || []).find(y => y.id === d.id)?.kind, fromList = !!$('#sheet-root .dr-list');
+      confirmSheet('تحذف المسودة؟', 'ما تقدر ترجعها بعد الحذف.', '🗑️ احذف', () => {
+        const x = (S.drafts || []).find(y => y.id === d.id); S.drafts = (S.drafts || []).filter(y => y.id !== d.id); save();
+        if (x) { if (ui.tab === 'add' && !stack.length) renderAdd(); const o = curOv('reqnew'); if (o) OVR_REQNEW.render(o); if (draftsOf(x.kind).length) openDrafts(x.kind); }
+        toast('حذفنا المسودة');
+      }, true, fromList && k ? () => openDrafts(k) : null);
+    },
     'rc-tr': async d => {
       const r = reqById(d.id), c = r?.comments?.find(x => x.id === d.c); if (!c?.text) return;
       if (TR_STATE[c.id] && TR_STATE[c.id] !== '…') { delete TR_STATE[c.id]; return rqRerender(r.id); }
@@ -1362,7 +1370,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ACTIONS['cm-report-send'] = d => {
     const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (!c) return;
     c.reported = d.r; save(); closeSheet(true); haptic(10);
-    undoToast('🚩 وصلنا بلاغك — نراجعه خلال 48 ساعة', () => { delete c.reported; save(); toast('ألغينا البلاغ'); }, 6000);
+    undoToast('🚩 وصلنا بلاغك — بنراجعه', () => { delete c.reported; save(); toast('ألغينا البلاغ'); }, 6000);
   };
   ACTIONS['cm-report-undo'] = d => { const x = cmCtx(d), c = x?.list.find(y => y.id === d.c); if (c) { delete c.reported; save(); } closeSheet(true); toast('ألغينا البلاغ'); };
 

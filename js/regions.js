@@ -208,6 +208,3 @@ function migrateV11(S) {
   (S.wanted || []).forEach(w => { if (!w.createdAt && w.postedAt) w.createdAt = w.postedAt; });
 }
 
-/* ===== v3.9 ===== */
-// الترجمة تظهر بس إذا التعليق بلغة غير لغة التطبيق
-const needsTr = t => { const s = String(t || ''); const ar = (s.match(/[\u0600-\u06FF]/g) || []).length, la = (s.match(/[A-Za-z]/g) || []).length; return IS_EN ? ar > la : la > ar; };

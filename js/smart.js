@@ -353,7 +353,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const id = +m[1];
   window.addEventListener('DOMContentLoaded', () => {
     let tries = 0, fetched = false;
-    const clear = () => history.replaceState(null, '', location.pathname + location.search);
+    const clear = () => { if (!curOv('details')) history.replaceState(history.state, '', location.pathname + location.search); }; // batch 1: keep #l/ID while the ad is open, so refresh stays on it
     const go = async () => {
       if (curOv('details') && +curOv('details').data.id === id) { $('#onboard')?.remove(); return clear(); }
       if (findL(id)) { $('#onboard')?.remove(); closeSheet(true); push('details', { id }); return clear(); }

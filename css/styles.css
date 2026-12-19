@@ -1912,6 +1912,10 @@ html[data-theme="light"] .tab.active { color: #34470a; }
 .t-time, .msg .t, .chip .cnt, .wanted .w-tag, .cmt-h .s-tag, .mention-pop em, .tr-box .tr-lbl, .off-tag, .ph-add small, .range-bar i::after { font-size: 11px; }
 html[dir="ltr"] .tab { font-size: 11px; }
 .msg .t { opacity: .75; }
+/* batch 1: ✓ sent, blue ✓✓ once read */
+.msg .t .tk { font-style: normal; letter-spacing: -2px; margin-inline-start: 2px; }
+.msg .t .tk.seen { color: #0a5fb0; opacity: 1; font-weight: 700; }
+.input[hidden] { display: none; }
 html, body { touch-action: manipulation; }
 
 /* ── v4.7 «مطلوب» داخل الإعلانات: مضغوط وواضح ── */
@@ -2185,7 +2189,6 @@ html[data-fs="lg"] .near-sheet .hs .mcard, html[data-fs="xl"] .near-sheet .hs .m
 #screen.v2 .h2-top { display: flex; align-items: center; justify-content: space-between; }
 #screen.v2 .h2-top .acts { display: flex; gap: 10px; order: 3; }
 #screen.v2 .h2-top .logo { order: 1; }
-#screen.v2 .h2-top .mini-title { order: 2; }
 #screen.v2 .h2-top .home-dock { order: 4; }
 #screen.v2 .h2-search { display: flex; align-items: center; gap: 10px; margin: 6px 18px 12px; }
 #screen.v2 .h2-search .search.fake { flex: 1; min-width: 0; margin: 0; height: 52px; padding-inline: 16px 6px; }
@@ -2357,7 +2360,6 @@ html:not([data-theme="light"]) .tabbar .tab[data-tab="add"] .ti { background: va
 .h2-row { padding: 8px; gap: 10px; border-radius: 18px; }
 .h2-row .h2-ph { width: 30%; max-width: 112px; }
 .h2-row .h2-b { gap: 3px; padding-top: 0; }
-.h2-row h3 { font-size: 14px; line-height: 1.4; }
 .h2-pr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 .h2-pr .h2-price { margin-top: 0; font-size: 16px; }
 .h2-pr .h2-deal { margin: 0; font-size: 11px; padding: 2px 7px; }
@@ -2402,7 +2404,6 @@ html.desk .fdock { display: none; }
 .h2-grid:not(.big) .h2-card .media { aspect-ratio: 1 / .82; }
 .h2-grid:not(.big) .h2-card .h2-b { padding: 8px 10px 10px; gap: 3px; }
 .h2-grid:not(.big) .h2-card h3 { font-size: 14px; line-height: 1.35; }
-.h2-grid:not(.big) .h2-card .h2-price { font-size: 14px; }
 .h2-grid:not(.big) .h2-card .h2-where { font-size: 12px; }
 
 /* wanted rows: same compact style */
@@ -3085,3 +3086,20 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .d-share-row { display: none !important; }
 .inner [data-action="contact-menu"] { order: -1; }
 .sh-head .dr-clear { color: #c0392b; font-weight: 600; font-size: 14px; padding: 8px 4px; }
+/* batch 1: accepted offer */
+.m-offer { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; opacity: .85; }
+.m-offer.ok { opacity: 1; }
+.m-offer .link { font-size: 12px; color: inherit; text-decoration: underline; }
+.m-offer-btn { display: flex; margin-top: 8px; height: 34px; }
+.d-note.offer-neg { background: color-mix(in srgb, var(--lime) 18%, transparent); color: var(--ink); padding: 8px 12px; border-radius: 12px; }
+/* batch 2: voice comment preview (listen / delete / send) */
+.cmt-form .rec-prev { display: none; flex: 1; min-width: 0; align-items: center; gap: 8px; height: 42px; padding: 0 6px; border-radius: 999px; background: var(--card2); }
+.cmt-form.previewing .rec-prev { display: flex; }
+.cmt-form.previewing input, .cmt-form.previewing .mic-c { display: none; }
+.cmt-form.previewing .send { background: var(--lime); color: var(--lime-ink, #111); }
+.rec-prev .rp-play { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink, #111); flex: none; }
+.rec-prev .rp-wave { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; height: 20px; overflow: hidden; }
+.rec-prev .rp-wave i { flex: 1; max-width: 3px; border-radius: 2px; background: currentColor; opacity: .45; height: 40%; }
+.rec-prev .rp-wave i:nth-child(3n) { height: 80%; } .rec-prev .rp-wave i:nth-child(4n+1) { height: 60%; }
+.rec-prev .rp-t { font-size: 12px; opacity: .8; }
+.rec-prev .rp-del { display: flex; align-items: center; gap: 4px; padding: 0 10px; height: 32px; border-radius: 999px; color: #ff5a4a; background: rgba(255, 90, 74, .1); font-size: 13px; font-weight: 600; flex: none; }

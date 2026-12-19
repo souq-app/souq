@@ -21,11 +21,6 @@ const AR_RE = /[؀-ۿ]/;
 /* أسماء علم مشتركة (أحياء، أقسام، حالات، أشخاص) — تُستخدم داخل الأنماط */
 const EN_NOUNS = new Map();
 const noun = s => EN_NOUNS.get(s) ?? EN_DICT.get(s) ?? s;
-const nounsIn = s => {
-  let out = s;
-  [...EN_NOUNS.keys()].sort((a, b) => b.length - a.length).forEach(k => { if (out.includes(k)) out = out.split(k).join(EN_NOUNS.get(k)); });
-  return out;
-};
 
 function i18nLookup(core) {
   if (EN_DICT.has(core)) return EN_DICT.get(core);

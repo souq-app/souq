@@ -65,7 +65,7 @@ function cln(v, k) {
   return v;
 }
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o && o[k] != null).map(k => [k, o[k]]));
-const L_DATA_KEYS = ['priceType', 'minOffer', 'condition', 'emoji', 'origPrice', 'brand', 'model', 'year', 'market', 'confirmed'];
+const L_DATA_KEYS = ['priceType', 'minOffer', 'condition', 'emoji', 'origPrice', 'brand', 'model', 'year', 'market', 'confirmed', 'archive', 'acceptedOffer', 'exactLoc'];
 function cloudFromRow(r, old) {
   r = cln(r); const d = pick(r.data || {}, L_DATA_KEYS);
   return {
@@ -73,9 +73,9 @@ function cloudFromRow(r, old) {
     id: r.id, cat: r.cat, title: r.title, desc: r.description || r.title, price: +r.price, market: d.market || +r.price,
     hood: r.hood || '', lat: r.lat ?? HOODS[r.hood]?.lat, lng: r.lng ?? HOODS[r.hood]?.lng,
     photos: r.photos || [], status: r.status, showPhone: !!r.contact_phone,
-    seller: { name: r.profiles?.name || 'مستخدم سوق', phone: r.contact_phone ? '0' + r.contact_phone.slice(4) : null, rating: old?.seller?.rating || 5, uid: r.owner },
+    seller: { name: r.profiles?.name || 'مستخدم سوق', phone: r.contact_phone ? '0' + r.contact_phone.slice(4) : null, rating: old?.seller?.rating || 0, uid: r.owner },
     mine: !!CLOUD.user && CLOUD.user.id === r.owner, confirmed: d.confirmed || null,
-    postedAt: Date.parse(r.created_at), createdAt: Date.parse(r.created_at), views: old?.views || 0,
+    postedAt: Date.parse(r.created_at), createdAt: Date.parse(r.created_at), views: Number.isFinite(r.views) ? Math.max(r.views, old?.views || 0) : (old?.views || 0),
     emoji: d.emoji || catById(r.cat)?.emoji || '📦', comments: old?.comments || [], cloud: true, owner: r.owner,
   };
 }
@@ -738,8 +738,61 @@ function cloudRealtime() {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `sender=eq.${me}` }, onMsg)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'comments' }, onComment)
     .subscribe();
+  // batch 1 (013): your listing's view count, and every comment / reply / like / review / favourite that concerns you.
+  // Its own channel, so if 013 isn't run yet the messages channel above keeps working.
+  CLOUD.chan2 = CLOUD.sb.channel('souq-b1-' + me)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'listings', filter: `owner=eq.${me}` }, p => {
+      const r = p.new || {}, l = findL(r.id); if (!l || !Number.isFinite(r.views)) return;
+      if (r.views !== l.views) { l.views = r.views; save(true); paintViews(l); }
+    })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `recipient=eq.${me}` }, p => cloudAddNotif(p.new, true))
+    .subscribe();
+  cloudLoadNotifs();
 }
-function cloudStopRealtime() { if (CLOUD.chan) { CLOUD.sb.removeChannel(CLOUD.chan); CLOUD.chan = null; } }
+async function cloudBumpView(l) {
+  try {
+    const { data, error } = await CLOUD.sb.rpc('bump_view', { p_id: l.id });
+    if (!error && Number.isFinite(data) && data > 0) { l.views = data; save(true); paintViews(l); }
+  } catch { }
+}
+// صف من جدول notifications → تنبيه داخل التطبيق (والجرس يتلوّن فوراً)
+async function cloudAddNotif(row, live) {
+  if (!row?.id) return;
+  const id = 'sn' + row.id; S.notifications = S.notifications || [];
+  if (S.notifications.some(n => n.id === id)) return;
+  if (row.actor) await cloudNames([row.actor]);
+  const who = CLOUD.names.get(row.actor) || 'شخص', t = row.text ? `«${String(row.text).slice(0, 60)}»` : '';
+  const k = {
+    comment: ['💬', `${who} علّق على ${row.request_id ? 'طلبك' : 'إعلانك'}: ${t}`],
+    reply: ['↩️', `${who} رد على تعليقك: ${t}`],
+    like: ['❤️', `${who} أعجبه تعليقك ${t}`],
+    review: ['⭐', `${who} قيّمك: ${t}`],
+    fav: ['🤍', `${who} أضاف إعلانك ${t} للمفضلة`],
+  }[row.kind]; if (!k) return;
+  S.notifications.unshift({ id, icon: k[0], text: k[1], t: Date.parse(row.created_at) || Date.now(), read: !!row.read_at, listingId: row.listing_id || undefined });
+  S.notifications.sort((a, b) => (b.t || 0) - (a.t || 0));
+  save(true);
+  $$('[data-action="notifs"]').forEach(b => { if (!b.querySelector('.dot')) b.insertAdjacentHTML('beforeend', '<i class="dot"></i>'); });
+  if (live) { toast(`${k[0]} ${k[1]}`); haptic?.(8); if (row.kind === 'review') cloudLoadReviews?.(); }
+}
+async function cloudLoadNotifs() {
+  try {
+    const { data, error } = await CLOUD.sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40);
+    if (error || !Array.isArray(data)) return; // 013 not run yet: nothing changes
+    for (const r of data.reverse()) await cloudAddNotif(r, false);
+  } catch { }
+}
+// فتح الجرس يعلّم التنبيهات «مقروءة» على السيرفر بعد (عشان ما ترجع كجديدة في جهاز ثاني)
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof openNotifs !== 'function') return;
+  const _open = openNotifs;
+  openNotifs = function () {
+    const r = _open.apply(this, arguments);
+    if (CLOUD.user) CLOUD.sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).then(() => { }, () => { });
+    return r;
+  };
+});
+function cloudStopRealtime() { if (CLOUD.chan) { CLOUD.sb.removeChannel(CLOUD.chan); CLOUD.chan = null; } if (CLOUD.chan2) { CLOUD.sb.removeChannel(CLOUD.chan2); CLOUD.chan2 = null; } }
 
 /* ── ربط المرحلة 2 بالتطبيق ── */
 window.addEventListener('DOMContentLoaded', () => {

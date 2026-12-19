@@ -369,7 +369,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
               <span class="si">${icon('flag', 'sm')}</span>
               <span class="sb"><b>${esc(x.title)}</b><span>${esc(x.kind)} · ${esc(x.reason)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="rep-st">⏳ قيد المراجعة · ${x.t ? timeAgo(x.t) : ''}</span></span>
             </button>`).join('')}</div>` : '<div class="empty"><div class="e">🛡️</div>ما رفعت أي بلاغ.<br>تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.</div>'}
-          <p class="sub" style="margin-top:14px;text-align:center">بلاغاتك سرية، وفريقنا يراجعها خلال 24–48 ساعة.</p></div>`;
+          <p class="sub" style="margin-top:14px;text-align:center">بلاغاتك سرية، وفريقنا يراجعها.</p></div>`;
       },
     };
     ACTIONS['my-reports'] = () => push('myreports');
@@ -453,7 +453,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const before = S.reports.length; _rf(f);
       if (S.reports.length > before) {
         const key = S.reports.at(-1).id ?? S.reports.at(-1).seller;
-        undoToast(`🛡️ استلمنا بلاغك ونراجعه خلال 24 ساعة — ${FOLLOW}`, () => { const i = S.reports.findIndex(x => String(x.id ?? x.seller) === String(key)); if (i > -1) dropListingReport(i); save(); refreshVisible?.(); toast('ألغينا البلاغ'); }, 7000);
+        undoToast(`🛡️ استلمنا بلاغك وبنراجعه — ${FOLLOW}`, () => { const i = S.reports.findIndex(x => String(x.id ?? x.seller) === String(key)); if (i > -1) dropListingReport(i); save(); refreshVisible?.(); toast('ألغينا البلاغ'); }, 7000);
       }
     };
     document.addEventListener('change', e => {
@@ -481,7 +481,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const text = (sh?.querySelector('.rep-q')?.innerText || '').replace(/^«|»$/g, '');
       (S.cReports = S.cReports || []).unshift({ cid: d.c, who, text, reason: d.r, note, t: Date.now(), lid: d.k === 'l' ? +d.p : null });
       ACTIONS['cm-report-send']({ ...d, r: note ? `${d.r} — ${note}` : d.r });
-      const sp = document.querySelector('#toast span'); if (sp) sp.textContent = `🚩 وصلنا بلاغك ونراجعه خلال 48 ساعة — ${FOLLOW}`;
+      const sp = document.querySelector('#toast span'); if (sp) sp.textContent = `🚩 وصلنا بلاغك وبنراجعه — ${FOLLOW}`;
       if (typeof UNDO_FN === 'function') { const u = UNDO_FN; UNDO_FN = () => { u(); S.cReports = (S.cReports || []).filter(r => r.cid !== d.c); save(); }; }
     };
     ACTIONS['cm-report-undo'] = d => askCancel('c', d.c);
@@ -509,7 +509,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
             <span class="sb" ${x.id ? `data-action="open" data-id="${x.id}" role="button"` : ''}><b>${esc(x.title)}</b><span>${esc(x.kind)} · ${esc(x.reason)}${x.note ? ' · ' + esc(x.note) : ''}</span><span class="rep-st">⏳ قيد المراجعة · ${x.t ? timeAgo(x.t) : ''}</span></span>
             <button class="rep-x" data-action="rep-cancel" data-kind="${x.k}" data-key="${esc(String(x.key))}">إلغاء</button>
           </div>`).join('')}</div>` : '<div class="empty"><div class="e">🛡️</div>ما عندك بلاغات.<br>تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.</div>'}
-        <p class="sub" style="margin-top:14px;text-align:center">بلاغاتك سرية، وفريقنا يراجعها خلال 24–48 ساعة.</p></div>`;
+        <p class="sub" style="margin-top:14px;text-align:center">بلاغاتك سرية، وفريقنا يراجعها.</p></div>`;
     };
   }, 30));
 })();
@@ -1212,7 +1212,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <button class="btn danger sm" data-action="mod-act" data-a="delete" data-t="${x.target}" data-id="${esc(x.target_id)}">🗑️ احذف</button>
       </div></div>`;
     openSheet(`<h3>🛡️ لوحة الإدارة</h3>
-      <p class="sub">الإعلان يختفي تلقائياً لما يبلّغ عنه 5 مستخدمين موثوقين. «سليم» يرجّعه ويحسب بلاغ كاذب على اللي بلّغوا.</p>
+      <p class="sub">الإعلان يختفي تلقائياً لما تتكرر عليه البلاغات من مستخدمين موثوقين. «سليم» يرجّعه ويحسب بلاغ كاذب على اللي بلّغوا.</p>
       ${items.length ? `<div class="mod-list">${items.map(card).join('')}</div>` : `<div class="mod-empty">🎉 ما فيه بلاغات مفتوحة</div>`}`);
   };
   ACTIONS['mod-open'] = openPanel;
@@ -1297,7 +1297,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
       ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—', wYear],
       ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم<br><small>${esc(l.hood || '')}</small>`, wDist],
-      ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${l.seller?.rating ?? '—'}</small>`, wRate],
+      ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${+l.seller?.rating || '—'}</small>`, wRate],
       ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
       ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
       ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
@@ -1442,7 +1442,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* 1) history: one entry per open page/sheet, so the iPhone edge swipe (or Android back) goes back one step.
         When the browser already animated its own snapshot, our page closes instantly (no second animation). */
   window.__navV2 = true;
-  let navDepth = navGuard ? 1 : 0;
+  let navDepth = history.state?.souq ?? (navGuard ? 1 : 0); // batch 1: after a refresh the open ad is already one entry deep
   const want = () => stack.length + (sheetOn ? 1 : 0);
   // The browser's own history.state is the source of truth (a counter kept on the side drifted and left
   // a stale entry, so one back press did nothing). Duplicate entries converge: we keep stepping back until in step.
@@ -1453,13 +1453,33 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     while (navDepth < w) { navDepth += 1; history.pushState({ souq: navDepth }, ''); }
     if (navDepth > w) { const n = navDepth - w; navDepth = w; navSkip = true; history.go(-n); }
     navGuard = navDepth > 0;
+    syncUrl();
+  };
+  // batch 1: an open listing keeps its link (#l/ID) in the address, so a refresh reopens it instead of going home
+  const syncUrl = () => {
+    const top = stack.at(-1), h = top?.type === 'details' && top.data?.id != null ? '#l/' + top.data.id : '';
+    if (location.hash !== h && (h || /^#l\//.test(location.hash))) history.replaceState(history.state, '', location.pathname + location.search + h);
+  };
+  // batch 1: after a back step the closed pages stay as «forward» entries; a stray swipe from the other edge
+  // replayed one (a chat flashed, then the app jumped back). We drop them: step back one entry and push the same depth.
+  let truncTo = null;
+  const dropForward = idx => {
+    if (history.state?.souq == null) { history.pushState({ souq: 0 }, ''); return; } // the very first entry: nothing below it to step onto
+    truncTo = idx; navSkip = 'trunc'; history.go(-1);
   };
   window.addEventListener('popstate', e => {
-    if (navSkip) { navSkip = false; setTimeout(navSync, 0); return; } // our own history.go(); re-check in case it landed on a duplicate entry
-    const idx = e.state?.souq || 0;
+    window.__popAt = Date.now(); // a back/forward step changes #l/ID too: that must not reopen the ad (openFromHash)
+    if (navSkip === 'trunc') { navSkip = false; const d = truncTo; truncTo = null; history.pushState({ souq: d }, ''); navDepth = d; syncUrl(); return; }
+    if (navSkip) { // our own history.go() (the in-app back arrow / edge swipe); re-check in case it landed on a duplicate entry
+      navSkip = false; const at = e.state?.souq || 0;
+      if (at === want()) { navDepth = at; setTimeout(() => dropForward(at), 0); return; }
+      setTimeout(navSync, 0); return;
+    }
+    const idx = e.state?.souq || 0, was = navDepth;
     navDepth = idx;
     if (want() > idx) NOANIM(() => { let g = 12; while (want() > idx && g--) { if (sheetOn) closeSheet(true); else if (stack.length) pop(); } });
     // the legacy handler in wanted.js is disabled (__navV2), so exactly one page closes per back step
+    if (idx < was && want() === idx) { setTimeout(() => dropForward(idx), 0); return; }
     setTimeout(navSync, 0);
   }, true);
   // the in-app edge swipe pops without pop(): keep history in step
@@ -2112,9 +2132,211 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (ui.tab === 'add' && !stack.length) renderAdd();
       const o = curOv('reqnew'); if (o) OVR_REQNEW.render(o);
       toast('حذفنا المسودات');
-    });
+    }, true, $('#sheet-root .dr-list') ? () => openDrafts(k) : null);
   };
 }, 0));
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['offer-at'] = d => { closeSheet(true); submitOffer(+d.id, +d.v); };
 }, 0));
+
+/* =========================================================
+   Batch 1 (critical fixes): the phone box returns to «تعديل الملف الشخصي» after adding or removing a number
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  ['link-phone', 'link-email'].forEach(a => {
+    const orig = ACTIONS[a]; if (!orig) return;
+    ACTIONS[a] = (d, el) => {
+      const pf = $('#sheet-root form[data-form="profile"]');
+      ui.linkBack = null;
+      if (pf) {
+        const keep = { name: pf.name?.value, bio: pf.bio?.value };
+        ui.linkBack = () => {
+          ui.linkBack = null; openProfileSheet();
+          setTimeout(() => { const f = $('#sheet-root form[data-form="profile"]'); if (!f) return; if (f.name && keep.name != null) f.name.value = keep.name; if (f.bio && keep.bio != null) f.bio.value = keep.bio; }, 30);
+        };
+        if (!ui.afterLink) ui.afterLink = ui.linkBack;
+      }
+      return orig(d, el);
+    };
+  });
+  const _unlink = ACTIONS.unlink;
+  if (_unlink) ACTIONS.unlink = (d, el) => {
+    const back = ui.linkBack; ui.linkBack = null; if (ui.afterLink === back) ui.afterLink = null;
+    const r = _unlink(d, el);
+    if (back) setTimeout(back, 380);
+    return r;
+  };
+}, 0));
+
+/* Batch 1: sold archive — always kept for the seller; who sees it is the seller's choice (public / only me / delete) */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const vis = () => (S.settings.archiveVis === 'private' ? 'private' : 'public');
+  const applyVis = () => { S.listings.forEach(l => { if (l.mine && l.status === 'sold') l.archive = vis(); }); save(); };
+  ACTIONS['archive-vis'] = () => {
+    const cur = vis(), n = S.listings.filter(l => l.mine && l.status === 'sold').length;
+    const opt = (k, e, t, s) => `<button class="opt ${cur === k ? 'on' : ''}" data-action="archive-set" data-v="${k}"><span class="e">${e}</span><span><b>${t}</b><span>${s}</span></span>${cur === k ? `<span class="chk">${icon('check')}</span>` : ''}</button>`;
+    openSheet(`<h3>مين يشوف أرشيفك؟</h3><p class="sub">الإعلانات المباعة ما تطلع في الرئيسية ولا البحث أبد — هذا بس لصفحتك.</p>
+      ${opt('public', '👁️', 'ظاهر للعامة', 'تظهر في صفحتك بشارة «تم البيع»')}
+      ${opt('private', '🔒', 'أنا فقط', 'مخفية عن الزوار، وتبقى عندك')}
+      <button class="opt" data-action="archive-del-all"><span class="e">🗑️</span><span><b>حذف نهائي</b><span>تنحذف ${n ? `الـ <span class="num">${n}</span> إعلانات المباعة` : 'الإعلانات المباعة'} مع صورها، وما ترجع</span></span></button>`);
+  };
+  ACTIONS['archive-set'] = d => { S.settings.archiveVis = d.v === 'private' ? 'private' : 'public'; applyVis(); closeSheet(); renderTab(); haptic?.(8); toast(d.v === 'private' ? '🔒 أرشيفك صار لك أنت بس' : '👁️ أرشيفك ظاهر للعامة'); };
+  ACTIONS['archive-del-all'] = () => {
+    const ids = S.listings.filter(l => l.mine && l.status === 'sold').map(l => l.id);
+    if (!ids.length) { closeSheet(); return toast('ما عندك إعلانات مباعة'); }
+    confirmSheet(`تحذف ${ids.length > 1 ? `<span class="num">${ids.length}</span> إعلانات مباعة` : 'الإعلان المباع'} نهائياً؟`, 'تنحذف مع صورها من حسابك ومن السيرفر، وما تقدر ترجعها.', '🗑️ احذف نهائياً', () => {
+      S.listings = S.listings.filter(l => !ids.includes(l.id)); save(); renderTab(); toast('حذفنا الأرشيف');
+    }, true, ACTIONS['archive-vis']);
+  };
+}, 0));
+
+/* Batch 1: «عروض قريبة» on the map opened from a listing never lists that same listing,
+   and opening a listing that is already open further back returns to it instead of opening it twice */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const M = OVR.map;
+  if (M?.update) {
+    const _u = M.update;
+    M.update = function (o, ...rest) {
+      if (o?.data && o.data.focus != null) { o.data.from = o.data.focus; o.data.focus = null; } // the listing we came from is not a «nearby deal»
+      const r = _u.call(this, o, ...rest);
+      const f = o?.data?.from, car = f != null && $('#mCar', o.el);
+      const c = car && $(`.mini[data-id="${f}"]`, car);
+      if (c) {
+        const wasSel = c.classList.contains('sel'); c.remove();
+        const first = $('.mini', car);
+        if (wasSel && first && M.select) M.select(o, +first.dataset.id, false);
+        if (!first) car.innerHTML = '<div class="empty mc-empty">ما فيه عروض ثانية قريبة — وسّع النطاق</div>';
+      }
+      return r;
+    };
+  }
+  const _open = ACTIONS.open;
+  if (_open) ACTIONS.open = (d, el) => {
+    const i = stack.findIndex(o => o.type === 'details' && String(o.data?.id) === String(d.id));
+    if (i >= 0 && i < stack.length - 1) { closeSheet(true); let g = 8; while (stack.length - 1 > i && g--) pop(); return; }
+    return _open(d, el);
+  };
+}, 0));
+
+/* Batch 1: accept an offer (no payment until a payment gateway exists).
+   One accepted offer per listing at a time; the seller cancels it before accepting another.
+   Other buyers can still make offers and see «قيد التفاوض». */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const rePaintChat = () => { const o = curOv('chat'); if (o) OVR.chat.renderMsgs(o, false); };
+  Object.assign(ACTIONS, {
+    'offer-accept': d => {
+      const l = findL(d.id), c = S.convos.find(x => String(x.id) === String(d.c)); if (!l?.mine || !c) return;
+      if (l.acceptedOffer && !offerIsMine(l, c)) return toast('عندك سوم مقبول ثاني — ألغه أول');
+      const v = +d.v;
+      confirmSheet(`تقبل سوم ${esc(c.with)} بـ ${fmt(v)} ريال؟`, 'الإعلان يبقى معروض، والباقين يشوفون إن فيه سوم مقبول (قيد التفاوض) ويقدرون يسومون. تقدر تلغي القبول متى ما تبي.', 'اقبل السوم', () => {
+        l.acceptedOffer = { v, by: c.with, peer: c.peer || null, convo: c.id, at: Date.now() };
+        save(); haptic(12); rePaintChat(); refreshVisible?.();
+        const o = curOv('chat'); if (o && String(o.data.id) === String(c.id)) OVR.chat.send(o, `✅ قبلت سومك بـ ${fmt(v)} ريال — نتفق على المعاينة والتسليم`);
+        toast('🤝 قبلت السوم — الإعلان صار «قيد التفاوض»');
+      }, false);
+    },
+    'offer-unaccept': d => {
+      const l = findL(d.id); if (!l?.mine || !l.acceptedOffer) return;
+      confirmSheet('تلغي قبول السوم؟', 'يرجع الإعلان عادي وتقدر تقبل سوم ثاني.', 'إلغاء القبول', () => {
+        delete l.acceptedOffer; save(); haptic(8); rePaintChat(); refreshVisible?.(); toast('ألغيت قبول السوم');
+      });
+    },
+  });
+  // others see that an offer is accepted, but can still offer
+  const _oos = openOfferSheet;
+  openOfferSheet = function (id) {
+    const r = _oos.apply(this, arguments);
+    const l = findL(id), f = $('#sheet-root form[data-form="offer"]');
+    if (l?.acceptedOffer && !l.mine && f && !$('.offer-neg', f.parentElement)) f.insertAdjacentHTML('beforebegin', '<p class="d-note offer-neg">🤝 فيه سوم مقبول حالياً (قيد التفاوض) — تقدر تقدّم سومك، ولو ما تمّت الصفقة يرجع البائع للسومات</p>');
+    return r;
+  };
+}, 0));
+
+/* Batch 2: «تواصل» on the ad page already lists WhatsApp, so the call box opened from it has no second WhatsApp button.
+   Where the call box keeps WhatsApp (from a chat), it opens the seller's WhatsApp straight away with a ready message. */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _pick = ACTIONS['contact-pick'];
+  ACTIONS['contact-pick'] = d => {
+    if (d.k === 'call') ui.callNoWa = !!stack.at(-1)?.el.querySelector('.inner .ct-hidden.wa');
+    try { return _pick(d); } finally { setTimeout(() => { ui.callNoWa = false; }, 0); }
+  };
+  const _ocs = openCallSheet;
+  openCallSheet = function (name, l, convoId) {
+    const r = _ocs.apply(this, arguments);
+    const sh = $('#sheet-root .call-sh'), wa = sh && $('.wa-btn', sh);
+    if (wa && ui.callNoWa) wa.remove();
+    else if (wa && wa.tagName === 'A') {
+      const msg = l ? `السلام عليكم، بخصوص إعلانك في تطبيق سوق: ${l.title} (${fmt(l.price)} ر.س)` : 'السلام عليكم، تواصلت معك من تطبيق سوق';
+      wa.href = wa.href.split('?')[0] + '?text=' + encodeURIComponent(msg);
+      wa.addEventListener('click', () => setTimeout(() => closeSheet(true), 300));
+    }
+    return r;
+  };
+}, 0));
+
+/* Batch 2: a voice comment is not sent when recording stops — a preview bar lets you listen, delete or send it */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  let pAudio = null;
+  const stopPlay = f => { if (pAudio) { pAudio.pause(); pAudio = null; } const b = f && $('.rp-play', f); if (b) b.innerHTML = icon('play', 'sm'); };
+  const clearPrev = f => { if (!f) return; stopPlay(f); f._voice = null; f.classList.remove('previewing'); };
+  const showPrev = (f, url, dur) => {
+    if (!f?.isConnected) return;
+    if (!$('.rec-prev', f)) f.insertAdjacentHTML('afterbegin', `<div class="rec-prev">
+      <button type="button" class="rp-play" data-action="cmt-prev-play" aria-label="استماع">${icon('play', 'sm')}</button>
+      <span class="rp-wave">${'<i></i>'.repeat(16)}</span><span class="rp-t num"></span>
+      <button type="button" class="rp-del" data-action="cmt-prev-x" aria-label="حذف التسجيل">${icon('trash', 'sm')}<span>حذف</span></button></div>`);
+    f._voice = { url, dur }; $('.rp-t', f).textContent = fmtDur(dur);
+    f.classList.add('previewing'); haptic(8);
+  };
+  ACTIONS['cmt-rec'] = (d, el) => { const f = el.closest('form'); if (f?.classList.contains('previewing')) return; startRec(f, (url, dur) => showPrev(f, url, dur)); };
+  ACTIONS['cmt-prev-x'] = (d, el) => { clearPrev(el.closest('form')); toast('حذفنا التسجيل'); };
+  ACTIONS['cmt-prev-play'] = (d, el) => {
+    const f = el.closest('form'), v = f?._voice; if (!v) return;
+    if (pAudio) return stopPlay(f);
+    pAudio = new Audio(v.url); el.innerHTML = icon('pause', 'sm');
+    pAudio.onended = () => stopPlay(f); pAudio.play().catch(() => stopPlay(f));
+  };
+  const _cf = EXTRA_FORMS.comment;
+  EXTRA_FORMS.comment = f => {
+    if (f._voice && !rec.mr) { const v = f._voice; clearPrev(f); return addComment(+f.dataset.id, { audio: v.url, dur: v.dur }); }
+    return _cf(f);
+  };
+}, 0));
+
+/* Batch 2: the helper bar on «أضف إعلان» shows a clear send button as soon as you type */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _ra2 = renderAdd;
+  renderAdd = function () {
+    const r = _ra2.apply(this, arguments);
+    const form = $('#screen .quick-in'), qt = form && $('#quickText', form), btn = form && $('.send', form);
+    if (!qt || !btn || form._b2) return r;
+    form._b2 = true;
+    btn.innerHTML = icon('send', 'sm flip'); btn.setAttribute('aria-label', 'إرسال');
+    const paint = () => { const on = !!qt.value.trim(); form.classList.toggle('typing', on); btn.classList.toggle('ready', on); };
+    qt.addEventListener('input', paint); paint();
+    return r;
+  };
+}, 0));
+
+/* Batch 2: «يوجد مشتري جاهز» only for a real match — same kind of item:
+   a service request never matches a listing, the request's section is known (or read from its words),
+   and when the request names a brand or model, the listing must have the same one */
+{
+  const _rm = radarMatch;
+  radarMatch = function (r, l) {
+    if (!r || !l || r.type === 'service' || r.scat) return false;
+    const cat = r.cat || detectCat(r.item || '') || null;
+    if (!cat && !r.keywords?.length) return false; // too vague to promise a buyer
+    if (cat && cat !== l.cat) return false;
+    if (cat && typeof detectTaxo === 'function') {
+      const want = detectTaxo(cat, r.item || ''), lt = l.brand ? l : detectTaxo(l.cat, l.title || '');
+      if (want.brand && lt.brand && want.brand !== lt.brand) return false;
+      if (want.model && lt.model && want.model !== lt.model) return false;
+      if (want.model && !lt.model && typeof taxoBrand === 'function') { // listing model unknown: the requested model must be named in it
+        const mm = taxoBrand(cat, want.brand)?.models?.find(m => m[0] === want.model), txt = norm((l.title || '') + ' ' + (l.desc || ''));
+        if (mm && ![mm[1], mm[2]].some(n => n && txt.includes(norm(n)))) return false;
+      }
+    }
+    return _rm({ ...r, cat: cat || r.cat }, l);
+  };
+}

@@ -120,7 +120,7 @@
     'سبتمبر': 'September', 'أكتوبر': 'October', 'نوفمبر': 'November', 'ديسمبر': 'December',
     'حذفنا صورتك الشخصية': 'Profile photo deleted', 'تراجع': 'Undo', 'رجّعنا صورتك': 'Photo restored',
     'ما عندك بلاغات.': 'No reports.', 'تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.': 'You can report a listing, seller or comment from its page.',
-    'بلاغاتك سرية، وفريقنا يراجعها خلال 24–48 ساعة.': 'Your reports are confidential; our team reviews them within 24–48 hours.',
+    'بلاغاتك سرية، وفريقنا يراجعها.': 'Your reports are confidential, and our team reviews them.',
     'يحذف حسابك وإعلاناتك ومحادثاتك نهائياً': 'Permanently deletes your account, listings and chats',
     'بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها.': 'Your account, profile, listings, requests, comments and chats will be permanently deleted from Souq’s servers and can’t be recovered.',
     // location note (phone app)

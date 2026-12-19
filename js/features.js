@@ -108,16 +108,20 @@ const SELLER_REVIEWS = [
 const REVIEWERS = ['أبو فيصل', 'نواف', 'شهد', 'عمر', 'منيرة', 'راكان'];
 function sellerInfo(name) {
   const h = hashStr(name);
-  const listings = S.listings.filter(x => !x.mine && x.seller?.name === name);
+  const all = S.listings.filter(x => !x.mine && x.seller?.name === name);
+  // batch 1: a real account (from the server) shows only real numbers — no made-up reviews, followers or «since»
+  const real = !all.length || all.some(x => x.cloud);
+  // the seller's sold archive: hidden from visitors when they chose «أنا فقط»
+  const listings = all.filter(x => x.status !== 'sold' || x.archive !== 'private');
   const rating = listings[0]?.seller.rating ?? 4.8;
-  const seeded = sellerReviews(name, rating);
+  const seeded = real ? [] : sellerReviews(name, rating);
   const mine = userReviewsFor(name);
   const following = S.following.includes(name);
   const reviews = [...mine, ...seeded];
   return {
-    name, rating: reviews.length ? Math.round(ratingAvg(reviews) * 10) / 10 : rating, listings, reviews,
-    since: 2019 + (h % 5), sold: 4 + (h % 37), ratingCount: reviews.length,
-    followers: 20 + (h % 480) + (following ? 1 : 0), following,
+    name, real, rating: reviews.length ? Math.round(ratingAvg(reviews) * 10) / 10 : real ? 0 : rating, listings, reviews,
+    since: real ? null : 2019 + (h % 5), sold: real ? listings.filter(x => x.status === 'sold').length : 4 + (h % 37), ratingCount: reviews.length,
+    followers: real ? null : 20 + (h % 480) + (following ? 1 : 0), following,
   };
 }
 const starsHTML = n => `<span class="stars" aria-label="${n}/5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(n) ? 'on' : ''}">★</i>`).join('')}</span>`;
@@ -140,21 +144,23 @@ const OVR_SELLER = {
       <div class="scroll">
         <div class="sp-card">
           ${avaHTML(s.name, 'xl', true)}
-          <h1>${esc(s.name)} <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span></h1>
-          <p class="sp-rate">${starsHTML(s.rating)} <b class="num">${s.rating}</b> <button class="link rv-jump num" data-action="rev-jump">(${s.ratingCount} تقييم)</button></p>
-          <p class="sp-meta">عضو منذ ${s.since} · يرد عادة خلال ساعة</p>
+          <h1>${esc(s.name)}${s.real ? '' : ` <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span>`}</h1>
+          ${s.ratingCount ? `<p class="sp-rate">${starsHTML(s.rating)} <b class="num">${s.rating}</b> <button class="link rv-jump num" data-action="rev-jump">(${s.ratingCount} تقييم)</button></p>` : '<p class="sp-rate">ما عنده تقييمات للحين</p>'}
+          ${s.since ? `<p class="sp-meta">عضو منذ ${s.since} · يرد عادة خلال ساعة</p>` : ''}
           <div class="stats">
             <div class="stat"><b>${s.listings.filter(x => x.status === 'active').length}</b><span>إعلانات نشطة</span></div>
             <div class="stat"><b>${s.sold}</b><span>تم البيع</span></div>
-            <div class="stat"><b id="spFollowers">${s.followers}</b><span>متابعين</span></div>
+            ${s.followers == null ? '' : `<div class="stat"><b id="spFollowers">${s.followers}</b><span>متابعين</span></div>`}
           </div>
           ${followBtnHTML(s.name, true)}
         </div>
         <div class="d-body" style="padding-top:0">
           <div class="d-sec">
-            <h3>إعلانات البائع <span class="c num">${s.listings.length}</span></h3>
+            <h3>إعلانات البائع <span class="c num">${s.listings.filter(x => x.status !== 'sold').length}</span></h3>
           </div>
-          <div class="grid" style="margin:0 -18px">${s.listings.map((l, i) => cardHTML(l, i)).join('') || '<p class="hint">ما عنده إعلانات حالياً</p>'}</div>
+          <div class="grid" style="margin:0 -18px">${s.listings.filter(x => x.status !== 'sold').map((l, i) => cardHTML(l, i)).join('') || '<p class="hint">ما عنده إعلانات حالياً</p>'}</div>
+          ${s.listings.some(x => x.status === 'sold') ? `<div class="d-sec"><h3>الأرشيف (تم البيع) <span class="c num">${s.listings.filter(x => x.status === 'sold').length}</span></h3></div>
+          <div class="grid" style="margin:0 -18px">${s.listings.filter(x => x.status === 'sold').map((l, i) => cardHTML(l, i)).join('')}</div>` : ''}
           ${reviewsSecHTML(o, s)}
           <div style="height:40px"></div>
         </div>
@@ -242,7 +248,7 @@ function followingHTML() {
   return `<div class="rows">${S.following.map(n => {
     const s = sellerInfo(n);
     return `<div class="fl-row" data-action="seller" data-name="${esc(n)}" role="button">${avaHTML(n, '', true)}
-      <div class="row-b"><b>${esc(n)}</b><span>⭐ ${s.rating} · ${s.listings.filter(x => x.status === 'active').length} إعلان نشط</span></div>
+      <div class="row-b"><b>${esc(n)}</b><span>${s.ratingCount ? `⭐ ${s.rating} · ` : ''}${s.listings.filter(x => x.status === 'active').length} إعلان نشط</span></div>
       ${followBtnHTML(n)}</div>`;
   }).join('')}</div>`;
 }
@@ -279,7 +285,7 @@ const EXTRA_FORMS = {
     if (!r) return toast('اختر سبب البلاغ');
     S.reports.push({ id: f.dataset.id ? +f.dataset.id : null, seller: f.dataset.seller || null, reason: r, note: f.note.value.trim(), t: Date.now() });
     save(); closeSheet(); haptic(12);
-    toast('🛡️ شكراً، استلمنا بلاغك وبنراجعه خلال 24 ساعة');
+    toast('🛡️ شكراً، استلمنا بلاغك وبنراجعه');
     refreshVisible();
   },
   rate: f => {
@@ -559,12 +565,24 @@ function personPhone(name, l) {
   const h = hashStr(name);
   return { phone: '05' + String(10000000 + (h % 89999999)).padStart(8, '0'), hidden: false };
 }
+// batch 1: accepting an offer (no payment): the seller accepts one offer at a time, and others can still make offers
+const offerOf = m => { const x = !m.deleted && typeof m.text === 'string' && m.text.match(/^أسوم بـ ([\d,]+) ريال$/); return x ? +x[1].replace(/,/g, '') : 0; };
+const offerIsMine = (l, c) => { const a = l?.acceptedOffer; return !!a && (a.convo === c.id || (!!c.peer && a.peer === c.peer)); };
+function offerBarHTML(c, m) {
+  const v = offerOf(m), l = v && findL(c.listingId); if (!l) return '';
+  const a = l.acceptedOffer, here = offerIsMine(l, c) && +a.v === v;
+  if (m.from === 'me') return here && !l.mine ? `<span class="m-offer ok">✅ البائع قبل سومك</span>` : '';
+  if (!l.mine || l.status !== 'active') return '';
+  if (here) return `<span class="m-offer ok">✅ قبلت هالسوم · <button class="link" data-action="offer-unaccept" data-id="${l.id}">إلغاء القبول</button></span>`;
+  if (a) return `<span class="m-offer">عندك سوم مقبول ثاني — ألغه أول عشان تقبل هذا</span>`;
+  return `<button class="btn sm lime m-offer-btn" data-action="offer-accept" data-id="${l.id}" data-c="${c.id}" data-v="${v}">🤝 اقبل السوم</button>`;
+}
 function msgHTML(c, m) {
   const me = m.from === 'me';
   const q = m.replyTo ? `<button class="m-quote" data-action="msg-jump" data-m="${m.replyTo.id}"><b>${m.replyTo.from === 'me' ? 'أنت' : esc(c.with)}</b><span>${esc(String(m.replyTo.text).slice(0, 80))}</span></button>` : '';
   const body = (m.req && !m.deleted ? reqMsgCardHTML(m) : '') + (m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : m.img ? `<img class="m-img" src="${m.img}" alt="" data-action="m-img" data-m="${m.id}">` : `<span class="m-txt">${esc(m.text)}</span>`);
   const chips = m.chips && !m.deleted && c.messages.at(-1) === m ? `<div class="m-chips">${m.chips.map(x => `<button class="chip sm" data-action="sup-pick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '';
-  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ' ✓✓' : ''}</span></div>${chips}`;
+  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}${offerBarHTML(c, m)}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ((m.seen || (!c.peer && c.messages.some(x => x.from === 'them' && x.t > m.t))) ? ' <i class="tk seen" aria-label="انقرت">✓✓</i>' : ' <i class="tk" aria-label="انرسلت">✓</i>') : ''}</span></div>${chips}`;
 }
 function chatFootHTML(c, l) {
   if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
@@ -642,10 +660,6 @@ function chatMenu(o) {
       ${row('del', icon('trash', 'sm'), 'حذف المحادثة')}
     </div>`);
 }
-function confirmSheet(title, sub, op, yes) {
-  openSheet(`<h3>${title}</h3><p class="sub">${sub}</p>
-    <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="chat-op" data-op="${op}">${yes}</button></div>`);
-}
 
 Object.assign(EXTRA_ACTIONS, {
   'cmt-tr': async d => {
@@ -706,9 +720,9 @@ Object.assign(EXTRA_ACTIONS, {
       case 'mute': c.muted = !c.muted; save(); closeSheet(); toast(c.muted ? '🔕 كتمنا إشعارات هذي المحادثة' : '🔔 رجعنا الإشعارات'); break;
       case 'report': closeSheet(true); openReportSheet({ seller: c.with }); break;
       case 'block': c.blocked = !c.blocked; save(); closeSheet(); OVR.chat.render(o); toast(c.blocked ? `حظرت ${c.with}` : 'ألغيت الحظر'); break;
-      case 'clear': confirmSheet('مسح كل الرسائل؟', 'بتنمسح الرسائل من عندك فقط، والمحادثة تبقى.', 'clear-yes', 'مسح'); break;
+      case 'clear': confirmSheet('مسح كل الرسائل؟', 'بتنمسح الرسائل من عندك فقط، والمحادثة تبقى.', 'مسح', () => ACTIONS['chat-op']({ op: 'clear-yes' })); break;
       case 'clear-yes': c.messages = []; save(); closeSheet(); OVR.chat.renderMsgs(o, false); toast('تم مسح الرسائل'); break;
-      case 'del': confirmSheet('حذف المحادثة؟', 'بتنحذف المحادثة وكل رسائلها من عندك، وما تقدر ترجعها.', 'del-yes', 'حذف'); break;
+      case 'del': confirmSheet('حذف المحادثة؟', 'بتنحذف المحادثة وكل رسائلها من عندك، وما تقدر ترجعها.', 'حذف', () => ACTIONS['chat-op']({ op: 'del-yes' })); break;
       case 'del-yes': S.convos.splice(S.convos.indexOf(c), 1); save(); closeSheet(); pop(); setTimeout(renderTab, 50); toast('تم حذف المحادثة'); break;
     }
   },
@@ -804,7 +818,7 @@ const OVR_MYREVIEWS = {
 };
 const REV_REPORT = [
   ['abuse', 'ألفاظ مسيئة أو تهديد'], ['nodeal', 'المقيّم ما تعامل معي أصلاً'], ['fake', 'تقييم مزيّف أو من منافس'],
-  ['private', 'فيه معلومات شخصية'], ['wrong', 'معلومات غير صحيحة عن الصفقة'],
+  ['private', 'فيه معلومات شخصية'], ['wrong', 'معلومات غير صحيحة عن الصفقة'], ['other', 'أخرى'],
 ];
 Object.assign(EXTRA_ACTIONS, {
   'rev-f': d => { const o = revOv(); if (!o) return; const s = d.s === 'v' ? 'v' : +d.s; o.revF = o.revF === s || !s ? 0 : s; o.allRev = false; haptic(5); rerenderKeep(o); },
@@ -830,12 +844,26 @@ Object.assign(EXTRA_ACTIONS, {
     const o = revOv(); if (!o) return; const r = findReview(o, d.id); if (!r) return;
     openSheet(`<h3>الإبلاغ عن تقييم</h3><p class="sub">التقييم يبقى ظاهر لين يراجعه فريقنا، وإذا خالف القواعد ينحذف وما يُحسب بالمعدّل.</p>
       <form data-form="rv-report" data-id="${r.id}">${REV_REPORT.map(([k, t], i) => `<label class="opt radio"><input type="radio" name="reason" value="${k}" ${i ? '' : 'checked'}><span>${t}</span></label>`).join('')}
-      <button class="btn danger block" style="margin-top:12px">إرسال البلاغ</button></form>`);
+      <textarea class="input" name="note" rows="3" maxlength="400" placeholder="اكتب السبب…" hidden style="margin-top:8px"></textarea>
+      <button class="btn danger block" style="margin-top:12px">إرسال البلاغ</button></form>`, {
+      onMount: sh => $$('input[name=reason]', sh).forEach(x => x.addEventListener('change', () => {
+        const t = $('textarea[name=note]', sh), on = $('input[name=reason]:checked', sh)?.value === 'other';
+        t.hidden = !on; if (on) t.focus();
+      })),
+    });
   },
 });
 Object.assign(EXTRA_FORMS, {
   'rv-reply': f => { const t = f.t.value.trim(); setRevMeta(f.dataset.id, { reply: t || undefined }); closeSheet(); haptic(10); toast(t ? '✅ تم نشر ردك' : 'تم حذف ردك'); const o = revOv(); if (o) rerenderKeep(o); },
-  'rv-report': f => { setRevMeta(f.dataset.id, { reported: f.reason.value }); closeSheet(); haptic(10); toast('🚩 وصلنا بلاغك — نراجعه خلال 48 ساعة'); const o = revOv(); if (o) rerenderKeep(o); },
+  'rv-report': f => {
+    const why = f.reason.value, note = String(f.note?.value || '').trim();
+    if (why === 'other' && note.length < 3) { f.note.hidden = false; f.note.focus(); return toast('اكتب سبب البلاغ'); }
+    // batch 1: the report reaches the moderators (it used to stay on this phone only)
+    if (typeof CLOUD !== 'undefined' && CLOUD.user && /^sr\d+$/.test(f.dataset.id)) {
+      const label = (REV_REPORT.find(x => x[0] === why) || [why, why])[1];
+      CLOUD.sb.from('reports').insert({ target: 'review', target_id: f.dataset.id.slice(2), reason: label.slice(0, 80), note: note.slice(0, 500) || null }).then(() => { }, () => { });
+    }
+    setRevMeta(f.dataset.id, { reported: why, note: note || undefined }); closeSheet(); haptic(10); toast('🚩 وصلنا بلاغك — بنراجعه'); const o = revOv(); if (o) rerenderKeep(o); },
 });
 
 /* =========================================================
@@ -1368,7 +1396,7 @@ function freshUser(S) {
   S.listings.forEach(l => { if (l.mine) { l.mine = false; l.seller = { name: 'سلطان', phone: '0551234567', rating: 4.7 }; } });
   S.favorites = []; S.recent = []; S.myRadars = []; S.convos = []; S.following = []; S.reviews = {};
   S.notifications = [{ id: 'n0', icon: '👋', text: 'هلا فيك في سوق! جرّب تعلن بصوتك من «أضف إعلان»، أو اسأل المساعد عن أي شي تدوّر عليه.', t: Date.now(), read: false }];
-  S.settings = { ...(S.settings || {}), theme: 'auto', fontScale: 1 };
+  S.settings = { ...(S.settings || {}), theme: 'auto', fontScale: 1 }; delete S.settings.h2loc; delete S.settings.w2loc; delete S.settings.homeSort;
   S.account = { phone: null, email: null, since: String(new Date().getFullYear()) };
 }
 
@@ -1393,7 +1421,8 @@ const EXPLAIN = {
   fairrange: ['📊 السعر العادل', 'نطاق السعر المتوقع لسلعة بنفس النوع والحالة، محسوب من الإعلانات المشابهة. يساعدك تعرف إذا السعر معقول قبل تسوم.'],
   nego: ['🤝 قابل للسوم', 'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.'],
   confirmed: ['● موجود للحين', 'البائع أكّد اليوم إن السلعة لسا موجودة وما انباعت — يعني احتمال كبير تلقاها إذا تواصلت معه الحين.'],
-  loc: ['📍 الموقع', 'نعرض الحي والمسافة التقريبية من حيّك بس، مو العنوان بالضبط — عشان خصوصية البائع. تتفقون على مكان المعاينة بالمحادثة أو الاتصال.'],
+  loc: ['📍 الموقع', 'نعرض الحي والمسافة التقريبية من حيّك بس، مو العنوان بالضبط — عشان خصوصية البائع.'],
+  locx: ['🏪 موقع دقيق', 'البائع اختار يظهر موقعه الفعلي (معرض أو محل)، فالمسافة محسوبة من موقعه بالضبط.'],
 };
 Object.assign(EXTRA_ACTIONS, {
   explain: d => { const e = EXPLAIN[d.k]; if (!e) return; openSheet(`<h3>${e[0]}</h3><p class="explain-t">${e[1]}</p><button class="btn lime block" data-action="close-sheet" style="margin-top:14px">فهمت</button>`); },
@@ -1408,7 +1437,35 @@ function contactModeHTML(d) {
       <button type="button" class="cm-opt ${phoneOn ? 'on' : ''}" data-action="contact-mode" data-v="all"><b>📞 محادثة + اتصال</b><span>${S.account.phone ? `يظهر رقمك <span dir="ltr" class="num">${esc(USER.phone)}</span>` : 'بنطلب رقمك بضغطة'}</span></button>
     </div></div>`;
 }
+// batch 1: وش يشوف الناس من موقعك — الحي بس (افتراضي) أو الموقع الدقيق للمعارض والمحلات
+function locModeHTML(d) {
+  const ex = !!d.exactLoc;
+  return `<div class="cm-box" id="locMode"><div class="cm-h">${icon('pin', 'sm')}<b>وش يشوف الناس من موقعك؟</b></div>
+    <div class="cm-opts">
+      <button type="button" class="cm-opt ${ex ? '' : 'on'}" data-action="loc-mode" data-v="hood"><b>🏘️ الحي بس</b><span>موقع تقريبي، الأنسب لأغلب الناس</span></button>
+      <button type="button" class="cm-opt ${ex ? 'on' : ''}" data-action="loc-mode" data-v="exact"><b>🏪 الموقع الدقيق</b><span>للمعارض والمحلات</span></button>
+    </div>
+    <p class="f-note">${ex ? `⚠️ بيشوف الزوار موقعك الفعلي على الخريطة` : `${icon('shield', 'xs')} يظهر للناس اسم الحي وموقع تقريبي بس، مو موقعك بالضبط`}</p></div>`;
+}
+// نقطة تقريبية على مستوى الحي: نقرّب لشبكة ~1 كم ثم نحرّك عشوائياً — حتى لو الحي انعرف من GPS بيتك ما ينكشف
+const approxLL = h => {
+  const c = HOODS[h] || here(), r = v => Math.round(v * 100) / 100;
+  return { lat: r(c.lat) + (Math.random() - 0.5) * 0.012, lng: r(c.lng) + (Math.random() - 0.5) * 0.012 };
+};
+const listingLL = d => (d.exactLoc && d.exactPt && Number.isFinite(d.exactPt.lat) ? { lat: d.exactPt.lat, lng: d.exactPt.lng } : approxLL(d.hood));
 Object.assign(EXTRA_ACTIONS, {
+  'loc-mode': async (d, el) => {
+    const dr = ui.draft; if (!dr) return;
+    const paint = () => { const b = $('#locMode'); if (b) b.outerHTML = locModeHTML(dr); };
+    if (d.v !== 'exact') { dr.exactLoc = false; delete dr.exactPt; haptic(5); return paint(); }
+    if (dr.exactLoc && dr.exactPt) return;
+    toast('📍 نحدد موقعك الدقيق…');
+    try {
+      const p = await souqFix();
+      dr.exactLoc = true; dr.exactPt = { lat: p.lat, lng: p.lng }; haptic(8); paint();
+      toast('🏪 بيظهر موقعك الفعلي للزوار — تقدر ترجعه للحي بس متى ما تبي');
+    } catch { toast('ما قدرنا نحدد موقعك — تأكد إن خدمة الموقع شغالة'); }
+  },
   'contact-mode': (d, el) => { ui.draft.showPhone = d.v === 'all'; haptic(5); $$('.cm-opt', el.parentElement).forEach(b => b.classList.toggle('on', b === el)); },
 });
 
@@ -1444,7 +1501,7 @@ function compareHTML() {
     ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
     ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—'],
     ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`],
-    ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${l.seller.rating}</small>`],
+    ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${+l.seller.rating || '—'}</small>`],
     ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
     ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
     ['نُشر', l => timeAgo(l.postedAt)],
@@ -1664,44 +1721,6 @@ function migrateV7(S) {
 }
 const wantedHood = r => (r.buyer.match(/حي (.+)$/) || [])[1] || '';
 const wantedMine = r => S.listings.find(l => l.mine && l.status === 'active' && radarMatch(r, l));
-function wantedCardHTML(r) {
-  const hood = wantedHood(r), m = wantedMine(r), near = hood && hood === S.hood;
-  const sent = r.sentBy?.includes(USER.name);
-  return `<div class="wanted">
-    <div class="w-top"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span><span class="w-time">${timeAgo(r.createdAt)}</span></div>
-    <b class="w-item">${esc(r.item)}</b>
-    <span class="w-max num">الميزانية حتى ${fmt(r.maxPrice)} ر.س</span>
-    <span class="w-by">${icon('pin', 'xs')} ${esc(hood || '—')}${near ? ' · قريب منك' : ''}</span>
-    ${m && !sent ? `<span class="w-match">🎯 إعلانك يطابق طلبه</span>` : `<span class="w-offers">${r.offers === 1 ? 'بائع واحد ردّ' : r.offers ? `${r.offers} بائعين ردّوا` : 'كن أول واحد يرد'}</span>`}
-    <button class="btn ${sent ? '' : 'lime'} sm" data-action="have-it" data-id="${r.id}" ${sent ? 'disabled' : ''}>${sent ? '✓ أرسلته' : m ? 'أرسل إعلانك' : 'عندي واحد'}</button>
-  </div>`;
-}
-function wantedHTML() {
-  const list = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
-  if (!list.length) return '';
-  return `<div class="sec"><h2>مطلوب</h2><button class="c link pad" data-action="wanted-all">عرض الكل (${list.length}) ${icon('chevL', 'xs')}</button></div>
-    <div class="hs wanted-row">${list.slice(0, 6).map(wantedCardHTML).join('')}
-      <button class="wanted w-add" data-action="radar-open"><span class="w-ico">${icon('plus', 'sm')}</span><b>تدوّر على شي؟</b><span>اطلبه وخلّ البائعين يجونك</span></button>
-    </div>`;
-}
-function wantedAllHTML(cat = 'all') {
-  const all = (S.buyerRadars || []).filter(r => !r.done).sort((a, b) => b.createdAt - a.createdAt);
-  const list = cat === 'all' ? all : all.filter(r => r.cat === cat);
-  return `<h3>مطلوب</h3><p class="sub">ناس يدوّرون على هذي الأغراض — إذا عندك منها، بيعها لهم مباشرة.</p>
-    <button class="w-cta" data-action="radar-open">${icon('plus', 'sm')}<span><b>تدوّر على شي ما لقيته؟</b><small>أضف طلبك، ونبلغك أول ما ينزل إعلان يطابقه</small></span></button>
-    <div class="chips w-cats">${[['all', 'الكل', all.length], ...CATS.map(c => [c.id, c.name, all.filter(r => r.cat === c.id).length])].map(([id, n, k]) => `<button class="chip sm ${cat === id ? 'on' : ''}" data-action="wanted-cat" data-v="${id}">${n} <span class="cnt num">${k}</span></button>`).join('')}</div>
-    <div class="w-list">${list.length ? list.map(r => {
-      const hood = wantedHood(r), m = wantedMine(r), sent = r.sentBy?.includes(USER.name);
-      return `<div class="w-row"><span class="w-ico">${icon(CAT_ICON[r.cat] || 'tag', 'sm')}</span>
-        <div class="w-rb"><b>${esc(r.item)}</b><span class="num">الميزانية حتى ${fmt(r.maxPrice)} ر.س · ${esc(hood)} · ${timeAgo(r.createdAt)}</span>${r.note ? `<em>«${esc(r.note)}»</em>` : ''}
-          ${m && !sent ? '<span class="w-match">🎯 إعلانك يطابق طلبه</span>' : ''}</div>
-        <button class="btn ${sent ? '' : 'lime'} sm" data-action="have-it" data-id="${r.id}" ${sent ? 'disabled' : ''}>${sent ? '✓ أرسلته' : m ? 'أرسل' : 'عندي'}</button></div>`;
-    }).join('') : '<div class="empty">ما فيه طلبات في هذا القسم حالياً</div>'}</div>`;
-}
-Object.assign(EXTRA_ACTIONS, {
-  'wanted-all': () => openSheet(wantedAllHTML()),
-  'wanted-cat': d => { const b = $('.sheet .sheet-body'); if (b) { b.innerHTML = wantedAllHTML(d.v); haptic(5); } },
-});
 window.addEventListener('DOMContentLoaded', () => {
   const have = ACTIONS['have-it'];
   ACTIONS['have-it'] = (d, el) => {

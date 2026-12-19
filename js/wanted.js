@@ -370,7 +370,6 @@ Object.assign(EXTRA_ACTIONS, {
   },
   'req-done': d => { const r = reqById(d.id); if (!r) return; r.done = true; S.myRadars = S.myRadars.filter(x => x.reqId !== r.id); save(); haptic(16); toast('🎉 مبروك! أغلقنا الطلب'); refreshVisible(); },
   'req-reopen': d => { const r = reqById(d.id); if (!r) return; r.done = false; r.createdAt = Date.now(); save(); toast('↺ رجع طلبك منشور'); refreshVisible(); },
-  'wanted-cat': d => { const b = $('.sheet .sheet-body'); if (b) { b.innerHTML = wantedAllHTML(d.v); haptic(5); } },
   wmap: d => { closeSheet(true); push('wmap', { focus: d.focus || null }); },
   'wm-f': d => { const o = curOv('wmap'); if (!o) return; o.data.f = d.v; haptic(5); OVR_WMAP.update(o); },
   'ro-photo': () => pickImage(async src => { try { ui.roPhoto = await shrinkDataUrl(src, 700); const s = $('#roPh'); if (s) s.innerHTML = `<img src="${ui.roPhoto}" alt="">`; } catch { toast('ما قدرنا نقرأ الصورة'); } }),
@@ -518,10 +517,6 @@ function reqSpecRows(r) {
   return rows;
 }
 const specValsHTML = vals => vals.map(v => `<span class="sv ${v === 'أو' ? 'or' : ''}">${esc(String(v))}</span>`).join('');
-function reqSpecShort(r) {
-  const rows = reqSpecRows(r).filter(([, v]) => !/^أي /.test(v[0])).slice(0, 2);
-  return rows.length ? `<span class="w-spec">${rows.map(([, v]) => `<i>${esc(String(v.filter(x => x !== 'أو')[0]))}${v.length > 2 ? ' +' : ''}</i>`).join('')}</span>` : '';
-}
 
 /* حقول النموذج */
 function reqFieldsFormHTML(d) {
