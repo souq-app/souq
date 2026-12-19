@@ -2001,7 +2001,6 @@ OVR.results = {
     chips.push(...taxoChips(f));
     f.kws.forEach((k, i) => chips.push(['kw:' + i, esc(kwLabel(k))]));
     if (f.maxPrice) chips.push(['max', `<span class="num">≤ ${fmt(f.maxPrice)}</span>`]);
-    if (f.city) chips.push(['city', `📍 ${f.city}`]);
     if (f.hood) chips.push(['hood', `حي ${f.hood}`]);
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
     if (f.cond) chips.push(['cond', esc(f.cond)]);
@@ -2011,8 +2010,13 @@ OVR.results = {
     if (f.age) chips.push(['age', '🗓️ ' + AGE_LBL[f.age]]);
     $('#rChips', o.el).innerHTML =
       chips.map(([k, t]) => `<button class="chip sm on" data-action="r-rm" data-k="${k}">${t}<span class="x">✕</span></button>`).join('') +
-      [0, 2, 5, 10].map(r => `<button class="chip sm ${f.radius === r ? 'outline-lime' : ''}" data-action="r-radius" data-v="${r}">${icon('pin')} ${r ? `${r} كم` : 'كل المسافات'}</button>`).join('') +
-      `<button class="chip sm" data-action="r-sort">${icon('sliders')} ${SORTS[f.sort][0]}</button>`;
+      // quick filters: one «القريب» (same 30 km as the home page) and your city — one tap on, one tap off — then the order
+      `<button class="chip sm ${f.radius ? 'outline-lime' : ''}" data-action="r-near" aria-pressed="${!!f.radius}">${icon('target')} القريب</button>` +
+      `<button class="chip sm ${f.city ? 'outline-lime' : ''}" data-action="r-city" aria-pressed="${!!f.city}">${icon('pin')} ${f.city ? esc(f.city) : 'المدينة'}</button>` +
+      // the default order is already the newest, so «الأحدث» is on by default; «ترتيب» names only the other orders
+      `<button class="chip sm ${['auto', 'new', 'fresh'].includes(f.sort) ? 'outline-lime' : ''}" data-action="r-qsort" data-v="auto" aria-pressed="${['auto', 'new', 'fresh'].includes(f.sort)}">الأحدث</button>` +
+      `<button class="chip sm ${f.sort === 'cheap' ? 'outline-lime' : ''}" data-action="r-qsort" data-v="cheap" aria-pressed="${f.sort === 'cheap'}">الأقل سعراً</button>` +
+      `<button class="chip sm" data-action="r-sort">${icon('sliders')} ${['auto', 'new', 'fresh', 'cheap'].includes(f.sort) ? 'ترتيب' : SORTS[f.sort]?.[0] || 'ترتيب'}</button>`;
     $('#rCount', o.el).innerHTML = `${res.length} <span>نتيجة</span>`;
     { const n = filterCount(f), fb = $('#rFilt', o.el); if (fb) fb.dataset.n = n || ''; }
     $$('.views button', o.el).forEach(b => b.classList.toggle('on', b.dataset.v === o.data.view));
@@ -2372,7 +2376,23 @@ const ACTIONS = {
     else if (d.k.startsWith('kw:')) f.kws.splice(+d.k.slice(3), 1);
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
-  'r-radius': d => { const o = curOv('results'); o.data.f.radius = +d.v; OVR.results.refresh(o, true); },
+  // «القريب» and «المدينة» exclude each other (like the filter sheet): near = around you, closest first
+  'r-near': () => {
+    const o = curOv('results'), f = o.data.f;
+    if (f.radius) { f.radius = 0; if (f.sort === 'near') f.sort = 'auto'; } else { f.radius = NEAR_KM; f.city = f.hood = null; if (f.sort === 'auto') f.sort = 'near'; }
+    o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
+  },
+  'r-city': () => {
+    const o = curOv('results'), f = o.data.f;
+    if (f.city) f.city = null; else { f.city = cityOf(S.hood); f.radius = 0; f.hood = null; if (f.sort === 'near') f.sort = 'auto'; }
+    o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
+  },
+  // «الأحدث» / «الأقل سعراً» pick the order; tapping «الأقل سعراً» again goes back to the newest
+  'r-qsort': d => {
+    const o = curOv('results'), f = o.data.f;
+    f.sort = d.v === 'cheap' && f.sort === 'cheap' ? 'auto' : d.v;
+    OVR.results.refresh(o, true); haptic(5);
+  },
   'r-sort': () => { const o = curOv('results'), ks = Object.keys(SORTS); o.data.f.sort = ks[(ks.indexOf(o.data.f.sort) + 1) % ks.length]; OVR.results.refresh(o, true); },
   'save-search': () => {
     const o = curOv('results'); if (!o || o.data.saved) return;
