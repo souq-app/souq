@@ -474,12 +474,14 @@ function enableSwipeBack(o) {
     prev.style.transform = `translateX(${26 * (1 - p) * -XS()}%)`;
     prev.style.filter = `brightness(${0.45 + 0.55 * p})`;
   });
-  const end = () => {
+  const end = e => {
     if (x0 == null) return;
     x0 = null;
     if (!locked) return;
     const v = dx / (performance.now() - t0);
     el.classList.remove('dragging'); prev.classList.remove('dragging');
+    // cancelled (Safari took the gesture, a call came in…): snap back at once, never close the page
+    if (e?.type === 'pointercancel') { el.style.transform = ''; prev.style.transform = ''; prev.style.filter = ''; return; }
     if (dx > el.clientWidth * 0.32 || v > 0.55) {
       el.style.transform = `translateX(${XS() * 100}%)`;
       prev.style.transform = ''; prev.style.filter = '';
@@ -659,10 +661,14 @@ function enableDragScroll() {
 /* pull-to-refresh (touch) */
 function enablePullToRefresh() {
   const scr = baseEl();
-  let y0 = null, dy = 0;
-  scr.addEventListener('touchstart', e => { if (ui.tab === 'home' && scr.scrollTop <= 0 && !stack.length) { y0 = e.touches[0].clientY; dy = 0; } }, { passive: true });
+  let y0 = null, x0 = 0, dy = 0;
+  scr.addEventListener('touchstart', e => { if (ui.tab === 'home' && scr.scrollTop <= 0 && !stack.length) { y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; } }, { passive: true });
+  // a cancelled pull (or a sideways swipe — that's the back gesture) hides the spinner at once
+  const cancel = () => { y0 = null; const p = $('#ptr'); if (p) { p.style.transition = 'none'; p.style.transform = ''; p.style.opacity = 0; } };
+  scr.addEventListener('touchcancel', cancel);
   scr.addEventListener('touchmove', e => {
     if (y0 == null) return;
+    if (Math.abs(e.touches[0].clientX - x0) > Math.abs(e.touches[0].clientY - y0) + 6) return cancel();
     dy = Math.max(0, e.touches[0].clientY - y0);
     const p = $('#ptr'); if (!p) return;
     const d = Math.min(dy * 0.5, 90);
@@ -1223,16 +1229,34 @@ function openVoice(mode) {
       <button class="orb idle" id="vMic"><span class="core">${icon('mic')}</span></button>
       <div class="wave idle" id="vWave">${Array.from({ length: 16 }, (_, i) => `<i style="animation-delay:${(i % 8) * 0.09}s"></i>`).join('')}</div>
       <div class="transcript ph" id="vText">تكلّم الحين… أنا أسمعك</div>
+      <input class="input v-q" id="vQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="كلامك يظهر هنا وتقدر تعدّله" aria-label="نص البحث" hidden>
       <p class="vstatus" id="vStatus"></p>
       <button class="btn lime block" id="vDone">تم</button>
       <p class="hint" style="margin-top:14px;text-align:start">أو جرّب مثال:</p>
       <div class="examples" id="vEx"></div>
     </div>`, {
     onMount(sheet) {
-      const vText = $('#vText', sheet), vStatus = $('#vStatus', sheet), vWave = $('#vWave', sheet), vMic = $('#vMic', sheet);
+      const vText = $('#vText', sheet), vStatus = $('#vStatus', sheet), vWave = $('#vWave', sheet), vMic = $('#vMic', sheet), vQ = $('#vQ', sheet), vDone = $('#vDone', sheet);
       const setIdle = idle => { vWave.classList.toggle('idle', idle); vMic.classList.toggle('idle', idle); vMic.classList.toggle('live', !idle); };
+      // search: the words go into an editable field and nothing opens until «بحث» is tapped (publish/assistant keep their flow)
+      const isSearch = () => vmode !== 'publish' && vmode !== 'assistant';
+      const syncMode = () => {
+        vQ.hidden = !isSearch(); vText.hidden = isSearch();
+        vDone.innerHTML = isSearch() ? `${icon('search', 'sm')} بحث` : 'تم';
+        vDone.disabled = isSearch() && !vQ.value.trim();
+      };
+      const show = text => { transcript = text; if (isSearch()) { vQ.value = text; vDone.disabled = !text.trim(); } else { vText.classList.remove('ph'); vText.textContent = text; } };
+      // one way to stop listening: abort + stop, drop the handlers and the reference, close every mic track, reset the button
+      let iv = 0;
+      const killRec = () => {
+        clearInterval(iv);
+        const r = rec; rec = null;
+        if (r) { r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch { } try { r.stop(); } catch { } }
+        window.souqMicKill?.(true);
+        setIdle(true);
+      };
       const renderEx = () => { $('#vEx', sheet).innerHTML = examples().map(e => `<button class="example" data-ex="${esc(e)}">💬 ${esc(e)}</button>`).join(''); };
-      renderEx();
+      renderEx(); syncMode();
       sheet.addEventListener('click', e => {
         const b = e.target.closest('[data-action="vmode"]');
         if (!b) return;
@@ -1241,35 +1265,48 @@ function openVoice(mode) {
         $$('[data-action="vmode"]', sheet).forEach(x => x.classList.toggle('on', x === b));
         layoutSegs(sheet);
         $('#vTitle', sheet).textContent = title();
-        renderEx();
+        renderEx(); syncMode();
       }, true);
       const simulate = text => {
-        try { rec?.abort(); } catch { }
-        setIdle(false); vText.classList.remove('ph');
+        killRec();
+        setIdle(false);
         const words = text.split(' '); let i = 0;
-        const iv = setInterval(() => {
-          vText.textContent = words.slice(0, ++i).join(' ');
-          if (i >= words.length) { clearInterval(iv); setIdle(true); setTimeout(() => finish(text), 420); }
+        iv = setInterval(() => {
+          show(words.slice(0, ++i).join(' '));
+          if (i >= words.length) { clearInterval(iv); setIdle(true); if (!isSearch()) setTimeout(() => finish(text), 420); }
         }, 130);
       };
       $('#vEx', sheet).addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) simulate(b.dataset.ex); });
-      $('#vDone', sheet).addEventListener('click', () => { try { rec?.stop(); } catch { } finish(transcript); });
+      const go = () => { const text = isSearch() ? vQ.value : transcript; killRec(); finish(text); };
+      vDone.addEventListener('click', () => { if (!vDone.disabled) go(); });
+      // touching the field to edit stops listening, so the words stay put
+      vQ.addEventListener('pointerdown', () => { if (rec) { killRec(); vStatus.textContent = 'عدّل النص واضغط «بحث»'; } });
+      vQ.addEventListener('input', () => { transcript = vQ.value; vDone.disabled = !vQ.value.trim(); });
+      vQ.addEventListener('keydown', e => { if (e.key === 'Enter' && vQ.value.trim()) { e.preventDefault(); go(); } });
       const start = () => {
         if (!SR) { setIdle(true); vText.textContent = 'التعرّف الصوتي غير مدعوم في هذا المتصفح'; vStatus.textContent = 'اضغط أي مثال تحت لمحاكاة التسجيل 👇 (الصوت الحقيقي يعمل في Chrome و Edge)'; return; }
-        rec = new SR();
-        rec.lang = IS_EN ? 'en-US' : 'ar-SA'; rec.interimResults = true; rec.continuous = false;
-        rec.onresult = e => { transcript = [...e.results].map(r => r[0].transcript).join(' '); vText.classList.remove('ph'); vText.textContent = transcript; };
-        rec.onerror = e => {
-          setIdle(true);
+        killRec();
+        const r = rec = new SR();
+        r.lang = IS_EN ? 'en-US' : 'ar-SA'; r.interimResults = true; r.continuous = false;
+        r.onresult = e => { if (rec === r) show([...e.results].map(x => x[0].transcript).join(' ')); };
+        r.onerror = e => {
+          if (rec !== r) return;
+          killRec();
           vStatus.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'الميكروفون غير مسموح — فعّل الإذن أو اختر مثالاً 👇'
             : e.error === 'no-speech' ? 'ما سمعت شي — اضغط المايك وجرّب مرة ثانية' : 'تعذّر التعرّف الصوتي — اختر مثالاً 👇';
         };
-        rec.onend = () => { setIdle(true); if (transcript && !done) setTimeout(() => finish(transcript), 450); };
-        try { rec.start(); setIdle(false); vStatus.textContent = '🎙️ يستمع… (عربي - السعودية)'; haptic(10); } catch { setIdle(true); }
+        r.onend = () => {
+          if (rec !== r) return;
+          killRec();
+          if (!transcript.trim()) return;
+          if (isSearch()) vStatus.textContent = 'تأكد من النص واضغط «بحث»';
+          else if (!done) setTimeout(() => finish(transcript), 450);
+        };
+        try { r.start(); setIdle(false); vStatus.textContent = '🎙️ يستمع… (عربي - السعودية)'; haptic(10); } catch { killRec(); }
       };
-      vMic.addEventListener('click', () => { if (!done) { transcript = ''; start(); } });
+      vMic.addEventListener('click', () => { if (done) return; if (rec) { killRec(); vStatus.textContent = ''; return; } transcript = ''; if (isSearch()) { vQ.value = ''; vDone.disabled = true; } start(); });
       start();
-      sheetCleanup = () => { done = true; try { rec?.abort(); } catch { } };
+      sheetCleanup = () => { done = true; killRec(); };
     },
   });
 }
@@ -1739,7 +1776,7 @@ function openLightbox(id, start = 0) {
   const up = e => {
     pts.delete(e.pointerId);
     const pull = parseFloat(lb.style.getPropertyValue('--pull')) || 0;
-    if (lb.classList.contains('pulling')) { lb.classList.remove('pulling'); lb.style.removeProperty('--pull'); if (pull > 120) return close(); }
+    if (lb.classList.contains('pulling')) { lb.classList.remove('pulling'); lb.style.removeProperty('--pull'); if (pull > 120 && e.type !== 'pointercancel') return close(); }
     if (z.s <= 1.02) reset();
     if (!pts.size) base = null;
   };
@@ -1815,6 +1852,9 @@ OVR.search = {
   },
 };
 
+// results quick-filter chip: selected = the solid «on» chip with ✓ (and ✕ to clear when `clear` names the action)
+const qChip = (on, attrs, ico, label, clear) => `<button class="chip sm q-chip ${on ? 'on' : ''}" ${attrs} aria-pressed="${on}">${on ? icon('check', 'xs') : ico ? icon(ico) : ''} ${label}${on && clear ? `<span class="x" data-action="${clear}" aria-label="إلغاء">✕</span>` : ''}</button>`;
+const cityLbl = c => c === 'المدينة' ? 'المدينة المنورة' : c; // the city «المدينة» must not read like the empty chip
 const SORTS = { auto: ['الأنسب', (a, b) => relScore(a) - relScore(b)], deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt], fresh: ['الأحدث نشراً', (a, b) => (b.createdAt || b.postedAt) - (a.createdAt || a.postedAt)] };
 const relScore = l => (l.price / l.market) + dist(l) / 25 - (isConfirmed(l) ? 0.08 : 0) - Math.min(l.views || 0, 400) / 4000;
 function filtersFromQuery(q) {
@@ -2010,12 +2050,13 @@ OVR.results = {
     if (f.age) chips.push(['age', '🗓️ ' + AGE_LBL[f.age]]);
     $('#rChips', o.el).innerHTML =
       chips.map(([k, t]) => `<button class="chip sm on" data-action="r-rm" data-k="${k}">${t}<span class="x">✕</span></button>`).join('') +
-      // quick filters: one «القريب» (same 30 km as the home page) and your city — one tap on, one tap off — then the order
-      `<button class="chip sm ${f.radius ? 'outline-lime' : ''}" data-action="r-near" aria-pressed="${!!f.radius}">${icon('target')} القريب</button>` +
-      `<button class="chip sm ${f.city ? 'outline-lime' : ''}" data-action="r-city" aria-pressed="${!!f.city}">${icon('pin')} ${f.city ? esc(f.city) : 'المدينة'}</button>` +
+      // quick filters: one «القريب» (same 30 km as the home page) and a city picker, then the order.
+      // Selected = solid lime with ✓ (same «on» look as the chips above); «القريب» and the city also get ✕ to clear.
+      qChip(!!f.radius, 'data-action="r-near"', 'target', 'القريب', 'r-near') +
+      qChip(!!f.city, 'data-action="r-city"', 'pin', f.city ? esc(cityLbl(f.city)) : 'المدينة', 'r-city-clear') +
       // the default order is already the newest, so «الأحدث» is on by default; «ترتيب» names only the other orders
-      `<button class="chip sm ${['auto', 'new', 'fresh'].includes(f.sort) ? 'outline-lime' : ''}" data-action="r-qsort" data-v="auto" aria-pressed="${['auto', 'new', 'fresh'].includes(f.sort)}">الأحدث</button>` +
-      `<button class="chip sm ${f.sort === 'cheap' ? 'outline-lime' : ''}" data-action="r-qsort" data-v="cheap" aria-pressed="${f.sort === 'cheap'}">الأقل سعراً</button>` +
+      qChip(['auto', 'new', 'fresh'].includes(f.sort), 'data-action="r-qsort" data-v="auto"', '', 'الأحدث') +
+      qChip(f.sort === 'cheap', 'data-action="r-qsort" data-v="cheap"', '', 'الأقل سعراً') +
       `<button class="chip sm" data-action="r-sort">${icon('sliders')} ${['auto', 'new', 'fresh', 'cheap'].includes(f.sort) ? 'ترتيب' : SORTS[f.sort]?.[0] || 'ترتيب'}</button>`;
     $('#rCount', o.el).innerHTML = `${res.length} <span>نتيجة</span>`;
     { const n = filterCount(f), fb = $('#rFilt', o.el); if (fb) fb.dataset.n = n || ''; }
@@ -2382,11 +2423,25 @@ const ACTIONS = {
     if (f.radius) { f.radius = 0; if (f.sort === 'near') f.sort = 'auto'; } else { f.radius = NEAR_KM; f.city = f.hood = null; if (f.sort === 'auto') f.sort = 'near'; }
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
+  // «المدينة» opens a picker: «كل المدن» + every city that has results for this search (yours first), with counts
   'r-city': () => {
-    const o = curOv('results'), f = o.data.f;
-    if (f.city) f.city = null; else { f.city = cityOf(S.hood); f.radius = 0; f.hood = null; if (f.sort === 'near') f.sort = 'auto'; }
-    o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
+    const o = curOv('results'); if (!o) return;
+    const f = o.data.f, mine = cityOf(S.hood), pool = applyFilters({ ...f, city: null, hood: null, radius: 0 }), n = {};
+    pool.forEach(l => { const c = cityOf(l.hood); if (c) n[c] = (n[c] || 0) + 1; });
+    const cities = Object.keys(n).sort((a, b) => (b === mine) - (a === mine) || n[b] - n[a]);
+    if (mine && !n[mine]) cities.unshift(mine);
+    const row = (v, ico, t, sub) => `<button type="button" class="opt sort-opt ${(f.city || '') === v ? 'on' : ''}" data-action="r-city-set" data-v="${esc(v)}" aria-pressed="${(f.city || '') === v}"><span class="e">${ico}</span><span><b>${t}</b><span>${sub}</span></span><span class="rg-radio ${(f.city || '') === v ? 'on' : ''}"></span></button>`;
+    openSheet(`<div class="sh-head"><h3>اختر المدينة</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+      <div class="sort-list">${row('', '🇸🇦', 'كل المدن', `${pool.length} نتيجة`)}${cities.map(c => row(c, icon('pin', 'sm'), esc(cityLbl(c)), `${n[c] || 0} نتيجة${c === mine ? ' · مدينتك' : ''}`)).join('')}</div>`);
   },
+  'r-city-set': d => {
+    const o = curOv('results'); if (!o) return;
+    const f = o.data.f;
+    f.city = d.v || null;
+    if (f.city) { f.radius = 0; f.hood = null; if (f.sort === 'near') f.sort = 'auto'; }
+    o.data.saved = false; closeSheet(); haptic(5); OVR.results.refresh(o, true);
+  },
+  'r-city-clear': () => { const o = curOv('results'); if (!o) return; o.data.f.city = null; o.data.saved = false; OVR.results.refresh(o, true); haptic(5); },
   // «الأحدث» / «الأقل سعراً» pick the order; tapping «الأقل سعراً» again goes back to the newest
   'r-qsort': d => {
     const o = curOv('results'), f = o.data.f;

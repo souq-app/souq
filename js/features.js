@@ -972,6 +972,7 @@ function bindSwipeReply(o) {
   th.addEventListener('pointerdown', e => {
     const m = e.target.closest('.msg[data-m]');
     if (!m || e.target.closest('.vbtn, .m-quote') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.clientX < 24 || e.clientX > innerWidth - 24) return; // the screen edges belong to Safari's back swipe
     st = { m, x: e.clientX, y: e.clientY, dx: 0, lock: null };
   });
   th.addEventListener('pointermove', e => {
@@ -992,11 +993,11 @@ function bindSwipeReply(o) {
     if (ready && !st.m.classList.contains('sw-ready')) haptic(10);
     st.m.classList.toggle('sw-ready', ready);
   });
-  const end = () => {
+  const end = e => {
     if (!st) return;
     const { m, dx, lock } = st; st = null;
     reset(m);
-    if (lock !== 'x') return;
+    if (lock !== 'x' || e?.type === 'pointercancel') return; // a cancelled swipe never starts a reply
     o.swiped = Date.now();
     if (dx >= TH) { o.replyTo = m.dataset.m; o.editing = null; chatBar(o); focusComposer(o); }
   };

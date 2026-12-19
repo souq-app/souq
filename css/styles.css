@@ -3123,3 +3123,13 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
   #sheet-root.in .sheet { opacity: 1; transform: translateY(var(--drag, 0px)); }
   .sheet-bd { transition: opacity .2s linear !important; }
 }
+/* results quick filters: a selected chip is unmistakable — solid lime, bold text, ✓, and a ✕ to clear */
+.chip.q-chip { gap: 5px; flex: none; white-space: nowrap; }
+.chip.q-chip.on { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); font-weight: 700; box-shadow: 0 0 0 1px var(--lime) inset; }
+.chip.q-chip.on .i { stroke: currentColor; }
+.chip.q-chip .x { margin-inline-start: 4px; }
+/* voice search: the words land in an editable field; nothing opens until «بحث» */
+.voice .v-q { margin: 4px 0 6px; text-align: center; font-size: 17px; font-weight: 600; }
+.voice #vDone:disabled { opacity: .45; }
+/* every inner screen's way back is an easy tap (search «إلغاء», compare-pick ✕ were ~34px) */
+.h2-srow .h2-cancel, .cp-mode [data-action="back"] { min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; }

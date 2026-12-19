@@ -254,28 +254,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
 /* ── 7) المايك ينطفي لما تطلع من التطبيق أو تقفل الشاشة ── */
 (() => {
-  const recs = new Set(), streams = new Set();
-  const wrapSR = name => {
-    const SR = window[name]; if (!SR) return;
-    // الآيفون يخلي المايك محجوز (النقطة البرتقالية) حتى بعد ما ينتهي التعرّف، لين ينلغي صراحة
-    const kill = r => { try { r.abort(); } catch { } };
-    const W = function (...a) {
-      const r = new SR(...a); recs.add(r);
-      r.addEventListener?.('end', () => { setTimeout(() => kill(r), 60); recs.delete(r); });
-      r.addEventListener?.('error', () => setTimeout(() => kill(r), 60));
-      r.addEventListener?.('result', e => { if ([...e.results].some(x => x.isFinal)) setTimeout(() => kill(r), 1500); });
-      const st = r.stop?.bind(r); if (st) r.stop = () => { try { st(); } catch { } setTimeout(() => kill(r), 900); };
-      return r;
-    };
-    W.prototype = SR.prototype;
-    window[name] = W;
-  };
-  wrapSR('SpeechRecognition'); wrapSR('webkitSpeechRecognition');
-  const gum = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
-  if (gum) navigator.mediaDevices.getUserMedia = async c => { const s = await gum(c); streams.add(s); return s; };
+  // the recognizers and mic streams are tracked once, in fixes.js (souqMicKill) — no second wrapper here
   const stopAll = () => {
-    recs.forEach(r => { try { r.abort(); } catch { } }); recs.clear();
-    streams.forEach(s => s.getTracks().forEach(t => { try { t.stop(); } catch { } })); streams.clear();
+    window.souqMicKill?.(true);
     try { if (typeof rec !== 'undefined' && rec.mr && rec.mr.state !== 'inactive') rec.mr.stop(); } catch { }
     if ($('#sheet-root .voice')) closeSheet(true);
   };
@@ -284,12 +265,7 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('pagehide', stopAll);
   window.addEventListener('blur', () => { if (document.hidden) stopAll(); });
   // حارس: إذا نافذة الصوت مسكّرة وما فيه تسجيل تعليق صوتي، ما يبقى أي مايك شغال
-  setInterval(() => {
-    if ($('#sheet-root .voice')) return;
-    if (typeof rec !== 'undefined' && rec.mr && rec.mr.state === 'recording') return;
-    if (recs.size) { recs.forEach(r => { try { r.abort(); } catch { } }); recs.clear(); }
-    streams.forEach(s => { if (s.getTracks().some(t => t.readyState === 'live')) { s.getTracks().forEach(t => { try { t.stop(); } catch { } }); } streams.delete(s); });
-  }, 1500);
+  setInterval(() => window.souqMicKill?.(), 1500); // keeps the mic while the voice sheet is open or a voice comment records
 })();
 
 /* ── 8) كل خانة «الحي» في التطبيق تفتح نفس منتقي الحي: بحث + «استخدم موقعي الحالي» ── */

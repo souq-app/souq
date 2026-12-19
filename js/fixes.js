@@ -46,14 +46,13 @@
   const noteRec = () => typeof rec !== 'undefined' && rec.mr && rec.mr.state === 'recording';
   window.souqMicKill = (force = false) => {
     if (!force && voiceOpen()) return;
-    RECS.forEach(r => { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch { } }); RECS.clear();
+    RECS.forEach(r => { r.onresult = r.onend = r.onerror = null; try { r.abort(); } catch { } try { r.stop(); } catch { } }); RECS.clear();
     if (!force && noteRec()) return;
     STREAMS.forEach(s => s.getTracks().forEach(t => { try { t.stop(); } catch { } })); STREAMS.clear();
   };
   const gum2 = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
   if (gum2) navigator.mediaDevices.getUserMedia = async c => { const s = await gum2(c); STREAMS.add(s); return s; };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) window.souqMicKill(true); });
-  window.addEventListener('pagehide', () => window.souqMicKill(true));
+  // background / leaving the page: smart.js «souqStopMic» calls souqMicKill(true) (one listener, not two)
   ['SpeechRecognition', 'webkitSpeechRecognition'].forEach(n => {
     const SR = window[n]; if (!SR) return;
     const W = function (...a) {
@@ -1443,7 +1442,18 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         When the browser already animated its own snapshot, our page closes instantly (no second animation). */
   window.__navV2 = true;
   let navDepth = history.state?.souq ?? (navGuard ? 1 : 0); // batch 1: after a refresh the open ad is already one entry deep
-  const want = () => stack.length + (sheetOn ? 1 : 0);
+  // one history step per open layer: pages, a sheet, the photo viewer, and the assistant screen (a tab with no tab-bar
+  // button, opened from home) — so Safari's back swipe closes it instead of leaving the app
+  const lbOpen = () => !!document.querySelector('#app > .lightbox.in');
+  const asOpen = () => ui.tab === 'assistant';
+  const want = () => stack.length + (sheetOn ? 1 : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0);
+  const closeTop = () => {
+    const lb = document.querySelector('#app > .lightbox.in');
+    if (lb) { lb.querySelector('[data-lb="close"]')?.click(); lb.remove(); return; }
+    if (sheetOn) return closeSheet(true);
+    if (stack.length) return pop();
+    if (asOpen()) { if (ACTIONS['as-back']) ACTIONS['as-back'](); else setTab('home'); }
+  };
   // The browser's own history.state is the source of truth (a counter kept on the side drifted and left
   // a stale entry, so one back press did nothing). Duplicate entries converge: we keep stepping back until in step.
   navSync = function () {
@@ -1477,7 +1487,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     }
     const idx = e.state?.souq || 0, was = navDepth;
     navDepth = idx;
-    if (want() > idx) NOANIM(() => { let g = 12; while (want() > idx && g--) { if (sheetOn) closeSheet(true); else if (stack.length) pop(); } });
+    if (want() > idx) NOANIM(() => { let g = 12; while (want() > idx && g--) closeTop(); });
     // the legacy handler in wanted.js is disabled (__navV2), so exactly one page closes per back step
     if (idx < was && want() === idx) { setTimeout(() => dropForward(idx), 0); return; }
     setTimeout(navSync, 0);
@@ -2390,11 +2400,27 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const settle = () => {
     $$('#stack > .layer').forEach(el => {
       el.classList.remove('dragging'); el.style.transform = ''; el.style.filter = '';
-      if (el.classList.contains('overlay') && !el.classList.contains('in')) el.style.visibility = 'hidden';
+      // only a page that has left the stack (closing) is hidden — a page opened a moment ago has no «in» yet
+      if (el.classList.contains('overlay') && !stack.some(s => s.el === el)) el.style.visibility = 'hidden';
     });
     const root = $('#sheet-root');
-    if (!sheetOn && root.childElementCount) { root.replaceChildren(); root.className = ''; }
+    // a sheet still showing although it's closed: clear it (a sheet mid close-animation has no «in» and clears itself)
+    if (!sheetOn && root.classList.contains('in')) { root.replaceChildren(); root.className = ''; }
+    // scrolling and touch come back: no leftover pull-to-refresh spinner or inline scroll lock
+    const p = $('#ptr'); if (p) { p.style.transform = ''; p.style.opacity = 0; }
+    [baseEl(), ...$$('#stack > .layer')].forEach(el => { if (el.style.overflow) el.style.overflow = ''; if (el.style.touchAction) el.style.touchAction = ''; });
   };
   window.addEventListener('popstate', () => setTimeout(settle, 0), true);
   window.addEventListener('pageshow', e => { if (e.persisted) settle(); }); // back from WhatsApp/phone: Safari's page cache
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(); });
+  // 4) the assistant screen and the photo viewer take a history step too (see want() in round 32)
+  const _st = setTab;
+  setTab = function () { const r = _st.apply(this, arguments); navLater(); return r; };
+  const _lb = openLightbox;
+  openLightbox = function () {
+    const r = _lb.apply(this, arguments);
+    const lb = $$('#app > .lightbox').at(-1);
+    if (lb) { new MutationObserver(navLater).observe(lb, { attributes: true, attributeFilter: ['class'] }); setTimeout(navLater, 60); }
+    return r;
+  };
 }, 0));
