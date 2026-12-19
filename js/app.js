@@ -964,7 +964,7 @@ function renderAdd() {
       ${row('desc', 'text', 'الوصف', esc(d.desc))}
       ${row('cat', 'tag', 'القسم', d.cat ? catById(d.cat).name : '')}
       ${taxoOf(d.cat) ? row('brand', 'tag', taxoOf(d.cat).level1, d.brand ? esc(brandName(d.cat, d.brand)) : '') + (d.brand ? row('model', 'tag', taxoOf(d.cat).level2, d.model ? esc(modelName(d.cat, d.brand, d.model)) : '') : '') + (taxoOf(d.cat).years ? row('year', 'clock', 'سنة الصنع', d.year ? String(d.year) : '', 'num') : '') : ''}
-      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'}` : '', 'price-v num')}
+      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'}` : '', 'price-v num')}
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('hood', 'pin', 'الحي', hoodLabel(d.hood))}
@@ -1027,13 +1027,8 @@ function openFieldEditor(f) {
     body = `<form data-form="field" data-f="price" class="price-sh">
       <div class="money"><input class="input num" name="v" type="text" inputmode="numeric" autocomplete="off" data-money value="${d.price ? fmt(d.price) : ''}" placeholder="مثال: 2,500" id="fPrice"><span>ر.س</span></div>
       <p class="ps-lab">طريقة البيع</p>
-      ${segHTML('ptype', [['fixed', 'سعر نهائي'], ['negotiable', 'يقبل السوم']], d.priceType, 'ptype')}
+      ${segHTML('ptype', [['fixed', 'سعر نهائي'], ['negotiable', 'قابل للسوم']], d.priceType, 'ptype')}
       <p class="hint ps-why" id="ptHint">${neg ? 'المشترين يقدرون يرسلون لك سومهم، وأنت تقرر.' : 'المشتري يشوف السعر ثابت، وما يطلع له زر السوم.'}</p>
-      <div id="minBox" ${neg ? '' : 'hidden'}>
-        <label class="ps-lab" for="fMin">أقل سوم تقبله <small>(اختياري)</small></label>
-        <div class="money"><input class="input num" id="fMin" name="min" type="text" inputmode="numeric" autocomplete="off" data-money value="${d.minOffer ? fmt(d.minOffer) : ''}" placeholder="بدون حد"><span>ر.س</span></div>
-        <p class="hint">ما يشوفه أحد. لو أحد سام أقل منه نقول له بأدب إن سومه أقل من اللي تقبله، ويقدر يسوم من جديد، وأنت ما يوصلك شي.</p>
-      </div>
       <input type="hidden" name="pt" value="${d.priceType}">
       <div id="fFair" style="margin-top:12px"></div>
       <button class="btn lime block" style="margin-top:14px">حفظ</button></form>`;
@@ -1099,15 +1094,14 @@ function applyField(f, v, extra = {}) {
   if (f === 'price') {
     d.price = moneyVal(v);
     if (extra.pt) d.priceType = extra.pt === 'negotiable' ? 'negotiable' : 'fixed';
-    const mn = moneyVal(extra.min);
-    d.minOffer = d.priceType === 'negotiable' && mn && (!d.price || mn < d.price) ? mn : '';
+    d.minOffer = ''; // pricing is only «سعر نهائي» or «قابل للسوم» — no minimum offer
   }
   else if (f === 'orig') d.origPrice = moneyVal(v);
   else if (f === 'cat') { if (d.cat !== v) { d.brand = d.model = d.year = null; } d.cat = v; }
   else if (f === 'brand') { if (d.brand !== v) d.model = null; d.brand = v; }
   else if (f === 'year') d.year = +v || null;
   else if (f === 'cond') d.condition = v;
-  else if (f === 'ptype') { d.priceType = v; if (v === 'negotiable') d.minOffer = +extra.min || Math.round((d.price || 0) * 0.92 / 50) * 50; }
+  else if (f === 'ptype') { d.priceType = v; d.minOffer = ''; }
   else d[f] = v;
   // A clear title picks the section for you (still a suggestion: the row flashes and stays editable).
   const got = f === 'title' && window.fillFromTitle ? fillFromTitle(d) : [];
@@ -1174,11 +1168,7 @@ function publish() {
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
   if (!d.condition) d.condition = 'مستعمل';
-  let minOffer = null;
-  if (d.priceType === 'negotiable') {
-    minOffer = d.minOffer ? +d.minOffer : null; // no minimum unless the seller set one (no silent 90% floor)
-    if (minOffer && d.price && minOffer >= d.price) return toast('أقل سوم لازم يكون أقل من سعرك');
-  }
+  const minOffer = null; // no minimum offer: an ad is «سعر نهائي» or «قابل للسوم»
   const c = HOODS[d.hood];
   const market = draftMarket(d) || null; // no estimate = no badge (never pretend the asking price is the market)
   const emoji = d.cat === 'furniture' ? (/سرير|نوم/.test(d.title) ? '🛏️' : /طاول|كرسي|مكتب/.test(d.title) ? '🪑' : '🛋️') : catById(d.cat).emoji;
@@ -1569,7 +1559,7 @@ function mineHTML(l) {
   return `<div class="mine">
     <div class="mine-top" data-action="open" data-id="${l.id}">${mediaHTML(l)}
       <div class="row-b"><h3 style="font-size:14px">${esc(l.title)}</h3>
-        <div class="price num">${fmt(l.price)} ${SAR} <small style="color:var(--muted)">· ${l.priceType === 'negotiable' ? 'على السوم' : 'نهائي'}</small></div>
+        <div class="price num">${fmt(l.price)} ${SAR} <small style="color:var(--muted)">· ${l.priceType === 'negotiable' ? 'قابل للسوم' : 'نهائي'}</small></div>
         <div class="meta">${icon('eye', 'xs')} <span class="num" data-views="${l.id}">${l.views || 0}</span> مشاهدة · ${timeAgo(l.postedAt)} ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}</div></div>
     </div>
     ${l.status === 'active' ? `<div class="mine-actions">
@@ -1664,7 +1654,7 @@ OVR.details = {
               ${extraSpecs(l).map(([k, v]) => spec(k, esc(v))).join('')}
               ${origPriceSpec(l)}
               ${spec('الفئة', c.name)}
-              ${spec('التسعير', l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي')}
+              ${spec('التسعير', l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي')}
               ${!l.market ? '' : spec('<button class="exp-plain" data-action="explain" data-k="fairrange">السعر العادل ⓘ</button>', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
               <button class="spec link-row" data-action="nearby" data-focus="${l.id}"><span>الموقع</span><b>حي ${l.hood} ${icon('chevL', 'xs')}</b></button>
             </div>
@@ -1810,7 +1800,7 @@ function openOfferSheet(id) {
   const l = findL(id);
   const opts = [0.9, 0.93, 0.96].map(p => Math.round(l.price * p / 50) * 50);
   openSheet(`<h3>🤝 قدّم سومك</h3>
-    <p class="sub">السعر المطلوب <span class="num">${fmt(l.price)}</span> ر.س — البائع حدّد أقل سوم يقبله (سري).</p>
+    <p class="sub">السعر المطلوب <span class="num">${fmt(l.price)}</span> ر.س — اكتب سومك ويوصل للبائع، وهو يقرر.</p>
     <form data-form="offer" data-id="${l.id}">
       <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" required value="${opts[1]}"><span>ر.س</span></div></div>
       <div class="wrap-opts" style="margin-bottom:14px">${opts.map(v => `<button type="button" class="chip sm" data-set="${v}"><span class="num">${fmt(v)}</span></button>`).join('')}</div>
@@ -1823,8 +1813,7 @@ function submitOffer(id, v) {
   const l = findL(id);
   if (!v) return;
   closeSheet();
-  if (l.minOffer && v < l.minOffer) return toast('سومك تحت الحد اللي حطه البائع، جرّب رقم أعلى');
-  toast('✅ سومك ضمن المقبول — أرسلناه للبائع');
+  toast('✅ أرسلنا سومك للبائع');
   startChat(id);
   setTimeout(() => { const o = stack.at(-1); if (o?.type === 'chat') OVR.chat.send(o, `أسوم بـ ${fmt(v)} ريال`); }, 500);
 }
@@ -1941,7 +1930,7 @@ function openFilterSheet(base, opts = {}) {
       </div>
       ${grp('حالة السلعة', 'cond', [[null, 'الكل'], ...CONDITIONS.map(c => [c, c])])}
       ${grp('تاريخ النشر', 'age', [[null, 'أي وقت'], ...Object.entries(AGE_LBL)])}
-      ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 على السوم']])}
+      ${grp('طريقة التسعير', 'ptype', [[null, 'الكل'], ['fixed', '🔒 سعر نهائي'], ['negotiable', '🤝 قابل للسوم']])}
       <div class="f-grp"><div class="set-card">
         <div class="set-row"><span class="sb"><b>سعر لقطة فقط 🔥</b></span><button type="button" class="switch ${f.deals ? 'on' : ''}" data-fsw="deals" role="switch" aria-checked="${f.deals}" aria-label="أسعار اللقطة فقط"></button></div>
       </div></div>
@@ -2064,7 +2053,7 @@ OVR.results = {
     if (f.hood) chips.push(['hood', `حي ${f.hood}`]);
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
     if (f.cond) chips.push(['cond', esc(f.cond)]);
-    if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 على السوم' : '🔒 سعر نهائي']);
+    if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 قابل للسوم' : '🔒 سعر نهائي']);
     if (f.confirmed) chips.push(['confirmed', 'موجود للحين']);
     if (f.deals) chips.push(['deals', '🔥 لقطة']);
     if (f.age) chips.push(['age', '🗓️ ' + AGE_LBL[f.age]]);

@@ -22,13 +22,13 @@ function openPublishReview() {
       ${d.photos[0] ? `<img src="${d.photos[0]}" alt="">` : `<div class="pv-ph">${c.emoji || '📦'}</div>`}
       <div class="pv-b"><b>${esc(d.title)}</b>
         <div class="pv-price num">${fmt(+d.price)} <small>ر.س</small></div>
-        <div class="pv-meta">${neg ? '🤝 على السوم' : '🔒 سعر نهائي'}</div></div>
+        <div class="pv-meta">${neg ? '🤝 قابل للسوم' : '🔒 سعر نهائي'}</div></div>
     </div>
     <div class="pv-rows">
       ${row('القسم', `${c.emoji || ''} ${c.name}`)}
       ${(() => { const x = detectTaxo(d.cat, d.title + ' ' + (d.desc || '')); return extraSpecs({ ...d, brand: d.brand || x.brand, model: d.model || x.model, year: d.year || x.year, title: d.title, desc: d.desc || '' }).map(([k, v]) => row(k, esc(v))).join(''); })()}
       ${row('الحالة', esc(d.condition || 'مستعمل'))}
-      ${row('طريقة التسعير', neg ? `على السوم${d.minOffer ? ` · أقل سوم <span class="num">${fmt(+d.minOffer)}</span> ر.س` : ''}` : 'سعر نهائي')}
+      ${row('طريقة التسعير', neg ? 'قابل للسوم' : 'سعر نهائي')}
       ${+d.origPrice > +d.price ? row('سعر الشراء الأصلي', `<span class="num">${fmt(+d.origPrice)}</span> ر.س`) : ''}
       ${(() => { const m = draftMarket(d); if (!m) return ''; const [a, b] = fairRange(m); return row('السعر العادل', `<span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س`); })()}
       ${row('الموقع', esc(hoodLabel(d.hood)))}
@@ -54,11 +54,7 @@ function startEditListing(id) {
 }
 function saveEdit(d) {
   const l = findL(d.editId); if (!l) { ui.draft = null; return renderAdd(); }
-  let minOffer = null;
-  if (d.priceType === 'negotiable') {
-    minOffer = d.minOffer ? +d.minOffer : null; // no hidden floor unless the seller sets one
-    if (minOffer > d.price) return toast('أقل سوم لازم يكون أقل من السعر');
-  }
+  const minOffer = null; // no minimum offer: «سعر نهائي» or «قابل للسوم» only (an old floor is cleared on save)
   const oldPrice = l.price;
   Object.assign(l, {
     title: d.title.trim(), cat: d.cat, price: +d.price, priceType: d.priceType, minOffer, condition: d.condition || l.condition,
@@ -195,7 +191,7 @@ compareHTML = function () {
     ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—'],
     ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`, wDist],
     ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${+l.seller.rating || '—'}</small>`, wRate],
-    ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
+    ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
     ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
     ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
   ];
@@ -622,15 +618,13 @@ openOfferSheet = function (id) {
   // الاقتراحات تبدأ من حد معقول (90% أو حد البائع أيهما أعلى) — كذا ما ترفض الاقتراحات الجاهزة
   // an offer must be BELOW the asking price: round down with a step that fits the price, never equal to it
   const step = p <= 300 ? 5 : p <= 2000 ? 10 : p <= 20000 ? 50 : p <= 200000 ? 500 : 1000, rd = v => Math.floor(v / step) * step;
-  const floor = l.minOffer && l.minOffer < p ? l.minOffer : 0;
-  const opts = [...new Set([0.9, 0.94, 0.97].map(k => Math.max(rd(p * k), floor ? Math.ceil(floor / step) * step : 0)))].filter(v => v > 0 && v < p);
-  const left = OFFER_TRIES - tr.n;
+  // no minimum offer any more: quick picks are simply 90% / 94% / 97% of the asking price
+  const opts = [...new Set([0.9, 0.94, 0.97].map(k => rd(p * k)))].filter(v => v > 0 && v < p);
   openSheet(`<h3>🤝 قدّم سومك</h3>
-    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س${floor ? '. البائع حاط حد أدنى للسوم، لو سومك تحته نقول لك وش أقل رقم يقبله' : ''}</p>
+    <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س — سومك يوصل للبائع وهو يقرر.</p>
     <form data-form="offer" data-id="${l.id}">
       <div class="field"><div class="money"><input class="input" name="v" type="number" inputmode="numeric" min="1" max="${p - 1}" required value="${opts[1] ?? opts[0] ?? ''}"><span>ر.س</span></div></div>
       <div class="wrap-opts" style="margin-bottom:10px">${opts.map(v => `<button type="button" class="chip sm" data-set="${v}"><span class="num">${fmt(v)}</span></button>`).join('')}</div>
-      <p class="f-note" style="margin:0 0 12px">${left === 1 ? 'باقي لك محاولة وحدة اليوم' : `باقي لك <span class="num">${left}</span> محاولات اليوم`}</p>
       <button class="btn lime block">إرسال السوم للبائع</button>
     </form>`, {
     onMount(sh) { $$('[data-set]', sh).forEach(b => b.addEventListener('click', () => { $('input[name=v]', sh).value = b.dataset.set; $$('[data-set]', sh).forEach(x => x.classList.toggle('on', x === b)); haptic(5); })); },
@@ -643,17 +637,8 @@ submitOffer = function (id, v) {
   if (v >= l.price) return toast('هذا السعر المطلوب نفسه، مو سوم — اكتب رقم أقل أو راسل البائع وتشتري بالسعر');
   const tr = offerTries(id);
   if (tr.n >= OFFER_TRIES) { closeSheet(true); return openOfferSheet(id); }
-  if (l.minOffer && v < l.minOffer) {
-    // no guessing game: one honest try, then we tell the buyer where the seller starts (rounded up) with a one-tap offer
-    S.offerTries[id] = { n: tr.n + 1, t: tr.t }; save();
-    const p = l.price, step = p <= 300 ? 5 : p <= 2000 ? 10 : p <= 20000 ? 50 : p <= 200000 ? 500 : 1000;
-    const from = Math.min(Math.ceil(l.minOffer / step) * step, p - 1);
-    return openSheet(`<div class="resume-sh"><div class="sold-hero">🤝</div><h3>البائع يقبل السوم من <span class="num">${fmt(from)}</span> ر.س</h3>
-      <p class="sub" style="text-align:center">سومك <span class="num">${fmt(v)}</span> أقل من الحد اللي حطه. تقدر تسوم بهالرقم أو أعلى منه، والسعر المطلوب <span class="num">${fmt(p)}</span></p>
-      <div class="btn-col"><button class="btn lime block big" data-action="offer-at" data-id="${id}" data-v="${from}">سوم بـ <span class="num">${fmt(from)}</span> ر.س</button>
-      <button class="btn block" data-action="offer" data-id="${id}">اكتب رقم ثاني</button></div></div>`);
-  }
-  else if (S.offerTries) delete S.offerTries[id];
+  // no minimum offer: every offer below the asking price goes straight to the seller
+  if (S.offerTries) delete S.offerTries[id];
   _submitOffer(id, v);
 };
 
@@ -757,8 +742,6 @@ document.addEventListener('submit', e => {
     // Empty is fine while editing (publishing asks for the price once, clearly). Only an absurd number is stopped.
     const v = moneyVal(f.v?.value);
     if (v && v > LIMITS.maxPrice) return stop('السعر كبير مرة، تأكد منه (الحد 100 مليون)');
-    const mn = moneyVal(f.min?.value);
-    if (f.dataset.f === 'price' && mn && v && mn >= v && f.pt?.value === 'negotiable') return stop('أقل سوم لازم يكون أقل من سعرك');
   }
   if (f.matches?.('form[data-form="req-new"]') && f.max && !f.max.disabled && f.max.value) {
     const v = +f.max.value; if (!(v >= 1 && v <= LIMITS.maxPrice)) return stop('الميزانية لازم تكون بين 1 و 100 مليون');

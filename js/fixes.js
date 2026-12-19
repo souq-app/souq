@@ -1310,7 +1310,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—', wYear],
       ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم<br><small>${esc(l.hood || '')}</small>`, wDist],
       ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${+l.seller?.rating || '—'}</small>`, wRate],
-      ['السوم', l => l.priceType === 'negotiable' ? 'يقبل السوم' : 'سعر نهائي'],
+      ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
       ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
       ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
     ].filter(([k, fn]) => L.some(l => { const v = fn(l); return v && v !== '—'; }));
