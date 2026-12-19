@@ -1553,7 +1553,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
 
   /* 4) WhatsApp: on phones open the WhatsApp app itself (no Business prompt, no stuck web page) */
-  if (matchMedia('(pointer:coarse)').matches) document.addEventListener('click', e => {
+  // iPhone/iPad: never replace the wa.me link — Safari opens WhatsApp from the real link tap (universal link);
+  // whatsapp:// failed silently there, and the 1.6 s window.open fallback ran outside the tap, so Safari blocked it
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (matchMedia('(pointer:coarse)').matches && !isIOS) document.addEventListener('click', e => {
     const a = e.target.closest?.('a[href*="wa.me/"]'); if (!a || e.defaultPrevented) return;
     let u; try { u = new URL(a.href); } catch { return; }
     const phone = u.pathname.replace(/\D/g, ''), text = u.searchParams.get('text') || '';
@@ -2109,9 +2112,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       <div class="add-pick">
         ${row('chat', 'chat', 'محادثة داخل سوق', 'الأكثر أماناً، ومحفوظة عندك')}
         ${call ? row('call', 'phone', 'اتصال', 'يتصل على رقم البائع') : ''}
-        ${wa ? row('wa', 'wa', 'واتساب', 'يفتح واتساب برسالة جاهزة عن الإعلان') : ''}
+        ${wa ? (wa.tagName === 'A'
+          // a real link the user taps (not a hidden one clicked by code): iPhone opens WhatsApp from a real tap only
+          ? `<a class="opt" href="${esc(wa.href)}" target="_blank" rel="noopener" data-wa-pick><span class="e">${icon('wa')}</span><span><b>واتساب</b><span>يفتح واتساب برسالة جاهزة عن الإعلان</span></span>${icon('chev', 'xs')}</a>`
+          : row('wa', 'wa', 'واتساب', 'يفتح واتساب برسالة جاهزة عن الإعلان')) : ''}
       </div>
-      ${call || wa ? '' : '<p class="f-note">البائع اختار التواصل بالمحادثة بس</p>'}`);
+      ${call || wa ? '' : '<p class="f-note">البائع اختار التواصل بالمحادثة بس</p>'}`, {
+      onMount: sh => $('[data-wa-pick]', sh)?.addEventListener('click', () => setTimeout(() => closeSheet(true), 400)),
+    });
   };
   ACTIONS['contact-pick'] = d => {
     const inner = stack.at(-1)?.el.querySelector('.inner'); if (!inner) return closeSheet(true);
