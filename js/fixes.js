@@ -2348,3 +2348,53 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return _rm({ ...r, cat: cat || r.cat }, l);
   };
 }
+
+/* batch 1 (Safari iOS): a sheet (e.g. «تواصل») closes on its own — never together with the back swipe —
+   and nothing is left behind after a close or a back step: no drag offset, no dim, no page shadow at the edge */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const EDGE = 24; // Safari's own back-swipe zone at both screen sides
+  // 1) the sheet drag is vertical only: a sideways or edge swipe never moves the sheet, so it can't run with the back swipe
+  const _drag = enableSheetDrag;
+  enableSheetDrag = function (sheet) {
+    const r = _drag.apply(this, arguments);
+    let x0 = null, y0 = 0, horiz = false;
+    const reset = () => { sheet.classList.remove('dragging'); sheet.style.setProperty('--drag', '0px'); const bd = $('#sheet-root .sheet-bd'); if (bd) bd.style.opacity = ''; };
+    const down = (x, y, e) => {
+      horiz = false; x0 = x; y0 = y;
+      if (x < EDGE || x > innerWidth - EDGE) { horiz = true; e.stopPropagation(); } // an edge touch belongs to the back swipe
+    };
+    const move = (x, y, e) => {
+      if (x0 == null) return;
+      if (!horiz && Math.abs(x - x0) > 6 && Math.abs(x - x0) > Math.abs(y - y0)) { horiz = true; reset(); }
+      if (horiz) e.stopPropagation();
+    };
+    const up = () => { if (horiz) reset(); x0 = null; };
+    sheet.addEventListener('touchstart', e => down(e.touches[0].clientX, e.touches[0].clientY, e), { capture: true, passive: true });
+    sheet.addEventListener('touchmove', e => move(e.touches[0].clientX, e.touches[0].clientY, e), { capture: true, passive: true });
+    sheet.addEventListener('touchend', up, true); sheet.addEventListener('touchcancel', up, true);
+    sheet.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') down(e.clientX, e.clientY, e); }, true);
+    sheet.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') move(e.clientX, e.clientY, e); }, true);
+    return r;
+  };
+  // 2) closing a sheet clears the drag offset and the backdrop's inline dim at once;
+  //    a close that comes from a back step (or while the app is in the background) is instant: Safari already animated
+  const _cs = window.closeSheet;
+  window.closeSheet = function (immediate) {
+    const root = $('#sheet-root'), sh = $('.sheet', root), bd = $('.sheet-bd', root);
+    if (sh) { sh.classList.remove('dragging'); sh.style.removeProperty('--drag'); }
+    if (bd) bd.style.opacity = '';
+    if (immediate !== true && (document.hidden || Date.now() - (window.__popAt || 0) < 80)) immediate = true;
+    return _cs.call(this, immediate);
+  };
+  // 3) after every back step: no page keeps an inline transform/dim, and a closed page is hidden right away
+  const settle = () => {
+    $$('#stack > .layer').forEach(el => {
+      el.classList.remove('dragging'); el.style.transform = ''; el.style.filter = '';
+      if (el.classList.contains('overlay') && !el.classList.contains('in')) el.style.visibility = 'hidden';
+    });
+    const root = $('#sheet-root');
+    if (!sheetOn && root.childElementCount) { root.replaceChildren(); root.className = ''; }
+  };
+  window.addEventListener('popstate', () => setTimeout(settle, 0), true);
+  window.addEventListener('pageshow', e => { if (e.persisted) settle(); }); // back from WhatsApp/phone: Safari's page cache
+}, 0));

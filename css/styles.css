@@ -3104,3 +3104,22 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .rec-prev .rp-wave i:nth-child(3n) { height: 80%; } .rec-prev .rp-wave i:nth-child(4n+1) { height: 60%; }
 .rec-prev .rp-t { font-size: 12px; opacity: .8; }
 .rec-prev .rp-del { display: flex; align-items: center; gap: 4px; padding: 0 10px; height: 32px; border-radius: 999px; color: #ff5a4a; background: rgba(255, 90, 74, .1); font-size: 13px; font-weight: 600; flex: none; }
+/* batch 1: one page transition for ads and sections — open, close and back swipe use the same timing;
+   the page behind only dims (like stacked pages), and a closing page fades its shadow so none stays at the edge */
+:root { --nav-t: .4s; }
+.overlay { transition: transform var(--nav-t) var(--ease), filter var(--nav-t) var(--ease), box-shadow var(--nav-t) var(--ease); }
+.overlay:not(.in) { box-shadow: none; }
+.layer.base { transition: transform var(--nav-t) var(--ease), filter var(--nav-t) var(--ease); }
+.layer.base.behind, html[dir="ltr"] .layer.base.behind { transform: none; }
+.layer.base.dragging, .overlay.behind.dragging { transform: none !important; }
+.sheet { transition: transform var(--nav-t) var(--ease); }
+.sheet-bd { transition: opacity var(--nav-t) var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  /* no sliding: pages and sheets fade quickly instead */
+  .overlay:not(.dragging) { transform: none !important; }
+  .overlay { opacity: 0; transition: opacity .2s linear !important; }
+  .overlay.in { opacity: 1; }
+  #sheet-root .sheet { transform: none; opacity: 0; transition: opacity .2s linear !important; }
+  #sheet-root.in .sheet { opacity: 1; transform: translateY(var(--drag, 0px)); }
+  .sheet-bd { transition: opacity .2s linear !important; }
+}
