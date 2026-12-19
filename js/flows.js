@@ -1299,7 +1299,7 @@ const BIO = {
     } catch { toast('ما تم التحقق — ادخل برقم جوالك'); }
   },
 };
-const bioBtnHTML = () => S.account.bio && BIO.ok ? `<button class="btn block bio-btn" data-action="bio-login">🔐 الدخول بـ ${BIO.label()}</button>` : '';
+const bioBtnHTML = () => ''; // Face ID sign-in is off until it uses a real session (see «8) Face ID» below)
 
 window.addEventListener('DOMContentLoaded', () => {
   BIO.available();
@@ -1399,30 +1399,9 @@ window.addEventListener('DOMContentLoaded', () => {
     if (loginMode && ob.step === 7) obFinish(`حيّاك من جديد ${USER.name} 👋`);
   };
 
-  /* 8) Face ID / البصمة: زر في نوافذ الدخول + مفتاح في الإعدادات */
-  const _lp = loginPromptHTML;
-  loginPromptHTML = (t, s) => { const h = _lp(t, s); const b = bioBtnHTML(); return b ? h.replace('<button class="btn lime block" data-action="login"', b + '<button class="btn lime block" data-action="login"') : h; };
-  const _ols = openLinkSheet;
-  openLinkSheet = function (...a) {
-    _ols.apply(this, a);
-    const b = bioBtnHTML(), f = $('#linkForm');
-    if (b && isLoggedOut() && f && !$('.sheet .bio-btn')) f.insertAdjacentHTML('beforebegin', b + '<div class="lg-or"><span>أو</span></div>');
-  };
-  ACTIONS['bio-login'] = () => BIO.login();
-  ACTIONS['bio-toggle'] = async (d, el) => {
-    if (S.account.bio) BIO.disable(); else await BIO.enable();
-    el.classList.toggle('on', !!S.account.bio); el.setAttribute('aria-checked', !!S.account.bio);
-  };
-  const _set = OVR_SETTINGS.render.bind(OVR_SETTINGS);
-  OVR_SETTINGS.render = function (o) {
-    _set(o);
-    BIO.available().then(ok => {
-      if (!ok || isLoggedOut()) return;
-      const anchor = $('[data-action="blocked-list"]', o.el); if (!anchor || $('.bio-row', o.el)) return;
-      anchor.insertAdjacentHTML('beforebegin', `<div class="set-row bio-row"><span class="si g">🔐</span><span class="sb"><b>الدخول بـ ${BIO.label()}</b><span>تدخل حسابك بوجهك أو بصمتك بدل رمز التحقق</span></span>
-        <button class="switch ${S.account.bio ? 'on' : ''}" role="switch" aria-checked="${!!S.account.bio}" data-action="bio-toggle" aria-label="الدخول بـ ${BIO.label()}"></button></div>`);
-    });
-  };
+  /* 8) Face ID / البصمة: removed until it is tied to a real Supabase session — it only marked this device as signed in,
+     with no account behind it (the next refresh signed the user out). No switch in settings, no button in sign-in windows. */
+  if (S.account.bio) { delete S.account.bio; save(); }
   OVR.settings = OVR_SETTINGS;
 
   /* 9) الخريطة: البطاقة اللي في النص واضحة واللي حولها شفافة + موقعها على الخريطة */

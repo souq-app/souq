@@ -180,7 +180,8 @@ async function cloudSync() {
       if (!error) CLOUD.profile.name = USER.name;
     }
     // 2) إعلانات جديدة (نشرتها وما انرفعت)
-    for (const l of S.listings.filter(x => x.mine && !x.cloud && !x.cloudFail && x.createdAt > (CLOUD.since || 0))) await cloudPublish(l);
+    // ad that failed before: retried automatically (even after the app was closed) up to CLOUD_TRIES times, then «أعد المحاولة» in «إعلاناتي»
+    for (const l of S.listings.filter(x => x.mine && !x.cloud && !x.cloudBanned && (x.cloudFail ? (x.cloudTries || 0) < CLOUD_TRIES : x.createdAt > (CLOUD.since || 0)))) await cloudPublish(l, { quiet: !!l.cloudFail });
     // 3) تعديلات على إعلاناتي
     const mineCloud = S.listings.filter(x => x.mine && x.cloud);
     for (const l of mineCloud) {
@@ -253,7 +254,8 @@ async function cloudSync() {
   } catch (e) { console.warn('cloud sync', e); }
   finally { cloudSyncing = false; }
 }
-async function cloudPublish(l) {
+const CLOUD_TRIES = 3;
+async function cloudPublish(l, { quiet = false } = {}) {
   if (l.cloudPending) return;
   l.cloudPending = true;
   const oldId = l.id;
@@ -263,7 +265,7 @@ async function cloudPublish(l) {
     const { data, error } = await CLOUD.sb.from('listings').insert(row).select('*, profiles(name)').single();
     if (error) throw error;
     const nl = cloudFromRow(data, { ...l, photos });
-    Object.assign(l, nl); delete l.cloudPending;
+    Object.assign(l, nl); delete l.cloudPending; delete l.cloudFail; delete l.cloudTries;
     // نحدّث كل مكان يشير للرقم القديم
     S.favorites = (S.favorites || []).map(x => x === oldId ? l.id : x);
     (S.notifications || []).forEach(n => { if (+n.listingId === oldId) n.listingId = l.id; });
@@ -271,11 +273,12 @@ async function cloudPublish(l) {
     CLOUD.snap.listings.set(l.id, lHash(l));
     save(true);
   } catch (e) {
-    delete l.cloudPending; l.cloudFail = true;
+    delete l.cloudPending; l.cloudFail = true; l.cloudTries = (l.cloudTries || 0) + 1;
     const m = cloudErr(e);
-    toast('☁️ ما انرفع إعلانك للسيرفر: ' + m);
-    if (/BANNED/.test(String(e?.message))) { l.status = 'sold'; }
+    if (/BANNED/.test(String(e?.message))) { l.status = 'sold'; l.cloudBanned = true; }
+    if (!quiet || l.cloudBanned) toast(l.cloudBanned ? '☁️ ما انرفع إعلانك للسيرفر: ' + m : '☁️ ما انرفع إعلانك — بنعيد المحاولة تلقائياً، وتقدر تعيدها من «إعلاناتي»');
     save(true);
+    if (typeof refreshAll === 'function' && ui.tab === 'profile') refreshAll();
   }
 }
 
@@ -382,6 +385,7 @@ async function cloudOnAuth(session) {
   else if (S.account.name && S.account.name !== 'مستخدم سوق') { USER.name = S.account.name; }
   save(true);
   await cloudLoadListings();
+  if (S.listings.some(x => x.mine && x.cloudFail && !x.cloud)) cloudScheduleSync(); // app opened: retry ads that didn't upload
   if (fresh) {
     const after = ui.afterLink; ui.afterLink = null;
     if ($('#onboard')) {
@@ -408,6 +412,26 @@ window.addEventListener('DOMContentLoaded', () => {
   // الحفظ يشغّل المزامنة
   const _save = save;
   save = function (quiet) { _save(); if (quiet !== true) cloudScheduleSync(); };
+
+  // إعلان ما انرفع: نعيد المحاولة لما يرجع النت، ونوضح له في «إعلاناتي» مع زر «أعد المحاولة»
+  window.addEventListener('online', () => { if (S.listings.some(x => x.mine && x.cloudFail && !x.cloud)) cloudScheduleSync(); });
+  const _mineH = mineHTML;
+  mineHTML = l => {
+    const h = _mineH(l);
+    if (!(l.mine && l.cloudFail && !l.cloud && !l.cloudBanned && l.status === 'active')) return h;
+    return h.replace('<div class="mine-actions">', `<p class="f-note" style="margin:8px 0 0;color:var(--hot)">${icon('shield', 'xs')} إعلانك ما انرفع للسيرفر — المشترين ما يشوفونه للحين</p>
+      <div class="mine-actions" style="grid-template-columns:1fr"><button class="btn lime" data-action="cloud-retry" data-id="${l.id}">↻ أعد المحاولة</button></div><div class="mine-actions">`);
+  };
+  ACTIONS['cloud-retry'] = async (d, el) => {
+    const l = findL(+d.id); if (!l || l.cloud) return refreshAll();
+    if (!CLOUD.user) return requireLogin('عشان نرفع إعلانك');
+    if (!navigator.onLine) return toast('ما فيه نت — نرفعه تلقائياً أول ما يرجع');
+    if (el) { el.disabled = true; el.textContent = 'جاري الرفع…'; }
+    l.cloudTries = 0;
+    await cloudPublish(l);
+    if (l.cloud) toast('✅ انرفع إعلانك — صار يظهر للمشترين');
+    refreshAll();
+  };
 
   // أزرار ونماذج الدخول
   Object.assign(ACTIONS, {

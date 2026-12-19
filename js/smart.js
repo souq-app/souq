@@ -95,6 +95,12 @@ function smartFilters(q) {
   if (IN.newCond.test(t) && !IN.usedCond.test(t)) f.cond = 'جديد'; else if (IN.usedCond.test(t)) f.cond = 'مستعمل';
   if (IN.cheap.test(t)) f.sort = 'cheap'; else if (IN.fresh.test(t) && !f.kws.length) f.sort = 'new'; else if (IN.deal.test(t)) { f.sort = 'deal'; }
   f.kws = f.kws.filter(k => !['ارخص', 'الارخص', 'احدث', 'لقطه', 'عروض', 'اقرب', 'مستعمل', 'مستعمله', 'جديد', 'جديده'].includes(k));
+  // a number-only model («300») found inside a price («بحدود 3000») isn't an item: «طيب بحدود 3000» stays a budget
+  const ml = f.model && typeof modelName === 'function' ? norm(modelName(f.cat, f.brand, f.model)) : '';
+  if (/^\d+$/.test(ml) && !new RegExp(`(^|[^\\d])${ml}([^\\d]|$)`).test(t) && !(f.brand && typeof brandName === 'function' && t.includes(norm(brandName(f.cat, f.brand))))) {
+    const g = _origFFQ(clean.replace(/\d[\d,]*/g, ' ')); // read the item again without the numbers («سيارة بحدود 3000» → cars, no model)
+    f.model = g.model || null; f.brand = g.brand || null; f.cat = g.cat || null;
+  }
   return f;
 }
 const hasItem = f => !!(f.cat || f.brand || f.model || f.kws.length);
@@ -117,12 +123,25 @@ function smartRelax(f) {
   return { f: cur, res: [] };
 }
 function smartItemName(f) {
+  // words keep the order the user typed them («خروف نعيمي», not «نعيمي بخروف»)
+  const q = norm(f.q || ''), at = s => { const i = q.indexOf(norm(s)); return i < 0 ? 1e6 : i; };
   const parts = [];
-  if (f.model && typeof modelName === 'function') parts.push(modelName(f.cat, f.brand, f.model));
-  else if (f.brand && typeof brandName === 'function') parts.push(brandName(f.cat, f.brand));
-  if (f.kws.length) parts.push(f.kws.map(k => typeof kwLabel === 'function' ? kwLabel(k) : k).join(' '));
-  if (!parts.length && f.cat) parts.push(catById(f.cat).name);
-  return parts.join(' ').trim() || 'طلبك';
+  const ml = f.model && typeof modelName === 'function' ? modelName(f.cat, f.brand, f.model) : '';
+  const bl = f.brand && typeof brandName === 'function' ? brandName(f.cat, f.brand) : '';
+  if (ml) parts.push({ t: ml, p: at(ml) });
+  if (bl && !(ml && norm(ml).includes(norm(bl))) && (!ml || at(bl) < 1e6)) parts.push({ t: bl, p: at(bl) });
+  (f.kws || []).forEach(k => {
+    if (/[<>=/"'(){}\\]/.test(k) || /^[a-z]+$/i.test(k)) return; // stray code or an untranslated English word: not part of the name
+    let t = typeof kwLabel === 'function' ? kwLabel(k) : k;
+    const p = at(k);
+    // «بخروف» / «لجوال»: the prefix-joined form of the item word itself
+    const bare = norm(t).replace(/^[بلو]/, '');
+    if (bare !== norm(t) && bare.length >= 3 && f.brand && smartFilters(bare).brand === f.brand) { if (bl && parts.some(x => x.t === bl)) return; t = bare; }
+    if (parts.some(x => norm(x.t).includes(norm(t)))) return;
+    parts.push({ t, p });
+  });
+  if (!parts.length && f.cat) parts.push({ t: catById(f.cat).name, p: 0 });
+  return parts.sort((a, b) => a.p - b.p).map(x => x.t).join(' ').trim() || 'طلبك';
 }
 
 /* ── 5) أوامر سريعة ── */
@@ -194,6 +213,8 @@ window.addEventListener('DOMContentLoaded', () => {
       : '');
   };
   ACTIONS['sm-want'] = d => smartGoWantNew(d.q || '');
+  // «طلب جديد»: forget the earlier request and let them type a fresh one
+  ACTIONS['as-new'] = () => { ui.asCtx = null; ui.assistant.push({ from: 'bot', type: 'text', text: 'تمام، قل لي وش تدور عليه 👇' }); renderAssistantMsgs(); setTimeout(() => $('#asInput')?.focus(), 100); };
 
   // المساعد: محادثة تفهم وتكمل على كلامك
   assistantAnswer = function (text) {
@@ -211,6 +232,12 @@ window.addEventListener('DOMContentLoaded', () => {
     let f = smartFilters(text);
     const prev = ui.asCtx;
     let follow = false;
+    // a bare number after an earlier request: ask instead of silently merging it into that request
+    const bare = norm(text).match(/^(\d[\d,]*)\s*(الاف|الف)?\s*(ريال|ر\.?س)?$/);
+    if (bare && prev && hasItem(prev)) {
+      const v = +bare[1].replace(/,/g, '') * (bare[2] ? 1000 : 1), pn = smartItemName(prev);
+      return say(`تقصد ميزانيتك ${fmt(v)} ر.س لطلبك السابق «${pn}»؟`, [[`طيب بحدود ${v} ريال`, 'as-chip'], ['طلب جديد', 'as-new']]);
+    }
     if (!hasItem(f) && prev) {
       if (hasRefine(f) || /(طيب|وش عن|وفي|بس|و$|غير)/.test(norm(text))) {
         f = { ...prev, ...Object.fromEntries(Object.entries(f).filter(([k, v]) => v && !(Array.isArray(v) && !v.length) && !(k === 'sort' && v === 'auto') && k !== 'q')), kws: prev.kws, q: prev.q + ' ' + text };
@@ -223,7 +250,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!res.length) { const r = smartRelax(f); res = r.res; used = r.f; exact = false; }
     const yr = f.yearMin ? (f.yearMin === f.yearMax || !f.yearMax ? ` ${f.yearMin}` : ` ${f.yearMin}–${f.yearMax}`) : '';
     const name = smartItemName(f) + yr;
-    if (!res.length) return say(`للأسف ما لقيت إعلانات عن «${name}» حالياً 😕\nتبيني أرفع لك طلب في «مطلوب» عشان البائعين يجونك؟`, [['اطلبه في مطلوب', 'sm-want', f.q]]);
+    const onPrev = follow ? `على طلبك السابق (${smartItemName(prev)}): ` : ''; // say plainly the earlier request was kept
+    if (!res.length) return say(`${onPrev}للأسف ما لقيت إعلانات عن «${name}» حالياً 😕\nتبيني أرفع لك طلب في «مطلوب» عشان البائعين يجونك؟`, [['اطلبه في مطلوب', 'sm-want', f.q]]);
     const prices = res.map(l => l.price), avgP = Math.round(avg(prices) / 10) * 10, budget = f.maxPrice || null;
     let lo = Math.min(...prices), hi = Math.max(...prices);
     if (budget) { lo = Math.min(lo, budget); hi = Math.max(hi, budget); }
@@ -232,9 +260,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const where = f.hood ? ` في حي ${f.hood}` : f.city ? ` في ${f.city}` : f.radius ? ' قريب منك' : '';
     const range = f.minPrice && f.maxPrice ? ` بين ${fmt(f.minPrice)} و ${fmt(f.maxPrice)} ر.س` : budget ? ` بحدود ${fmt(budget)} ر.س` : f.minPrice ? ` فوق ${fmt(f.minPrice)} ر.س` : '';
     const sortTxt = f.sort === 'cheap' ? ' (مرتبة من الأرخص)' : f.sort === 'new' ? ' (الأحدث أول)' : f.sort === 'deal' ? ' (أفضل الصفقات أول)' : '';
-    const txt = exact
-      ? `${follow ? 'تمام، ' : ''}حصلت لك ${countWord(res.length)} من ${name}${f.cond ? ` (${f.cond})` : ''}${range}${where}${sortTxt} 👇`
-      : `ما فيه «${name}»${range}${where} بالضبط حالياً، بس هذي أقرب الخيارات لك 👇`;
+    const txt = onPrev + (exact
+      ? `حصلت لك ${countWord(res.length)} من ${name}${f.cond ? ` (${f.cond})` : ''}${range}${where}${sortTxt} 👇`
+      : `ما فيه «${name}»${range}${where} بالضبط حالياً، بس هذي أقرب الخيارات لك 👇`);
     let tip = '';
     if (budget && exact) tip = budget < avgP * 0.85 ? '💡 ميزانيتك أقل من متوسط السوق — ركّز على الإعلانات «على السوم».' : budget >= avgP * 1.1 ? '👌 ميزانيتك فوق المتوسط، تقدر تختار براحتك وتفاوض.' : '✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» فرصتك.';
     if (!exact) tip = '🎯 تقدر ترفع طلبك في «مطلوب» والبائعين اللي عندهم يجونك.';

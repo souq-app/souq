@@ -189,7 +189,7 @@ if (!S.hood || !HOODS[S.hood]) S.hood = FALLBACK_HOOD; // repaired on start (all
 if (!S.v3) { [3, 9, 14].forEach(id => { const l = S.listings.find(x => x.id === id); if (l && !l.mine) l.showPhone = false; }); delete S.settings.showPhone; S.v3 = true; }
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
-  catch { toast('تعذّر الحفظ: مساحة التخزين ممتلئة (قلّل الصور)'); }
+  catch { toast('مساحة سوق في جوالك امتلأت — احذف صورة أو صورتين من الإعلان'); }
 }
 
 const ui = { tab: 'home', cat: 'all', profileTab: 'listings', assistant: [], draft: null, scroll: {}, seg: {}, animate: true, msgQ: '', msgF: 'all' };
@@ -872,8 +872,15 @@ function assistantAnswer(text) {
     stats: { lo, hi, avgP, budget, series }, radar: { item: label, cat, maxPrice: budget || avgP, hood: hood || 'أي حي' } };
 }
 
+// assistant input: at most AS_MAX characters (cut with a short notice); code/markup symbols are dropped before it's read
+const AS_MAX = 200, AS_CUT_MSG = 'رسالتك أطول من 200 حرف — أخذنا أول 200 بس';
+document.addEventListener('input', e => {
+  const i = e.target; if (i.id !== 'asInput' || i.value.length <= AS_MAX) return;
+  i.value = i.value.slice(0, AS_MAX); toast(AS_CUT_MSG);
+});
 function assistantSend(text) {
-  text = text.trim();
+  text = String(text || '').replace(/<[^>]*>?/g, ' ').replace(/[<>{}\[\]=`\\|^~]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (text.length > AS_MAX) { text = (/\s/.test(text[AS_MAX]) ? text.slice(0, AS_MAX) : text.slice(0, AS_MAX).replace(/\s+\S*$/, '')).trim(); toast(AS_CUT_MSG); } // cut at a word, never mid-word
   if (!text) return;
   ui.assistant.push({ from: 'me', text, t: Date.now() });
   ui.assistant.push({ type: 'typing' });
