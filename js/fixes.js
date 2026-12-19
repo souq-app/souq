@@ -1224,7 +1224,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <button class="btn danger sm" data-action="mod-act" data-a="delete" data-t="${x.target}" data-id="${esc(x.target_id)}">🗑️ احذف</button>
       </div></div>`;
     openSheet(`<h3>🛡️ لوحة الإدارة</h3>
-      <p class="sub">الإعلان يختفي تلقائياً لما تتكرر عليه البلاغات من مستخدمين موثوقين. «سليم» يرجّعه ويحسب بلاغ كاذب على اللي بلّغوا.</p>
+      <p class="sub">تُراجع البلاغات لحماية الجميع؛ ويُعاد الإعلان بعد التحقق مع رصد البلاغات الكيدية.</p>
       ${items.length ? `<div class="mod-list">${items.map(card).join('')}</div>` : `<div class="mod-empty">🎉 ما فيه بلاغات مفتوحة</div>`}`);
   };
   ACTIONS['mod-open'] = openPanel;
@@ -2437,3 +2437,81 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return r;
   };
 }, 0));
+
+/* ── batch 1 (UX): every sheet gets the same ✕ close button (the existing .sh-x) when it has none of its own ── */
+window.addEventListener('DOMContentLoaded', () => {
+  const root = $('#sheet-root'); if (!root) return;
+  const addX = () => {
+    const sh = root.querySelector('.sheet'); if (!sh || sh.querySelector('.sh-x')) return;
+    sh.insertAdjacentHTML('afterbegin', `<button type="button" class="sh-x sh-x-auto" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button>`);
+  };
+  new MutationObserver(addX).observe(root, { childList: true, subtree: true });
+});
+
+/* ── batch 1: ad photos — a small thumbnail strip under the swipeable photo row, to jump straight to a photo ── */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const build = () => $$('.d-ad-main .d-photos').forEach(row => {
+    const phs = [...row.querySelectorAll('.d-ph')];
+    if (phs.length < 2 || row.nextElementSibling?.classList.contains('d-ph-nav')) return;
+    const thumbs = phs.map((p, i) => {
+      const src = p.querySelector('img')?.getAttribute('src') || '';
+      return `<button type="button" role="tab" class="${i ? '' : 'on'}" data-i="${i}" aria-label="الصورة ${i + 1}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}</button>`;
+    }).join('');
+    row.insertAdjacentHTML('afterend', `<div class="d-ph-nav" role="tablist" aria-label="الصور">${thumbs}</div>`);
+    const nav = row.nextElementSibling, btns = [...nav.children];
+    const mark = i => btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-selected', k === i); });
+    nav.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+      const i = +b.dataset.i; phs[i].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); mark(i); // RTL-safe
+    });
+    let t = 0;
+    row.addEventListener('scroll', () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const r = row.getBoundingClientRect(), mid = r.left + r.width / 2;
+        let best = 0, bd = 1e9;
+        phs.forEach((p, k) => { const pr = p.getBoundingClientRect(), d = Math.abs(pr.left + pr.width / 2 - mid); if (d < bd) { bd = d; best = k; } });
+        mark(best);
+      }, 60);
+    }, { passive: true });
+  });
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(build, 60); }).observe(document.body, { childList: true, subtree: true });
+}, 320));
+
+/* ── batch 1: «إعادة نشر» asks first (a mis-tap no longer puts a sold ad back in search) ── */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const _rl = ACTIONS.relist; if (!_rl) return;
+  ACTIONS.relist = (d, el) => {
+    const l = findL(+d.id); if (!l) return;
+    confirmSheet(`تعيد نشر «${esc(l.title.length > 40 ? l.title.slice(0, 40) + '…' : l.title)}»؟`, 'يرجع الإعلان للبحث كأنه جديد، ويشوفه الناس من جديد.', '↺ إيه، أعد النشر', () => _rl(d, el), false);
+  };
+}, 400));
+
+/* ── batch 1: right after «تم البيع» a short «تراجع» — undoing puts the ad back and closes «لمين بعته» (it never reopens) ── */
+document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof openRateBuyer !== 'function') return;
+  const _orb = openRateBuyer;
+  openRateBuyer = function (l) {
+    const r = _orb.apply(this, arguments);
+    if (!l || l.status !== 'sold') return r;
+    const prev = { archive: l.archive, soldTo: l.soldTo };
+    undoToast('تم البيع — انتقل للأرشيف', () => {
+      if (l.status !== 'sold') return;
+      l.status = 'active'; if (prev.archive === undefined) delete l.archive; else l.archive = prev.archive;
+      if (prev.soldTo === undefined) delete l.soldTo; else l.soldTo = prev.soldTo;
+      save(); haptic(6);
+      if ($('#sheet-root .sold-sh')) closeSheet();
+      refreshVisible();
+      toast('رجّعنا الإعلان — رجع يظهر في البحث');
+    }, 5000);
+    return r;
+  };
+}, 400));
+
+/* ── batch 1: the description box grows with the text on every phone (iOS has no CSS field-sizing) ── */
+(() => {
+  const SEL = 'textarea.input[name="v"][rows="4"]';
+  const fit = ta => { if (CSS.supports?.('field-sizing', 'content')) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + 'px'; };
+  document.addEventListener('input', e => { if (e.target.matches?.(SEL)) fit(e.target); });
+  document.addEventListener('focusin', e => { if (e.target.matches?.(SEL)) fit(e.target); });
+})();

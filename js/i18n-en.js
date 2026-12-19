@@ -985,7 +985,7 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     'حذف الطلب؟': 'Delete request?', 'بيختفي طلبك والعروض اللي وصلتك عليه، وما تقدر ترجعه.': 'Your request and its offers will be removed for good.', '🗑️ احذف الطلب': '🗑️ Delete request',
     'تقفل الطلب؟': 'Close the request?', 'معناها لقيت اللي تبيه — ما بتوصلك عروض جديدة. تقدر تفتحه بعدين.': 'It means you found what you wanted — no new offers will come. You can reopen it later.',
     '✓ إيه، لقيته': '✓ Yes, found it', 'حذف التنبيه؟': 'Delete alert?', 'ما بنبلغك إذا نزل إعلان يطابقه.': 'We won’t notify you about matching listings.',
-    'مبروك البيع!': 'Congrats on the sale!', 'لمين بعته؟': 'Who did you sell it to?', '— قيّمه': '— rate them', 'بعته لشخص من خارج التطبيق': 'I sold it to someone outside the app',
+    'مبروك البيع!': 'Congrats on the sale!', 'لمين بعته؟': 'Who did you sell it to?', '— قيّمه': '— rate them', 'بعته لشخص من خارج التطبيق': 'I sold it to someone outside the app', 'بعته خارج التطبيق': 'Sold outside the app', 'تم البيع — انتقل للأرشيف': 'Sold — moved to your archive', 'رجّعنا الإعلان — رجع يظهر في البحث': 'Ad restored — it shows in search again',
     '🧮 حاسبة العمولة': '🧮 Commission calculator', 'بكم بعته؟': 'Sold for how much?', 'العمولة': 'Commission', '📋 نسخ مبلغ العمولة': '📋 Copy commission amount', 'تم': 'Done',
     'تمام 👍 سجّلنا إنك بعته خارج التطبيق': 'Got it 👍 marked as sold outside the app',
     'مقارنة الإعلانات': 'Compare listings', 'ابحث: آيفون 14، كامري 2020، كنب…': 'Search: iPhone 14, Camry 2020, sofa…', 'مشابهة وقريبة منك': 'Similar & near you', 'اقتراحات': 'Suggestions',

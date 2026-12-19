@@ -465,13 +465,33 @@ function playVoice(cid) {
   const c = findAudio(cid); if (!c) return;
   const box = $(`.vplay[data-c="${cid}"]`, stack.at(-1).el); if (!box) return;
   if (vCur === cid && vAudio && !vAudio.paused) { vAudio.pause(); return; }
-  if (vAudio) { vAudio.pause(); $$('.vplay.playing').forEach(b => { b.classList.remove('playing'); $('.vbtn', b).innerHTML = icon('play', 'sm'); }); }
-  vAudio = new Audio(c.audio === 'synth' ? synthVoice(c.dur || 3) : c.audio); vCur = cid;
+  // like WhatsApp: a paused note resumes where it stopped
+  if (vCur === cid && vAudio && vAudio.paused && vAudio.currentTime > 0 && !vAudio.ended) { vAudio.play().catch(() => toast('تعذّر تشغيل المقطع')); return; }
+  if (vAudio) { vAudio.pause(); $$('.vplay.playing, .vplay.paused').forEach(b => { b.classList.remove('playing', 'paused'); b.style.removeProperty('--p'); $$('.vwave i', b).forEach(i => i.classList.remove('on')); $('.vbtn', b).innerHTML = icon('play', 'sm'); }); }
+  const a = vAudio = new Audio(c.audio === 'synth' ? synthVoice(c.dur || 3) : c.audio); vCur = cid;
   const bars = $$('.vwave i', box), t = $('.vt', box);
-  vAudio.ontimeupdate = () => { const d = isFinite(vAudio.duration) ? vAudio.duration : c.dur, p = vAudio.currentTime / d; bars.forEach((b, i) => b.classList.toggle('on', i / bars.length <= p)); t.textContent = fmtDur(vAudio.currentTime); };
-  const end = () => { box.classList.remove('playing'); $('.vbtn', box).innerHTML = icon('play', 'sm'); bars.forEach(b => b.classList.remove('on')); t.textContent = fmtDur(c.dur || 1); };
-  vAudio.onpause = end; vAudio.onended = end;
-  vAudio.play().then(() => { box.classList.add('playing'); $('.vbtn', box).innerHTML = icon('pause', 'sm'); }).catch(() => toast('تعذّر تشغيل المقطع'));
+  const dur = () => (isFinite(a.duration) && a.duration > 0 ? a.duration : c.dur || 1);
+  // the bar moves smoothly (every frame while playing, not 4 times a second) and a dot shows where it is
+  const paint = () => { const p = Math.min(1, a.currentTime / dur()); box.style.setProperty('--p', p.toFixed(4)); bars.forEach((b, i) => b.classList.toggle('on', i / bars.length <= p)); t.textContent = fmtDur(a.currentTime); };
+  const tick = () => { if (vAudio !== a || a.paused) return; paint(); requestAnimationFrame(tick); };
+  a.ontimeupdate = paint; box._paint = paint; // seeking repaints with the current note
+  a.onplay = () => { box.classList.add('playing'); box.classList.remove('paused'); $('.vbtn', box).innerHTML = icon('pause', 'sm'); requestAnimationFrame(tick); };
+  a.onpause = () => { if (a.ended) return; box.classList.remove('playing'); box.classList.add('paused'); $('.vbtn', box).innerHTML = icon('play', 'sm'); paint(); };
+  a.onended = () => { box.classList.remove('playing', 'paused'); box.style.removeProperty('--p'); $('.vbtn', box).innerHTML = icon('play', 'sm'); bars.forEach(b => b.classList.remove('on')); t.textContent = fmtDur(c.dur || 1); };
+  // tap or drag on the bar to jump (the bar runs with the reading direction)
+  const wave = $('.vwave', box);
+  if (wave && !wave._seek) {
+    wave._seek = true;
+    const seek = e => {
+      if (vCur !== cid || !vAudio) return;
+      const r = wave.getBoundingClientRect(), rtl = getComputedStyle(wave).direction === 'rtl';
+      const p = Math.max(0, Math.min(1, (rtl ? r.right - e.clientX : e.clientX - r.left) / r.width));
+      vAudio.currentTime = p * (isFinite(vAudio.duration) && vAudio.duration > 0 ? vAudio.duration : c.dur || 1); box._paint?.();
+    };
+    wave.addEventListener('pointerdown', e => { if (vCur !== cid) return; e.stopPropagation(); seek(e); wave.setPointerCapture?.(e.pointerId); });
+    wave.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') { if (wave.hasPointerCapture?.(e.pointerId)) seek(e); } });
+  }
+  a.play().catch(() => toast('تعذّر تشغيل المقطع'));
 }
 
 Object.assign(EXTRA_ACTIONS, {

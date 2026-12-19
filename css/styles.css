@@ -1099,9 +1099,9 @@ html[dir="ltr"] .fair-bar { transform: scaleX(-1); }
 .opts { display: grid; gap: 8px; }
 .opt.radio { cursor: pointer; }
 .opt.radio input { position: absolute; opacity: 0; pointer-events: none; }
-.opt.radio .dot-r { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line2); margin-inline-start: auto; transition: border .2s, box-shadow .2s; }
+.opt.radio .dot-r, .act.pick .dot-r { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line2); margin-inline-start: auto; transition: border .2s, box-shadow .2s; }
 .opt.radio:has(input:checked) { border-color: var(--lime); }
-.opt.radio:has(input:checked) .dot-r { border: 6px solid var(--lime); }
+.opt.radio:has(input:checked) .dot-r, .act.pick.on .dot-r { border: 6px solid var(--lime); }
 
 /* تحديث الإعلان */
 .btn.bump { width: 100%; margin-top: 8px; height: 42px; font-size: 13px; gap: 6px; background: var(--glass2); border: 1px dashed var(--line2); color: var(--text); }
@@ -2897,7 +2897,7 @@ form[data-form="report"] .opt:has(input[value="sold"]) { display: none; }
 
 /* round 36: price badges (لقطة / سعر عادل / موجود للحين / قابل للسوم) — one size: 26px tall, 12px text */
 .ov-details .d-top { align-items: center; gap: 6px 8px !important; }
-.ov-details .d-top > .pill, .ov-details .d-top > .top-ok, .ov-details .d-price > em.exp { display: inline-flex !important; align-items: center; gap: 4px; height: 26px; min-height: 0; padding: 0 10px !important; border-radius: 999px; border: 0; font-size: 12px !important; font-weight: 700; line-height: 1; font-style: normal; white-space: nowrap; vertical-align: middle; }
+.ov-details .d-top > .pill, .ov-details .d-top > .top-ok, .ov-details .d-top > .ok-dot, .ov-details .d-price > em.exp { display: inline-flex !important; align-items: center; gap: 4px; height: 26px; min-height: 0; padding: 0 10px !important; border-radius: 999px; border: 0; font-size: 12px !important; font-weight: 700; line-height: 1; font-style: normal; white-space: nowrap; vertical-align: middle; }
 .ov-details .d-price > em.exp { margin-inline-start: 8px; background: var(--card2); color: var(--text2); }
 .spec-posted b small { font-weight: 500; color: var(--muted); font-size: .85em; margin-inline-start: 4px; }
 /* round 37 (review F1): one clear primary on the ad page — «محادثة» is the only filled button; call / WhatsApp / offer are quiet outlines */
@@ -3139,3 +3139,77 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .sort-list [hidden], .city-none[hidden] { display: none !important; } /* «ما لقينا مدينة» only when nothing matches */
 /* every inner screen's way back is an easy tap (search «إلغاء», compare-pick ✕ were ~34px) */
 .h2-srow .h2-cancel, .cp-mode [data-action="back"] { min-width: 40px; min-height: 40px; display: inline-grid; place-items: center; }
+
+/* ===== batch 1 (UX) ===== */
+/* ✕ on sheets that had no close button: same .sh-x, pinned to the top corner; titles keep clear of it */
+.sheet > .sh-x-auto { position: absolute; top: 14px; inset-inline-end: 14px; z-index: 3; }
+.sheet:has(> .sh-x-auto) .sheet-body > :is(h2, h3, h4):first-child,
+.sheet:has(> .sh-x-auto) .sheet-body > :first-child > :is(h2, h3):first-child { padding-inline-end: 44px; }
+/* «تواصل»: one shape for every way to reach the seller — a filled round icon in the app's own colours, no chevrons */
+.sheet:has([data-action="contact-pick"]) .add-pick { display: grid; gap: 8px; }
+.sheet:has([data-action="contact-pick"]) .opt { min-height: 64px; margin: 0; gap: 12px; }
+.sheet:has([data-action="contact-pick"]) .opt .e { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 0; }
+.sheet:has([data-action="contact-pick"]) .opt .e svg { width: 22px; height: 22px; stroke-width: 2.2; }
+.sheet:has([data-action="contact-pick"]) .opt[data-k="chat"] .e { background: var(--lime); color: var(--lime-ink); }
+.sheet:has([data-action="contact-pick"]) .opt[data-k="call"] .e { background: var(--amber); color: var(--lime-ink); }
+.sheet:has([data-action="contact-pick"]) :is(.opt[data-k="wa"], .opt[data-wa-pick]) .e { background: var(--wa); color: #fff; }
+.sheet:has([data-action="contact-pick"]) .opt b { font-size: 15px; font-weight: 700; color: var(--text); }
+.sheet:has([data-action="contact-pick"]) .opt > svg:last-child { display: none; }
+/* ad page: photos come right after the title card, before the description (CSS order only; the DOM stays the same) */
+.d-ad-main { display: flex; flex-direction: column; }
+.d-ad-main > .d-sec.boxed:has(.d-photos) { order: -1; border-top: 0 !important; }
+.d-ad-main:has(> .d-sec.boxed .d-photos) > .d-sec.first.boxed { border-top: 1px solid var(--line2); }
+/* photos: one swipeable row, every photo in the same 4:3 frame and shown whole (no crop) */
+.d-ad-main .d-photos { flex-direction: row; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.d-ad-main .d-photos::-webkit-scrollbar { display: none; }
+.d-ad-main .d-photos .d-ph { flex: 0 0 100%; scroll-snap-align: center; aspect-ratio: 4 / 3; }
+.d-ad-main .d-photos .d-ph .media { position: absolute; inset: 0; aspect-ratio: auto; }
+.d-ad-main .d-photos .d-ph img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; object-fit: contain; }
+/* small strip under the photos: tap a thumbnail to jump to it */
+.d-ph-nav { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.d-ph-nav::-webkit-scrollbar { display: none; }
+.d-ph-nav button { flex: none; width: 52px; height: 40px; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid transparent; background: var(--card2); opacity: .6; transition: opacity .2s, border-color .2s; }
+.d-ph-nav button.on { opacity: 1; border-color: var(--lime-t); }
+.d-ph-nav img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* voice notes: a dot rides the bar while it plays (like WhatsApp); tap or drag the bar to jump */
+.vwave { position: relative; touch-action: pan-y; cursor: pointer; } /* vertical page scroll still works over it */
+.vplay:is(.playing, .paused) .vwave::after {
+  content: ''; position: absolute; top: 50%; inset-inline-start: calc(var(--p, 0) * 100%);
+  width: 12px; height: 12px; border-radius: 50%; background: var(--lime-t); box-shadow: 0 0 0 3px var(--card);
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+html[dir="rtl"] .vplay:is(.playing, .paused) .vwave::after { transform: translate(50%, -50%); }
+.vplay.paused .vwave i.on { background: var(--lime-t); }
+/* the map view stands out in «طريقة العرض» (people missed it): tinted with the app's lime even when not chosen */
+.h2-views button:last-child:not(.on) { background: color-mix(in srgb, var(--lime) 30%, transparent); color: var(--lime-t); }
+.h2-views button:last-child svg { stroke-width: 2.2; }
+/* back buttons: a bolder arrow and a clear edge */
+.ibtn[data-action="back"] { border-color: var(--line2); }
+.ibtn[data-action="back"] svg { width: 20px; height: 20px; stroke-width: 2.4; }
+/* icon contrast: header/tool icons (bell, heart, share, compare…) drawn a bit bolder */
+.ibtn svg.i { stroke-width: 2.1; }
+.ibtn { border-color: var(--line2); }
+/* «نبّهني إذا نزل مثله»: easier to read */
+.radar-line:not(.on) { font-size: 14.5px; min-height: 46px; }
+.radar-line:not(.on) span { font-weight: 600; }
+/* «قارن» on the ad page: a labelled button with room, not a bare 36px icon */
+.ibtn[data-action="cmp-add"], .ohead#dHead .ibtn[data-action="cmp-add"] { width: auto !important; min-width: 40px; height: 36px !important; padding: 0 12px; gap: 6px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.ibtn[data-action="cmp-add"]::after { content: "قارن"; }
+html[lang="en"] .ibtn[data-action="cmp-add"]::after { content: "Compare"; }
+.ibtn[data-action="cmp-add"].on { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
+/* chat: the top bar sits on the card colour with a hairline, so it reads apart from the conversation background */
+.layer.ov-chat > .ohead:not(.float) { background: var(--card) !important; border-bottom: 1px solid var(--line2); }
+/* scrollable boxes show a thin scrollbar hint (rows that already hide theirs keep hiding it) */
+.sheet-body, .overlay .scroll, .mod-list, textarea { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.sheet-body::-webkit-scrollbar, .overlay .scroll::-webkit-scrollbar, .mod-list::-webkit-scrollbar, textarea::-webkit-scrollbar { width: 4px; height: 4px; }
+.sheet-body::-webkit-scrollbar-thumb, .overlay .scroll::-webkit-scrollbar-thumb, .mod-list::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 4px; }
+/* the ad description box starts roomy and grows with long text */
+textarea.input[name="v"][rows="4"] { min-height: 120px; field-sizing: content; max-height: 50vh; resize: vertical; }
+/* large font: the ad's bottom bar stays two short rows — «تواصل» on top, then «قدّم سومك» + favourite + share as small squares */
+html:is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-bar .inner { gap: 8px; }
+html:is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-bar .inner > .btn.lime { height: 52px; }
+html:is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-bar .inner > .btn.dark.grow { flex: 1 1 0 !important; min-width: 0; height: 52px; padding-inline: 10px; white-space: nowrap; font-size: 15px; }
+html:is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-bar .inner > .bar-ic { flex: 0 0 52px !important; width: 52px !important; height: 52px; }
+/* large font: the place/nearby/view row wraps instead of pushing the view switcher off the screen */
+html:is([data-fs="lg"], [data-fs="xl"]) #screen.v2 .h2-locrow { flex-wrap: wrap; row-gap: 8px; }
+html:is([data-fs="lg"], [data-fs="xl"]) .h2-views { margin-inline-start: auto; }

@@ -83,7 +83,7 @@ openRateBuyer = function (l) {
   openSheet(`<div class="sold-sh"><div class="sold-hero">🎉</div><h3>مبروك البيع!</h3><p class="sub">«${esc(l.title)}» انتقل للأرشيف واختفى من البحث.</p>
     <h4 class="sold-h">لمين بعته؟</h4>
     <div class="act-list">${buyers.map(b => `<button class="act" data-action="rate-buyer" data-name="${esc(b)}">${avaHTML(b, 'xs')}<span>${esc(b)} <small>— قيّمه</small></span>${icon('chevL', 'xs')}</button>`).join('')}
-      <button class="act" data-action="sold-outside" data-id="${l.id}">${icon('user', 'sm')}<span>بعته لشخص من خارج التطبيق</span>${icon('chevL', 'xs')}</button></div>
+      <button class="act pick${l.soldTo === 'outside' ? ' on' : ''}" role="radio" aria-checked="${l.soldTo === 'outside'}" data-action="sold-outside" data-id="${l.id}">${icon('user', 'sm')}<span>بعته خارج التطبيق</span><span class="dot-r" aria-hidden="true"></span></button></div>
     <div class="comm-box">
       <h4>🧮 حاسبة العمولة</h4>
       <p class="sub">عمولة سوق <b class="num">1%</b> من سعر البيع — أمانة في ذمّة البائع</p>
@@ -1013,10 +1013,10 @@ window.addEventListener('DOMContentLoaded', () => {
   ACTIONS['sold-outside'] = d => {
     if (requireLogin('')) return; const l = findL(+d.id); if (!l) return;
     const prev = l.soldTo; l.soldTo = 'outside'; save(); haptic(6);
-    $$('.sold-sh [data-action="sold-outside"]').forEach(b => b.classList.toggle('on', true));
+    $$('.sold-sh [data-action="sold-outside"]').forEach(b => { b.classList.toggle('on', true); b.setAttribute('aria-checked', 'true'); });
     undoToast('تمام 👍 سجّلنا إنك بعته خارج التطبيق', () => {
       l.soldTo = prev; save();
-      $$('.sold-sh [data-action="sold-outside"]').forEach(b => b.classList.toggle('on', false));
+      $$('.sold-sh [data-action="sold-outside"]').forEach(b => { b.classList.toggle('on', false); b.setAttribute('aria-checked', 'false'); });
       toast('رجّعناه — اختر لمين بعته');
     });
   };
