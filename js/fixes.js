@@ -2129,27 +2129,29 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['contact-menu'] = () => {
     const o = stack.at(-1), inner = o?.el.querySelector('.inner'); if (!inner) return;
-    const call = inner.querySelector('.ct-hidden[data-action="call"]'), wa = inner.querySelector('.ct-hidden.wa');
+    const call = inner.querySelector('.ct-hidden[data-action="call"], .ct-hidden.ct-call'), wa = inner.querySelector('.ct-hidden.wa');
+    const isReq = o.type === 'wanted', who = isReq ? 'صاحب الطلب' : 'البائع', about = isReq ? 'الطلب' : 'الإعلان'; // the request page uses this sheet too
     const row = (k, ico, t, sub) => `<button class="opt" data-action="contact-pick" data-k="${k}"><span class="e">${icon(ico)}</span><span><b>${t}</b><span>${sub}</span></span>${icon('chev', 'xs')}</button>`;
-    openSheet(`<div class="sh-head"><h3>تواصل مع البائع</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+    openSheet(`<div class="sh-head"><h3>تواصل مع ${who}</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
       <div class="add-pick">
         ${row('chat', 'chat', 'محادثة داخل سوق', 'الأكثر أماناً، ومحفوظة عندك')}
-        ${call ? row('call', 'phone', 'اتصال', 'يتصل على رقم البائع') : ''}
+        ${call ? row('call', 'phone', 'اتصال', `يتصل على رقم ${who}`) : ''}
         ${wa ? (wa.tagName === 'A'
           // a real link the user taps (not a hidden one clicked by code): iPhone opens WhatsApp from a real tap only
-          ? `<a class="opt" href="${esc(wa.href)}" target="_blank" rel="noopener" data-wa-pick><span class="e">${icon('wa')}</span><span><b>واتساب</b><span>يفتح واتساب برسالة جاهزة عن الإعلان</span></span>${icon('chev', 'xs')}</a>`
-          : row('wa', 'wa', 'واتساب', 'يفتح واتساب برسالة جاهزة عن الإعلان')) : ''}
+          ? `<a class="opt" href="${esc(wa.href)}" target="_blank" rel="noopener" data-wa-pick><span class="e">${icon('wa')}</span><span><b>واتساب</b><span>يفتح واتساب برسالة جاهزة عن ${about}</span></span>${icon('chev', 'xs')}</a>`
+          : row('wa', 'wa', 'واتساب', `يفتح واتساب برسالة جاهزة عن ${about}`)) : ''}
       </div>
-      ${call || wa ? '' : '<p class="f-note">البائع اختار التواصل بالمحادثة بس</p>'}`, {
+      ${call || wa ? '' : `<p class="f-note">${who} اختار التواصل بالمحادثة بس</p>`}`, {
       onMount: sh => $('[data-wa-pick]', sh)?.addEventListener('click', () => setTimeout(() => closeSheet(true), 400)),
     });
   };
   ACTIONS['contact-pick'] = d => {
     const inner = stack.at(-1)?.el.querySelector('.inner'); if (!inner) return closeSheet(true);
-    const el = d.k === 'chat' ? inner.querySelector('.ct-chat') : d.k === 'call' ? inner.querySelector('.ct-hidden[data-action="call"]') : inner.querySelector('.ct-hidden.wa');
+    const el = d.k === 'chat' ? inner.querySelector('.ct-chat') : d.k === 'call' ? inner.querySelector('.ct-hidden[data-action="call"], .ct-hidden.ct-call') : inner.querySelector('.ct-hidden.wa');
     if (!el) return closeSheet(true);
+    const isReq = el.dataset.action === 'req-chat';
     // signed out: the sign-in box replaces this one (closing first raced with it and the sign-in box vanished)
-    if (d.k === 'chat') { if (requireLogin('عشان تراسل البائع')) return; closeSheet(true); return startChat(+el.dataset.id); }
+    if (d.k === 'chat') { if (requireLogin(isReq ? 'عشان تراسل صاحب الطلب' : 'عشان تراسل البائع')) return; closeSheet(true); return isReq ? el.click() : startChat(+el.dataset.id); }
     closeSheet(true); el.click();
   };
 }, 0));
@@ -2806,7 +2808,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const r = _rh.apply(this, arguments);
     const grid = $('#homeGrid', baseEl()); if (!grid) return r;
     grid.innerHTML = hKind() === 'want'
-      ? `<button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>${mixHTML(true)}`
+      // the «مطلوب» badges are gone in this view: say plainly what's showing, one tap brings the ads back
+      ? `<div class="h2-wo"><button type="button" class="h2-pill on" data-action="h2-wantonly" aria-label="إلغاء «مطلوب فقط» وعرض الكل">${icon('wanted', 'xs')} <b>تعرض: مطلوب فقط</b> ${icon('x', 'xs')}</button></div><button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>${mixHTML(true)}`
       : mixHTML();
     return r;
   };
@@ -3018,3 +3021,51 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     push('results', { f, view: 'list' });
   };
 }, 560));
+
+/* =========================================================
+   Request page + ad page, review round:
+   1) the request's mini map is one tap that opens the requests map on it (like the ad's mini map)
+   3) the request's bottom bar follows the ad's: the main action on top, then «تواصل» (chat / call / WhatsApp sheet) + share
+   4) the ad's «الموقع» row is plain text (city · district): the mini map right under it already opens the map
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const W = OVR.wanted;
+  if (W?.render) {
+    const _wr = W.render;
+    W.render = function (o) {
+      const x = _wr.apply(this, arguments);
+      const r = reqById(o.data.id); if (!r) return x;
+      const m = $(`#rqMap-${r.id}`, o.el), sec = m?.closest('.d-sec');
+      if (m && sec && !m.closest('.d-map')) {
+        m.insertAdjacentHTML('beforebegin', `<button type="button" class="d-map rq-dmap" data-action="wmap" data-focus="${r.id}" aria-label="اعرض الطلب على الخريطة"></button>`);
+        const b = m.previousElementSibling;
+        b.appendChild(m);
+        b.insertAdjacentHTML('beforeend', `<span class="d-map-n">${icon('pin', 'xs')}<span>الموقع تقريبي لحماية خصوصية صاحب الطلب</span>${r.hoodName ? `<span>· حي ${esc(r.hoodName)}</span>` : ''}</span>`);
+        $$('.btn[data-action="wmap"], .f-note', sec).forEach(e => e.remove());
+      }
+      const bar = $('.rq-bar', o.el), offer = bar && $('[data-action="req-offer"]', bar);
+      if (offer && !reqMine(r)) {
+        // signed out, call / WhatsApp are «سجّل دخولك» buttons in the same places
+        const chat = $('[data-action="req-chat"]', bar), tel = $('a[href^="tel:"], .ibtn.big:not(.wa)[data-action="contact-login"]', bar), wa = $('a.wa, .wa[data-action="contact-login"]', bar), sh = $('.ohead [data-action="req-share"]', o.el);
+        bar.classList.add('rq-bar2');
+        bar.insertAdjacentHTML('beforeend', '<div class="inner"></div>');
+        const inner = bar.lastElementChild;
+        chat?.classList.add('ct-hidden', 'ct-chat'); tel?.classList.add('ct-hidden', 'ct-call'); wa?.classList.add('ct-hidden');
+        [chat, tel, wa].forEach(e => e && inner.appendChild(e)); // kept (hidden) so the sheet uses the real chat / call / WhatsApp
+        inner.insertAdjacentHTML('beforeend', `<button type="button" class="btn dark grow" data-action="contact-menu">${icon('chat', 'sm')} تواصل</button>`);
+        if (sh) { sh.classList.add('bar-ic'); inner.appendChild(sh); }
+      }
+      return x;
+    };
+  }
+  const D = OVR.details;
+  if (D?.render) {
+    const _dr = D.render;
+    D.render = function (o) {
+      const x = _dr.apply(this, arguments);
+      const l = findL(o.data.id), row = $('.specs .spec[data-action="nearby"][data-focus]', o.el);
+      if (l && row) row.outerHTML = `<div class="spec"><span>الموقع</span><b>${esc([lCity(l), l.hood ? `حي ${l.hood}` : ''].filter(Boolean).join(' · '))}</b></div>`;
+      return x;
+    };
+  }
+}, 580));

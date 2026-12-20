@@ -1607,9 +1607,10 @@ button.pill.exp { display: inline-flex; align-items: center; gap: 4px; }
 .rq-bar { position: absolute; inset-inline: 0; bottom: 0; z-index: 20; display: flex; gap: 8px; align-items: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--glass2); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 1px solid var(--line); }
 .rq-bar { flex-wrap: wrap; }
 .rq-bar .grow { flex: 1 1 170px; min-height: 48px; min-width: 0; } /* no room beside the icons: the main button takes its own full-width line instead of running off the screen */
-/* large font: two even rows — the contact icons share the top row equally, the main button fills the row under them */
-:is(html[data-fs="lg"], html[data-fs="xl"]) .rq-bar:has(.ibtn.big) .grow { flex-basis: 100%; }
-:is(html[data-fs="lg"], html[data-fs="xl"]) .rq-bar .ibtn.big { flex: 1 1 0; width: auto; }
+/* request page bar (like the ad's): the main action on its own row, then «تواصل» + share */
+.rq-bar2 > .btn.lime { flex: 1 1 100%; }
+.rq-bar2 > .inner { display: flex; gap: 8px; flex: 1 1 100%; }
+.rq-bar2 > .inner > .btn.grow { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rq-bar .btn { min-height: 48px; }
 .ibtn.big { width: 48px; height: 48px; flex: none; border-radius: 14px; background: var(--card); border: 1px solid var(--line2); display: grid; place-items: center; color: var(--text); }
 .ibtn.big.wa { color: #25d366; }
@@ -3258,3 +3259,14 @@ html[dir="ltr"] .ob-lang-en { text-align: start; }
 .rq-u .h2-hot { white-space: nowrap; flex: none; }
 .h2-grid .h2-card.rq-u .h2-pr { flex-wrap: wrap; row-gap: 4px; } /* a long budget + «⚡ يبيه اليوم»: the label drops under the price instead of spilling out */
 .rq-u .w2-mine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--lime-t); }
+/* ===== «مطلوب فقط» is on: a clear pill above the list (tap = back to everything) ===== */
+.h2-wo { padding: 0 0 10px; }
+.h2-wo .h2-pill { gap: 6px; max-width: 100%; }
+/* ===== request page: the mini map is one tap that opens the map (same card as the ad's) ===== */
+.rq-dmap .rq-map { border: 0; border-radius: 0; pointer-events: none; }
+/* ===== bottom bars (ad + request): ♡ and share in the same frame as «قدّم سومك», clear colours, same height as the buttons ===== */
+:is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic { align-self: stretch; height: auto; min-height: 48px; background: var(--card) !important; border: 1px solid var(--line2) !important; color: var(--text) !important; box-shadow: none !important; }
+:is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic .i { width: 20px; height: 20px; stroke: currentColor !important; }
+.ov-details .d-bar .inner > .bar-ic.fav:not(.on), .ov-details .d-bar .inner > .bar-ic.fav:not(.on) svg { color: var(--text) !important; stroke: var(--text) !important; fill: none !important; }
+.ov-details .d-bar .inner > .bar-ic.fav.on { color: #e5484d !important; border-color: rgba(229, 72, 77, .45) !important; }
+.ov-details .d-bar .inner > .bar-ic.fav.on svg { color: #e5484d !important; stroke: #e5484d !important; fill: #e5484d !important; } /* same red as the hearts on the cards */
