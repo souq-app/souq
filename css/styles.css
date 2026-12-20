@@ -3540,3 +3540,22 @@ html[data-theme="light"] { --line: rgba(20, 22, 15, .10); --line2: rgba(20, 22, 
 .bem.bem-ic svg { width: 18px; height: 18px; }
 .od-m span svg { width: 22px; height: 22px; }
 .m-offer-btn svg { vertical-align: -2px; }
+
+/* =========================================================
+   Ad page: one track for everything — the top bar, the content and the bottom bar share the same 18px edge;
+   the scrollbar never shifts the content (hidden on the phone-sized page); no sideways scroll of the page.
+   The «similar ads» row and the photo strip still run to the edge on purpose (they scroll sideways).
+   ========================================================= */
+.ov-details { --d-gut: 18px; overflow-x: clip; }
+.ov-details > .ohead, .ov-details > .d-bar, .ov-details #dScroll, .ov-details #dScroll > .d-body { box-sizing: border-box; max-width: 100%; }
+.ov-details > .ohead { padding-inline: var(--d-gut); }
+.ov-details > .d-bar { padding-inline: var(--d-gut); }
+.ov-details #dScroll { overflow-x: hidden; scrollbar-width: none; }
+.ov-details #dScroll::-webkit-scrollbar { display: none; }
+/* narrow phones (≤360px): the bar buttons keep their full label (the amount never gets cut) */
+@media (max-width: 360px) {
+  .ov-details > .d-bar .inner { gap: 6px; }
+  .ov-details > .d-bar .btn.grow { padding-inline: 6px; font-size: 13px; gap: 3px; }
+  .ov-details > .d-bar .btn.ic { flex-basis: 44px; width: 44px; }
+  .ov-details > .d-bar .bem { display: none; }
+}

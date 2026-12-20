@@ -4156,3 +4156,20 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   }
 }, 800));
 
+
+/* ── Batch 10: the banned-word check also guards «مطلوب» requests (same block sheet as publishing an ad) ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof bannedHit !== 'function' || !EXTRA_FORMS['req-new']) return;
+  const _reqNew = EXTRA_FORMS['req-new'];
+  EXTRA_FORMS['req-new'] = f => {
+    const hit = bannedHit(`${f.item?.value || ''} ${f.note?.value || ''}`);
+    if (hit) {
+      return openSheet(`<div class="ban-sh"><div class="ban-e">🚫</div><h3>ما نقدر ننشر هالطلب</h3>
+        <p class="sub">فيه كلمة «<b>${esc(hit.word)}</b>» وتدل إنه من <b>${hit.name}</b> — وهذا من الطلبات الممنوعة في سوق.</p>
+        <p class="sub">لو فهمناك غلط، عدّل هالكلمة في الطلب أو الملاحظة وجرّب مرة ثانية.</p>
+        <button class="btn lime block big" data-action="close-sheet">أعدّل الطلب</button>
+        <button class="btn block" style="margin-top:8px" data-action="legal" data-v="banned">وش الممنوع في سوق؟</button></div>`);
+    }
+    return _reqNew(f);
+  };
+}, 820));

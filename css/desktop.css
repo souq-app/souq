@@ -123,3 +123,13 @@ html.desk #dScroll > .d-body > .d-sec.boxed:not(.first) { max-height: calc(100dv
 html.desk #screen:is([data-tab="add"], [data-tab="profile"], [data-tab="messages"]) { padding-inline: max(28px, calc((100% - 860px) / 2)); }
 /* الشريط العلوي ينطفي شوي لما تنفتح نافذة */
 html.desk:has(#sheet-root.in) #dkBar { filter: brightness(.55); pointer-events: none; }
+
+/* ── صفحة الإعلان: عمود واحد في النص بعرض ثابت — الشريط العلوي والمحتوى والشريط السفلي على نفس الحدود ── */
+html.desk .ov-details { --d-col: 760px; }
+html.desk #stack .overlay.ov-details > .ohead { padding-inline: max(28px, calc((100% - var(--d-col)) / 2)); }
+html.desk .ov-details #dScroll { display: block; scrollbar-width: thin; scrollbar-gutter: stable both-edges; padding-inline: max(18px, calc((100% - var(--d-col)) / 2 - 10px)); }
+html.desk .ov-details #dScroll::-webkit-scrollbar { display: initial; }
+html.desk .ov-details #dScroll > .d-body:not(.d-head-body) { display: block; }
+html.desk .ov-details #dScroll > .d-body > .d-sec.boxed:not(.first) { position: static; max-height: none; overflow: visible; margin-top: revert-layer; }
+html.desk .ov-details > .d-bar { left: max(28px, calc((100% - var(--d-col)) / 2)); right: auto; width: min(var(--d-col), 100% - 56px); }
+html.desk .ov-details #dScroll > .d-body > .hs { margin-inline: 0 !important; } /* the row carries an inline «margin:0 -18px» for the phone bleed */
