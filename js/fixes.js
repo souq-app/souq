@@ -3890,3 +3890,206 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 }, 760));
+
+/* =========================================================
+   Batch 8 — cancel a purchase request; safe payment as a SIMULATION (no real money, no card fields, this phone only)
+   An order walks: 0 the bid / purchase request → 1 seller accepts → 2 buyer pays (held by Souq) → 3 seller delivers
+   → 4 buyer confirms → money released. «عندي مشكلة» holds the money for Souq's decision. Before paying, the buyer can cancel.
+   «جرّب الدفع الآمن (محاكاة)» in «حسابي» starts a demo order on a sample item, with «أنا المشتري / أنا البائع»
+   to play both sides. A real chat acceptance («✅ قبلت سومك…») gets «ادفع بأمان (محاكاة)» under it.
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const orders = () => (S.orders ||= {});
+  const tell = (lid, text) => { startChat(lid); setTimeout(() => { const o = stack.at(-1); if (o?.type === 'chat') OVR.chat.send(o, text); }, 500); };
+  const curOrder = () => stack.findLast?.(o => o.type === 'order') || [...stack].reverse().find(o => o.type === 'order');
+
+  /* 1) cancel a purchase request (until it's paid) */
+  const BUY_RE = /^🛒 أبي أشتري بالسعر المطلوب ([\d,]+) ريال$/, BUY_X = 'ألغيت طلب الشراء';
+  ACTIONS.buy = d => {
+    const l = findL(d.id); if (!l) return;
+    if (requireLogin?.('عشان تطلب الشراء')) return;
+    if (!S.buyReqs?.[l.id]) return openSheet(`<div class="cf-sh"><div class="cf-ico">🛒</div><h3>تشتري «${esc(l.title)}»؟</h3>
+      <p class="sub">بالسعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س (سعر نهائي). نرسل طلب الشراء للبائع في المحادثة، ولما يقبله تدفع بأمان: فلوسك تنحجز عند سوق ولا توصل البائع لين تستلم.</p>
+      <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn lime grow" data-action="buy-go" data-id="${l.id}">أرسل طلب الشراء</button></div></div>`);
+    openSheet(`<h3>طلب الشراء</h3><p class="sub">طلبت تشتري «${esc(l.title)}» بـ <b class="num">${fmt(S.buyReqs[l.id].v)}</b> ر.س. تقدر تلغيه لين ما تدفع.</p>
+      <div class="act-list as-pick">
+        <button class="set-row" data-action="buy-chat" data-id="${l.id}"><span class="si g">${icon('chat', 'sm')}</span><span class="sb"><b>افتح المحادثة مع البائع</b><span>تابع ردّه وتفاهم معه</span></span></button>
+        <button class="set-row danger" data-action="buy-cancel" data-id="${l.id}"><span class="si">${icon('x', 'sm')}</span><span class="sb"><b>إلغاء طلب الشراء</b><span>نبلّغ البائع في المحادثة</span></span></button>
+      </div>`);
+  };
+  ACTIONS['buy-chat'] = d => { closeSheet(true); startChat(+d.id); };
+  ACTIONS['buy-cancel'] = d => {
+    const l = findL(d.id); if (!l || !S.buyReqs?.[l.id]) return;
+    confirmSheet('تلغي طلب الشراء؟', 'ينشال طلبك ونبلّغ البائع في المحادثة. تقدر تطلب مرة ثانية بعدين.', 'إلغاء الطلب', () => {
+      delete S.buyReqs[l.id]; save(); haptic(8); toast('ألغيت طلب الشراء');
+      stack.filter(o => o.type === 'details').forEach(o => OVR.details.render(o));
+      tell(l.id, BUY_X);
+    });
+  };
+  // the seller: a request the buyer cancelled loses its «اقبل» button
+  if (typeof offerBarHTML === 'function') {
+    const _ob = offerBarHTML;
+    offerBarHTML = function (c, m) {
+      if (typeof m?.text === 'string' && BUY_RE.test(m.text)) {
+        const ms = c?.messages || [], i = ms.indexOf(m);
+        if (i >= 0 && ms.slice(i + 1).some(x => x.from === m.from && x.text === BUY_X)) return `<span class="m-offer">${m.from === 'me' ? 'ألغيت هالطلب' : 'ألغى المشتري هالطلب'}</span>`;
+      }
+      // the buyer: an acceptance from the seller → pay safely (simulation)
+      const acc = m?.from === 'them' && typeof m.text === 'string' && m.text.match(/^✅ قبلت (سومك|طلب الشراء) بـ ([\d,]+) ريال/);
+      if (acc) {
+        const l = findL(c.listingId); if (!l) return _ob.apply(this, arguments);
+        const od = Object.values(orders()).find(x => x.convo === c.id && x.v === +acc[2].replace(/,/g, ''));
+        return `<button class="btn sm lime m-offer-btn" data-action="${od ? 'order-open' : 'order-from-chat'}" data-id="${od ? od.id : l.id}" data-c="${c.id}" data-v="${acc[2].replace(/,/g, '')}" data-k="${acc[1] === 'سومك' ? 'bid' : 'buy'}">${od ? '📦 صفحة الطلب' : '🔒 ادفع بأمان (محاكاة)'}</button>`;
+      }
+      return _ob.apply(this, arguments);
+    };
+  }
+
+  /* 2) the order */
+  const STEPS = ['الطلب', 'القبول', 'الدفع', 'التسليم', 'الاستلام'];
+  const newOrder = x => { const id = 'o' + uid(); orders()[id] = { id, t: Date.now(), fee: 0, log: [], ...x }; addLog(orders()[id], x.step === 1 ? (x.kind === 'bid' ? 'البائع قبل السوم' : 'البائع قبل طلب الشراء') : (x.kind === 'bid' ? `قدّم المشتري سوم ${fmt(x.v)} ر.س` : `طلب المشتري الشراء بـ ${fmt(x.v)} ر.س`)); save(); return orders()[id]; };
+  function addLog(od, text) { od.log.push({ t: Date.now(), text }); }
+  ACTIONS['order-from-chat'] = d => {
+    const l = findL(d.id); if (!l) return;
+    const od = newOrder({ lid: l.id, convo: d.c, title: l.title, photo: l.photos?.[0] || '', emoji: l.emoji || '', v: +d.v, kind: d.k, step: 1, role: 'buyer', buyer: USER.name, seller: l.seller?.name || 'البائع' });
+    push('order', { id: od.id });
+  };
+  ACTIONS['order-open'] = d => { closeSheet(true); push('order', { id: d.id }); };
+  ACTIONS['pay-demo'] = () => openSheet(`<h3>جرّب الدفع الآمن</h3><p class="sub">محاكاة كاملة على سلعة تجريبية: ما فيه دفع حقيقي ولا تنلمس إعلاناتك ومحادثاتك. تقدر تبدّل بين «أنا المشتري» و«أنا البائع» وتضغط كل خطوة بنفسك.</p>
+    <div class="act-list as-pick">
+      <button class="set-row" data-action="pay-demo-go" data-k="bid"><span class="si g">🤝</span><span class="sb"><b>سوم مقبول</b><span>تسوم 3,500 على آيفون بـ 3,900، والبائع يقبل، وبعدها تدفع</span></span></button>
+      <button class="set-row" data-action="pay-demo-go" data-k="buy"><span class="si g">🛒</span><span class="sb"><b>شراء مباشر</b><span>تشتري بالسعر النهائي 3,900، والبائع يقبل، وبعدها تدفع</span></span></button>
+    </div>`);
+  ACTIONS['pay-demo-go'] = d => {
+    closeSheet(true);
+    const od = newOrder({ demo: true, lid: 0, title: 'آيفون 15 برو 256 جيجا (تجريبي)', emoji: '📱', price: 3900, v: d.k === 'bid' ? 3500 : 3900, kind: d.k, step: 0, role: 'buyer', buyer: USER.name || 'أنت', seller: 'متجر تجريبي' });
+    setTimeout(() => push('order', { id: od.id }), 80);
+    toast('🧪 بدأت المحاكاة — بدّل لـ «أنا البائع» واقبل الطلب');
+  };
+
+  const role = od => od.role || 'buyer';
+  const stateOf = od => {
+    const r = role(od), v = `<b class="num">${fmt(od.v)}</b> ر.س`, what = od.kind === 'bid' ? 'السوم' : 'طلب الشراء';
+    if (od.status === 'cancelled') return ['❌', 'انلغى الطلب', 'المشتري ألغى الطلب قبل الدفع، وما انخصم شي.', []];
+    if (od.status === 'rejected') return ['🚫', `البائع رفض ${what}`, 'تقدر تسوم من جديد أو تدوّر على إعلان ثاني.', []];
+    if (od.status === 'refunded') return ['↩️', 'رجع المبلغ للمشتري', `فريق سوق راجع البلاغ ورجّع ${v} للمشتري.`, []];
+    if (od.status === 'dispute') return ['🛟', 'فيه بلاغ على الطلب', `المبلغ ${v} محجوز عند سوق لين يطلع القرار. فريق سوق يراجع خلال 24 ساعة ويتواصل مع الطرفين.`,
+      od.demo ? [['od-act', 'refund', 'قرار سوق: رجّع المبلغ', ''], ['od-act', 'release', 'قرار سوق: حوّل للبائع', 'lime']] : []];
+    const S0 = {
+      buyer: [
+        ['⏳', 'بانتظار رد البائع', `أرسلت ${what} ${v}. لما يقبله البائع تقدر تدفع بأمان.`, [['od-act', 'cancel', 'إلغاء الطلب', '']]],
+        ['✅', `البائع قبل ${what}`, `ادفع ${v} بأمان: فلوسك تنحجز عند سوق، وما توصل البائع لين تستلم وتأكد.`, [['od-act', 'cancel', 'إلغاء', ''], ['od-pay', '', `ادفع بأمان ${fmt(od.v + (od.fee || 0))} ر.س`, 'lime']]],
+        ['🔒', 'دفعت ✓ — المبلغ محجوز عند سوق', 'البائع الحين يجهّز السلعة ويسلّمها لك. إذا صار شي، اضغط «عندي مشكلة».', [['od-act', 'problem', 'عندي مشكلة', '']]],
+        ['📦', 'البائع يقول إنه سلّمك', 'عاين السلعة زين. إذا كل شي تمام أكّد الاستلام ويتحول المبلغ للبائع.', [['od-act', 'problem', 'عندي مشكلة', ''], ['od-act', 'confirm', 'استلمت وكل شي تمام', 'lime']], 'إذا ما أكّدت ولا بلّغت عن مشكلة خلال 48 ساعة، يتحول المبلغ للبائع.'],
+        ['🎉', 'تمت الصفقة ✓', `تحوّل ${v} للبائع. مبروك عليك!`, []],
+      ],
+      seller: [
+        ['🔔', od.kind === 'bid' ? 'وصلك سوم' : 'وصلك طلب شراء', `${esc(od.buyer)} ${od.kind === 'bid' ? 'يسوم' : 'يبي يشتري'} بـ ${v}.`, [['od-act', 'reject', 'رفض', ''], ['od-act', 'accept', od.kind === 'bid' ? 'اقبل السوم' : 'اقبل طلب الشراء', 'lime']]],
+        ['⏳', 'قبلت — بانتظار دفع المشتري', 'لا تسلّم السلعة قبل ما يوصلك إشعار إن المشتري دفع.', []],
+        ['🔒', 'المشتري دفع — المبلغ محجوز', `سلّم السلعة للمشتري. لما يأكد الاستلام يتحول لك ${v}.`, [['od-act', 'deliver', 'سلّمت السلعة', 'lime']]],
+        ['⏳', 'بانتظار تأكيد المشتري', 'المشتري يعاين السلعة. إذا ما أكّد ولا بلّغ عن مشكلة خلال 48 ساعة، يتحول لك المبلغ.', []],
+        ['💰', 'وصلك المبلغ ✓', `تحوّل لك ${v}${od.demo ? ' (محاكاة)' : ''}.`, []],
+      ],
+    };
+    return S0[r][od.step];
+  };
+  const stepperHTML = od => {
+    const cur = od.status === 'done' ? 5 : od.step + 1, bad = ['cancelled', 'rejected', 'refunded', 'dispute'].includes(od.status);
+    return `<ol class="od-steps">${STEPS.map((t, i) => `<li class="${i < cur ? 'ok' : i === cur ? (bad ? 'bad' : 'on') : ''}"><span>${i < cur ? icon('check', 'xs') : i + 1}</span><b>${i === 0 ? (od.kind === 'bid' ? 'السوم' : 'طلب الشراء') : t}</b></li>`).join('')}</ol>`;
+  };
+  OVR.order = {
+    render(o) {
+      const od = orders()[o.data.id];
+      if (!od) { o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>الطلب</h2></div><div class="empty">الطلب مو موجود</div>`; return; }
+      const [ico, title, text, acts, note] = stateOf(od), m = { mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة ائتمانية' };
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>${od.kind === 'bid' ? 'سوم مقبول' : 'شراء مباشر'}</h2></div>
+        <div class="scroll"><div class="d-body od">
+          <div class="od-demo">🧪 محاكاة — ما فيه دفع حقيقي ولا ينخصم أي مبلغ</div>
+          ${od.demo ? `<div class="od-role">${segHTML('odRole', [['buyer', 'أنا المشتري'], ['seller', 'أنا البائع']], role(od), 'od-role')}</div>` : ''}
+          <button class="od-item" ${od.lid ? `data-action="open" data-id="${od.lid}"` : 'disabled'}>${od.photo ? `<img src="${od.photo}" alt="">` : `<span class="od-em">${od.emoji || '🏷️'}</span>`}
+            <span class="od-ib"><b>${esc(od.title)}</b><span>${od.kind === 'bid' ? `سوم مقبول · السعر المطلوب <span class="num">${fmt(od.price || od.v)}</span>` : 'شراء بالسعر النهائي'}</span></span>
+            <b class="od-v num">${fmt(od.v)} <small>ر.س</small></b></button>
+          ${stepperHTML(od)}
+          <div class="od-state ${od.status || ''}"><div class="od-ico">${ico}</div><h3>${title}</h3><p>${text}</p>
+            ${acts.length ? `<div class="f-actions od-acts">${acts.map(([a, k, t, c]) => `<button class="btn ${c} ${acts.length === 1 || c ? 'grow' : ''}" data-action="${a}" data-k="${k}">${t}</button>`).join('')}</div>` : ''}
+            ${note ? `<p class="od-note">${icon('clock', 'xs')} ${note}</p>` : ''}
+            ${od.status === 'done' && role(od) === 'buyer' ? `<div class="od-rate">${[1, 2, 3, 4, 5].map(n => `<button data-action="od-rate" data-v="${n}" class="${(od.rating || 0) >= n ? 'on' : ''}" aria-label="${n} من 5">★</button>`).join('')}<span>${od.rating ? 'شكراً على تقييمك' : `قيّم ${esc(od.seller)}`}</span></div>` : ''}
+          </div>
+          <div class="d-sec"><h3>ملخص الدفع</h3><div class="specs">
+            <div class="spec"><span>${od.kind === 'bid' ? 'السوم المقبول' : 'السعر'}</span><b class="num">${fmt(od.v)} ر.س</b></div>
+            <div class="spec"><span>رسوم سوق</span><b><span class="num">0</span> ر.س · الفترة التجريبية</b></div>
+            <div class="spec"><span>الإجمالي</span><b class="num">${fmt(od.v + (od.fee || 0))} ر.س</b></div>
+            ${od.method ? `<div class="spec"><span>طريقة الدفع</span><b>${m[od.method] || od.method}</b></div>` : ''}
+            <div class="spec"><span>البائع</span><b>${esc(od.seller)}</b></div><div class="spec"><span>المشتري</span><b>${esc(od.buyer)}</b></div>
+          </div></div>
+          <div class="d-sec"><h3>سجل الطلب</h3><ol class="od-log">${od.log.slice().reverse().map(x => `<li><b>${esc(x.text)}</b><span>${timeAgo(x.t)}</span></li>`).join('')}</ol></div>
+          <div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>كيف يحميك الدفع الآمن؟</b></div><ul><li>المبلغ ينحجز عند سوق، وما يوصل البائع لين تأكد الاستلام</li><li>إذا ما وصلتك السلعة أو طلعت غير الموصوفة، اضغط «عندي مشكلة» والمبلغ يبقى محجوز</li><li>لا تحوّل أي مبلغ برا التطبيق</li></ul></div>
+          <div style="height:40px"></div>
+        </div></div>`;
+      layoutSegs(o.el);
+    },
+  };
+  const rerender = () => { const o = curOrder(); if (o) { const y = $('.scroll', o.el)?.scrollTop || 0; OVR.order.render(o); const s = $('.scroll', o.el); if (s) s.scrollTop = y; } };
+  ACTIONS['od-role'] = d => { const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return; od.role = d.v; save(); haptic(5); rerender(); };
+  ACTIONS['od-act'] = d => {
+    const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
+    const go = (patch, log, msg) => { Object.assign(od, patch); addLog(od, log); save(); haptic(10); rerender(); if (msg) toast(msg); };
+    const k = d.k;
+    if (k === 'accept') return go({ step: 1 }, od.kind === 'bid' ? 'البائع قبل السوم' : 'البائع قبل طلب الشراء', od.demo ? '✅ قبلت — بدّل لـ «أنا المشتري» وادفع' : '✅ قبلت');
+    if (k === 'reject') return confirmSheet('ترفض الطلب؟', 'نبلّغ المشتري إنك رفضت.', 'رفض', () => go({ status: 'rejected' }, 'البائع رفض الطلب', 'رفضت الطلب'));
+    if (k === 'cancel') return confirmSheet('تلغي الطلب؟', 'ما انخصم منك شي، ونبلّغ البائع.', 'إلغاء الطلب', () => go({ status: 'cancelled' }, 'المشتري ألغى الطلب', 'انلغى الطلب'));
+    if (k === 'deliver') return go({ step: 3 }, 'البائع سلّم السلعة', od.demo ? '📦 سلّمت — بدّل لـ «أنا المشتري» وأكّد الاستلام' : '📦 بلّغنا المشتري');
+    if (k === 'confirm') return confirmSheet('استلمت السلعة وكل شي تمام؟', `بعد التأكيد يتحول ${fmt(od.v)} ر.س للبائع، وما تقدر تتراجع.`, 'أكّد الاستلام', () => go({ step: 4, status: 'done' }, 'المشتري أكّد الاستلام وتحوّل المبلغ للبائع', '🎉 تمت الصفقة'), false);
+    if (k === 'problem') return confirmSheet('عندك مشكلة في الطلب؟', 'المبلغ يبقى محجوز عند سوق، وفريق سوق يراجع البلاغ خلال 24 ساعة ويتواصل مع الطرفين.', 'بلّغ عن مشكلة', () => go({ status: 'dispute' }, 'المشتري بلّغ عن مشكلة — المبلغ محجوز', '🛟 وصلنا بلاغك'));
+    if (k === 'refund') return go({ status: 'refunded' }, 'قرار سوق: رجع المبلغ للمشتري', '↩️ رجع المبلغ للمشتري');
+    if (k === 'release') return go({ status: 'done', step: 4 }, 'قرار سوق: تحوّل المبلغ للبائع', '💰 تحوّل المبلغ للبائع');
+  };
+  ACTIONS['od-rate'] = d => { const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return; od.rating = +d.v; save(); haptic(6); rerender(); };
+
+  /* 3) the payment sheet: methods are buttons only — no card number, nothing sensitive is typed */
+  ACTIONS['od-pay'] = () => {
+    const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
+    ui.odPay = od.method || 'mada';
+    const m = [['mada', 'مدى', '💳'], ['apple', 'Apple Pay', '📱'], ['card', 'بطاقة ائتمانية', '💳']];
+    openSheet(`<h3>الدفع الآمن</h3><p class="sub">🧪 محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.</p>
+      <div class="specs od-sum"><div class="spec"><span>${esc(od.title)}</span><b class="num">${fmt(od.v)} ر.س</b></div><div class="spec"><span>رسوم سوق</span><b class="num">0 ر.س</b></div><div class="spec tot"><span>الإجمالي</span><b class="num">${fmt(od.v + (od.fee || 0))} ر.س</b></div></div>
+      <p class="ps-lab">طريقة الدفع</p>
+      <div class="od-methods">${m.map(([k, t, e]) => `<button type="button" class="od-m ${ui.odPay === k ? 'on' : ''}" data-action="od-m" data-v="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>
+      <p class="f-note">${icon('shield', 'xs')} المبلغ ينحجز عند سوق، وما يوصل البائع لين تأكد الاستلام.</p>
+      <button class="btn lime block big" data-action="od-pay-go" id="odPayGo">ادفع ${fmt(od.v + (od.fee || 0))} ر.س (محاكاة)</button>`);
+  };
+  ACTIONS['od-m'] = d => { ui.odPay = d.v; $$('#sheet-root .od-m').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); haptic(4); };
+  ACTIONS['od-pay-go'] = () => {
+    const o = curOrder(), od = o && orders()[o.data.id], b = $('#odPayGo'); if (!od || !b || b.disabled) return;
+    b.disabled = true; b.innerHTML = '<span class="od-spin"></span> جاري الدفع…';
+    setTimeout(() => {
+      closeSheet(true);
+      od.method = ui.odPay; od.step = 2; addLog(od, `دفع المشتري ${fmt(od.v)} ر.س (${{ mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة' }[od.method]}) — المبلغ محجوز عند سوق`); save(); haptic(14);
+      rerender(); toast(od.demo ? '🔒 تم الدفع — بدّل لـ «أنا البائع» وسلّم السلعة' : '🔒 تم الدفع والمبلغ محجوز عند سوق');
+    }, 1300);
+  };
+
+  /* 4) entry points: «حسابي» (demo + list), «سوماتي» lists the orders */
+  if (typeof profileMenuHTML === 'function') {
+    const _pm = profileMenuHTML;
+    profileMenuHTML = function () {
+      const row = `<button class="set-row" data-action="pay-demo"><span class="si g">${icon('shield', 'sm')}</span><span class="sb"><b>جرّب الدفع الآمن (محاكاة)</b><span>شوف خطوات السوم المقبول والشراء المباشر كاملة</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>`;
+      return _pm.apply(this, arguments).replace(/(<button class="set-row [^"]*" data-action="my-reviews")/, `${row}$1`);
+    };
+  }
+  const _mb = ACTIONS['my-bids'];
+  ACTIONS['my-bids'] = d => {
+    const r = _mb(d), ods = Object.values(orders()).sort((a, b) => b.t - a.t), body = $('#sheet-root .sheet-body');
+    if (body) {
+      body.querySelectorAll('.mb-row').forEach(row => { const b = row.querySelector('.mb-main'), id = b && +b.dataset.id; if (S.buyReqs?.[id] && !row.querySelector('[data-action="buy-cancel"]')) row.insertAdjacentHTML('beforeend', `<div class="bid-acts"><button class="btn sm" data-action="buy-cancel" data-id="${id}">${icon('x', 'xs')} إلغاء طلب الشراء</button></div>`); });
+      if (ods.length) $('h3', body).insertAdjacentHTML('afterend', `<p class="ps-lab">صفقاتي</p><div class="mb-list od-list">${ods.map(od => {
+        const st = od.status === 'done' ? 'تمت' : od.status === 'dispute' ? 'فيه بلاغ' : od.status === 'cancelled' ? 'ملغي' : od.status === 'rejected' ? 'مرفوض' : od.status === 'refunded' ? 'مسترجع' : ['بانتظار القبول', 'بانتظار الدفع', 'المبلغ محجوز', 'بانتظار الاستلام', 'تمت'][od.step];
+        return `<div class="mb-row"><button class="mb-main" data-action="order-open" data-id="${od.id}"><span class="mb-ph">${od.emoji || '📦'}</span><span class="mb-b"><b>${esc(od.title)}</b><span>${od.demo ? '🧪 ' : ''}${od.kind === 'bid' ? 'سوم مقبول' : 'شراء مباشر'} · <i class="bid-st live">${st}</i></span></span><span class="mb-v num"><b>${fmt(od.v)}</b><small>ر.س</small></span></button></div>`;
+      }).join('')}</div><p class="ps-lab">السوم وطلبات الشراء</p>`);
+    }
+    return r;
+  };
+  // the buy-cancel from «سوماتي» closes the list first (the cancel lands in the chat)
+  const _bc = ACTIONS['buy-cancel'];
+  ACTIONS['buy-cancel'] = (d, el) => { if (el?.closest?.('.mb-list')) closeSheet(true); return _bc(d, el); };
+}, 780));

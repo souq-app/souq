@@ -3465,3 +3465,48 @@ html:not([data-theme="light"]) .rg-it.on .rg-radio.on { border-color: #151612; }
 .bid-st.buy { color: var(--amber); font-style: normal; font-weight: 800; }
 .mb-list .bid-st { font-style: normal; font-weight: 800; }
 .mb-list .bid-st.live { color: var(--lime-t); } .mb-list .bid-st.renew { color: #60a5fa; } .mb-list .bid-st.ended { color: var(--muted); }
+/* ===== safe payment (simulation): the order page — demo banner, role switch, item, 5-step bar, state card, summary, log ===== */
+.od .od-demo { margin: 4px 0 12px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; text-align: center; background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--text); }
+.od .od-role { margin-bottom: 12px; }
+.od .od-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: 18px; background: var(--card2); color: inherit; font: inherit; text-align: start; }
+.od .od-item img, .od .od-em { flex: none; width: 56px; height: 56px; border-radius: 14px; object-fit: cover; display: grid; place-items: center; font-size: 28px; background: var(--card); }
+.od .od-ib { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.od .od-ib b { font-size: 14.5px; }
+.od .od-ib > span { font-size: 12px; color: var(--text2); }
+.od .od-v { font-size: 17px; white-space: nowrap; }
+.od .od-v small { font-size: 11px; color: var(--text2); }
+.od-steps { list-style: none; display: flex; margin: 18px 0 14px; padding: 0; }
+.od-steps li { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); text-align: center; }
+.od-steps li::before { content: ''; position: absolute; top: 13px; inset-inline-start: 50%; width: 100%; height: 2px; background: var(--line2); z-index: 0; }
+.od-steps li:last-child::before { display: none; }
+.od-steps li.ok::before { background: var(--lime); }
+.od-steps li > span { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: var(--card2); color: var(--text2); border: 2px solid var(--line2); }
+.od-steps li.ok > span { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
+.od-steps li.on > span { border-color: var(--lime); color: var(--lime-t); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 22%, transparent); }
+.od-steps li.bad > span { border-color: var(--amber); color: var(--amber); }
+.od-steps li.ok b, .od-steps li.on b { color: var(--text); }
+.od-state { padding: 18px 16px; border-radius: 20px; background: var(--card2); text-align: center; }
+.od-state .od-ico { font-size: 34px; line-height: 1; }
+.od-state h3 { margin: 10px 0 6px; font-size: 17px; }
+.od-state p { margin: 0; font-size: 13.5px; color: var(--text2); line-height: 1.6; }
+.od-state .od-acts { position: static; margin: 14px 0 0; padding: 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.od-state .od-note { margin-top: 10px; font-size: 12px; display: flex; gap: 6px; justify-content: center; align-items: center; }
+.od-rate { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 12px; }
+.od-rate button { border: 0; background: none; font-size: 26px; color: var(--line2); padding: 0 2px; }
+.od-rate button.on { color: var(--amber); }
+.od-rate span { margin-inline-start: 8px; font-size: 12.5px; color: var(--text2); }
+.od-log { list-style: none; margin: 0; padding: 0; }
+.od-log li { position: relative; padding: 0 18px 14px 0; border-inline-start: 2px solid var(--line2); margin-inline-start: 6px; padding-inline-start: 16px; display: flex; flex-direction: column; gap: 2px; }
+.od-log li::before { content: ''; position: absolute; inset-inline-start: -6px; top: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); }
+.od-log li b { font-size: 13.5px; font-weight: 700; }
+.od-log li span { font-size: 11.5px; color: var(--muted); }
+/* the payment sheet */
+.od-sum { margin: 6px 0 14px; }
+.od-sum .tot b { font-size: 17px; }
+.od-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.od-m { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; border: 1.5px solid var(--line2); background: var(--card2); color: var(--text); font: inherit; font-size: 12.5px; }
+.od-m span { font-size: 22px; line-height: 1; }
+.od-m.on { border-color: var(--lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lime) 22%, transparent); }
+.od-spin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: odSpin .7s linear infinite; vertical-align: -3px; }
+@keyframes odSpin { to { transform: rotate(360deg); } }
+.od-list .mb-ph { font-size: 26px; }
