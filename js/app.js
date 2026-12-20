@@ -1578,7 +1578,13 @@ OVR.details = {
     if (!l) return;
     if (!o.viewed) { o.viewed = true; if (!l.mine) countView(l); }
     const c = catById(l.cat), b = priceBadge(l);
-    const similar = active().filter(x => x.cat === l.cat && x.id !== l.id).sort((a, b2) => dist(a) - dist(b2)).slice(0, 6);
+    // «مشابهة قريبة» = near THIS ad (not the viewer): same section, within 15 km of it, nearest first.
+    // Fewer than 2 that close → plain «مشابهة» with the nearest ones; none → no section.
+    const lp = hasLL(l) ? l : HOODS[l.hood], dAd = x => { const p = hasLL(x) ? x : HOODS[x.hood]; return hasLL(lp) && hasLL(p) ? haversine(lp, p) : Infinity; };
+    const simAll = active().filter(x => x.cat === l.cat && x.id !== l.id).map(x => [x, dAd(x)]).sort((a, b2) => a[1] - b2[1]);
+    const simNear = simAll.filter(([, k]) => k <= 15);
+    const simIsNear = simNear.length >= 2;
+    const similar = (simIsNear ? simNear : simAll.filter(([, k]) => Number.isFinite(k))).slice(0, 6).map(([x]) => x);
     const st = $('.scroll', o.el)?.scrollTop || 0;
     const slideIdx = o.slide || 0;
     const showPhone = l.showPhone !== false;
@@ -1663,7 +1669,7 @@ OVR.details = {
           ${commentsHTML(o, l)}
 
           ${safetyHTML(l)}
-          ${similar.length ? `<div class="d-sec" style="padding-bottom:0"><h3>إعلانات مشابهة قريبة</h3></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
+          ${similar.length ? `<div class="d-sec" style="padding-bottom:0"><h3>${simIsNear ? 'إعلانات مشابهة قريبة' : 'إعلانات مشابهة'}</h3></div><div class="hs" style="margin:0 -18px">${similar.map(miniHTML).join('')}</div>` : ''}
           <div style="height:${l.mine ? 40 : 110}px"></div>
         </div>
       </div>

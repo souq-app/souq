@@ -990,6 +990,7 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     'اكتب سومك ويوصل للبائع، وهو يقرر.': 'Make your offer — it goes to the seller, who decides.', '✅ أرسلنا سومك للبائع': '✅ Your offer was sent to the seller', 'سومك يوصل للبائع وهو يقرر.': 'Your offer goes to the seller, who decides.',
     '🧮 حاسبة العمولة': '🧮 Commission calculator', 'بكم بعته؟': 'Sold for how much?', 'العمولة': 'Commission', '📋 نسخ مبلغ العمولة': '📋 Copy commission amount', 'تم': 'Done',
     'تمام 👍 سجّلنا إنك بعته خارج التطبيق': 'Got it 👍 marked as sold outside the app',
+    'إعلانات مشابهة': 'Similar listings', 'الموقع تقريبي لحماية خصوصية البائع': "Approximate location, to protect the seller's privacy", 'موقع البائع كما حدده': 'Location as set by the seller', 'اعرض الموقع على الخريطة': 'Show the location on the map',
     'مقارنة الإعلانات': 'Compare listings', 'ابحث: آيفون 14، كامري 2020، كنب…': 'Search: iPhone 14, Camry 2020, sofa…', 'مشابهة وقريبة منك': 'Similar & near you', 'اقتراحات': 'Suggestions',
     'ما لقينا إعلان يطابق بحثك': 'No listing matches your search', 'ابحث عن أي إعلان تبي تقارنه': 'Search any listing to compare', '🟢 الأخضر = الأفضل في الصف': '🟢 Green = best in the row',
     'وصلت الحد: 3 إعلانات — شيل واحد عشان تضيف غيره': 'Limit reached: 3 listings — remove one to add another', 'مسح المقارنة': 'Clear comparison',

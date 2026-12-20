@@ -3226,3 +3226,8 @@ html[dir="rtl"] .sup-tk { padding: 8px 12px 8px 8px; }
 .prob-thumb { position: relative; width: 96px; height: 96px; border-radius: var(--r-sm); overflow: hidden; background: var(--card2); }
 .prob-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .sheet .prob-thumb .sh-x { position: absolute; top: 4px; inset-inline-end: 4px; width: 28px; height: 28px; }
+/* ===== batch 3: approximate-location map under the ad ===== */
+.d-map { display: block; width: 100%; margin-top: 12px; padding: 0; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; background: var(--card2); text-align: start; cursor: pointer; }
+.d-map-c { height: 150px; pointer-events: none; } /* the whole card is one tap that opens the big map */
+.d-map-n { display: flex; align-items: center; gap: 6px; padding: 10px 12px; font-size: 13px; color: var(--text2); background: var(--card); border-top: 1px solid var(--line2); }
+.d-map:active { transform: scale(.99); }

@@ -2103,7 +2103,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const dr = OVR.details.render;
   OVR.details.render = function (o) {
     const x = dr.apply(this, arguments);
-    const l = findL(o.data.id); const h = [...o.el.querySelectorAll('.d-sec h3')].find(e => e.textContent.trim() === 'إعلانات مشابهة قريبة');
+    const l = findL(o.data.id); const h = [...o.el.querySelectorAll('.d-sec h3')].find(e => ['إعلانات مشابهة قريبة', 'إعلانات مشابهة'].includes(e.textContent.trim()));
     // bottom bar (review): one «تواصل» button opens chat / call / WhatsApp; the space goes to ♡ and share.
     // Report and compare stay on top. The original call/WhatsApp buttons stay hidden in the bar and are clicked from the sheet.
     const inner = o.el.querySelector('.inner'), chat = inner?.querySelector('[data-action="chat-start"]');
@@ -2675,3 +2675,70 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const o = curOv('chat'); if (o) OVR.chat.renderMsgs(o);
   };
 }, 450));
+
+/* =========================================================
+   Batch 3: a small approximate-location map under every ad, and the big map opens on the ad itself
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const adLL = l => (hasLL(l) ? { lat: +l.lat, lng: +l.lng } : hasLL(HOODS[l?.hood]) ? HOODS[l.hood] : null);
+  const lime = () => getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#d4f53c';
+
+  /* 1) the mini map: drawn only when it scrolls into view, removed with the page; a circle (never a pin) unless the seller chose «موقعي الفعلي» */
+  const dropMini = o => { try { o._dmap?.remove(); } catch { } o._dmap = null; o._dmapIO?.disconnect(); o._dmapIO = null; };
+  const drawMini = (o, l, box) => {
+    if (!window.L || o._dmap) return;
+    const p = adLL(l); if (!p) return;
+    try {
+      const m = L.map(box, { zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, tap: false })
+        .setView([p.lat, p.lng], l.exactLoc ? 15 : 14);
+      L.tileLayer(souqTiles().url, { maxZoom: 19, attribution: souqTiles().attr }).addTo(m);
+      const c = lime();
+      if (l.exactLoc) L.circleMarker([p.lat, p.lng], { radius: 9, color: '#111', weight: 2, fillColor: c, fillOpacity: 1 }).addTo(m);
+      else L.circle([p.lat, p.lng], { radius: 700, color: c, weight: 2, fillColor: c, fillOpacity: 0.22 }).addTo(m);
+      o._dmap = m;
+      setTimeout(() => { try { m.invalidateSize(); } catch { } }, 60);
+    } catch { o._dmap = null; }
+  };
+  const addMini = o => {
+    const l = findL(o?.data?.id); if (!l) return;
+    dropMini(o);
+    const row = $('.specs [data-action="nearby"][data-focus]', o.el); if (!row || $('.d-map', o.el)) return;
+    if (!adLL(l)) return;
+    row.closest('.specs').insertAdjacentHTML('afterend', `<button type="button" class="d-map" data-action="nearby" data-focus="${l.id}" aria-label="اعرض الموقع على الخريطة">
+      <div class="d-map-c" aria-hidden="true"></div>
+      <span class="d-map-n">${icon('pin', 'xs')}<span>${l.exactLoc ? 'موقع البائع كما حدده' : 'الموقع تقريبي لحماية خصوصية البائع'}</span><span>· حي ${esc(l.hood)}</span></span>
+    </button>`);
+    const box = $('.d-map-c', o.el);
+    if (!('IntersectionObserver' in window)) return drawMini(o, l, box);
+    o._dmapIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o._dmapIO?.disconnect(); o._dmapIO = null; drawMini(o, l, box); } }, { rootMargin: '200px 0px' });
+    o._dmapIO.observe(box);
+  };
+  if (OVR.details?.render) {
+    const _dr3 = OVR.details.render;
+    OVR.details.render = function (o) { dropMini(o); const r = _dr3.apply(this, arguments); addMini(o); return r; };
+  }
+  const _pop3 = window.pop;
+  if (typeof _pop3 === 'function') window.pop = pop = function () { const top = stack.at(-1); if (top?.type === 'details') dropMini(top); return _pop3.apply(this, arguments); };
+
+  /* 2) «الموقع» / the mini map opens the big map centred on the ad, with its card showing — even when the ad is far from you */
+  const _near = ACTIONS.nearby;
+  if (_near) ACTIONS.nearby = (d, el) => {
+    if (!d.focus) return _near(d, el);
+    const l = findL(+d.focus); if (!l) return _near(d, el);
+    const k = dist(l);
+    // «adFocus» (not «focus»): the ad itself stays in the cards here, so its card can sit at the bottom
+    return push('map', { f: null, adFocus: l.id, radius: Number.isFinite(k) ? ([2, 5, 10, 15].find(x => x >= k) || Math.ceil(k + 1)) : 15 });
+  };
+  if (OVR.map?.initMap) {
+    const _im = OVR.map.initMap;
+    OVR.map.initMap = function (o) {
+      const r = _im.apply(this, arguments);
+      const id = o?.data?.adFocus, l = id && findL(id), p = l && adLL(l);
+      if (o.map && p) {
+        try { o.map.setView([p.lat, p.lng], 14, { animate: false }); } catch { }
+        setTimeout(() => { if (stack.includes(o)) { OVR.map.select(o, id, true); try { o.map.setView([p.lat, p.lng], 14); } catch { } } }, 700);
+      }
+      return r;
+    };
+  }
+}, 500));
