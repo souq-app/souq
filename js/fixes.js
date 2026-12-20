@@ -90,7 +90,7 @@
   }, true);
 
   /* ── 4) filter sheet ── */
-  const fActive = () => (typeof h2SortKey === 'function' && !['auto', 'new', 'fresh'].includes(h2SortKey())) || !!S.settings.homeConfirmed || S.settings.homeKind === 'want';
+  const fActive = () => (typeof h2SortKey === 'function' && !['auto', 'new', 'fresh'].includes(h2SortKey())) || !!S.settings.homeConfirmed || S.settings.homeKind === 'want' || S.settings.homeKind === 'sale';
   const markFilter = () => document.querySelectorAll('[data-action="home-filter"]').forEach(b => b.classList.toggle('has-dot', fActive()));
   window.markFilter = markFilter;
   const syncSheet = () => {
@@ -1518,10 +1518,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (t === lastEl && now - lastT < 380) { e.stopImmediatePropagation(); e.preventDefault(); return; }
     lastEl = t; lastT = now;
   }, true);
-  const seqFrom = (el, id) => {
+  // the order to swipe through: ads and «مطلوب» requests exactly as the list showed them (keys: l<id> / r<id>)
+  const keyOf = (type, id) => (type === 'wanted' ? 'r' : 'l') + id;
+  const seqFrom = (el, key) => {
     if (!el) return null;
-    const ids = [...new Set([...el.querySelectorAll('[data-action="open"][data-id]')].map(b => +b.dataset.id))].filter(i => findL(i));
-    return ids.includes(+id) && ids.length > 1 ? ids : null;
+    const ks = [...new Set([...el.querySelectorAll('[data-action="open"][data-id], [data-action="req-open"][data-id]')].map(b => (b.dataset.action === 'open' ? 'l' : 'r') + b.dataset.id))]
+      .filter(k => (k[0] === 'l' ? findL(+k.slice(1)) : reqById(k.slice(1))));
+    return ks.includes(key) && ks.length > 1 ? ks : null;
   };
   const _push = window.push; let lastPush = { k: '', t: 0 };
   window.push = function (type, data) {
@@ -1530,50 +1533,53 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const k = type + ':' + (data ? (data.id ?? data.q ?? data.f?.q ?? '') : '');
     if (k === lastPush.k && Date.now() - lastPush.t < 700) return top;
     lastPush = { k, t: Date.now() };
-    if (type === 'details' && data && !data.seq) {
-      data.seq = seqFrom(top ? top.el : baseEl(), data.id);
-      if (!data.seq && $('#sheet-root .sheet')) data.seq = seqFrom($('#sheet-root .sheet'), data.id);
+    const sw = (type === 'details' || type === 'wanted') && data && data.id != null;
+    if (sw && !data.seq) {
+      const key = keyOf(type, data.id);
+      data.seq = seqFrom(top ? top.el : baseEl(), key);
+      if (!data.seq && $('#sheet-root .sheet')) data.seq = seqFrom($('#sheet-root .sheet'), key);
     }
-    return _push.apply(this, arguments);
+    const o = _push.apply(this, arguments);
+    if (sw && o?.data?.seq) swipeOn(o);
+    return o;
   };
 
-  /* 3) inside a listing: swipe left/right (away from the screen edges) for the next/previous listing */
+  /* 3) inside an ad or a request: swipe left/right (away from the screen edges) for the next/previous one in the list */
   const hScroller = n => { for (; n && n !== document.body; n = n.parentElement) { if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true; if (/gal|hero|media|zoom|leaflet/.test(n.className?.toString?.() || '')) return true; } return false; };
   const step = (o, dir) => {
     const seq = o.data.seq; if (!seq) return;
-    const i = seq.indexOf(+o.data.id), j = i + dir;
-    if (i < 0 || j < 0 || j >= seq.length) { toast(dir > 0 ? 'هذا آخر إعلان في القائمة' : 'هذا أول إعلان في القائمة'); return; }
+    const i = seq.indexOf(keyOf(o.type, o.data.id)), j = i + dir;
+    if (i < 0 || j < 0 || j >= seq.length) { toast(dir > 0 ? 'هذا آخر شي في القائمة' : 'هذا أول شي في القائمة'); return; }
     haptic(6);
     o.el.classList.add(dir > 0 ? 'sw-next' : 'sw-prev');
     setTimeout(() => {
-      o.data.id = seq[j]; o.allComments = false;
-      OVR.details.render(o);
+      const k = seq[j], type = k[0] === 'l' ? 'details' : 'wanted';
+      if (o.type !== type) { o.destroy?.(); o.el.classList.replace('ov-' + o.type, 'ov-' + type); o.type = type; } // an ad ⇄ a request: same page, other kind
+      o.data = { id: type === 'details' ? +k.slice(1) : k.slice(1), seq }; o.allComments = false;
+      OVR[type].render(o);
       $('.scroll', o.el)?.scrollTo(0, 0);
+      updateChrome?.();
       o.el.classList.remove('sw-next', 'sw-prev'); o.el.classList.add(dir > 0 ? 'sw-in-next' : 'sw-in-prev');
       setTimeout(() => o.el.classList.remove('sw-in-next', 'sw-in-prev'), 300);
     }, 130);
   };
-  const D = OVR.details, _dr = D.render;
-  D.render = function (o) {
-    const r = _dr.apply(this, arguments);
-    if (!o._sw && o.data.seq) {
-      o._sw = true;
-      let x0 = null, y0 = 0, t0 = 0;
-      o.el.addEventListener('touchstart', e => {
-        const t = e.touches[0];
-        if (e.touches.length > 1 || t.clientX < 36 || t.clientX > innerWidth - 36 || e.target.closest('input, textarea, select') || hScroller(e.target)) { x0 = null; return; }
-        x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
-      }, { passive: true });
-      o.el.addEventListener('touchend', e => {
-        if (x0 == null) return;
-        const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
-        if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
-        step(o, (dx > 0 ? 1 : -1) * (IS_EN ? -1 : 1)); // RTL: the next listing comes from the left
-      }, { passive: true });
-      if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => toast('💡 اسحب يمين أو يسار وتنتقل للإعلان التالي'), 900); }
-    }
-    return r;
-  };
+  function swipeOn(o) {
+    if (o._sw) return; o._sw = true;
+    let x0 = null, y0 = 0, t0 = 0;
+    o.el.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      if (e.touches.length > 1 || t.clientX < 36 || t.clientX > innerWidth - 36 || e.target.closest('input, textarea, select') || hScroller(e.target)) { x0 = null; return; }
+      x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+    }, { passive: true });
+    o.el.addEventListener('touchend', e => {
+      if (x0 == null) return;
+      const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
+      step(o, (dx > 0 ? 1 : -1) * (IS_EN ? -1 : 1)); // RTL: the next one comes from the left
+    }, { passive: true });
+    if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => toast('💡 اسحب يمين أو يسار وتنتقل للي بعده'), 900); }
+  }
+  window.__souqSwipeStep = step;
 
   /* 4) WhatsApp: on phones open the WhatsApp app itself (no Business prompt, no stuck web page) */
   // iPhone/iPad: never replace the wa.me link — Safari opens WhatsApp from the real link tap (universal link);
@@ -2512,7 +2518,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* ── batch 1: the description box grows with the text on every phone (iOS has no CSS field-sizing) ── */
 (() => {
-  const SEL = 'textarea.input[name="v"][rows="4"]';
+  const SEL = 'textarea.input[name="v"][rows="4"], .ov-reqnew textarea.input[name="note"], form[data-form="req-offer"] textarea.input[name="note"]'; // the ad's description, the request's details and the offer note
   const fit = ta => { if (CSS.supports?.('field-sizing', 'content')) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, innerHeight * 0.5) + 'px'; };
   document.addEventListener('input', e => { if (e.target.matches?.(SEL)) fit(e.target); });
   document.addEventListener('focusin', e => { if (e.target.matches?.(SEL)) fit(e.target); });
@@ -2707,8 +2713,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const row = $('.specs [data-action="nearby"][data-focus]', o.el); if (!row || $('.d-map', o.el)) return;
     if (!adLL(l)) return;
     row.closest('.specs').insertAdjacentHTML('afterend', `<button type="button" class="d-map" data-action="nearby" data-focus="${l.id}" aria-label="اعرض الموقع على الخريطة">
-      <div class="d-map-c" aria-hidden="true"></div>
-      <span class="d-map-n">${icon('pin', 'xs')}<span>${l.exactLoc ? 'موقع البائع كما حدده' : 'الموقع تقريبي لحماية خصوصية البائع'}</span><span>· حي ${esc(l.hood)}</span></span>
+      <div class="d-map-c" aria-hidden="true"></div>${l.exactLoc ? `<span class="d-map-b exact">${icon('pin', 'xs')} موقع دقيق</span>` : `<span class="d-map-b">${icon('shield', 'xs')} موقع تقريبي</span>`}
+      <span class="d-map-n">${icon('pin', 'xs')}<span>${l.exactLoc ? 'موقع البائع كما حدده' : 'الموقع تقريبي لحماية خصوصية البائع'}</span><span>· حي ${esc(window.__souqHoodName?.(l.hood) || l.hood)}</span></span>
     </button>`);
     const box = $('.d-map-c', o.el);
     if (!('IntersectionObserver' in window)) return drawMini(o, l, box);
@@ -2777,20 +2783,20 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   if (typeof renderHomeV2 !== 'function' || typeof w2BodyHTML !== 'function') return;
   if (typeof ACTIONS['ob-lang'] !== 'function') ACTIONS['ob-lang'] = EXTRA_ACTIONS['ob-lang'];
   // one merged home list; «مطلوب فقط» (in the filter sheet) narrows it to requests
-  const hKind = () => (S.settings.homeKind === 'want' ? 'want' : 'all');
+  const hKind = () => (S.settings.homeKind === 'want' || S.settings.homeKind === 'sale' ? S.settings.homeKind : 'all');
 
   /* requests that pass the home's section + place filters */
   const homeReqs = () => {
-    if (ui.brand) return [];
+    if (ui.brand || hKind() === 'sale') return [];
     const L = h2Loc();
     let list = (S.buyerRadars || []).filter(r => !r.done && (ui.cat === 'all' || reqPass(r, ui.cat)));
     if (L.mode === 'near') list = list.filter(r => reqDist(r) <= NEAR_KM);
-    else if (L.city) list = list.filter(r => reqCity(r) === L.city);
+    else if (L.city) list = list.filter(r => reqCity(r) === L.city && (!window.__souqHoodOk?.(L) || r.hood === L.hood || r.hoodName === L.hood));
     else if (L.region) list = list.filter(r => regionOfCity(reqCity(r)) === L.region);
     return list;
   };
   // «مطلوب» sits at the start of the title, never on the photo
-  const badge = html => html.replace('<h3>', '<h3><span class="kind-b">مطلوب</span> ');
+  const badge = html => html.replace('<h3>', `<h3><span class="kind-b">${icon('wanted', 'xs')}مطلوب</span> `);
   const reqItem = (r, i) => badge(h2View() === 'list' ? w2RowHTML(r, i) : w2CardHTML(r, i));
   const mixHTML = (onlyReq = false) => {
     const ls = onlyReq ? [] : h2List(), rs = homeReqs(), k = h2SortKey(), v = h2View();
@@ -2810,22 +2816,26 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     grid.innerHTML = hKind() === 'want'
       // the «مطلوب» badges are gone in this view: say plainly what's showing, one tap brings the ads back
       ? `<div class="h2-wo"><button type="button" class="h2-pill on" data-action="h2-wantonly" aria-label="إلغاء «مطلوب فقط» وعرض الكل">${icon('wanted', 'xs')} <b>تعرض: مطلوب فقط</b> ${icon('x', 'xs')}</button></div><button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>${mixHTML(true)}`
-      : mixHTML();
+      : hKind() === 'sale'
+        ? `<div class="h2-wo"><button type="button" class="h2-pill on" data-action="h2-kind" data-v="all" aria-label="إلغاء «البيع فقط» وعرض الكل">${icon('tag', 'xs')} <b>تعرض: البيع فقط</b> ${icon('x', 'xs')}</button></div>${mixHTML()}`
+        : mixHTML();
     return r;
   };
   window.__souqIsReq = isReq;
 
   /* «مطلوب فقط» in the home's «الترتيب والفلترة» sheet: same switch as «سعر لقطة فقط», applies at once like the sort */
   const _hs = window.homeSortHTML;
-  if (typeof _hs === 'function') window.homeSortHTML = () => _hs() + `<div class="f-grp"><div class="set-card"><div class="set-row"><span class="sb"><b>مطلوب فقط</b><span>اعرض طلبات الناس بس، بدون الإعلانات</span></span><button type="button" class="switch ${hKind() === 'want' ? 'on' : ''}" data-action="h2-wantonly" role="switch" aria-checked="${hKind() === 'want'}" aria-label="مطلوب فقط"></button></div></div></div>`;
-  ACTIONS['h2-wantonly'] = (d, el) => {
-    const on = hKind() !== 'want';
-    S.settings.homeKind = on ? 'want' : 'all'; save(); haptic(5);
-    el?.classList.toggle('on', on); el?.setAttribute('aria-checked', on);
+  // one question, three answers: everything / for sale only (requests hidden) / requests only
+  if (typeof _hs === 'function') window.homeSortHTML = () => _hs() + `<div class="f-grp h2-kinds"><h4>نوع الإعلانات</h4>${segHTML('homeKind', [['all', 'الكل'], ['sale', 'البيع فقط'], ['want', 'مطلوب فقط']], hKind(), 'h2-kind').replace(/<button /g, '<button type="button" ')}</div>`;
+  ACTIONS['h2-kind'] = (d, el) => {
+    S.settings.homeKind = d.v === 'want' || d.v === 'sale' ? d.v : 'all'; save(); haptic(5);
+    $$('#sheet-root .h2-kinds .seg button').forEach(b => b.classList.toggle('on', b.dataset.v === hKind()));
+    const sh = $('#sheet-root'); if (sh) layoutSegs(sh);
     refreshHomeList(); window.markFilter?.();
   };
+  ACTIONS['h2-wantonly'] = () => ACTIONS['h2-kind']({ v: hKind() === 'want' ? 'all' : 'want' });
   // «مسح الكل» in the sheet also brings the ads back
-  document.addEventListener('click', e => { if (e.target.closest('#sheet-root #fForm[data-home] #fReset') && hKind() === 'want') { S.settings.homeKind = 'all'; save(); } }, true);
+  document.addEventListener('click', e => { if (e.target.closest('#sheet-root #fForm[data-home] #fReset') && hKind() !== 'all') { S.settings.homeKind = 'all'; save(); } }, true);
 
   // anything that still opens the old «مطلوب» tab now opens the home with «مطلوب فقط»
   const _st = setTab;
@@ -2969,7 +2979,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const M = OVR.map;
   if (!M?.base || typeof ACTIONS.nearby !== 'function' || typeof h2Loc !== 'function') return;
   const areaOn = o => !!(o?.data?.area && !o.data.center); // «ابحث في هالمنطقة» (center) takes over from the area
-  const inArea = (o, l) => { const a = o.data.area; return a.city ? lCity(l) === a.city : regionOfCity(lCity(l)) === a.region; };
+  const inArea = (o, l) => { const a = o.data.area; return a.hood ? l.hood === a.hood : a.city ? lCity(l) === a.city : regionOfCity(lCity(l)) === a.region; };
 
   const _near = ACTIONS.nearby;
   ACTIONS.nearby = (d, el) => {
@@ -2979,7 +2989,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (S.settings.homeConfirmed) f.confirmed = true;
     if (S.settings.homeKind === 'want') toast('الخريطة تعرض الإعلانات المعروضة');
     const L = h2Loc();
-    if (L.mode === 'region' && (L.city || L.region)) return push('map', { f, area: { city: L.city || null, region: L.city ? null : L.region, label: L.city || L.region }, radius: RMAX });
+    const hood = window.__souqHoodOk?.(L) ? L.hood : null; // a picked district: the map shows that district's ads
+    if (L.mode === 'region' && (L.city || L.region)) return push('map', { f, area: { city: L.city || null, hood, region: L.city ? null : L.region, label: hood ? `حي ${window.__souqHoodName ? __souqHoodName(hood) : hood}` : L.city || L.region }, radius: RMAX });
     return push('map', { f, radius: L.mode === 'near' ? Math.min(NEAR_KM, RMAX) : 10 });
   };
 
@@ -2992,7 +3003,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   M.fit = function (o, anim = true) {
     if (!areaOn(o) || !o.map) return _fit.call(this, o, anim);
     const pts = this.filtered(o).filter(l => Number.isFinite(l.lat) && Number.isFinite(l.lng)).map(l => [l.lat, l.lng]);
-    if (!pts.length) return;
+    if (!pts.length) { // nothing here yet: still fly to the picked place, not to you
+      const a = o.data.area, p = a.hood && hasLL(HOODS[a.hood]) ? HOODS[a.hood] : a.city ? cityCenter(a.city) : null;
+      if (p) try { o.map.flyTo([p.lat, p.lng], a.hood ? 14 : 11, { duration: anim ? 0.6 : 0.01 }); } catch { }
+      return;
+    }
     try { o.map.flyToBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 230], paddingBottomRight: [30, 240], maxZoom: 14, duration: anim ? 0.6 : 0.01 }); } catch { }
   };
   const _upd = M.update;
@@ -3018,6 +3033,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const f = { ...o.data.f, radius: 0, sort: 'near' };
     if (o.data.cat !== undefined) f.cat = o.data.cat;
     if (o.data.area.city) f.city = o.data.area.city;
+    if (o.data.area.hood) f.hood = o.data.area.hood;
     push('results', { f, view: 'list' });
   };
 }, 560));
@@ -3040,7 +3056,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         m.insertAdjacentHTML('beforebegin', `<button type="button" class="d-map rq-dmap" data-action="wmap" data-focus="${r.id}" aria-label="اعرض الطلب على الخريطة"></button>`);
         const b = m.previousElementSibling;
         b.appendChild(m);
-        b.insertAdjacentHTML('beforeend', `<span class="d-map-n">${icon('pin', 'xs')}<span>الموقع تقريبي لحماية خصوصية صاحب الطلب</span>${r.hoodName ? `<span>· حي ${esc(r.hoodName)}</span>` : ''}</span>`);
+        b.insertAdjacentHTML('beforeend', `<span class="d-map-b">${icon('shield', 'xs')} موقع تقريبي</span><span class="d-map-n">${icon('pin', 'xs')}<span>الموقع تقريبي لحماية خصوصية صاحب الطلب</span>${r.hoodName ? `<span>· حي ${esc(r.hoodName)}</span>` : ''}</span>`);
         $$('.btn[data-action="wmap"], .f-note', sec).forEach(e => e.remove());
       }
       const bar = $('.rq-bar', o.el), offer = bar && $('[data-action="req-offer"]', bar);
@@ -3071,7 +3087,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     D.render = function (o) {
       const x = _dr.apply(this, arguments);
       const l = findL(o.data.id), row = $('.specs .spec[data-action="nearby"][data-focus]', o.el);
-      if (l && row) row.outerHTML = `<div class="spec"><span>الموقع</span><b>${esc([lCity(l), l.hood ? `حي ${l.hood}` : ''].filter(Boolean).join(' · '))}</b></div>`;
+      if (l && row) row.outerHTML = `<div class="spec"><span>الموقع</span><b>${esc([lCity(l), l.hood ? `حي ${window.__souqHoodName?.(l.hood) || l.hood}` : ''].filter(Boolean).join(' · '))}</b></div>`;
       return x;
     };
   }
@@ -3167,3 +3183,710 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   renderProfile = function () { const x = _rp.apply(this, arguments); if (ui.profileTab === 'favs') addFavReqs($('#pBody', baseEl())); return x; };
   if (OVR.favs?.render) { const _fr = OVR.favs.render; OVR.favs.render = function (o) { const x = _fr.apply(this, arguments); addFavReqs(o.el); return x; }; }
 }, 600));
+
+/* =========================================================
+   Batch 5a: start screens (back / language), a first-time tour of the home icons,
+   «واجهتك مشكلة؟» with several photos + video, support replies as chat buttons, the ad number on top
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) start screens: a clear back button on every intro page, and the language on the first one */
+  if (typeof obRender === 'function' && typeof ob === 'object') {
+    const _obB = obRender;
+    obRender = function () {
+      const x = _obB.apply(this, arguments);
+      const top = $('#onboard .ob-top');
+      if (top && ob.step >= 0 && ob.step <= 3 && !$('.ob-back', top)) {
+        const logo = $('.logo', top);
+        const btn = ob.step === 0
+          ? `<button class="ob-back ob-langbtn" data-action="ob-lang-back" data-raw>${icon('globe', 'sm')}<span>${LANG === 'en' ? 'English' : 'العربية'}</span></button>`
+          : `<button class="ibtn ob-back" data-action="ob-go" data-s="${ob.step - 1}" aria-label="رجوع">${icon('back', 'sm')}</button>`;
+        if (logo) logo.outerHTML = btn; else top.insertAdjacentHTML('afterbegin', btn);
+      }
+      return x;
+    };
+    ACTIONS['ob-lang-back'] = () => { ob.step = -1; S.settings.langPicked = false; haptic?.(5); obRender(); };
+  }
+
+  /* 2) a first-time tour: each home icon lit up in turn, with an arrow, a short line and «3 / 12» */
+  const TOUR = [
+    ['.h2-search .search', 'البحث', 'اكتب اللي تدور عليه، وتطلع لك الإعلانات القريبة منك.'],
+    ['.h2-search .h2-cam', 'البحث بالصورة', 'صوّر الغرض أو اختر صورته، ونطلع لك إعلانات تشبهه.'],
+    ['.h2-as', 'المساعد الذكي', 'اضغط البحث وتلقى المساعد تحته: قل له وش تبي ويدوّر لك.'],
+    ['.h2-filter', 'الفلترة', 'رتّب حسب السعر أو الأحدث، واختر «مطلوب فقط» أو «البيع فقط».'],
+    ['.h2-cats', 'الأقسام', 'اسحب يمين ويسار واختر القسم اللي يهمك.'],
+    ['[data-action="h2-region"]', 'المنطقة', 'اختر المدينة والحي اللي تبي تشوف إعلاناتها.'],
+    ['[data-action="h2-near"]', 'القريب', 'الإعلانات اللي حولك، الأقرب فالأقرب.'],
+    ['.h2-locrow .h2-views', 'طريقة العرض', 'قائمة، أو شبكة، أو صور كبيرة، أو على الخريطة.'],
+    ['[data-action="open-favs"]', 'المفضلة', 'كل إعلان أو طلب حفظته بالقلب تلقاه هنا.'],
+    ['.tabbar .tab[data-tab="alerts"]', 'التنبيهات', 'يوصلك تنبيه إذا نزل إعلان يطابق اللي تدوره.'],
+    ['.tabbar .tab[data-tab="add"]', 'أضف إعلان', 'انشر إعلانك بالكتابة أو بصوتك في ثواني.'],
+    ['.tabbar .tab[data-tab="messages"]', 'الرسائل', 'محادثاتك مع البائعين والمشترين.'],
+    ['.tabbar .tab[data-tab="profile"]', 'حسابي', 'إعلاناتك، إعداداتك، والدعم.'],
+  ];
+  const tourEl = sel => { const e = sel.startsWith('.tabbar') ? $(sel) : $(sel, baseEl()); const r = e?.getBoundingClientRect(); return r && r.width && r.height ? e : null; };
+  let tourI = 0, tourOn = false;
+  const tourDraw = () => {
+    const steps = TOUR.filter(t => tourEl(t[0]));
+    if (!steps.length) return tourEnd();
+    tourI = Math.max(0, Math.min(tourI, steps.length - 1));
+    const [sel, title, text] = steps[tourI], el = tourEl(sel), r = el.getBoundingClientRect(), pad = 6;
+    let box = $('#tour');
+    if (!box) { box = document.createElement('div'); box.id = 'tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); document.body.appendChild(box); }
+    const below = r.top + r.height / 2 < innerHeight / 2, last = tourI === steps.length - 1;
+    const cx = Math.round(Math.min(Math.max(r.left + r.width / 2, 24), innerWidth - 24));
+    box.innerHTML = `<div class="tour-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
+      <div class="tour-card ${below ? 'below' : 'above'}" style="${below ? `top:${r.bottom + pad + 14}px` : `bottom:${innerHeight - r.top + pad + 14}px`}">
+        <span class="tour-arrow" style="left:${cx - 16 - 9}px"></span>
+        <div class="tour-h"><b>${esc(title)}</b><span class="tour-n num" dir="ltr">${tourI + 1} / ${steps.length}</span></div>
+        <p>${esc(text)}</p>
+        <div class="tour-dots">${steps.map((_, i) => `<i class="${i === tourI ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="tour-bot"><button class="link" data-action="tour-end">تخطي</button><span class="grow"></span>${tourI ? '<button class="btn sm" data-action="tour-go" data-d="-1">السابق</button>' : ''}<button class="btn sm lime" data-action="tour-go" data-d="1">${last ? 'يلا نبدأ' : 'التالي'}</button></div>
+      </div>`;
+    box.dataset.n = steps.length;
+  };
+  const tourEnd = () => { tourOn = false; $('#tour')?.remove(); removeEventListener('resize', tourDraw); S.settings.tourDone = true; save(); };
+  window.souqTour = () => { if (tourOn) return; tourOn = true; tourI = 0; const b = baseEl(); if (b) b.scrollTop = 0; addEventListener('resize', tourDraw); setTimeout(tourDraw, 250); };
+  ACTIONS['tour-go'] = d => { const n = +($('#tour')?.dataset.n || 0); if (+d.d > 0 && tourI >= n - 1) return tourEnd(); tourI += +d.d; haptic?.(4); tourDraw(); };
+  ACTIONS['tour-end'] = () => tourEnd();
+  document.addEventListener('keydown', e => { if (tourOn && e.key === 'Escape') tourEnd(); });
+  if (typeof obFinish === 'function') {
+    const _of = obFinish;
+    obFinish = function () { const x = _of.apply(this, arguments); if (!S.settings.tourDone) setTimeout(() => { if (!stack.length && ui.tab === 'home') souqTour(); }, 900); return x; };
+  }
+
+  /* 3) «واجهتك مشكلة؟»: up to 6 photos and 1 video (the video stays on this phone: a still of it goes to the chat) */
+  const MAX_PH = 6;
+  let probMedia = [];
+  const probDraw = () => {
+    const box = $('#sheet-root .prob-ph'); if (!box) return;
+    $('.prob-list', box)?.remove();
+    if (probMedia.length) box.insertAdjacentHTML('afterbegin', `<div class="prob-list hs">${probMedia.map((m, i) => `<div class="prob-thumb">${m.video ? `<video src="${m.url}" muted playsinline preload="metadata"></video><span class="prob-vid">${icon('play', 'xs')} ${m.dur ? fmtDur(m.dur) : 'فيديو'}</span>` : `<img alt="" src="${m.img}">`}<button type="button" class="sh-x" data-action="problem-img-x" data-i="${i}" aria-label="شيل">${icon('x', 'sm')}</button></div>`).join('')}</div>`);
+    const s = $('.prob-add span', box); if (s) s.textContent = probMedia.length ? `أضف صور أو فيديو (${probMedia.length})` : 'أرفق صور أو فيديو (اختياري)';
+  };
+  const fmtDur = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const vidStill = url => new Promise(res => {
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    const done = img => { v.removeAttribute('src'); res(img); };
+    v.onloadeddata = () => { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 2); } catch { done(null); } };
+    v.onseeked = () => { try { const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); done({ img: c.toDataURL('image/jpeg', .78), dur: v.duration }); } catch { done(null); } };
+    v.onerror = () => done(null); setTimeout(() => done(null), 6000);
+  });
+  ACTIONS['problem-open'] = () => {
+    probMedia.forEach(m => m.url && URL.revokeObjectURL(m.url)); probMedia = [];
+    openSheet(`<h3>واجهتك مشكلة؟</h3><p class="sub">قل لنا وش صار، ونفتح لك تذكرة في محادثة الدعم ونرد عليك فيها.</p>
+      <form data-form="problem-send">
+        <div class="opts">${SUP_TOPICS.map(([t], i) => `<label class="opt radio"><input type="radio" name="k" value="${i}" required><span><b>${esc(t)}</b></span><span class="dot-r"></span></label>`).join('')}</div>
+        <textarea class="input" name="t" rows="3" maxlength="1000" placeholder="اكتب وش صار بالتفصيل…" style="margin-top:10px"></textarea>
+        <div class="prob-ph"><label class="btn block prob-add">${icon('camera', 'sm')} <span>أرفق صور أو فيديو (اختياري)</span><input type="file" accept="image/*,video/*" multiple hidden></label></div>
+        <button class="btn lime block" style="margin-top:12px">إرسال للدعم</button>
+      </form>`, {
+      onMount: sh => {
+        const inp = $('.prob-add input', sh);
+        inp?.addEventListener('change', async () => {
+          const files = [...(inp.files || [])]; inp.value = '';
+          let skipped = 0;
+          for (const file of files) {
+            if (file.type.startsWith('video/')) {
+              if (probMedia.some(m => m.video)) { skipped++; continue; }
+              if (file.size > 60 * 1024 * 1024) { toast('الفيديو كبير — الحد 60 ميجا'); continue; }
+              const url = URL.createObjectURL(file), st = await vidStill(url);
+              probMedia.push({ video: true, url, img: st?.img || null, dur: st?.dur || 0, name: file.name });
+            } else if (file.type.startsWith('image/')) {
+              if (probMedia.filter(m => !m.video).length >= MAX_PH) { skipped++; continue; }
+              try { probMedia.push({ img: await shrinkImage(file, 1200) }); } catch { toast('تعذّر قراءة صورة'); }
+            }
+            probDraw();
+          }
+          if (skipped) toast(`الحد ${MAX_PH} صور وفيديو واحد`);
+        });
+      },
+    });
+  };
+  ACTIONS['problem-img-x'] = d => { const m = probMedia.splice(+d.i || 0, 1)[0]; if (m?.url) URL.revokeObjectURL(m.url); probDraw(); };
+  EXTRA_FORMS['problem-send'] = f => {
+    const k = f.k?.value, text = String(f.t.value || '').trim();
+    if (k === '' || k == null) return toast('اختر نوع المشكلة');
+    if (text.length < 3 && !probMedia.length) { f.t.focus(); return toast('اكتب وش صار، أو أرفق صورة أو فيديو'); }
+    const topic = SUP_TOPICS[+k]?.[0] || SUP_TOPICS.at(-1)[0], media = probMedia; probMedia = [];
+    closeSheet(true);
+    ACTIONS['support-chat']();
+    const c = S.convos.find(x => x.support); if (!c) return;
+    const now = Date.now(), add = m => c.messages.push({ id: 'm' + uid(), t: now, ...m });
+    add({ from: 'me', text: topic });
+    if (text) add({ from: 'me', text });
+    media.forEach(m => {
+      if (!m.video) return add({ from: 'me', img: m.img });
+      if (m.img) add({ from: 'me', img: m.img });
+      add({ from: 'me', text: `🎬 مقطع فيديو${m.dur ? ` (${fmtDur(m.dur)})` : ''}` });
+      URL.revokeObjectURL(m.url);
+    });
+    c.flow = 'details'; c.topic = topic;
+    add({ from: 'them', ...supportReply(c, { text: text || '📷' }) });
+    save(); haptic?.(10);
+    const o = curOv('chat'); if (o) OVR.chat.renderMsgs(o);
+  };
+
+  /* 4) the ad number now sits on top of the ad (next to its section path), so the fraud help points there */
+  const fr = SUP_TOPICS.find(t => /احتيال/.test(t[0]));
+  if (fr) fr[1] = fr[1].replace('(تلقاه في صفحة الإعلان تحت السعر)', '(تلقاه أعلى صفحة الإعلان جنب القسم)');
+  const Dt = OVR.details;
+  if (Dt?.render) {
+    const _dr = Dt.render;
+    Dt.render = function (o) {
+      const x = _dr.apply(this, arguments);
+      const ref = $('.d-sec-meta .d-ref', o.el), head = $('.d-head-body', o.el), tags = head && $('.d-tags', head);
+      if (ref && tags && !$('.d-toprow', head)) { const row = document.createElement('div'); row.className = 'd-toprow'; tags.replaceWith(row); row.append(tags, ref); }
+      return x;
+    };
+  }
+}, 620));
+
+/* =========================================================
+   Batch 5a+: the search bar — camera on the home bar, the assistant button is a hint that opens the search page
+   (the assistant card there is its one way in), a send arrow while typing, the assistant's typing bar sits on the tab bar,
+   and its photo button asks «التقط صورة» or «اختر من الصور»
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const homeBar = () => {
+    const bar = $('.h2-search .search.fake', baseEl()); if (!bar) return;
+    const as = $('.h2-as', bar);
+    if (as) { as.dataset.action = 'open-search'; as.setAttribute('aria-label', 'المساعد الذكي — تلقاه في صفحة البحث'); }
+    if (!$('.h2-cam', bar)) (as || bar.lastElementChild).insertAdjacentHTML('beforebegin', `<button type="button" class="h2-cam" data-action="img-search" aria-label="ابحث بصورة">${icon('camera', 'sm')}</button>`);
+  };
+  const _rhC = renderHome;
+  renderHome = function () { const x = _rhC.apply(this, arguments); homeBar(); return x; };
+  homeBar();
+
+  /* the search page: the mic turns into a send arrow as soon as there is text */
+  const SRc = OVR.search;
+  if (SRc?.render) {
+    const _sr = SRc.render;
+    SRc.render = function (o) {
+      const x = _sr.apply(this, arguments);
+      const form = $('form.search', o.el), inp = $('#sInput', o.el);
+      if (form && inp && !$('.s-go', form)) {
+        $('.mic', form)?.insertAdjacentHTML('afterend', `<button type="submit" class="s-go" aria-label="بحث">${icon('send', 'sm flip')}</button>`);
+        const sync = () => form.classList.toggle('has-q', !!inp.value.trim());
+        inp.addEventListener('input', sync); sync();
+      }
+      return x;
+    };
+  }
+
+  /* the assistant's photo button: take one or pick one */
+  const asPick = cam => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; if (cam) inp.setAttribute('capture', 'environment');
+    inp.onchange = () => {
+      const file = inp.files?.[0]; if (!file) return;
+      if (!file.type.startsWith('image/')) return toast('اختر صورة');
+      const r = new FileReader();
+      r.onload = async () => { try { ui.asAtt = await shrinkDataUrl(r.result, 700); } catch { ui.asAtt = r.result; } paintAsAtt(); haptic?.(5); $('#asInput')?.focus(); };
+      r.readAsDataURL(file);
+    };
+    inp.click();
+  };
+  ACTIONS['as-photo'] = () => openSheet(`<h3>أرفق صورة</h3><p class="sub">صوّر الغرض أو اختر صورته، والمساعد يدوّر لك على اللي يشبهه.</p>
+    <div class="act-list as-pick">
+      <button class="set-row" data-action="as-photo-go" data-c="1"><span class="si g">${icon('camera', 'sm')}</span><span class="sb"><b>التقط صورة</b><span>افتح الكاميرا الحين</span></span></button>
+      <button class="set-row" data-action="as-photo-go" data-c="0"><span class="si g">${icon('image', 'sm')}</span><span class="sb"><b>اختر من الصور</b><span>من ألبوم جوالك</span></span></button>
+    </div>`);
+  ACTIONS['as-photo-go'] = d => { closeSheet(true); setTimeout(() => asPick(d.c === '1'), 60); };
+}, 640));
+
+/* =========================================================
+   Batch 5b: the filter sheet reads as a short list — each section folds open (its current choice shows on the row),
+   long lists get a quick search, and «نوع الإعلانات» (الكل / البيع فقط / مطلوب فقط) sits on top with the sort
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof openFilterSheet !== 'function') return;
+  const DEF = ['الكل', 'أي وقت', 'أي مسافة'];
+  const SEC_ICON = { 'الترتيب': 'sliders', 'القسم': 'grid', 'السعر': 'money', 'حالة السلعة': 'badge', 'تاريخ النشر': 'clock', 'طريقة التسعير': 'hand', 'الشركة': 'tag', 'الموديل': 'tag', 'سنة الصنع': 'clock', 'المسافة': 'target' };
+  const pickTxt = g => {
+    const so = g.querySelector('.sort-opt.on b'); if (so) return so.textContent.trim();
+    const on = [...g.querySelectorAll('.chip.on')].map(c => c.textContent.trim()).filter(t => !DEF.includes(t));
+    if (on.length) return on.join('، ');
+    const ins = [...g.querySelectorAll('input.num, input[type="number"]')].map(i => i.value.trim());
+    if (ins.some(Boolean)) return `${ins[0] || '…'} — ${ins[1] || '…'}`;
+    return 'الكل';
+  };
+  const addSearch = g => {
+    const list = $('.wrap-opts', g); if (!list || $('.f-search', g) || list.children.length < 9) return;
+    list.insertAdjacentHTML('beforebegin', `<div class="f-search f-qs">${icon('search', 'xs')}<input class="input" placeholder="ابحث في القائمة…" autocomplete="off"></div>`);
+    const q = $('.f-qs input', g);
+    q.addEventListener('input', e => { e.stopPropagation(); const v = norm(q.value.trim()); $$('.chip', list).forEach(c => { c.hidden = !!v && !!c.dataset.fv && !norm(c.textContent).includes(v); }); });
+  };
+  const fold = (sh, g) => {
+    if (g.dataset.acc || g.classList.contains('h2-kinds') || g.hidden || g.id === 'fLocGrp') return;
+    const h = $(':scope > h4', g); if (!h) return;
+    g.dataset.acc = 1; g.classList.add('f-acc');
+    const body = document.createElement('div'); body.className = 'f-acc-b';
+    [...g.childNodes].filter(n => n !== h).forEach(n => body.append(n));
+    g.append(body);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'f-acc-h'; btn.setAttribute('aria-expanded', 'false');
+    const title = h.textContent.trim(), ic = Object.entries(SEC_ICON).find(([k]) => title.startsWith(k))?.[1] || 'tag';
+    btn.innerHTML = `<span class="f-acc-i">${icon(ic, 'sm')}</span><b>${h.innerHTML}</b><span class="f-acc-v"></span>${icon('chev', 'xs')}`;
+    h.replaceWith(btn);
+    brandTiles(body);
+    const val = () => { const t = pickTxt(body); const v = $('.f-acc-v', btn); v.textContent = t; v.classList.toggle('set', t !== 'الكل'); };
+    // open/closed is the person's: only a tap on the row changes it (and it survives the list redrawing after a pick)
+    const key = title.split(' · ')[0]; sh._open ||= new Set();
+    const setOpen = open => { g.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); sh._open[open ? 'add' : 'delete'](key); };
+    if (sh._open.has(key)) setOpen(true);
+    btn.addEventListener('click', () => {
+      const open = !g.classList.contains('open');
+      setOpen(open); haptic?.(4);
+      if (open) setTimeout(() => g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    });
+    // a pick does not fold the section: it stays open until the person taps its row again
+    body.addEventListener('click', () => setTimeout(val, 0));
+    body.addEventListener('input', () => setTimeout(val, 0));
+    addSearch(body); val();
+  };
+  // the companies: each one's logo with its name under it (free Simple Icons; a monogram when a logo is missing)
+  const SLUG = { apple: 'apple', applew: 'apple', google: 'google' };
+  const NO_LOGO = new Set('lexus gmc mercedes isuzu dodge landrover lincoln changan geely haval tank rolex omega casio seiko tag'.split(' ')); // not in the free set: a neat letter badge instead of a failed load
+  window.__souqLogoX = img => { const s = img.parentElement; img.remove(); s.classList.add('mono'); };
+  function brandTiles(body) {
+    const list = $('.wrap-opts', body); if (!list || list.dataset.tiles || !$('.chip[data-fk="brand"]', list)) return;
+    const cat = $('#fCats .chip.on', body.closest('form'))?.dataset.fv, tx = cat && taxoOf(cat);
+    if (!tx || !/الشركة|الماركة/.test(tx.level1)) return; // «النوع» (furniture types) are not companies: they stay as chips
+    const isBrand = true;
+    list.dataset.tiles = 1; list.classList.add('f-cat-tiles', 'f-brand-tiles');
+    $$('.chip[data-fk="brand"]', list).forEach(c => {
+      const id = c.dataset.fv, b = id && taxoBrand(cat, id), name = b ? tn(b.n) : c.textContent.trim();
+      if (!id) { c.innerHTML = `${icon('all', 'sm')}<span>${esc(name)}</span>`; return; }
+      const slug = SLUG[id] || String(b?.n?.[1] || id).toLowerCase().replace(/[^a-z0-9]/g, '');
+      c.innerHTML = isBrand && !NO_LOGO.has(id)
+        ? `<span class="f-logo" data-l="${esc(name.trim().charAt(0))}"><img alt="" loading="lazy" src="https://cdn.simpleicons.org/${slug}" onerror="__souqLogoX(this)"></span><span>${esc(name)}</span>`
+        : `<span class="f-logo mono" data-l="${esc(name.trim().charAt(0))}"></span><span>${esc(name)}</span>`;
+    });
+  }
+  // the sections: the categories become tidy tiles with the app's own line icons (no cartoon emoji)
+  const catTiles = sh => {
+    const box = $('#fCats', sh); if (!box || box.dataset.tiles) return;
+    box.dataset.tiles = 1; box.classList.add('f-cat-tiles');
+    $$('.chip[data-fk="cat"]', box).forEach(c => { const id = c.dataset.fv, cat = id && catById(id); c.innerHTML = `${icon(id ? CAT_ICON[id] || 'grid' : 'all', 'sm')}<span>${esc(cat ? cat.name : 'الكل')}</span>`; });
+  };
+  const enhance = sh => {
+    const form = $('#fForm', sh); if (!form) return;
+    catTiles(sh);
+    $$(':scope > .f-grp', form).forEach(g => fold(sh, g));
+    $$('#fTaxo > .f-grp', form).forEach(g => fold(sh, g));
+    layoutSegs(sh);
+  };
+  const _ofs = openFilterSheet;
+  openFilterSheet = function () {
+    const x = _ofs.apply(this, arguments);
+    const sh = $('#sheet-root .sheet'); if (!sh) return x;
+    enhance(sh);
+    const tx = $('#fTaxo', sh);
+    if (tx) new MutationObserver(() => $$(':scope > .f-grp', tx).forEach(g => fold(sh, g))).observe(tx, { childList: true });
+    return x;
+  };
+}, 660));
+
+/* =========================================================
+   Batch 5c: «المنطقة والمدينة» goes one step further — once a city is picked, the two columns slide over:
+   the cities stay on the right and that city's districts open right beside them (no scrolling down)
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof rgPaint !== 'function' || typeof h2RegionSheet !== 'function') return;
+  const nq = s => norm(s || '').replace(/^ال/, '');
+  const hoodOk = L => L && L.mode === 'region' && L.city && L.hood && cityOf(L.hood) === L.city;
+  window.__souqHoodOk = hoodOk;
+
+  /* the home list (and its requests) narrow to the district */
+  const _hl = h2List;
+  h2List = function () { const r = _hl.apply(this, arguments), L = h2Loc(); return hoodOk(L) ? r.filter(l => l.hood === L.hood) : r; };
+  const _hll = h2LocLabel;
+  const hoodName = h => String(h || '').replace(/\s*-\s*[^-]+$/, ''); // «الإزدهار - الرياض» → «الإزدهار»: the city is already picked
+  window.__souqHoodName = hoodName;
+  h2LocLabel = function () { const L = h2Loc(); return hoodOk(L) ? [`حي ${hoodName(L.hood)}`, true] : _hll.apply(this, arguments); };
+
+  /* the sheet */
+  const _rp = rgPaint;
+  rgPaint = function () {
+    const g = ui.rg, sh = $('.sheet'); if (!sh || !g) return;
+    const rq = $('#rgRq', sh), cq = $('#rgCq', sh);
+    if (!g.city) {
+      if (rq) rq.placeholder = 'ابحث عن منطقة'; if (cq) cq.placeholder = 'ابحث عن مدينة';
+      sh.classList.remove('rg-hoods');
+      return _rp.apply(this, arguments);
+    }
+    sh.classList.add('rg-hoods');
+    if (rq) rq.placeholder = 'مدينة…'; if (cq) cq.placeholder = 'ابحث عن حي…';
+    const region = g.region || regionOfCity(g.city);
+    const radio = on => `<span class="rg-radio ${on ? 'on' : ''}"></span>`;
+    // right: the region's cities (the picked one lit), with a way back to the regions
+    let cs = citiesOfRegion(region);
+    if (g.rq) cs = allCities().filter(c => nq(c).includes(nq(g.rq)));
+    $('#rgR', sh).innerHTML = `<button class="rg-it rg-back" data-action="rg-back">${icon('back', 'xs')}<span>${esc(region || 'المناطق')}</span></button>`
+      + (cs.slice(0, 80).map(c => `<button class="rg-it ${g.city === c ? 'on' : ''}" data-action="rg-c" data-v="${esc(c)}"><span>${esc(c)}</span>${g.city === c ? icon('chevL', 'xs') : ''}</button>`).join('') || '<p class="rg-none">ما فيه مدينة بهالاسم</p>');
+    // left: that city's districts
+    let hs = hoodsOf(g.city).sort((a, b) => a.localeCompare(b, 'ar'));
+    if (g.cq) hs = hs.filter(h => nq(h).includes(nq(g.cq)));
+    $('#rgC', sh).innerHTML = (!g.cq ? `<button class="rg-it city ${!g.hood ? 'on' : ''}" data-action="rg-h" data-v="">${radio(!g.hood)}<span>كل أحياء ${esc(g.city)}</span></button>` : '')
+      + (hs.map(h => `<button class="rg-it city ${g.hood === h ? 'on' : ''}" data-action="rg-h" data-v="${esc(h)}">${radio(g.hood === h)}<span>${esc(hoodName(h))}</span></button>`).join('') || '<p class="rg-none">ما فيه حي بهالاسم</p>');
+    $('.rg-it.on', $('#rgR', sh))?.scrollIntoView({ block: 'nearest' });
+    $('.rg-it.on', $('#rgC', sh))?.scrollIntoView({ block: 'nearest' });
+  };
+  const clearQ = () => { const g = ui.rg; g.rq = g.cq = ''; $$('#rgRq, #rgCq').forEach(i => { i.value = ''; }); };
+  const _rc = ACTIONS['rg-c'];
+  ACTIONS['rg-c'] = (d, el) => { const was = ui.rg?.city; if (ui.rg) { ui.rg.hood = null; if (!was) clearQ(); } return _rc(d, el); };
+  ACTIONS['rg-h'] = d => { ui.rg.hood = d.v || null; haptic?.(4); rgPaint(); };
+  ACTIONS['rg-back'] = () => { ui.rg.city = null; ui.rg.hood = null; clearQ(); haptic?.(4); rgPaint(); };
+  const _rr = ACTIONS['rg-r'];
+  ACTIONS['rg-r'] = (d, el) => { if (ui.rg) ui.rg.hood = null; return _rr(d, el); };
+  const _rcl = ACTIONS['rg-clear'];
+  ACTIONS['rg-clear'] = (d, el) => { if (ui.rg) ui.rg.hood = null; return _rcl(d, el); };
+  const _ra = ACTIONS['rg-apply'];
+  ACTIONS['rg-apply'] = (d, el) => {
+    const g = ui.rg; if (g) { const t = g.t || 'h2'; locOf(t).hood = g.city ? g.hood || null : null; S.settings[t + 'lasthood'] = locOf(t).hood; }
+    return _ra(d, el);
+  };
+  const _rs = h2RegionSheet;
+  h2RegionSheet = function () {
+    const x = _rs.apply(this, arguments);
+    const L = locOf(ui.rg?.t || 'h2');
+    if (ui.rg) { ui.rg.hood = ui.rg.city && L.city === ui.rg.city ? L.hood || null : null; rgPaint(); }
+    // «مسح الكل» + «عرض الإعلانات» on the same frosted band as the filter sheet (the small «مسح» link up top goes)
+    const sh = $('#sheet-root .sheet'), go = sh && $('.sheet-body > [data-action="rg-apply"]', sh);
+    if (go) {
+      $('.rg-head [data-action="rg-clear"]', sh)?.classList.add('hidden');
+      go.outerHTML = `<div class="f-actions rg-actions"><button type="button" class="btn" data-action="rg-clear">مسح الكل</button><button type="button" class="btn lime grow" data-action="rg-apply">عرض الإعلانات</button></div>`;
+    }
+    return x;
+  };
+  ACTIONS['h2-region'] = () => h2RegionSheet();
+}, 680));
+
+/* =========================================================
+   Batch 5d — the request page in the ad page's shape:
+   photo on top, one card (badge + category, title, budget, place · time, the account, then the details),
+   «معلومات الطلب» with the place and its mini map, comments, the same safety box. No ردود/تعليقات counters.
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const W = OVR.wanted; if (!W?.render) return;
+  const _wr = W.render;
+  const secBy = (root, re) => [...$$('.d-sec', root)].find(s => re.test($(':scope > h3, .d-sec-h h3', s)?.textContent || ''));
+  const drop = e => e && e.parentNode && e.parentNode.removeChild(e);
+  W.render = function (o) {
+    const x = _wr.apply(this, arguments);
+    const r = reqById(o.data.id), body = $('.rq-body', o.el); if (!r || !body || body.dataset.v2) return x;
+    body.dataset.v2 = 1; body.classList.add('rq-v2');
+    const mine = reqMine(r), d = reqDist(r);
+    const owner = mine ? '' : (secBy(body, /^صاحب الطلب/)?.querySelector('.seller')?.outerHTML || '');
+    const urg = r.done ? '<span class="pill ok">✓ مغلق</span>' : r.urgency === 'today' ? '<span class="pill hot">⚡ يبيه اليوم</span>' : '';
+    const place = [r.hoodName ? `حي ${esc(r.hoodName)}` : '', reqCity(r) ? esc(reqCity(r)) : ''].filter(Boolean).join(' - ');
+    const card = `<div class="d-ad rq-ad"><div class="d-body d-head-body">
+        <div class="d-toprow"><nav class="d-tags" aria-label="التصنيف"><span class="rq-kind">${icon('wanted', 'xs')} مطلوب</span><span class="d-tag">${esc(r.type === 'service' ? 'خدمة · ' : '')}${esc(reqCatName(r))}</span>${urg}</nav></div>
+        <h1 class="d-title">${esc(r.item)}</h1>
+        <div class="d-top"><div class="d-price num">${reqBudget(r)}</div><span class="rq-bud">الميزانية</span></div>
+        <div class="d-sub tidy"><span>${icon('pin', 'xs')} ${place || 'قريب منك'}${Number.isFinite(d) ? ` · <b class="num">${kmOf(d)} كم</b>` : ''}</span><span>${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span></div>
+        ${owner}
+      </div>${r.note ? `<div class="d-ad-main"><div class="d-sec first boxed"><div class="d-sec-h"><h3>التفاصيل</h3></div><p class="desc">${esc(r.note)}</p></div></div>` : ''}</div>`;
+    // the old head pieces and the sections now inside the card
+    $$(':scope > .rq-tags, :scope > .d-title, :scope > .d-price, :scope > .d-sub', body).forEach(drop);
+    [secBy(body, /^التفاصيل/), secBy(body, /^صاحب الطلب/)].forEach(drop);
+    const photo = $('.rq-photo', body), phSec = photo?.closest('.d-sec');
+    body.insertAdjacentHTML('afterbegin', card);
+    if (photo) { body.prepend(photo); if (phSec && !phSec.contains(photo)) drop(phSec); } // the photo leads the page, like the ad's photos
+    // the mini map goes under the request's info (as on the ad page); its own section goes
+    const info = secBy(body, /^معلومات الطلب/), locSec = secBy(body, /^الموقع التقريبي/);
+    const map = locSec && $('.d-map', locSec);
+    if (info && map) { $('.specs', info).after(map); drop(locSec); }
+    $$(':scope > .d-sec.boxed', body).forEach(s => s.classList.toggle('boxed', false));
+    const ch = $('#rqC > h3', body); if (ch?.firstChild?.nodeType === 3) ch.firstChild.textContent = 'التعليقات ';
+    // the same safety box as the ad page
+    const tips = $('.tips-box', body)?.closest('.d-sec');
+    tips?.replaceWith(Object.assign(document.createElement('div'), { className: 'safety', innerHTML: `<div class="sf-h">${icon('shield', 'sm')} <b>نصائح للأمان</b></div><ul><li>قابل صاحب الطلب في مكان عام وسلّم بعد المعاينة</li><li>لا تحوّل أو تستلم عربون قبل ما تتفقون</li><li>لا تشارك رمز التحقق أو بياناتك البنكية مع أحد</li></ul>${mine ? '' : `<button class="link report-l" data-action="report" data-seller="${esc(r.name)}">${icon('flag', 'xs')} الإبلاغ عن الطلب</button>`}` }));
+    return x;
+  };
+}, 700));
+
+/* =========================================================
+   Batch 6 — bids, a price check while typing, no «لقطة» on an impossible price
+   1) «السوم» next to the comments: rank, who, amount, time left, status (سارية / مجددة / منتهية).
+      A bid lasts 24h. While live: رفع/تعديل, سحب. After it ends: تجديد, رفع السومة, سحب. No daily lock, a lower bid is allowed
+      (just told where it will rank). Every change still reaches the seller in the chat («أسوم بـ X ريال»), and the
+      buyer can share the bid on WhatsApp by hand. Bids are kept on this phone (S.bids); the seller sees the bids that reached
+      his chats on his own ad.
+   2) the ad's price box warns while typing when the number can't be right for the section (a missing or extra zero,
+      «100» meaning 100 ألف) and offers the likely number in one tap.
+   3) a price far below the usual one shows «بانتظار التحقق», never «لقطة».
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const DAY = 864e5, BID_RE = /أسوم بـ\s*([\d,٬]+)/;
+  const bids = () => (S.bids ||= {});
+  const live = b => b.exp > Date.now();
+  // a live clock (h:mm:ss) that ticks every second; under an hour it turns amber
+  const p2 = n => String(n).padStart(2, '0');
+  const left = b => { const ms = b.exp - Date.now(); if (ms <= 0) return 'انتهى'; const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`; };
+  const status = b => (!live(b) ? ['ended', 'منتهية'] : b.renewed ? ['renew', 'مجددة'] : ['live', 'سارية']);
+
+  // every bid on this ad that this phone knows: mine as a buyer, or the ones that reached my chats as the seller
+  const listOf = l => {
+    const out = [];
+    if (l.mine) {
+      (S.convos || []).filter(c => c.listingId === l.id && !c.support).forEach(c => {
+        let b = null;
+        (c.messages || []).forEach(m => {
+          if (m.from !== 'them' || !m.text) return;
+          if (/سحبت سومي/.test(m.text)) { b = null; return; }
+          const x = m.text.match(BID_RE); if (!x) return;
+          const v = +x[1].replace(/[^\d]/g, ''), t = m.t || 0;
+          // the same amount after the last one ended = renewed; another amount = edited (the old one shows struck through)
+          const nb = { by: c.with, v, t, exp: t + DAY, renewed: !!b && (b.v === v ? t >= b.exp : b.renewed), prev: b && b.v !== v ? b.v : b?.prev };
+          b = nb;
+        });
+        if (b && b.v) out.push(b);
+      });
+    } else if (bids()[l.id]) out.push({ ...bids()[l.id], by: USER.name, me: true });
+    return out.sort((a, b) => b.v - a.v || a.t - b.t);
+  };
+  const rankFor = (l, v) => listOf(l).filter(b => !b.me && b.v > v).length + 1;
+
+  const rowHTML = (l, b, i) => {
+    const [cls, txt] = status(b);
+    const acts = b.me ? (live(b)
+      ? `<button class="btn sm" data-action="offer" data-id="${l.id}">${icon('up', 'xs')} رفع / تعديل</button><button class="btn sm" data-action="bid-x" data-id="${l.id}">سحب</button>`
+      : `<button class="btn sm lime" data-action="bid-renew" data-id="${l.id}">${icon('refresh', 'xs')} تجديد</button><button class="btn sm" data-action="offer" data-id="${l.id}">${icon('up', 'xs')} رفع السومة</button><button class="btn sm" data-action="bid-x" data-id="${l.id}">سحب</button>`)
+      + `<a class="btn sm bid-wa" href="${waHref(l, b)}" target="_blank" rel="noopener">${icon('wa', 'xs')} أرسلها واتساب</a>`
+      : l.mine ? `<button class="btn sm" data-action="bid-chat" data-id="${l.id}" data-name="${esc(b.by)}">${icon('chat', 'xs')} رد</button>` : '';
+    const soon = live(b) && b.exp - Date.now() < 36e5;
+    return `<div class="bid ${b.me ? 'me' : ''} ${cls} ${i >= 3 && !b.me ? 'more' : ''}">
+      <div class="bid-r"><span class="bid-rk num">#${i + 1}</span>${avaHTML(b.by, 'sm')}
+        <div class="bid-b"><b>${b.me ? 'سومك' : esc(b.by)}${b.prev ? ' <i class="bid-ed">معدّلة</i>' : ''}</b><span><i class="bid-st ${cls}">${txt}</i>${live(b) ? ` · <span class="bid-cd num ${soon ? 'soon' : ''}" data-exp="${b.exp}">${left(b)}</span>` : ''}</span></div>
+        <span class="bid-v num">${b.prev ? `<s>${fmt(b.prev)}</s>` : ''}<b>${fmt(b.v)} <small>ر.س</small></b></span></div>
+      ${acts ? `<div class="bid-acts">${acts}</div>` : ''}</div>`;
+  };
+  // the top 3 show; the rest open with «عرض كل السوم» (like the comments). My own bid always shows.
+  const secHTML = (l, all) => {
+    const list = listOf(l), my = bids()[l.id], more = list.filter((b, i) => i >= 3 && !b.me).length;
+    return `<div class="d-sec bids ${all ? 'all' : ''}" id="dBids"><h3>السوم <span class="c num">${list.length}</span></h3>
+      ${list.length ? list.map((b, i) => rowHTML(l, b, i)).join('') : `<p class="bid-empty">${l.mine ? 'لسا ما وصلك سوم على هالإعلان.' : 'ما فيه سوم ظاهر لك على هالإعلان. كن أول من يسوم.'}</p>`}
+      ${more ? `<button class="btn block bid-more" data-action="bids-more">${all ? 'أقل' : `عرض كل السوم (${list.length})`}</button>` : ''}
+      ${!l.mine && !my && l.status !== 'sold' ? `<button class="btn block dark bid-new" data-action="offer" data-id="${l.id}"><span class="bem">🤝</span> قدّم سومك</button>` : ''}
+      <p class="f-note bid-note">${icon('clock', 'xs')} السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. ${l.mine ? '' : 'يوصل للبائع في المحادثة.'}</p></div>`;
+  };
+  function waHref(l, b) {
+    const url = `${location.origin}${location.pathname}#l/${l.id}`;
+    const text = `السلام عليكم، سومي على إعلانك «${l.title}» في سوق: ${fmt(b.v)} ريال 🤝\n${url}`;
+    const ph = l.showPhone !== false && l.seller?.phone ? '966' + String(l.seller.phone).replace(/^0/, '') : '';
+    return `https://wa.me/${ph}?text=${encodeURIComponent(text)}`;
+  }
+
+  // the section sits right before the comments (only on ads open to offers, or when bids already exist)
+  const D = OVR.details, _dr = D.render;
+  D.render = function (o) {
+    const x = _dr.apply(this, arguments);
+    const l = findL(o.data.id); if (!l) return x;
+    $('#dBids', o.el)?.replaceWith(document.createTextNode(''));
+    if (l.priceType !== 'negotiable' && !listOf(l).length) return x;
+    const cm = [...$$('.d-body .d-sec', o.el)].find(s => /^التعليقات/.test(($(':scope > h3', s) || $('.d-sec-h h3', s))?.textContent.trim() || ''));
+    if (cm) cm.insertAdjacentHTML('beforebegin', secHTML(l, o._bidsAll));
+    // with a bid already, the bar's button says what it does now
+    const my = bids()[l.id], bb = my && $('.d-bar [data-action="offer"]', o.el);
+    if (bb) bb.innerHTML = `<span class="bem">🤝</span> ${live(my) ? 'سومك' : 'ارفع سومك'} <span class="num">${fmt(my.v)}</span>`;
+    return x;
+  };
+  const repaint = () => stack.filter(o => o.type === 'details').forEach(o => { const y = $('.scroll', o.el)?.scrollTop || 0; D.render(o); const s = $('.scroll', o.el); if (s) s.scrollTop = y; });
+  setInterval(() => $$('.bid-cd[data-exp]').forEach(e => { const exp = +e.dataset.exp; e.textContent = left({ exp }); e.classList.toggle('soon', exp - Date.now() < 36e5); if (exp <= Date.now()) setTimeout(repaint, 0); }), 1000);
+
+  // the chat gets every change, exactly as the first offer did
+  const tell = (l, text) => { startChat(l.id); setTimeout(() => { const o = stack.at(-1); if (o?.type === 'chat') OVR.chat.send(o, text); }, 500); };
+
+  // no daily lock on offers any more; a lower bid is fine (told where it ranks); my bid is remembered for 24h
+  const _oos = openOfferSheet;
+  openOfferSheet = function (id) {
+    if (S.offerTries) delete S.offerTries[id];
+    const r = _oos.apply(this, arguments);
+    const l = findL(id), sh = $('#sheet-root .sheet'), f = sh && $('form[data-form="offer"]', sh); if (!l || !f) return r;
+    const my = bids()[l.id], inp = $('input[name=v]', f);
+    const sub = $('.sub', sh); if (sub) sub.innerHTML = `السعر المطلوب <span class="num">${fmt(l.price)}</span> ر.س. سومك يظهر لك وللبائع في قسم «السوم» ويوصله في المحادثة، ويبقى 24 ساعة.`;
+    if (my) {
+      $('h3', sh).textContent = live(my) ? '🤝 عدّل سومك' : '🤝 ارفع سومك';
+      inp.value = my.v; $('.btn.lime.block', f).textContent = live(my) ? 'حفظ السوم' : 'إرسال السوم الجديد';
+    }
+    f.insertAdjacentHTML('beforeend', '<p class="bid-hint" id="bidHint" hidden></p>');
+    const hint = $('#bidHint', f), top = listOf(l).filter(b => !b.me)[0];
+    const paint = () => { const v = +inp.value; hint.hidden = !(top && v && v < top.v); if (!hint.hidden) hint.innerHTML = `${icon('info', 'xs')} أعلى سومة حالياً <b class="num">${fmt(top.v)}</b> ر.س — سومتك بتظهر في الترتيب <b class="num">#${rankFor(l, v)}</b>`; };
+    inp.addEventListener('input', paint); $$('[data-set]', f).forEach(b => b.addEventListener('click', () => setTimeout(paint, 0))); paint();
+    return r;
+  };
+  const _so = submitOffer;
+  submitOffer = function (id, v) {
+    const l = findL(id); if (!l || !v || !(v >= 1) || v >= l.price) return _so.apply(this, arguments);
+    if (S.offerTries) delete S.offerTries[id];
+    const prev = bids()[l.id], now = Date.now();
+    bids()[l.id] = { v: +v, t: now, exp: now + DAY, renewed: !!prev && (!live(prev) || prev.renewed), prev: prev && prev.v !== +v ? prev.v : prev?.prev, title: l.title };
+    save();
+    const r = _so.apply(this, arguments);
+    setTimeout(repaint, 0);
+    return r;
+  };
+  Object.assign(ACTIONS, {
+    'bid-renew': d => {
+      const l = findL(d.id), b = l && bids()[l.id]; if (!b) return;
+      b.exp = Date.now() + DAY; b.t = Date.now(); b.renewed = true; save(); haptic(8);
+      repaint(); toast('جددنا سومك 24 ساعة ✓');
+      tell(l, `أسوم بـ ${fmt(b.v)} ريال`); // the exact offer wording, so the seller gets «اقبل السوم» on it
+    },
+    'bids-more': () => { const o = stack.at(-1); if (o?.type !== 'details') return; o._bidsAll = !o._bidsAll; haptic(5); repaint(); },
+    'bid-x': d => {
+      const l = findL(d.id); if (!l || !bids()[l.id]) return;
+      confirmSheet('تسحب سومك؟', 'ينشال سومك من هالإعلان ونبلّغ البائع في المحادثة.', 'سحب السوم', () => {
+        delete bids()[l.id]; save(); haptic(8); repaint(); toast('سحبت سومك');
+        tell(l, 'سحبت سومي على الإعلان');
+      });
+    },
+    'bid-chat': d => startChat(+d.id, d.name),
+  });
+
+  /* 2) the price check while typing (the ad's price box) */
+  const ref = dr => {
+    const m = typeof draftMarket === 'function' ? draftMarket(dr) : 0; if (m) return m;
+    const same = active().filter(l => l.cat === dr.cat && l.price > 0 && (!dr.brand || l.brand === dr.brand)).map(l => l.price).sort((a, b) => a - b);
+    return same.length >= 3 ? same[Math.floor(same.length / 2)] : 0;
+  };
+  const _ofe = openFieldEditor;
+  openFieldEditor = function (f) {
+    const r = _ofe.apply(this, arguments);
+    const inp = $('#sheet-root #fPrice'), dr = ui.draft; if (!inp || !dr) return r;
+    inp.closest('.money').insertAdjacentHTML('afterend', '<div class="psan" id="pSan" hidden></div>');
+    const box = $('#pSan');
+    const check = () => {
+      const v = +String(inp.value).replace(/[^\d]/g, ''), m = ref(dr), cat = catById(dr.cat)?.name || 'هالقسم';
+      if (!v || !m) { box.hidden = true; return; }
+      const ok = x => x >= m * 0.2 && x <= m * 5;
+      let msg = '', fix = 0;
+      if (v < m * 0.1) { fix = [1000, 100, 10].map(k => v * k).find(ok) || 0; msg = `<b>تأكد من السعر:</b> <span class="num">${fmt(v)}</span> ر.س قليل جداً على ${esc(cat)} (المعتاد في سوق حول <span class="num">${fmt(m)}</span>). يمكن نقص صفر، أو تقصد «${fmt(v)} ألف»؟`; }
+      else if (v > m * 10) { fix = [10, 100, 1000].map(k => Math.round(v / k)).find(ok) || 0; msg = `<b>تأكد من السعر:</b> <span class="num">${fmt(v)}</span> ر.س أعلى بكثير من المعتاد على ${esc(cat)} (حول <span class="num">${fmt(m)}</span>). يمكن زاد صفر؟`; }
+      box.hidden = !msg;
+      if (msg) box.innerHTML = `${icon('info', 'sm')}<div>${msg}${fix ? `<button type="button" class="chip sm" data-psan="${fix}">اعتمد <span class="num">${fmt(fix)}</span> ر.س</button>` : ''}</div>`;
+    };
+    box.addEventListener('click', e => { const b = e.target.closest('[data-psan]'); if (!b) return; inp.value = fmt(+b.dataset.psan); inp.dispatchEvent(new Event('input', { bubbles: true })); haptic(6); });
+    inp.addEventListener('input', () => setTimeout(check, 0)); check();
+    return r;
+  };
+
+  /* 3) a price far below the usual one: «بانتظار التحقق», never «لقطة» */
+  const _pb = priceBadge;
+  priceBadge = function (l) { const b = _pb.apply(this, arguments); return b.cls === 'odd' ? { ...b, text: 'بانتظار التحقق', ico: '⏳' } : b; };
+}, 720));
+
+/* =========================================================
+   Batch 7 — the search camera, «شراء» on fixed-price ads, «سوماتي»
+   1) the camera in search asks first: «صوّر المنتج» (opens the camera, then searches by the photo) or «اختر من الصور».
+   2) a fixed-price ad («سعر نهائي») gets «شراء» where an open-to-offers ad has «قدّم سومك». It sends a purchase request to
+      the seller's chat at the asking price; the seller accepts it exactly like an offer (the same step a safe payment
+      will hook into later).
+   3) «سوماتي وطلبات الشراء» in «حسابي»: every bid and purchase request on this phone, with status, time left and quick actions.
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) the search camera */
+  const imgPick = cam => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*'; if (cam) inp.setAttribute('capture', 'environment');
+    inp.onchange = () => {
+      const file = inp.files?.[0]; if (!file) return;
+      if (!file.type.startsWith('image/')) return toast('اختر صورة');
+      const r = new FileReader(); r.onload = () => startImgSearch(r.result); r.readAsDataURL(file);
+    };
+    inp.click();
+  };
+  ACTIONS['img-search'] = () => openSheet(`<h3>ابحث بصورة</h3><p class="sub">صوّر المنتج اللي قدامك أو اختر صورته، ونطلع لك اللي يشبهه في سوق.</p>
+    <div class="act-list as-pick">
+      <button class="set-row" data-action="img-search-go" data-c="1"><span class="si g">${icon('camera', 'sm')}</span><span class="sb"><b>صوّر المنتج</b><span>تفتح الكاميرا وتبحث على طول</span></span></button>
+      <button class="set-row" data-action="img-search-go" data-c="0"><span class="si g">${icon('image', 'sm')}</span><span class="sb"><b>اختر من الصور</b><span>من ألبوم جوالك</span></span></button>
+    </div>`);
+  // the file picker has to open inside the tap itself (Safari blocks it later), so the sheet closes right after
+  ACTIONS['img-search-go'] = d => { imgPick(d.c === '1'); closeSheet(true); };
+
+  /* 2) «شراء» on a fixed-price ad */
+  const buys = () => (S.buyReqs ||= {});
+  const BUY_RE = /^🛒 أبي أشتري بالسعر المطلوب ([\d,]+) ريال$/;
+  const D = OVR.details, _dr = D.render;
+  D.render = function (o) {
+    const x = _dr.apply(this, arguments);
+    const l = findL(o.data.id), chat = l && $('.d-bar .inner .ct-chat, .d-bar .inner [data-action="chat-start"]', o.el);
+    if (!l || l.mine || l.status !== 'active' || l.priceType === 'negotiable' || !chat || $('.d-bar [data-action="buy"]', o.el)) return x;
+    const sent = buys()[l.id];
+    chat.insertAdjacentHTML('beforebegin', `<button class="btn dark grow" data-action="buy" data-id="${l.id}"><span class="bem">🛒</span> ${sent ? 'طلبت الشراء ✓' : 'شراء'}</button>`);
+    return x;
+  };
+  ACTIONS.buy = d => {
+    const l = findL(d.id); if (!l) return;
+    if (requireLogin?.('عشان تطلب الشراء')) return;
+    if (buys()[l.id]) return startChat(l.id); // already asked: back to the chat with the seller
+    openSheet(`<div class="cf-sh"><div class="cf-ico">🛒</div><h3>تشتري «${esc(l.title)}»؟</h3>
+      <p class="sub">بالسعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س (سعر نهائي). نرسل طلب الشراء للبائع في المحادثة، ولما يقبله تتفقون على الدفع والتسليم.</p>
+      <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn lime grow" data-action="buy-go" data-id="${l.id}">أرسل طلب الشراء</button></div></div>`);
+  };
+  ACTIONS['buy-go'] = d => {
+    const l = findL(d.id); if (!l) return;
+    closeSheet(true);
+    buys()[l.id] = { v: l.price, t: Date.now(), title: l.title }; save(); haptic(10);
+    toast('✅ أرسلنا طلب الشراء للبائع');
+    startChat(l.id);
+    setTimeout(() => { const o = stack.at(-1); if (o?.type === 'chat') OVR.chat.send(o, `🛒 أبي أشتري بالسعر المطلوب ${fmt(l.price)} ريال`); }, 500);
+  };
+  // in the chat, a purchase request gets the same accept bar as an offer, worded for buying
+  if (typeof offerBarHTML === 'function') {
+    const _ob = offerBarHTML;
+    offerBarHTML = function (c, m) {
+      const x = typeof m?.text === 'string' && m.text.match(BUY_RE); if (!x) return _ob.apply(this, arguments);
+      return _ob.call(this, c, { ...m, text: `أسوم بـ ${x[1]} ريال` })
+        .replace('data-action="offer-accept"', 'data-action="buy-accept"').replace('🤝 اقبل السوم', '✅ اقبل طلب الشراء')
+        .replace('قبلت هالسوم', 'قبلت طلب الشراء').replace('البائع قبل سومك', 'البائع قبل طلب الشراء').replace('عندك سوم مقبول ثاني', 'عندك طلب مقبول ثاني');
+    };
+  }
+  ACTIONS['buy-accept'] = d => {
+    const l = findL(d.id), c = S.convos.find(x => String(x.id) === String(d.c)); if (!l?.mine || !c) return;
+    if (l.acceptedOffer && l.acceptedOffer.convo !== c.id) return toast('عندك طلب مقبول ثاني — ألغه أول');
+    const v = +d.v;
+    confirmSheet(`تقبل طلب شراء ${esc(c.with)} بـ ${fmt(v)} ريال؟`, 'الإعلان يبقى معروض «قيد التفاوض» لين تتفقون على الدفع والتسليم. تقدر تلغي القبول.', 'اقبل الطلب', () => {
+      l.acceptedOffer = { v, by: c.with, peer: c.peer || null, convo: c.id, at: Date.now(), kind: 'buy' };
+      save(); haptic(12);
+      const o = curOv('chat'); if (o) { OVR.chat.renderMsgs(o, false); if (String(o.data.id) === String(c.id)) OVR.chat.send(o, `✅ قبلت طلب الشراء بـ ${fmt(v)} ريال — نتفق على الدفع والتسليم`); }
+      refreshVisible?.(); toast('✅ قبلت طلب الشراء');
+    }, false);
+  };
+
+  /* 3) «سوماتي وطلبات الشراء» */
+  const DAY = 864e5, p2 = n => String(n).padStart(2, '0');
+  const clock = exp => { const s = Math.floor((exp - Date.now()) / 1000); return s <= 0 ? '' : `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`; };
+  const mineAll = () => [
+    ...Object.entries(S.bids || {}).map(([id, b]) => ({ id: +id, kind: 'bid', ...b })),
+    ...Object.entries(S.buyReqs || {}).map(([id, b]) => ({ id: +id, kind: 'buy', ...b })),
+  ].sort((a, b) => b.t - a.t);
+  const liveN = () => Object.values(S.bids || {}).filter(b => b.exp > Date.now()).length;
+  const myBidsHTML = () => {
+    const all = mineAll();
+    return `<h3>سوماتي وطلبات الشراء</h3><p class="sub">كل سوم أو طلب شراء قدّمته من هالجوال.</p>
+      <div class="mb-list">${all.length ? all.map(b => {
+        const l = findL(b.id), on = b.kind === 'bid' && b.exp > Date.now();
+        const st = b.kind === 'buy' ? ['buy', 'طلب شراء'] : on ? (b.renewed ? ['renew', 'مجددة'] : ['live', 'سارية']) : ['ended', 'منتهية'];
+        return `<div class="mb-row">
+          <button class="mb-main" data-action="open" data-id="${b.id}">${l ? mediaHTML(l) : '<span class="mb-ph">🏷️</span>'}
+            <span class="mb-b"><b>${esc(l?.title || b.title || 'إعلان محذوف')}</b>
+              <span><i class="bid-st ${st[0]}">${st[1]}</i>${on ? ` · <span class="bid-cd num" data-exp="${b.exp}">${clock(b.exp)}</span>` : ''}${l && l.status !== 'active' ? ' · الإعلان مو متاح' : ''}</span></span>
+            <span class="mb-v num">${b.prev ? `<s>${fmt(b.prev)}</s>` : ''}<b>${fmt(b.v)}</b><small>ر.س</small></span></button>
+          ${b.kind === 'bid' && !on && l?.status === 'active' ? `<div class="bid-acts"><button class="btn sm lime" data-action="bid-renew" data-id="${b.id}">${icon('refresh', 'xs')} تجديد</button><button class="btn sm" data-action="offer" data-id="${b.id}">${icon('up', 'xs')} رفع السومة</button></div>` : ''}
+        </div>`;
+      }).join('') : '<div class="empty">لسا ما قدّمت سوم ولا طلب شراء.</div>'}</div>`;
+  };
+  ACTIONS['my-bids'] = () => openSheet(myBidsHTML());
+  // renewing from this list closes it first: the renewal lands in the chat with the seller, like on the ad page
+  const _ren = ACTIONS['bid-renew'];
+  ACTIONS['bid-renew'] = (d, el) => { if (el?.closest?.('.mb-list')) closeSheet(true); return _ren(d, el); };
+  if (typeof profileMenuHTML === 'function') {
+    const _pm = profileMenuHTML;
+    profileMenuHTML = function () {
+      const h = _pm.apply(this, arguments), n = liveN();
+      const row = `<button class="set-row" data-action="my-bids"><span class="si g">${icon('hand', 'sm')}</span><span class="sb"><b>سوماتي وطلبات الشراء</b><span>${n ? `${n} سوم ساري` : 'كل سوم أو طلب شراء قدّمته'}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>`;
+      return h.replace(/(<button class="set-row [^"]*" data-action="my-reviews")/, `${row}$1`);
+    };
+  }
+}, 760));

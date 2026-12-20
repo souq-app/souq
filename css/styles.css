@@ -3059,7 +3059,11 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .sort-list { display: grid; gap: 6px; }
 .sort-list .opt { align-items: center; }
 .sort-list .opt .e { font-size: 18px; }
-.sort-list .opt.on { box-shadow: inset 0 0 0 1.5px var(--text); }
+.sort-list .opt.on { box-shadow: none; background: var(--lime) !important; color: var(--lime-ink) !important; } /* the picked sort is filled, same as the picked region/city */
+.sort-list .opt.on span, .sort-list .opt.on b { color: var(--lime-ink) !important; }
+.sort-list .opt.on .e .i { stroke: var(--lime-ink); }
+.sort-list .opt.on .rg-radio { border-color: var(--lime-ink); }
+.sort-list .opt.on .rg-radio::after { background: var(--lime-ink); }
 .sort-list .rg-radio { margin-inline-start: auto; flex: none; }
 /* profile/seller stats: as many equal columns as there are numbers (3 boxes no longer hug the right edge) */
 .stats { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
@@ -3275,3 +3279,189 @@ html[dir="ltr"] .ob-lang-en { text-align: start; }
 .fav-reqs { margin-top: 18px; }
 .fav-h { display: flex; align-items: center; gap: 8px; margin: 0 16px 10px; font-size: 16px; font-weight: 800; }
 .fav-h .num { font-size: 12px; font-weight: 700; color: var(--muted); }
+/* ===== batch 5a: start screens — back button and the language on the first page ===== */
+.ob-langbtn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ob-langbtn .i { width: 18px; height: 18px; }
+/* ===== first-time tour of the home icons ===== */
+#tour { position: fixed; inset: 0; z-index: 9000; }
+#tour .tour-hole { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .74); outline: 2px solid var(--lime); outline-offset: 2px; transition: all .25s ease; pointer-events: none; }
+#tour .tour-card { position: fixed; inset-inline: 16px; background: var(--card); color: var(--text); border: 1px solid var(--line2); border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 12px 36px rgba(0, 0, 0, .35); }
+#tour .tour-arrow { position: absolute; width: 18px; height: 18px; background: var(--card); border: 1px solid var(--line2); transform: rotate(45deg); }
+#tour .tour-card.below .tour-arrow { top: -10px; border-right: 0; border-bottom: 0; }
+#tour .tour-card.above .tour-arrow { bottom: -10px; border-left: 0; border-top: 0; }
+#tour .tour-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#tour .tour-h b { font-size: 17px; font-weight: 800; }
+#tour .tour-n { font-size: 12px; font-weight: 700; color: var(--muted); background: var(--card2); border-radius: 999px; padding: 2px 9px; }
+#tour p { margin: 6px 0 10px; font-size: 14px; line-height: 1.6; color: var(--text2); }
+#tour .tour-dots { display: flex; gap: 4px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+#tour .tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line2); transition: width .2s; }
+#tour .tour-dots i.on { width: 18px; background: var(--lime); }
+#tour .tour-bot { display: flex; align-items: center; gap: 8px; }
+#tour .tour-bot .grow { flex: 1; }
+#tour .tour-bot .btn { min-width: 76px; }
+/* ===== «واجهتك مشكلة؟»: several photos and a video ===== */
+.prob-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.prob-list .prob-thumb { flex: none; }
+.prob-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.prob-vid { position: absolute; inset-inline-start: 4px; bottom: 4px; display: inline-flex; align-items: center; gap: 3px; background: rgba(0, 0, 0, .62); color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 7px; }
+.prob-vid .i { width: 12px; height: 12px; fill: #fff; }
+/* ===== support auto-replies as chat buttons under the message (like WhatsApp quick replies) ===== */
+.thread > .m-chips { align-self: flex-end; display: flex; flex-direction: column; gap: 4px; width: min(78%, 300px); margin: -2px 0 6px; }
+.thread > .m-chips .chip { width: 100%; justify-content: center; min-height: 42px; border: 0; border-radius: 12px; background: var(--card2); color: var(--lime-t); font-size: 14px; font-weight: 700; box-shadow: 0 1px 1px rgba(0, 0, 0, .12); }
+/* ===== the ad number on top, next to the section path ===== */
+.d-toprow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.d-toprow .d-tags { min-width: 0; flex: 1 1 auto; }
+.d-toprow .d-ref { flex: none; }
+/* ===== dark mode: the assistant icon in the search is dark ink on lime (it was lime on lime), and the assistant box icons are brighter ===== */
+html:not([data-theme="light"]) #screen.v2 .search .h2-as svg, html:not([data-theme="light"]) #screen .search .h2-as svg { color: var(--lime-ink) !important; stroke: var(--lime-ink) !important; }
+html:not([data-theme="light"]) .composer { border-color: rgba(255, 255, 255, .2); }
+html:not([data-theme="light"]) .composer .cam { color: var(--text) !important; }
+html:not([data-theme="light"]) .composer .cam svg { stroke: var(--text) !important; }
+/* ===== the home search bar: the camera beside the assistant (same size, same row) ===== */
+#screen .search.fake .h2-cam { width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--text); display: grid; place-items: center; padding: 0; cursor: pointer; }
+#screen .search.fake .h2-cam svg { width: 20px; height: 20px; display: block; }
+/* ===== the search page: a send arrow replaces the mic while typing; clear mic and camera in dark mode ===== */
+form.search .s-go { display: none; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--lime) !important; color: var(--lime-ink) !important; place-items: center; padding: 0; cursor: pointer; }
+form.search .s-go svg { width: 20px; height: 20px; stroke: var(--lime-ink); }
+form.search.has-q .s-go { display: grid; }
+form.search.has-q .mic { display: none !important; }
+html:not([data-theme="light"]) .h2-srch form.search .mic { background: var(--lime) !important; color: var(--lime-ink) !important; }
+html:not([data-theme="light"]) .h2-srch form.search .mic svg { stroke: var(--lime-ink) !important; }
+.h2-srch form.search .cam { color: var(--text) !important; }
+.h2-srch form.search .cam svg { stroke: var(--text) !important; }
+/* ===== the «اسأل المساعد» box in dark mode: a dark card with a clear frame and text ===== */
+html:not([data-theme="light"]) .h2-ascard { background: var(--card2); border: 1px solid var(--line2); color: var(--text); }
+html:not([data-theme="light"]) .h2-ascard .h2-asic { background: var(--lime); color: var(--lime-ink); }
+html:not([data-theme="light"]) .h2-ascard .h2-asic svg { stroke: var(--lime-ink); }
+html:not([data-theme="light"]) .h2-ascard .h2-astx span { color: var(--text2); opacity: 1; }
+/* ===== the assistant chat: the typing bar and its suggestions sit right on the tab bar (the page's bottom spacer was counted twice) ===== */
+#screen:has(> .composer-wrap)::after { display: none; }
+.as-pick { display: grid; gap: 8px; }
+[data-fs="lg"] #screen .composer-wrap { margin-bottom: calc((var(--tabbar-h) + var(--safe-b) + 22px) / 1.12); bottom: calc((var(--tabbar-h) + var(--safe-b) + 18px) / 1.12); } /* the page is zoomed, the tab bar is not */
+[data-fs="xl"] #screen .composer-wrap { margin-bottom: calc((var(--tabbar-h) + var(--safe-b) + 22px) / 1.24); bottom: calc((var(--tabbar-h) + var(--safe-b) + 18px) / 1.24); }
+/* ===== the filter sheet: folding sections, each with its current choice on the row ===== */
+#fForm .f-acc { border: 1px solid var(--line2); border-radius: 16px; background: var(--card); margin-bottom: 8px; overflow: hidden; }
+#fForm .f-acc-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 0 14px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
+#fForm .f-acc-h > b { flex: none; font-size: 15px; font-weight: 800; }
+#fForm .f-acc-v { flex: 1; min-width: 0; text-align: end; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fForm .f-acc-v.set { color: var(--lime-t); font-weight: 700; }
+#fForm .f-acc-h .i { flex: none; transition: transform .2s ease; color: var(--muted); }
+#fForm .f-acc.open .f-acc-h .i { transform: rotate(180deg); }
+#fForm .f-acc-b { display: none; padding: 0 14px 14px; }
+#fForm .f-acc.open .f-acc-b { display: block; }
+#fForm .h2-kinds .seg { margin-top: 4px; }
+/* ===== «المنطقة والمدينة»: districts beside the city; clear search boxes and «حدّث موقعي» in dark mode ===== */
+.rg-it.rg-back { justify-content: flex-start; gap: 6px; color: var(--muted); font-weight: 700; }
+html:not([data-theme="light"]) .rg-q, html:not([data-theme="light"]) .rg-me { background: var(--card2); color: var(--text); border: 1px solid var(--line2); }
+html:not([data-theme="light"]) .rg-q input::placeholder { color: var(--muted); }
+html:not([data-theme="light"]) .rg-radio { border-color: var(--muted); }
+html:not([data-theme="light"]) .rg-it.on .rg-radio.on { border-color: #151612; }
+/* ===== the place row never spills off the screen: a long place name shrinks with «…», «القريب» and the views keep their size ===== */
+#screen .h2-locrow [data-action="h2-region"] { flex: 0 1 auto !important; min-width: 0 !important; }
+#screen .h2-locrow [data-action="h2-region"] b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#screen .h2-locrow [data-action="h2-region"] .i { flex: none; }
+/* the district list reads easily, long names wrap instead of shrinking */
+.rg-hoods .rg-it.city { font-size: 15px; line-height: 1.35; padding-block: 8px; text-align: start; }
+.rg-hoods .rg-it.city > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+:is([data-fs="lg"], [data-fs="xl"]) #screen .h2-locrow [data-action="h2-region"] { max-width: 62% !important; } /* the views drop to their own line here, so the place name gets the room */
+.sheet.rg-hoods .rg-cols { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 10px; } /* districts get the wider column; city names are short */
+.sheet.rg-hoods .rg-col + .rg-col { padding-inline-start: 10px; }
+.sheet.rg-hoods .rg-it.city { gap: 8px; padding-inline: 10px; }
+.sheet.rg-hoods .rg-radio { width: 20px; height: 20px; }
+.sheet .rg-cols .rg-it { font-size: 15px; } /* regions, cities and districts read at one size */
+/* ===== the filter sheet, refined: room under the close button, soft cards with a small icon, category tiles ===== */
+#sheet-root .sheet:has(#fForm) .sh-head { margin-bottom: 14px; }
+#fForm .f-acc { border: 0; border-radius: 16px; background: var(--card2); margin-bottom: 8px; }
+#fForm .f-acc.open { box-shadow: inset 0 0 0 1px var(--line2); }
+#fForm .f-acc-h { min-height: 56px; gap: 10px; }
+#fForm .f-acc-i { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--card); color: var(--text2); }
+#fForm .f-acc-i .i { width: 17px; height: 17px; }
+#fForm .f-acc.open .f-acc-i, #fForm .f-acc-h:has(.f-acc-v.set) .f-acc-i { background: var(--lime); color: var(--lime-ink); }
+#fForm .f-acc-h > b { font-size: 15px; font-weight: 700; }
+#fForm .f-acc-b { padding: 2px 12px 14px; }
+#fForm .f-cat-tiles { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#fForm .f-cat-tiles .chip { flex-direction: column; justify-content: center; gap: 6px; height: auto; min-height: 74px; padding: 10px 6px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; white-space: normal; }
+#fForm .f-cat-tiles .chip .i { width: 22px; height: 22px; color: var(--text2); }
+#fForm .f-cat-tiles .chip.on { background: var(--lime) !important; border-color: var(--lime) !important; color: var(--lime-ink) !important; }
+#fForm .f-cat-tiles .chip.on .i { color: var(--lime-ink); }
+#fForm .f-cat-tiles .chip[hidden] { display: none; }
+/* ===== company logos: a white round badge (brand colours read in both themes), name under; long lists scroll inside their card ===== */
+#fForm .f-brand-tiles .chip { min-height: 86px; gap: 7px; }
+#fForm .f-logo { width: 38px; height: 38px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); overflow: hidden; flex: none; }
+#fForm .f-logo img { width: 22px; height: 22px; object-fit: contain; display: block; }
+#fForm .f-logo.mono::after { content: attr(data-l); font-weight: 800; font-size: 16px; color: #151612; }
+#fForm .f-cat-tiles { max-height: 286px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; scrollbar-width: thin; }
+#fForm .f-acc-b .wrap-opts:not(.f-cat-tiles) { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+/* «مسح الكل» + «تم» sit on a soft frosted band: the list behind them fades out instead of showing through */
+#sheet-root .sheet .f-actions { margin: 0 -16px; padding: 14px 16px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--sheet) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-top: 1px solid var(--line2); z-index: 3; }
+#sheet-root .sheet .sheet-body:has(> #fForm) { padding-bottom: 0; } #sheet-root .sheet #fForm .f-actions { bottom: 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); } /* the frosted band reaches the sheet edge: nothing peeks under it */
+.ov-reqnew textarea.input[name="note"], form[data-form="req-offer"] textarea.input[name="note"] { min-height: 110px; field-sizing: content; max-height: 50vh; resize: vertical; } /* the request and offer details grow with the text, never smaller than ~4 lines */
+/* ===== «مطلوب»: one clear amber badge (home cards and the request page), the request page in the ad page's shape ===== */
+.kind-b { display: inline-flex !important; align-items: center; gap: 3px; vertical-align: 2px; padding: 0 8px 0 7px !important; line-height: 20px !important; font-size: 11.5px !important; font-weight: 800 !important; background: var(--amber) !important; color: #231400 !important; }
+.kind-b .i { width: 12px; height: 12px; }
+.rq-kind { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--amber); color: #231400; }
+.rq-kind .i { width: 13px; height: 13px; }
+.rq-v2 .d-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rq-v2 .d-tags .d-tag { cursor: default; }
+.rq-v2 .d-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rq-bud { font-size: 12px; font-weight: 700; color: var(--text2); padding: 3px 9px; border-radius: 999px; background: var(--card2); }
+.rq-v2 > .rq-photo { width: 100%; max-height: 320px; object-fit: cover; border-radius: 18px; margin: 0 0 12px; display: block; }
+.rq-v2 .rq-ad .seller { margin-top: 12px; }
+/* the map says plainly whether the spot is exact or approximate */
+.d-map { position: relative; }
+.d-map-b { position: absolute; top: 10px; inset-inline-start: 10px; z-index: 500; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(20, 20, 22, .82); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); pointer-events: none; }
+.d-map-b .i { width: 13px; height: 13px; color: var(--amber); }
+.d-map-b.exact .i { color: var(--lime); }
+#sheet-root .sheet .rg-actions { margin: 14px -16px 0; padding: 14px 16px calc(22px + env(safe-area-inset-bottom)); bottom: 0; background: color-mix(in srgb, var(--sheet) 82%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border-top: 1px solid var(--line2); z-index: 3; }
+#sheet-root .sheet-body:has(> .rg-actions) { padding-bottom: 0; }
+.rg-head .link.hidden { display: none; } /* region sheet: the same button band as the filter sheet */
+/* ===== «السوم»: ranked bids with time left and status; the price check under the price box ===== */
+#dBids .bid { padding: 10px 12px; border-radius: 16px; background: var(--card2); margin-bottom: 8px; }
+#dBids .bid.me { box-shadow: inset 0 0 0 1.5px var(--lime); }
+#dBids .bid.ended { opacity: .82; }
+#dBids .bid-r { display: flex; align-items: center; gap: 10px; }
+#dBids .bid-rk { min-width: 26px; font-weight: 800; font-size: 13px; color: var(--text2); }
+#dBids .bid-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#dBids .bid-b b { font-size: 14px; }
+#dBids .bid-b > span { font-size: 12px; color: var(--text2); }
+#dBids .bid-st { font-style: normal; font-weight: 800; }
+#dBids .bid-st.live { color: var(--lime-t); }
+#dBids .bid-st.renew { color: #60a5fa; }
+#dBids .bid-st.ended { color: var(--muted); }
+#dBids .bid-v { font-size: 16px; white-space: nowrap; }
+#dBids .bid-v small { font-size: 11px; color: var(--text2); }
+#dBids .bid-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#dBids .bid-acts .btn { height: 34px; padding: 0 12px; font-size: 13px; }
+#dBids .bid-wa { color: #25d366; }
+#dBids .bid-empty { margin: 0 0 10px; font-size: 13.5px; color: var(--text2); }
+#dBids .bid-new { margin-top: 4px; }
+#dBids .bid-note { margin: 10px 0 0; }
+.bid-hint { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--card2); font-size: 13px; color: var(--text2); }
+.psan { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--text); font-size: 13px; line-height: 1.55; }
+.psan > .i { flex: none; margin-top: 2px; color: var(--amber); }
+.psan .chip { margin-top: 8px; display: inline-flex; }
+/* bids, round 2: live clock (amber under an hour), «معدّلة» with the old amount struck through, top 3 + «عرض كل السوم» */
+#dBids .bid-cd { font-variant-numeric: tabular-nums; }
+#dBids .bid-cd.soon, .mb-list .bid-cd.soon { color: var(--amber); font-weight: 800; }
+#dBids .bid.more { display: none; }
+#dBids.all .bid.more { display: block; }
+#dBids .bid-more { margin: 2px 0 4px; height: 42px; }
+.bid-ed { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, #60a5fa 18%, transparent); color: #60a5fa; vertical-align: 1px; }
+#dBids .bid-v, .mb-v { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; white-space: nowrap; }
+#dBids .bid-v s, .mb-v s { font-size: 12px; color: var(--muted); font-weight: 600; }
+#dBids .bid-v b { font-size: 16px; }
+/* «سوماتي وطلبات الشراء» */
+.mb-list { display: flex; flex-direction: column; gap: 8px; }
+.mb-row { padding: 10px; border-radius: 16px; background: var(--card2); }
+.mb-main { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 0; color: inherit; font: inherit; text-align: start; }
+.mb-main > .media, .mb-main > img, .mb-ph { flex: none; width: 54px !important; height: 54px !important; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--card); }
+.mb-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mb-b b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-b > span { font-size: 12px; color: var(--text2); }
+.mb-v b { font-size: 15px; }
+.mb-v small { font-size: 10.5px; color: var(--text2); }
+.mb-list .bid-acts { display: flex; gap: 6px; margin-top: 10px; }
+.mb-list .bid-acts .btn { height: 34px; font-size: 13px; }
+.bid-st.buy { color: var(--amber); font-style: normal; font-weight: 800; }
+.mb-list .bid-st { font-style: normal; font-weight: 800; }
+.mb-list .bid-st.live { color: var(--lime-t); } .mb-list .bid-st.renew { color: #60a5fa; } .mb-list .bid-st.ended { color: var(--muted); }
