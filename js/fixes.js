@@ -90,7 +90,7 @@
   }, true);
 
   /* ── 4) filter sheet ── */
-  const fActive = () => (typeof h2SortKey === 'function' && !['auto', 'new', 'fresh'].includes(h2SortKey())) || !!S.settings.homeConfirmed;
+  const fActive = () => (typeof h2SortKey === 'function' && !['auto', 'new', 'fresh'].includes(h2SortKey())) || !!S.settings.homeConfirmed || S.settings.homeKind === 'want';
   const markFilter = () => document.querySelectorAll('[data-action="home-filter"]').forEach(b => b.classList.toggle('has-dot', fActive()));
   window.markFilter = markFilter;
   const syncSheet = () => {
@@ -2774,9 +2774,8 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   if (typeof renderHomeV2 !== 'function' || typeof w2BodyHTML !== 'function') return;
   if (typeof ACTIONS['ob-lang'] !== 'function') ACTIONS['ob-lang'] = EXTRA_ACTIONS['ob-lang'];
-  const hKind = () => (['all', 'offer', 'want'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all');
-  const onHomeBase = () => ui.tab === 'home' && !stack.length;
-  const wantMode = () => onHomeBase() && hKind() === 'want' && !wlO();
+  // one merged home list; «مطلوب فقط» (in the filter sheet) narrows it to requests
+  const hKind = () => (S.settings.homeKind === 'want' ? 'want' : 'all');
 
   /* requests that pass the home's section + place filters */
   const homeReqs = () => {
@@ -2788,63 +2787,44 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     else if (L.region) list = list.filter(r => regionOfCity(reqCity(r)) === L.region);
     return list;
   };
-  const badge = html => html.replace(/(<article[^>]*>)/, '$1<span class="kind-b">مطلوب</span>');
+  // «مطلوب» sits at the start of the title, never on the photo
+  const badge = html => html.replace('<h3>', '<h3><span class="kind-b">مطلوب</span> ');
   const reqItem = (r, i) => badge(h2View() === 'list' ? w2RowHTML(r, i) : w2CardHTML(r, i));
-  const mixHTML = () => {
-    const ls = h2List(), rs = homeReqs(), k = h2SortKey(), v = h2View();
+  const mixHTML = (onlyReq = false) => {
+    const ls = onlyReq ? [] : h2List(), rs = homeReqs(), k = h2SortKey(), v = h2View();
     // listings lead; one request after every 4 listings (requests in the same order: nearest or newest), the rest at the end
     const q = rs.slice().sort(k === 'near' ? (a, b) => reqDist(a) - reqDist(b) : (a, b) => b.createdAt - a.createdAt), mix = [];
     ls.forEach((l, i) => { mix.push(l); if (i % 4 === 3 && q.length) mix.push(q.shift()); });
     mix.push(...q);
-    if (!mix.length) return '<div class="empty">ما فيه إعلانات أو طلبات هنا حالياً</div>';
-    const html = mix.map((x, i) => (isReq(x) ? reqItem(x, i) : v === 'list' ? h2RowHTML(x, i) : h2CardHTML(x, i))).join('');
+    if (!mix.length) return onlyReq ? '<div class="empty">ما فيه طلبات هنا حالياً</div>' : '<div class="empty">ما فيه إعلانات أو طلبات هنا حالياً</div>';
+    const html = mix.map((x, i) => (isReq(x) ? (onlyReq ? (v === 'list' ? w2RowHTML(x, i) : w2CardHTML(x, i)) : reqItem(x, i)) : v === 'list' ? h2RowHTML(x, i) : h2CardHTML(x, i))).join('');
     return v === 'list' ? `<div class="h2-rows">${html}</div>` : `<div class="h2-grid ${v === 'big' ? 'big' : ''}">${html}</div>`;
   };
   const isReq = x => !!x && (S.buyerRadars || []).includes(x);
   const _rh = renderHome;
   renderHome = function () {
     const r = _rh.apply(this, arguments);
-    const base = baseEl(), kind = hKind();
-    base.classList.toggle('hk-want', kind === 'want');
-    const srch = $('.h2-search', base);
-    if (srch && !$('.h2-kind', base)) {
-      srch.insertAdjacentHTML('afterend', `<div class="h2-kind">${segHTML('hkind', IS_EN ? [['all', 'All'], ['offer', 'For sale'], ['want', 'Wanted']] : [['all', 'الكل'], ['offer', 'معروض'], ['want', 'مطلوب']], kind, 'h-kind')}</div>`);
-      layoutSegs(base);
-    }
-    const grid = $('#homeGrid', base); if (!grid) return r;
-    if (kind === 'want') {
-      Object.assign(locOf('w2'), JSON.parse(JSON.stringify(h2Loc())));
-      $$('.h2-cats, .sub-lvl, .radar-wrap', base).forEach(e => e.remove());
-      $$('.h2-locrow', base).forEach(e => { if (!e.closest('.home-dock')) e.remove(); });
-      grid.className = '';
-      grid.innerHTML = `<button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>`
-        + w2BodyHTML().replace(/ data-t="w2"/g, '');
-    } else if (kind === 'all') grid.innerHTML = mixHTML();
+    const grid = $('#homeGrid', baseEl()); if (!grid) return r;
+    grid.innerHTML = hKind() === 'want'
+      ? `<button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>${mixHTML(true)}`
+      : mixHTML();
     return r;
   };
   window.__souqIsReq = isReq;
 
-  Object.assign(ACTIONS, {
-    'h-kind': d => {
-      if (hKind() === d.v) return;
-      S.settings.homeKind = d.v; save(); haptic(5);
-      const seg = $('.h2-kind .seg', baseEl()); if (seg) { $$('button', seg).forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); layoutSegs(seg.parentElement); }
-      setTimeout(() => { const y = baseEl().scrollTop; ui.animate = true; renderHome(); ui.animate = false; baseEl().scrollTop = Math.min(y, $('.h2-kind', baseEl())?.offsetTop || 0); }, 180);
-    },
-  });
-  const _hf = ACTIONS['home-filter'];
-  ACTIONS['home-filter'] = (d, el) => (wantMode() ? w2FilterSheet() : _hf(d, el));
-  // the requests' own section chips / sort / view repaint the home when they're shown there
-  ['wanted-cat', 'w2-sort', 'w2-today', 'w2-view', 'w2-reset', 'w-sort-set', 'w-today', 'w-view', 'w-reset'].forEach(k => {
-    const f = ACTIONS[k]; if (!f) return;
-    ACTIONS[k] = (d, el) => {
-      const home = wantMode();
-      if (home && k === 'wanted-cat') { ui.wTab.data.f = d.v; haptic(5); return refreshHomeList(); }
-      if (home && /reset/.test(k)) Object.assign(h2Loc(), { mode: 'region', region: null, city: null });
-      const r = f(d, el); if (home) refreshHomeList(); return r;
-    };
-  });
-  // anything that still opens the old «مطلوب» tab now opens the home on «مطلوب»
+  /* «مطلوب فقط» in the home's «الترتيب والفلترة» sheet: same switch as «سعر لقطة فقط», applies at once like the sort */
+  const _hs = window.homeSortHTML;
+  if (typeof _hs === 'function') window.homeSortHTML = () => _hs() + `<div class="f-grp"><div class="set-card"><div class="set-row"><span class="sb"><b>مطلوب فقط</b><span>اعرض طلبات الناس بس، بدون الإعلانات</span></span><button type="button" class="switch ${hKind() === 'want' ? 'on' : ''}" data-action="h2-wantonly" role="switch" aria-checked="${hKind() === 'want'}" aria-label="مطلوب فقط"></button></div></div></div>`;
+  ACTIONS['h2-wantonly'] = (d, el) => {
+    const on = hKind() !== 'want';
+    S.settings.homeKind = on ? 'want' : 'all'; save(); haptic(5);
+    el?.classList.toggle('on', on); el?.setAttribute('aria-checked', on);
+    refreshHomeList(); window.markFilter?.();
+  };
+  // «مسح الكل» in the sheet also brings the ads back
+  document.addEventListener('click', e => { if (e.target.closest('#sheet-root #fForm[data-home] #fReset') && hKind() === 'want') { S.settings.homeKind = 'all'; save(); } }, true);
+
+  // anything that still opens the old «مطلوب» tab now opens the home with «مطلوب فقط»
   const _st = setTab;
   setTab = function (tab) {
     if (tab === 'wanted') { S.settings.homeKind = 'want'; save(); if (ui.tab === 'home' && !stack.length) { clearStack(); return refreshHomeList(); } tab = 'home'; }
@@ -2892,14 +2872,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (ui.tab !== 'alerts') { const r = _rt4.apply(this, arguments); tidy(); return r; }
     const scr = baseEl(), top = scr.scrollTop;
     ui.animate = enter; renderAlerts(); tidy();
-    scr.classList.remove('v2', 'hk-want');
+    scr.classList.remove('v2');
     scr.classList.toggle('screen-enter', enter);
     if (!enter) scr.scrollTop = top;
     const ud = S.convos.reduce((a, c) => a + (c.unread || 0), 0); $('.tab-dot').hidden = !ud;
     ui.animate = false;
   };
   // the bell has its own tab now: no second bell in the top bars
-  function tidy() { $$('.appbar [data-action="notifs"]', baseEl()).forEach(b => b.remove()); if (ui.tab !== 'home') baseEl().classList.remove('hk-want'); paintCnt(); }
+  function tidy() { $$('.appbar [data-action="notifs"]', baseEl()).forEach(b => b.remove()); paintCnt(); }
   ACTIONS.notifs = () => setTab('alerts');
   ACTIONS['al-mine'] = () => { ui.profileTab = 'alerts'; setTab('profile'); };
   const _sv = save;
@@ -2925,5 +2905,116 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ${reqs.length > 4 ? `<button class="btn block outline" data-action="r-want-all">اعرض كل الطلبات <span class="num">(${reqs.length})</span></button>` : ''}</div>`);
     return x;
   };
-  ACTIONS['r-want-all'] = () => { const f = curOv('results')?.data.f || {}; ui.wq = f.q || (f.kws?.[0] ? (typeof kwLabel === 'function' ? kwLabel(f.kws[0]) : f.kws[0]) : ''); if (ui.wTab) ui.wTab.data.f = f.cat || 'all'; setTab('wanted'); };
+  ACTIONS['r-want-all'] = () => { const f = curOv('results')?.data.f || {}; if (f.cat && CATS.some(c => c.id === f.cat)) { ui.cat = f.cat; ui.brand = ui.model = ui.year = null; } setTab('wanted'); };
 }, 520));
+
+/* =========================================================
+   Home only: request cards use the listing card's own template («الكل» and «مطلوب»).
+   Same photo box, price slot, tag pill and bottom line as a listing; what differs is the data:
+   «حتى X ﷼» / «حسب العرض», «⚡ يبيه اليوم», «طلبك · N عروض», km in «القريب». Search results keep their cards.
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof w2RowHTML !== 'function' || typeof h2OneLine !== 'function') return;
+  const emoOf = r => (r.type === 'service' ? svcCat(r.scat)[2] : (r.cat && catById(r.cat)?.emoji) || '🛍️');
+  const media = r => {
+    const e = emoOf(r);
+    return `<div class="media loaded" data-emo="${e}">${r.photo ? `<img src="${esc(r.photo)}" class="ok" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">` : `<span class="emo">${e}</span>`}</div>`;
+  };
+  const price = r => (r.maxPrice ? `<div class="h2-price num"><small class="rq-upto">حتى</small> ${fmt(r.maxPrice)} ${SAR}</div>` : '<div class="h2-price rq-open">حسب العرض</div>');
+  const tag = r => (r.urgency === 'today' ? '<span class="h2-hot h2-inl">⚡ يبيه اليوم</span>' : '');
+  const offersTxt = n => (!n ? 'طلبك' : `طلبك · ${n === 1 ? 'عرض واحد' : n === 2 ? 'عرضين' : `${n} عروض`}`);
+  const who = r => (reqMine(r) ? `<span class="w2-mine">${offersTxt((r.responses || []).length)}</span>`
+    : r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : '');
+  const where = r => { if (h2Loc().mode !== 'near') return esc(reqCity(r)); const d = reqDist(r); return `<span class="num">${Number.isFinite(d) ? (d < 10 ? d.toFixed(1) : Math.round(d)) : '—'} كم</span>`; };
+  const uRow = (r, i = 0) => `<article class="h2-row rq-u" data-action="req-open" data-id="${r.id}" style="--i:${+i || 0}">
+    <div class="h2-ph">${media(r)}</div>
+    <div class="h2-b">
+      <h3>${esc(r.item)}</h3>
+      <div class="h2-pr h2-pr2">${price(r)}${tag(r)}</div>
+      ${h2OneLine(where(r), r.createdAt, who(r))}
+    </div>
+  </article>`;
+  const uCard = (r, i = 0) => `<article class="h2-card rq-u" data-action="req-open" data-id="${r.id}" style="--i:${+i || 0}">
+    ${media(r)}
+    <div class="h2-b">
+      <h3>${esc(r.item)}</h3>
+      <div class="h2-pr">${price(r)}${tag(r)}</div>
+      <div class="h2-meta h2-gt"><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span><span class="h2-where">${icon('pin', 'xs')} ${where(r)}</span></div>
+      <div class="h2-meta">${who(r)}</div>
+    </div>
+  </article>`;
+  // the home's own render borrows these two for its request cards; everywhere else keeps the old ones
+  const _rhU = renderHome;
+  renderHome = function () {
+    const a = w2RowHTML, b = w2CardHTML;
+    w2RowHTML = uRow; w2CardHTML = uCard;
+    try { return _rhU.apply(this, arguments); }
+    finally {
+      w2RowHTML = a; w2CardHTML = b;
+      $$('#homeGrid .h2-grid.w2-grid', baseEl()).forEach(g => g.classList.toggle('w2-grid', false)); // same grid spacing as listings
+    }
+  };
+  if (ui.tab === 'home' && !stack.length) refreshHomeList();
+}, 540));
+
+/* =========================================================
+   The home's map button opens the map on the home's own choices:
+   section (+ brand / model / year), «الموثّق فقط», and the place —
+   «القريب» = around you; a picked city or region = that area's ads, wherever you are.
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const M = OVR.map;
+  if (!M?.base || typeof ACTIONS.nearby !== 'function' || typeof h2Loc !== 'function') return;
+  const areaOn = o => !!(o?.data?.area && !o.data.center); // «ابحث في هالمنطقة» (center) takes over from the area
+  const inArea = (o, l) => { const a = o.data.area; return a.city ? lCity(l) === a.city : regionOfCity(lCity(l)) === a.region; };
+
+  const _near = ACTIONS.nearby;
+  ACTIONS.nearby = (d, el) => {
+    if (d?.focus || d?.q || ui.tab !== 'home' || stack.length) return _near(d, el);
+    const f = { ...emptyFilters(), kws: [] };
+    if (ui.cat !== 'all') Object.assign(f, { cat: ui.cat, brand: ui.brand || null, model: ui.model || null, yearMin: ui.year || null, yearMax: ui.year || null });
+    if (S.settings.homeConfirmed) f.confirmed = true;
+    if (S.settings.homeKind === 'want') toast('الخريطة تعرض الإعلانات المعروضة');
+    const L = h2Loc();
+    if (L.mode === 'region' && (L.city || L.region)) return push('map', { f, area: { city: L.city || null, region: L.city ? null : L.region, label: L.city || L.region }, radius: RMAX });
+    return push('map', { f, radius: L.mode === 'near' ? Math.min(NEAR_KM, RMAX) : 10 });
+  };
+
+  const _base = M.base;
+  M.base = function (o) {
+    if (!areaOn(o)) return _base.call(this, o);
+    return applyFilters({ ...o.data.f, radius: 0, cat: null }).filter(l => inArea(o, l));
+  };
+  const _fit = M.fit;
+  M.fit = function (o, anim = true) {
+    if (!areaOn(o) || !o.map) return _fit.call(this, o, anim);
+    const pts = this.filtered(o).filter(l => Number.isFinite(l.lat) && Number.isFinite(l.lng)).map(l => [l.lat, l.lng]);
+    if (!pts.length) return;
+    try { o.map.flyToBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 230], paddingBottomRight: [30, 240], maxZoom: 14, duration: anim ? 0.6 : 0.01 }); } catch { }
+  };
+  const _upd = M.update;
+  M.update = function (o, refit) {
+    const r = _upd.call(this, o, refit);
+    // an area has no «distance from you»: the sheet names the area and the circle around you goes
+    if (areaOn(o)) {
+      const h = $('#mSheet .sec h2', o.el); if (h) h.textContent = `عروض في ${o.data.area.label}`;
+      const car = $('#mCar', o.el); if (car && !$('.mini', car)) car.innerHTML = `<div class="empty" style="padding:10px 18px;width:100%">ما فيه إعلانات في ${esc(o.data.area.label)} بهالفلتر</div>`;
+      o.circle?.setStyle?.({ opacity: 0, fillOpacity: 0 });
+      if (refit) this.fit(o, false);
+    } else {
+      o.circle?.setStyle?.({ opacity: 1, fillOpacity: 0.1 });
+      const h = $('#mSheet .sec h2', o.el); if (h && o.data.area) h.textContent = 'عروض قريبة';
+    }
+    return r;
+  };
+  // «عرض الكل» from an area: the list keeps the area, not a distance from you
+  const _all = ACTIONS['map-all'];
+  ACTIONS['map-all'] = (d, el) => {
+    const o = curOv('map');
+    if (!areaOn(o)) return _all(d, el);
+    const f = { ...o.data.f, radius: 0, sort: 'near' };
+    if (o.data.cat !== undefined) f.cat = o.data.cat;
+    if (o.data.area.city) f.city = o.data.area.city;
+    push('results', { f, view: 'list' });
+  };
+}, 560));
