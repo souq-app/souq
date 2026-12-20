@@ -2742,3 +2742,188 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 }, 500));
+
+/* =========================================================
+   Batch 4a: first launch starts with the language, then the usual intro (its «تخطي» stays).
+   Wrapped now (before DOMContentLoaded) so the very first screen is already the language one.
+   ========================================================= */
+if (typeof obRender === 'function' && typeof ob === 'object') {
+  const _obL = obRender;
+  obRender = function () {
+    if (ob.step === 0 && S.onboarded === false && !S.settings.langPicked) ob.step = -1;
+    if (ob.step !== -1) return _obL.apply(this, arguments);
+    let el = $('#onboard');
+    if (!el) { el = document.createElement('div'); el.id = 'onboard'; $('#app').appendChild(el); }
+    const cur = S.settings.lang || 'ar';
+    el.innerHTML = `<div class="ob-top"><span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span></div>
+      <div class="ob-mid left"><h1 data-raw>اختر لغتك</h1><p data-raw dir="ltr" class="ob-lang-en">Choose your language</p>
+        <div class="add-pick ob-langs">${LANGS.filter(x => x[3]).map(([k, name]) => `<button class="opt radio ${cur === k ? 'on' : ''}" data-action="ob-lang" data-v="${k}" data-raw><span class="e ob-lang-k">${k === 'ar' ? 'ع' : 'EN'}</span><span><b>${name}</b><span>${k === 'ar' ? 'الواجهة بالعربي' : 'Interface in English'}</span></span><span class="dot-r"></span></button>`).join('')}</div>
+      </div>
+      <div class="ob-bot"><button class="btn lime block big" data-action="ob-lang" data-v="${cur}" data-raw>${cur === 'en' ? 'Continue' : 'متابعة'}</button></div>`;
+  };
+  EXTRA_ACTIONS['ob-lang'] = d => {
+    S.settings.langPicked = true;
+    if ((d.v || 'ar') === (S.settings.lang || 'ar') && (d.v || 'ar') === LANG) { save(); ob.step = 0; haptic(5); return obRender(); }
+    S.settings.lang = d.v; save(); setTimeout(() => location.reload(), 150); // the interface language is read once at start
+  };
+}
+
+/* =========================================================
+   Batch 4b: «مطلوب» lives inside the home (الكل / معروض / مطلوب), and the bottom tab becomes «التنبيهات»
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  if (typeof renderHomeV2 !== 'function' || typeof w2BodyHTML !== 'function') return;
+  if (typeof ACTIONS['ob-lang'] !== 'function') ACTIONS['ob-lang'] = EXTRA_ACTIONS['ob-lang'];
+  const hKind = () => (['all', 'offer', 'want'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all');
+  const onHomeBase = () => ui.tab === 'home' && !stack.length;
+  const wantMode = () => onHomeBase() && hKind() === 'want' && !wlO();
+
+  /* requests that pass the home's section + place filters */
+  const homeReqs = () => {
+    if (ui.brand) return [];
+    const L = h2Loc();
+    let list = (S.buyerRadars || []).filter(r => !r.done && (ui.cat === 'all' || reqPass(r, ui.cat)));
+    if (L.mode === 'near') list = list.filter(r => reqDist(r) <= NEAR_KM);
+    else if (L.city) list = list.filter(r => reqCity(r) === L.city);
+    else if (L.region) list = list.filter(r => regionOfCity(reqCity(r)) === L.region);
+    return list;
+  };
+  const badge = html => html.replace(/(<article[^>]*>)/, '$1<span class="kind-b">مطلوب</span>');
+  const reqItem = (r, i) => badge(h2View() === 'list' ? w2RowHTML(r, i) : w2CardHTML(r, i));
+  const mixHTML = () => {
+    const ls = h2List(), rs = homeReqs(), k = h2SortKey(), v = h2View();
+    // listings lead; one request after every 4 listings (requests in the same order: nearest or newest), the rest at the end
+    const q = rs.slice().sort(k === 'near' ? (a, b) => reqDist(a) - reqDist(b) : (a, b) => b.createdAt - a.createdAt), mix = [];
+    ls.forEach((l, i) => { mix.push(l); if (i % 4 === 3 && q.length) mix.push(q.shift()); });
+    mix.push(...q);
+    if (!mix.length) return '<div class="empty">ما فيه إعلانات أو طلبات هنا حالياً</div>';
+    const html = mix.map((x, i) => (isReq(x) ? reqItem(x, i) : v === 'list' ? h2RowHTML(x, i) : h2CardHTML(x, i))).join('');
+    return v === 'list' ? `<div class="h2-rows">${html}</div>` : `<div class="h2-grid ${v === 'big' ? 'big' : ''}">${html}</div>`;
+  };
+  const isReq = x => !!x && (S.buyerRadars || []).includes(x);
+  const _rh = renderHome;
+  renderHome = function () {
+    const r = _rh.apply(this, arguments);
+    const base = baseEl(), kind = hKind();
+    base.classList.toggle('hk-want', kind === 'want');
+    const srch = $('.h2-search', base);
+    if (srch && !$('.h2-kind', base)) {
+      srch.insertAdjacentHTML('afterend', `<div class="h2-kind">${segHTML('hkind', IS_EN ? [['all', 'All'], ['offer', 'For sale'], ['want', 'Wanted']] : [['all', 'الكل'], ['offer', 'معروض'], ['want', 'مطلوب']], kind, 'h-kind')}</div>`);
+      layoutSegs(base);
+    }
+    const grid = $('#homeGrid', base); if (!grid) return r;
+    if (kind === 'want') {
+      Object.assign(locOf('w2'), JSON.parse(JSON.stringify(h2Loc())));
+      $$('.h2-cats, .sub-lvl, .radar-wrap', base).forEach(e => e.remove());
+      $$('.h2-locrow', base).forEach(e => { if (!e.closest('.home-dock')) e.remove(); });
+      grid.className = '';
+      grid.innerHTML = `<button class="w2-new h2-primary" data-action="req-new">${icon('plus', 'sm')} <span><b>اطلب شي تبيه</b><small>اكتب وش تدور عليه، والبائعين يجونك بعروضهم</small></span></button>`
+        + w2BodyHTML().replace(/ data-t="w2"/g, '');
+    } else if (kind === 'all') grid.innerHTML = mixHTML();
+    return r;
+  };
+  window.__souqIsReq = isReq;
+
+  Object.assign(ACTIONS, {
+    'h-kind': d => {
+      if (hKind() === d.v) return;
+      S.settings.homeKind = d.v; save(); haptic(5);
+      const seg = $('.h2-kind .seg', baseEl()); if (seg) { $$('button', seg).forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); layoutSegs(seg.parentElement); }
+      setTimeout(() => { const y = baseEl().scrollTop; ui.animate = true; renderHome(); ui.animate = false; baseEl().scrollTop = Math.min(y, $('.h2-kind', baseEl())?.offsetTop || 0); }, 180);
+    },
+  });
+  const _hf = ACTIONS['home-filter'];
+  ACTIONS['home-filter'] = (d, el) => (wantMode() ? w2FilterSheet() : _hf(d, el));
+  // the requests' own section chips / sort / view repaint the home when they're shown there
+  ['wanted-cat', 'w2-sort', 'w2-today', 'w2-view', 'w2-reset', 'w-sort-set', 'w-today', 'w-view', 'w-reset'].forEach(k => {
+    const f = ACTIONS[k]; if (!f) return;
+    ACTIONS[k] = (d, el) => {
+      const home = wantMode();
+      if (home && k === 'wanted-cat') { ui.wTab.data.f = d.v; haptic(5); return refreshHomeList(); }
+      if (home && /reset/.test(k)) Object.assign(h2Loc(), { mode: 'region', region: null, city: null });
+      const r = f(d, el); if (home) refreshHomeList(); return r;
+    };
+  });
+  // anything that still opens the old «مطلوب» tab now opens the home on «مطلوب»
+  const _st = setTab;
+  setTab = function (tab) {
+    if (tab === 'wanted') { S.settings.homeKind = 'want'; save(); if (ui.tab === 'home' && !stack.length) { clearStack(); return refreshHomeList(); } tab = 'home'; }
+    return _st.call(this, tab);
+  };
+
+  /* ── «التنبيهات» tab in place of «مطلوب» ── */
+  const unreadN = () => (S.notifications || []).filter(n => !n.read).length;
+  const tb = $('.tabbar .tab[data-tab="wanted"]') || $('.tabbar .tab[data-tab="assistant"]');
+  if (tb) {
+    tb.dataset.tab = 'alerts';
+    tb.innerHTML = `<span class="ti">${icon('bell')}</span><span>التنبيهات</span><i class="tab-cnt num" hidden></i>`;
+    TABS[1] = 'alerts';
+  }
+  const paintCnt = () => {
+    const c = $('.tabbar .tab[data-tab="alerts"] .tab-cnt'); if (!c) return;
+    const n = ui.tab === 'alerts' ? 0 : unreadN();
+    c.hidden = !n; c.textContent = n > 9 ? '9+' : String(n);
+    c.closest('.tab')?.setAttribute('aria-label', IS_EN ? (n ? `Notifications, ${n} new` : 'Notifications') : (n ? `التنبيهات، ${n} جديدة` : 'التنبيهات'));
+  };
+  const markRead = () => {
+    if (!unreadN()) return;
+    S.notifications.forEach(n => { n.read = true; }); save(true);
+    try { if (CLOUD?.user) CLOUD.sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).then(() => { }, () => { }); } catch { }
+    paintCnt();
+  };
+  const notifRow = n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}"><span class="e">${n.icon || '🔔'}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`;
+  function renderAlerts() {
+    const all = (S.notifications || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+    const fresh = all.filter(n => !n.read), old = all.filter(n => n.read), mine = (S.myRadars || []).length;
+    baseEl().innerHTML = `
+      ${appbarHTML('التنبيهات')}
+      <div class="big-title"><h1>التنبيهات</h1><p>الردود والتقييمات وتنبيهات الإعلانات اللي تدوّر عليها</p></div>
+      <button class="near al-mine" data-action="al-mine"><span class="near-ico">${icon('target', 'sm')}</span><span><b>تنبيهات البحث</b><span>${mine ? `<span class="num">${mine}</span> تنبيه نشط — نبلغك أول ما ينزل اللي تبيه` : 'سوّ تنبيه ونبلغك أول ما ينزل اللي تدوّر عليه'}</span></span><span class="go">${icon('chevL', 'sm')}</span></button>
+      <div class="al-list">
+        ${!all.length ? `<div class="empty"><div class="e">🔔</div>ما عندك تنبيهات للحين.<br>بنبلغك هنا بالردود والتقييمات والأسعار.</div>` : ''}
+        ${fresh.length ? `<div class="sec"><h2>جديدة <span class="c num">${fresh.length}</span></h2></div>${fresh.map(notifRow).join('')}` : ''}
+        ${old.length ? `<div class="sec"><h2>${fresh.length ? 'سابقة' : 'كل التنبيهات'}</h2></div>${old.map(notifRow).join('')}` : ''}
+      </div>
+      <div style="height:30px"></div>`;
+    setTimeout(() => { if (ui.tab === 'alerts') markRead(); }, 600);
+  }
+  const _rt4 = renderTab;
+  renderTab = function (enter = false) {
+    if (ui.tab !== 'alerts') { const r = _rt4.apply(this, arguments); tidy(); return r; }
+    const scr = baseEl(), top = scr.scrollTop;
+    ui.animate = enter; renderAlerts(); tidy();
+    scr.classList.remove('v2', 'hk-want');
+    scr.classList.toggle('screen-enter', enter);
+    if (!enter) scr.scrollTop = top;
+    const ud = S.convos.reduce((a, c) => a + (c.unread || 0), 0); $('.tab-dot').hidden = !ud;
+    ui.animate = false;
+  };
+  // the bell has its own tab now: no second bell in the top bars
+  function tidy() { $$('.appbar [data-action="notifs"]', baseEl()).forEach(b => b.remove()); if (ui.tab !== 'home') baseEl().classList.remove('hk-want'); paintCnt(); }
+  ACTIONS.notifs = () => setTab('alerts');
+  ACTIONS['al-mine'] = () => { ui.profileTab = 'alerts'; setTab('profile'); };
+  const _sv = save;
+  save = function () { const r = _sv.apply(this, arguments); paintCnt(); return r; };
+  if (ui.tab === 'wanted') { S.settings.homeKind = 'want'; ui.tab = ''; setTab('home'); }
+  else if (!stack.length) renderTab();
+  inkTo(Math.max(0, TABS.indexOf(ui.tab)), true);
+  paintCnt();
+
+  /* ── search results: requests that match the search, under the listings ── */
+  const rr4 = OVR.results.refresh;
+  OVR.results.refresh = function (o) {
+    const x = rr4.apply(this, arguments);
+    o.el.querySelector('.r-want')?.remove();
+    const f = o.data.f || {}, terms = [f.q, ...(f.kws || []).map(k => (typeof kwLabel === 'function' ? kwLabel(k) : k))].filter(Boolean).map(t => norm(String(t)).trim()).filter(Boolean);
+    if (!terms.length && !f.cat) return x;
+    const reqs = (S.buyerRadars || []).filter(r => !r.done && (!f.cat || reqPass(r, f.cat)) && terms.every(t => norm(`${r.item} ${r.note || ''} ${reqCatName(r)}`).includes(t)))
+      .sort((a, b) => b.createdAt - a.createdAt);
+    if (!reqs.length) return x;
+    o.el.querySelector('#rList')?.insertAdjacentHTML('afterend', `<div class="r-want"><div class="sec"><h2>مطلوب يطابق بحثك <span class="c num">${reqs.length}</span></h2></div>
+      <p class="r-want-sub">ناس يدوّرون على نفس الشي — إذا عندك، رد عليهم.</p>
+      <div class="h2-rows">${reqs.slice(0, 4).map((r, i) => badge(w2RowHTML(r, i))).join('')}</div>
+      ${reqs.length > 4 ? `<button class="btn block outline" data-action="r-want-all">اعرض كل الطلبات <span class="num">(${reqs.length})</span></button>` : ''}</div>`);
+    return x;
+  };
+  ACTIONS['r-want-all'] = () => { const f = curOv('results')?.data.f || {}; ui.wq = f.q || (f.kws?.[0] ? (typeof kwLabel === 'function' ? kwLabel(f.kws[0]) : f.kws[0]) : ''); if (ui.wTab) ui.wTab.data.f = f.cat || 'all'; setTab('wanted'); };
+}, 520));

@@ -3231,3 +3231,24 @@ html[dir="rtl"] .sup-tk { padding: 8px 12px 8px 8px; }
 .d-map-c { height: 150px; pointer-events: none; } /* the whole card is one tap that opens the big map */
 .d-map-n { display: flex; align-items: center; gap: 6px; padding: 10px 12px; font-size: 13px; color: var(--text2); background: var(--card); border-top: 1px solid var(--line2); }
 .d-map:active { transform: scale(.99); }
+/* ===== batch 4: الكل / معروض / مطلوب in the home, «مطلوب» badge, «التنبيهات» tab ===== */
+.h2-kind { padding: 0 18px 10px; }
+.h2-kind .seg button { height: 36px; }
+.hk-want .home-dock .hd-chips, .hk-want .home-dock .hd-view { display: none; }
+.kind-b { position: absolute; top: 16px; inset-inline-start: 16px; z-index: 2; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.6; background: var(--ink); color: var(--bg); pointer-events: none; }
+.h2-card > .kind-b { top: 8px; inset-inline-start: 8px; }
+.tabbar .tab .tab-cnt { position: absolute; top: 6px; left: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.tabbar .tab .tab-cnt[hidden] { display: none; }
+.al-mine { margin: 0 18px 14px; width: calc(100% - 36px); }
+.al-list { padding: 0 18px; }
+.al-list .sec { padding: 6px 0 8px; margin: 0; }
+.r-want { padding: 8px 18px 24px; }
+.r-want .sec { padding: 0; margin: 0 0 2px; }
+.r-want-sub { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.r-want .h2-rows { margin-bottom: 10px; }
+#app:has(.tabbar .tab.active[data-tab="alerts"]):not(:has(#stack > .layer:not(.base))) #cmpBar { display: none; }
+.ob-langs .opt.radio.on { border-color: var(--lime); }
+.ob-langs .opt.radio.on .dot-r { border: 6px solid var(--lime); }
+.ob-langs .ob-lang-k { font-weight: 800; font-size: 15px; }
+.ob-lang-en { text-align: end; }
+html[dir="ltr"] .ob-lang-en { text-align: start; }
