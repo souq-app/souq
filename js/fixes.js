@@ -3209,19 +3209,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   /* 2) a first-time tour: each home icon lit up in turn, with an arrow, a short line and «3 / 12» */
   const TOUR = [
-    ['.h2-search .search', 'البحث', 'اكتب اللي تدور عليه، وتطلع لك الإعلانات القريبة منك.'],
-    ['.h2-search .h2-cam', 'البحث بالصورة', 'صوّر الغرض أو اختر صورته، ونطلع لك إعلانات تشبهه.'],
-    ['.h2-as', 'المساعد الذكي', 'اضغط البحث وتلقى المساعد تحته: قل له وش تبي ويدوّر لك.'],
-    ['.h2-filter', 'الفلترة', 'رتّب حسب السعر أو الأحدث، واختر «مطلوب فقط» أو «البيع فقط».'],
-    ['.h2-cats', 'الأقسام', 'اسحب يمين ويسار واختر القسم اللي يهمك.'],
-    ['[data-action="h2-region"]', 'المنطقة', 'اختر المدينة والحي اللي تبي تشوف إعلاناتها.'],
-    ['[data-action="h2-near"]', 'القريب', 'الإعلانات اللي حولك، الأقرب فالأقرب.'],
-    ['.h2-locrow .h2-views', 'طريقة العرض', 'قائمة، أو شبكة، أو صور كبيرة، أو على الخريطة.'],
-    ['[data-action="open-favs"]', 'المفضلة', 'كل إعلان أو طلب حفظته بالقلب تلقاه هنا.'],
-    ['.tabbar .tab[data-tab="alerts"]', 'التنبيهات', 'يوصلك تنبيه إذا نزل إعلان يطابق اللي تدوره.'],
-    ['.tabbar .tab[data-tab="add"]', 'أضف إعلان', 'انشر إعلانك بالكتابة أو بصوتك في ثواني.'],
-    ['.tabbar .tab[data-tab="messages"]', 'الرسائل', 'محادثاتك مع البائعين والمشترين.'],
-    ['.tabbar .tab[data-tab="profile"]', 'حسابي', 'إعلاناتك، إعداداتك، والدعم.'],
+    // 5 steps only: the essentials, in step with what's new
+    ['.h2-search .search', 'دوّر بطريقتك', 'اكتب اللي تدوره، أو صوّره بالكاميرا، أو اسأل المساعد الذكي.'],
+    ['.h2-filter', 'الفلترة والمنطقة', 'رتّب، واختر «مطلوب» أو «للبيع»، وحدّد المدينة والحي.'],
+    ['.h2-locrow .h2-views', 'طريقة العرض', 'قائمة، أو صور كبيرة، أو على الخريطة.'],
+    ['.tabbar .tab[data-tab="add"]', 'أضف إعلان أو طلب', 'انشر اللي تبيعه أو اللي تدوره، بالكتابة أو بصوتك.'],
+    ['.tabbar .tab[data-tab="profile"]', 'حسابي', 'إعلاناتك، و«سوماتي وطلبات الشراء»، وتجربة الدفع الآمن.'],
   ];
   const tourEl = sel => { const e = sel.startsWith('.tabbar') ? $(sel) : $(sel, baseEl()); const r = e?.getBoundingClientRect(); return r && r.width && r.height ? e : null; };
   let tourI = 0, tourOn = false;
@@ -3240,7 +3233,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <div class="tour-h"><b>${esc(title)}</b><span class="tour-n num" dir="ltr">${tourI + 1} / ${steps.length}</span></div>
         <p>${esc(text)}</p>
         <div class="tour-dots">${steps.map((_, i) => `<i class="${i === tourI ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="tour-bot"><button class="link" data-action="tour-end">تخطي</button><span class="grow"></span>${tourI ? '<button class="btn sm" data-action="tour-go" data-d="-1">السابق</button>' : ''}<button class="btn sm lime" data-action="tour-go" data-d="1">${last ? 'يلا نبدأ' : 'التالي'}</button></div>
+        <div class="tour-bot"><button class="btn sm tour-skip" data-action="tour-end">تخطي الجولة</button><span class="grow"></span>${tourI ? '<button class="btn sm" data-action="tour-go" data-d="-1">السابق</button>' : ''}<button class="btn sm lime" data-action="tour-go" data-d="1">${last ? 'يلا نبدأ' : 'التالي'}</button></div>
       </div>`;
     box.dataset.n = steps.length;
   };
@@ -3813,7 +3806,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const l = findL(o.data.id), chat = l && $('.d-bar .inner .ct-chat, .d-bar .inner [data-action="chat-start"]', o.el);
     if (!l || l.mine || l.status !== 'active' || l.priceType === 'negotiable' || !chat || $('.d-bar [data-action="buy"]', o.el)) return x;
     const sent = buys()[l.id];
-    chat.insertAdjacentHTML('beforebegin', `<button class="btn dark grow" data-action="buy" data-id="${l.id}"><span class="bem">🛒</span> ${sent ? 'طلبت الشراء ✓' : 'شراء'}</button>`);
+    chat.insertAdjacentHTML('beforebegin', `<button class="btn dark grow" data-action="buy" data-id="${l.id}"><span class="bem">🛒</span> ${sent ? 'طلبت الشراء ✓' : 'شراء آمن'}</button>`);
     return x;
   };
   ACTIONS.buy = d => {
@@ -3873,11 +3866,17 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
             <span class="mb-b"><b>${esc(l?.title || b.title || 'إعلان محذوف')}</b>
               <span><i class="bid-st ${st[0]}">${st[1]}</i>${on ? ` · <span class="bid-cd num" data-exp="${b.exp}">${clock(b.exp)}</span>` : ''}${l && l.status !== 'active' ? ' · الإعلان مو متاح' : ''}</span></span>
             <span class="mb-v num">${b.prev ? `<s>${fmt(b.prev)}</s>` : ''}<b>${fmt(b.v)}</b><small>ر.س</small></span></button>
-          ${b.kind === 'bid' && !on && l?.status === 'active' ? `<div class="bid-acts"><button class="btn sm lime" data-action="bid-renew" data-id="${b.id}">${icon('refresh', 'xs')} تجديد</button><button class="btn sm" data-action="offer" data-id="${b.id}">${icon('up', 'xs')} رفع السومة</button></div>` : ''}
+          ${b.kind !== 'bid' ? '' : `<div class="bid-acts">${on
+            ? `<button class="btn sm" data-action="offer" data-id="${b.id}">${icon('up', 'xs')} تعديل السومة</button>`
+            : l?.status === 'active' ? `<button class="btn sm lime" data-action="bid-renew" data-id="${b.id}">${icon('refresh', 'xs')} تجديد</button><button class="btn sm" data-action="offer" data-id="${b.id}">${icon('up', 'xs')} رفع السومة</button>` : ''}${l
+            ? `<button class="btn sm mb-x" data-action="bid-x" data-id="${b.id}">${icon('x', 'xs')} ${on ? 'سحب السومة' : 'سحب'}</button>`
+            : `<button class="btn sm mb-x" data-action="mb-del" data-id="${b.id}">${icon('x', 'xs')} حذف من القائمة</button>`}</div>`}
         </div>`;
       }).join('') : '<div class="empty">لسا ما قدّمت سوم ولا طلب شراء.</div>'}</div>`;
   };
   ACTIONS['my-bids'] = () => openSheet(myBidsHTML());
+  // a bid on an ad that's gone: nobody to tell, so it just leaves the list
+  ACTIONS['mb-del'] = d => { if (S.bids) delete S.bids[d.id]; save(); haptic(6); ACTIONS['my-bids'](); };
   // renewing from this list closes it first: the renewal lands in the chat with the seller, like on the ad page
   const _ren = ACTIONS['bid-renew'];
   ACTIONS['bid-renew'] = (d, el) => { if (el?.closest?.('.mb-list')) closeSheet(true); return _ren(d, el); };
@@ -3939,7 +3938,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (acc) {
         const l = findL(c.listingId); if (!l) return _ob.apply(this, arguments);
         const od = Object.values(orders()).find(x => x.convo === c.id && x.v === +acc[2].replace(/,/g, ''));
-        return `<button class="btn sm lime m-offer-btn" data-action="${od ? 'order-open' : 'order-from-chat'}" data-id="${od ? od.id : l.id}" data-c="${c.id}" data-v="${acc[2].replace(/,/g, '')}" data-k="${acc[1] === 'سومك' ? 'bid' : 'buy'}">${od ? '📦 صفحة الطلب' : '🔒 ادفع بأمان (محاكاة)'}</button>`;
+        return `<button class="btn sm lime m-offer-btn" data-action="${od ? 'order-open' : 'order-from-chat'}" data-id="${od ? od.id : l.id}" data-c="${c.id}" data-v="${acc[2].replace(/,/g, '')}" data-k="${acc[1] === 'سومك' ? 'bid' : 'buy'}">${od ? `${icon('tag', 'xs')} صفحة الطلب` : `${icon('shield', 'xs')} ادفع بأمان (محاكاة)`}</button>`;
       }
       return _ob.apply(this, arguments);
     };
@@ -3957,8 +3956,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['order-open'] = d => { closeSheet(true); push('order', { id: d.id }); };
   ACTIONS['pay-demo'] = () => openSheet(`<h3>جرّب الدفع الآمن</h3><p class="sub">محاكاة كاملة على سلعة تجريبية: ما فيه دفع حقيقي ولا تنلمس إعلاناتك ومحادثاتك. تقدر تبدّل بين «أنا المشتري» و«أنا البائع» وتضغط كل خطوة بنفسك.</p>
     <div class="act-list as-pick">
-      <button class="set-row" data-action="pay-demo-go" data-k="bid"><span class="si g">🤝</span><span class="sb"><b>سوم مقبول</b><span>تسوم 3,500 على آيفون بـ 3,900، والبائع يقبل، وبعدها تدفع</span></span></button>
-      <button class="set-row" data-action="pay-demo-go" data-k="buy"><span class="si g">🛒</span><span class="sb"><b>شراء مباشر</b><span>تشتري بالسعر النهائي 3,900، والبائع يقبل، وبعدها تدفع</span></span></button>
+      <button class="set-row" data-action="pay-demo-go" data-k="bid"><span class="si g">${icon('hand', 'sm')}</span><span class="sb"><b>سوم مقبول</b><span>تسوم 3,500 على آيفون بـ 3,900، والبائع يقبل، وبعدها تدفع</span></span></button>
+      <button class="set-row" data-action="pay-demo-go" data-k="buy"><span class="si g">${icon('shield', 'sm')}</span><span class="sb"><b>شراء مباشر</b><span>تشتري بالسعر النهائي 3,900، والبائع يقبل، وبعدها تدفع</span></span></button>
     </div>`);
   ACTIONS['pay-demo-go'] = d => {
     closeSheet(true);
@@ -4050,11 +4049,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['od-pay'] = () => {
     const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
     ui.odPay = od.method || 'mada';
-    const m = [['mada', 'مدى', '💳'], ['apple', 'Apple Pay', '📱'], ['card', 'بطاقة ائتمانية', '💳']];
+    const m = [['mada', 'مدى', 'money'], ['apple', 'Apple Pay', 'mobile'], ['card', 'بطاقة ائتمانية', 'money']];
     openSheet(`<h3>الدفع الآمن</h3><p class="sub">🧪 محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.</p>
       <div class="specs od-sum"><div class="spec"><span>${esc(od.title)}</span><b class="num">${fmt(od.v)} ر.س</b></div><div class="spec"><span>رسوم سوق</span><b class="num">0 ر.س</b></div><div class="spec tot"><span>الإجمالي</span><b class="num">${fmt(od.v + (od.fee || 0))} ر.س</b></div></div>
       <p class="ps-lab">طريقة الدفع</p>
-      <div class="od-methods">${m.map(([k, t, e]) => `<button type="button" class="od-m ${ui.odPay === k ? 'on' : ''}" data-action="od-m" data-v="${k}"><span>${e}</span><b>${t}</b></button>`).join('')}</div>
+      <div class="od-methods">${m.map(([k, t, e]) => `<button type="button" class="od-m ${ui.odPay === k ? 'on' : ''}" data-action="od-m" data-v="${k}"><span>${icon(e, 'sm')}</span><b>${t}</b></button>`).join('')}</div>
       <p class="f-note">${icon('shield', 'xs')} المبلغ ينحجز عند سوق، وما يوصل البائع لين تأكد الاستلام.</p>
       <button class="btn lime block big" data-action="od-pay-go" id="odPayGo">ادفع ${fmt(od.v + (od.fee || 0))} ر.س (محاكاة)</button>`);
   };
@@ -4081,15 +4080,79 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['my-bids'] = d => {
     const r = _mb(d), ods = Object.values(orders()).sort((a, b) => b.t - a.t), body = $('#sheet-root .sheet-body');
     if (body) {
-      body.querySelectorAll('.mb-row').forEach(row => { const b = row.querySelector('.mb-main'), id = b && +b.dataset.id; if (S.buyReqs?.[id] && !row.querySelector('[data-action="buy-cancel"]')) row.insertAdjacentHTML('beforeend', `<div class="bid-acts"><button class="btn sm" data-action="buy-cancel" data-id="${id}">${icon('x', 'xs')} إلغاء طلب الشراء</button></div>`); });
+      body.querySelectorAll('.mb-row').forEach(row => { const b = row.querySelector('.mb-main'), id = b && +b.dataset.id; if (S.buyReqs?.[id] && row.querySelector('.bid-st.buy') && !row.querySelector('[data-action="buy-cancel"]')) row.insertAdjacentHTML('beforeend', `<div class="bid-acts"><button class="btn sm mb-x" data-action="buy-cancel" data-id="${id}">${icon('x', 'xs')} إلغاء طلب الشراء</button></div>`); });
       if (ods.length) $('h3', body).insertAdjacentHTML('afterend', `<p class="ps-lab">صفقاتي</p><div class="mb-list od-list">${ods.map(od => {
         const st = od.status === 'done' ? 'تمت' : od.status === 'dispute' ? 'فيه بلاغ' : od.status === 'cancelled' ? 'ملغي' : od.status === 'rejected' ? 'مرفوض' : od.status === 'refunded' ? 'مسترجع' : ['بانتظار القبول', 'بانتظار الدفع', 'المبلغ محجوز', 'بانتظار الاستلام', 'تمت'][od.step];
-        return `<div class="mb-row"><button class="mb-main" data-action="order-open" data-id="${od.id}"><span class="mb-ph">${od.emoji || '📦'}</span><span class="mb-b"><b>${esc(od.title)}</b><span>${od.demo ? '🧪 ' : ''}${od.kind === 'bid' ? 'سوم مقبول' : 'شراء مباشر'} · <i class="bid-st live">${st}</i></span></span><span class="mb-v num"><b>${fmt(od.v)}</b><small>ر.س</small></span></button></div>`;
+        const canX = !od.status && od.step <= 1 && role(od) === 'buyer';
+        return `<div class="mb-row"><button class="mb-main" data-action="order-open" data-id="${od.id}"><span class="mb-ph">${od.emoji || '📦'}</span><span class="mb-b"><b>${esc(od.title)}</b><span>${od.demo ? '🧪 ' : ''}${od.kind === 'bid' ? 'سوم مقبول' : 'شراء مباشر'} · <i class="bid-st live">${st}</i></span></span><span class="mb-v num"><b>${fmt(od.v)}</b><small>ر.س</small></span></button>${canX ? `<div class="bid-acts"><button class="btn sm lime" data-action="order-open" data-id="${od.id}">${od.step === 1 ? 'ادفع بأمان' : 'صفحة الطلب'}</button><button class="btn sm mb-x" data-action="od-x" data-id="${od.id}">${icon('x', 'xs')} إلغاء الطلب</button></div>` : ''}</div>`;
       }).join('')}</div><p class="ps-lab">السوم وطلبات الشراء</p>`);
     }
     return r;
+  };
+  ACTIONS['od-x'] = d => {
+    const od = orders()[d.id]; if (!od) return;
+    confirmSheet('تلغي الطلب؟', 'ما انخصم منك شي، ونبلّغ البائع.', 'إلغاء الطلب', () => { od.status = 'cancelled'; addLog(od, 'المشتري ألغى الطلب'); save(); haptic(8); toast('انلغى الطلب'); setTimeout(() => ACTIONS['my-bids'](), 350); });
   };
   // the buy-cancel from «سوماتي» closes the list first (the cancel lands in the chat)
   const _bc = ACTIONS['buy-cancel'];
   ACTIONS['buy-cancel'] = (d, el) => { if (el?.closest?.('.mb-list')) closeSheet(true); return _bc(d, el); };
 }, 780));
+
+/* =========================================================
+   Batch 9 — the ad number sits facing «الصور» (or «الوصف» when there are no photos) so the category path
+   on top keeps one line; the big map opened from an «approximate» ad shows its area only (no price pin
+   on a point, no blue «you» dot that reads like the seller's spot).
+  
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) the ad number next to «الصور» */
+  const Dt = OVR.details;
+  if (Dt?.render) {
+    const _dr = Dt.render;
+    Dt.render = function (o) {
+      const x = _dr.apply(this, arguments);
+      // bar buttons: the line icons of the app instead of emoji (🤝 bid, 🛒 safe buy)
+      $$('.bem', o.el).forEach(b => { const k = { '🤝': 'hand', '🛒': 'shield' }[b.textContent.trim()]; if (k) { b.innerHTML = icon(k, 'sm'); b.classList.add('bem-ic'); } });
+      const ref = $('.d-toprow .d-ref', o.el) || $('.d-head-body .d-ref', o.el); if (!ref) return x;
+      const ph = [...o.el.querySelectorAll('.d-sec > h3')].find(h => /^الصور/.test(h.textContent.trim()));
+      if (ph) {
+        const row = document.createElement('div'); row.className = 'd-sec-h d-ref-h';
+        ph.replaceWith(row); row.append(ph, ref);
+      } else {
+        const meta = $('.d-sec.first .d-sec-meta', o.el);
+        if (meta) meta.append(ref);
+      }
+      return x;
+    };
+  }
+
+  /* 2) the map from an approximate ad: an area, not a point */
+  const approxFocus = o => { const l = o?.data?.adFocus && findL(o.data.adFocus); return l && !l.exactLoc ? l : null; };
+  if (OVR.map?.initMap) {
+    const _im = OVR.map.initMap;
+    OVR.map.initMap = function (o) {
+      const r = _im.apply(this, arguments);
+      const l = approxFocus(o);
+      if (o.map && l && Number.isFinite(+l.lat)) {
+        try { o.me && o.map.removeLayer(o.me); } catch { }
+        try {
+          const c = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#d4f53c';
+          o.area = L.circle([+l.lat, +l.lng], { radius: 700, color: c, weight: 2, fillColor: c, fillOpacity: 0.22, interactive: false }).addTo(o.map);
+        } catch { }
+        o.el.classList.add('map-approx');
+        o.el.dataset.hidePin = l.id;
+      }
+      return r;
+    };
+  }
+  if (OVR.map?.update) {
+    const _up = OVR.map.update;
+    OVR.map.update = function (o) {
+      const r = _up.apply(this, arguments);
+      const id = o?.el?.dataset?.hidePin;
+      if (id) o.layer?.eachLayer?.(m => { const e = m.getElement?.(); if (e?.querySelector(`.mpin[data-id="${id}"]`)) e.style.display = 'none'; });
+      return r;
+    };
+  }
+}, 800));
+
