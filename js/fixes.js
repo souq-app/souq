@@ -3052,8 +3052,15 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         const inner = bar.lastElementChild;
         chat?.classList.add('ct-hidden', 'ct-chat'); tel?.classList.add('ct-hidden', 'ct-call'); wa?.classList.add('ct-hidden');
         [chat, tel, wa].forEach(e => e && inner.appendChild(e)); // kept (hidden) so the sheet uses the real chat / call / WhatsApp
-        inner.insertAdjacentHTML('beforeend', `<button type="button" class="btn dark grow" data-action="contact-menu">${icon('chat', 'sm')} تواصل</button>`);
+        inner.insertAdjacentHTML('beforeend', `<button type="button" class="btn dark grow" data-action="contact-menu">${icon('chat', 'sm')} تواصل</button>`
+          + `<button type="button" class="ibtn bar-ic fav ${(S.favReqs || []).includes(r.id) ? 'on' : ''}" data-action="req-fav" data-id="${r.id}" aria-label="المفضلة">${icon('heart')}</button>`);
         if (sh) { sh.classList.add('bar-ic'); inner.appendChild(sh); }
+      }
+      // «الموقع» in the request's info, as text (the mini map below opens the map) — same as the ad page
+      const info = [...$$('.d-sec h3', o.el)].find(h => h.textContent.trim() === 'معلومات الطلب')?.closest('.d-sec')?.querySelector('.specs');
+      if (info && !info.querySelector('.rq-loc')) {
+        const place = [reqCity(r), r.hoodName ? `حي ${r.hoodName}` : ''].filter(Boolean).join(' · ');
+        if (place) info.insertAdjacentHTML('beforeend', `<div class="spec rq-loc"><span>الموقع</span><b>${esc(place)}</b></div>`);
       }
       return x;
     };
@@ -3069,3 +3076,94 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 }, 580));
+
+/* =========================================================
+   One share sheet for the ad, the request and «شارك التطبيق»:
+   WhatsApp, Snapchat, Telegram, X, SMS, email, the phone's own share menu (every other app), copy link.
+   Requests get their own link (#r/ID) that opens the request.
+   Saved requests: ♡ on the request page, «طلبات محفوظة» under «المفضلة» (kept on this phone).
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  let SH = null; // what the open sheet shares: { title, text, url }
+  const reqUrl = r => `${location.origin}${location.pathname}#r/${r.id}`;
+  const reqEmo = r => (r.type === 'service' ? svcCat(r.scat)[2] : (r.cat && catById(r.cat)?.emoji) || '🛍️');
+  function shareSheet({ head, prev = '', title, text, url, label = 'الرابط' }) {
+    SH = { title, text, url };
+    const u = encodeURIComponent(url), m = encodeURIComponent(text), mu = encodeURIComponent(`${text}\n${url}`);
+    const apps = [
+      ['واتساب', '#25d366', icon('wa'), `https://wa.me/?text=${mu}`],
+      ['سناب شات', '#fffc00;color:#111', '<b style="font-size:24px">👻</b>', `https://www.snapchat.com/scan?attachmentUrl=${u}`],
+      ['تيليجرام', '#2aabee', icon('send', 'flip'), `https://t.me/share/url?url=${u}&text=${m}`],
+      ['X', '#111;border:1px solid #3a3a3c', '<b style="font-family:Inter;font-size:22px">𝕏</b>', `https://twitter.com/intent/tweet?text=${m}&url=${u}`],
+      ['رسالة', '#34c759', icon('chat'), `sms:?&body=${mu}`],
+      ['البريد', '#0a84ff', icon('mail'), `mailto:?subject=${encodeURIComponent(title)}&body=${mu}`],
+    ];
+    openSheet(`<div class="sh-head"><h3>${head}</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
+      ${prev}
+      <div class="share-grid">
+        ${apps.map(([n, bg, ic, href]) => `<a href="${href}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${ic}</span>${n}</a>`).join('')}
+        ${navigator.share ? `<button type="button" data-action="shr-native"><span class="si" style="background:var(--card2);color:var(--text)">${icon('share')}</span>المزيد</button>` : ''}
+        <button type="button" data-action="shr-copy"><span class="si" style="background:var(--lime);color:var(--lime-ink)">${icon('link')}</span>نسخ الرابط</button>
+      </div>
+      <div class="copy-row"><input value="${esc(url)}" readonly aria-label="${label}"><button type="button" class="btn sm lime" data-action="shr-copy">نسخ</button></div>`);
+  }
+  Object.assign(ACTIONS, {
+    'shr-copy': () => { if (!SH) return; navigator.clipboard?.writeText(SH.url).then(() => { closeSheet(); toast('تم نسخ الرابط ✓'); }, () => toast('تعذّر النسخ')); },
+    'shr-native': async () => { if (!SH) return; try { await navigator.share({ title: SH.title, text: SH.text, url: SH.url }); closeSheet(); } catch { } },
+  });
+  // the ad
+  openShareSheet = id => {
+    const l = findL(id); if (!l) return;
+    shareSheet({ head: 'مشاركة الإعلان', label: 'رابط الإعلان', title: l.title, text: `${l.title} — ${fmt(l.price)} ر.س على تطبيق سوق`, url: listingUrl(l),
+      prev: `<div class="share-prev">${mediaHTML(l)}<div><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س</span></div></div>` });
+  };
+  ACTIONS.share = d => openShareSheet(+d.id);
+  // the request
+  ACTIONS['req-share'] = d => {
+    const r = reqById(d.id); if (!r) return;
+    const e = reqEmo(r), media = `<div class="media loaded" data-emo="${e}">${r.photo ? `<img src="${esc(r.photo)}" class="ok" alt="" onerror="imgFail(this)">` : `<span class="emo">${e}</span>`}</div>`;
+    shareSheet({ head: 'مشاركة الطلب', label: 'رابط الطلب', title: `مطلوب: ${r.item}`, text: `${r.type === 'service' ? 'مطلوب خدمة' : 'مطلوب'}: ${r.item} — ${reqBudget(r)} على تطبيق سوق`, url: reqUrl(r),
+      prev: `<div class="share-prev">${media}<div><b>مطلوب: ${esc(r.item)}</b><span class="num">${esc(reqBudget(r))}</span></div></div>` });
+  };
+  // «شارك التطبيق»
+  if (typeof openInviteSheet === 'function') openInviteSheet = () => shareSheet({ head: 'شارك التطبيق', title: 'Souq', text: T('جرّب تطبيق سوق — بيع واشترِ بالصوت قريب منك'), url: location.origin + '/',
+    prev: '<p class="sub" style="margin:-4px 0 14px">ادعُ أصحابك يبيعون ويشترون معك</p>' });
+
+  // a shared request link opens the request (once the requests are loaded; gone → say so)
+  const openReqHash = () => {
+    const m = location.hash.match(/^#r\/([\w-]+)$/); if (!m) return;
+    const id = m[1], clear = () => history.replaceState(history.state, '', location.pathname + location.search);
+    let n = 0;
+    const tryOpen = () => {
+      const r = reqById(id) || reqById(+id);
+      if (r && !r.done) { clear(); if (curOv('wanted')?.data.id !== r.id) ACTIONS['req-open']({ id: r.id }); return; }
+      if (++n < 16) return setTimeout(tryOpen, 500);
+      clear(); toast('الطلب انتهى أو انحذف');
+    };
+    tryOpen();
+  };
+  window.addEventListener('hashchange', openReqHash);
+  openReqHash();
+
+  // ♡ on a request
+  ACTIONS['req-fav'] = (d, el) => {
+    const id = reqById(d.id)?.id ?? d.id;
+    S.favReqs = S.favReqs || [];
+    const i = S.favReqs.indexOf(id), on = i < 0;
+    if (on) S.favReqs.push(id); else S.favReqs.splice(i, 1);
+    save(); haptic(on ? 10 : 5);
+    el?.classList.toggle('on', on);
+    toast(on ? 'انحفظ الطلب في المفضلة ❤️' : 'انشال الطلب من المفضلة');
+  };
+  // «طلبات محفوظة» under the saved ads (the profile tab and the «المفضلة» page)
+  const favReqs = () => (S.favReqs || []).map(reqById).filter(r => r && !r.done);
+  const addFavReqs = box => {
+    if (!box || box.querySelector('.fav-reqs')) return;
+    const rs = favReqs(); if (!rs.length) return;
+    box.querySelector(':scope > .empty')?.remove(); // saved requests but no saved ads: no «ما عندك مفضلة»
+    box.insertAdjacentHTML('beforeend', `<div class="fav-reqs"><h3 class="fav-h">طلبات محفوظة <span class="num">${rs.length}</span></h3><div class="h2-rows">${rs.map((r, i) => w2RowHTML(r, i)).join('')}</div></div>`);
+  };
+  const _rp = renderProfile;
+  renderProfile = function () { const x = _rp.apply(this, arguments); if (ui.profileTab === 'favs') addFavReqs($('#pBody', baseEl())); return x; };
+  if (OVR.favs?.render) { const _fr = OVR.favs.render; OVR.favs.render = function (o) { const x = _fr.apply(this, arguments); addFavReqs(o.el); return x; }; }
+}, 600));

@@ -3260,13 +3260,18 @@ html[dir="ltr"] .ob-lang-en { text-align: start; }
 .h2-grid .h2-card.rq-u .h2-pr { flex-wrap: wrap; row-gap: 4px; } /* a long budget + «⚡ يبيه اليوم»: the label drops under the price instead of spilling out */
 .rq-u .w2-mine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--lime-t); }
 /* ===== «مطلوب فقط» is on: a clear pill above the list (tap = back to everything) ===== */
-.h2-wo { padding: 0 0 10px; }
+.h2-wo { padding: 0 16px 10px; } /* same side edges as the search box and the place row above it */
 .h2-wo .h2-pill { gap: 6px; max-width: 100%; }
 /* ===== request page: the mini map is one tap that opens the map (same card as the ad's) ===== */
 .rq-dmap .rq-map { border: 0; border-radius: 0; pointer-events: none; }
 /* ===== bottom bars (ad + request): ♡ and share in the same frame as «قدّم سومك», clear colours, same height as the buttons ===== */
 :is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic { align-self: stretch; height: auto; min-height: 48px; background: var(--card) !important; border: 1px solid var(--line2) !important; color: var(--text) !important; box-shadow: none !important; }
 :is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic .i { width: 20px; height: 20px; stroke: currentColor !important; }
-.ov-details .d-bar .inner > .bar-ic.fav:not(.on), .ov-details .d-bar .inner > .bar-ic.fav:not(.on) svg { color: var(--text) !important; stroke: var(--text) !important; fill: none !important; }
-.ov-details .d-bar .inner > .bar-ic.fav.on { color: #e5484d !important; border-color: rgba(229, 72, 77, .45) !important; }
-.ov-details .d-bar .inner > .bar-ic.fav.on svg { color: #e5484d !important; stroke: #e5484d !important; fill: #e5484d !important; } /* same red as the hearts on the cards */
+:is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic.fav:not(.on), :is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic.fav:not(.on) svg { color: var(--text) !important; stroke: var(--text) !important; fill: none !important; }
+:is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic.fav.on { color: #e5484d !important; border-color: rgba(229, 72, 77, .45) !important; }
+:is(.ov-details .d-bar, .rq-bar2) .inner > .bar-ic.fav.on svg { color: #e5484d !important; stroke: #e5484d !important; fill: #e5484d !important; } /* same red as the hearts on the cards */
+.rq-bar2 .inner > .bar-ic.fav { position: static; inset: auto; } /* not the card heart's corner spot */
+/* ===== «طلبات محفوظة» under the saved ads ===== */
+.fav-reqs { margin-top: 18px; }
+.fav-h { display: flex; align-items: center; gap: 8px; margin: 0 16px 10px; font-size: 16px; font-weight: 800; }
+.fav-h .num { font-size: 12px; font-weight: 700; color: var(--muted); }
