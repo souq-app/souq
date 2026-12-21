@@ -30,11 +30,13 @@
       <nav class="dk-nav">${items.map(([t, n, ic]) => `<button class="dk-link" data-action="${t === 'assistant' ? 'open-assistant' : 'tab'}" data-tab="${t}">${icon(ic, 'sm')}<span>${n}</span>${t === 'messages' ? '<i class="dk-dot" hidden></i>' : ''}</button>`).join('')}</nav>
       <form class="dk-search" data-form="dk-search" role="search">
         ${icon('search', 'sm')}<input name="q" placeholder="ابحث في سوق… مثلاً «كامري 2018 تحت 60 ألف»" autocomplete="off" enterkeyhint="search">
-        <button type="button" class="dk-mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت">${icon('mic', 'sm')}</button>
+        <button type="button" class="dk-mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت" title="بحث بالصوت">${icon('mic', 'sm')}</button>
+        <button type="button" class="dk-mic" data-action="img-search" aria-label="ابحث بصورة" title="ابحث بصورة">${icon('camera', 'sm')}</button>
+        <button type="button" class="dk-mic dk-filt" data-action="home-filter" aria-label="الترتيب والفلترة" title="الترتيب والفلترة">${icon('sliders', 'sm')}</button>
       </form>
       <div class="dk-side">
         <button class="dk-ib" data-action="open-favs" aria-label="المفضلة" title="المفضلة">${icon('heart', 'sm')}</button>
-        <button class="dk-ib" data-action="notifs" aria-label="التنبيهات" title="التنبيهات">${icon('bell', 'sm')}</button>
+        <button class="dk-ib" data-action="notifs" data-tab="alerts" aria-label="التنبيهات" title="التنبيهات">${icon('bell', 'sm')}</button>
         <button class="dk-ib" data-action="tab" data-tab="profile" aria-label="حسابي" title="حسابي">${icon('user', 'sm')}</button>
         <button class="btn lime dk-add" data-action="tab" data-tab="add">${icon('plus', 'sm')}<span>أضف إعلان</span></button>
         <button class="dk-ib dk-phone" data-action="dk-view" data-v="phone" title="معاينة التطبيق داخل إطار الجوال">${icon('mobile', 'sm')}<span>عرض الجوال</span></button>
@@ -50,7 +52,10 @@
     if (!bar.dataset.ready) { bar.innerHTML = barHTML(); bar.dataset.ready = 1; }
     back.innerHTML = `${icon('all', 'sm')}<span>عرض الكمبيوتر</span>`;
     const tab = typeof ui !== 'undefined' ? ui.tab : 'home';
-    bar.querySelectorAll('.dk-link').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    // «مطلوب» ما هو تبويب مستقل: هو الرئيسية وهي تعرض الطلبات بس، فيضيء هو بدال «الرئيسية»
+    const want = tab === 'home' && typeof S !== 'undefined' && S.settings?.homeKind === 'want';
+    const cur = want ? 'wanted' : tab;
+    bar.querySelectorAll('.dk-link, .dk-ib[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
     const dot = document.querySelector('.tabbar .tab-dot'), dd = bar.querySelector('.dk-dot');
     if (dot && dd) dd.hidden = dot.hidden;
   }
@@ -67,9 +72,15 @@
       if (a === 'dk-view') return setView(b.dataset.v);
       if (a === 'open-assistant') { if (ui.tab !== 'assistant') setTab('assistant'); return deskSync(); }
       if (a === 'notifs' && !ACTIONS.notifs) { const n = document.querySelector('[data-action="notifs"], [data-action="open-notifs"]'); if (n) n.click(); return; }
+      // الفلترة ترتّب قائمة الرئيسية، فنفتحها من الرئيسية مثل الجوال
+      if (a === 'home-filter' && (ui.tab !== 'home' || stack.length)) { closeSheet(true); clearStack(); setTab('home'); }
       if (ACTIONS[a]) ACTIONS[a](b.dataset, b, e);
+      // «الرئيسية» من الشريط ترجّع كل الإعلانات لو كنت على «مطلوب»
+      if (a === 'tab' && b.dataset.tab === 'home' && S.settings?.homeKind === 'want' && ACTIONS['h2-kind']) ACTIONS['h2-kind']({ v: 'all' });
       deskSync();
     }, true);
+    // أي ضغطة داخل التطبيق ممكن تغيّر الصفحة أو «مطلوب فقط»، فنحدّث إضاءة الشريط بعدها
+    document.addEventListener('click', () => { if (html.classList.contains('desk')) setTimeout(deskSync, 0); });
     document.addEventListener('submit', e => {
       const f = e.target.closest('form[data-form="dk-search"]');
       if (!f) return;

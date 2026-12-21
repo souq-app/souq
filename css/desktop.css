@@ -133,3 +133,26 @@ html.desk .ov-details #dScroll > .d-body:not(.d-head-body) { display: block; }
 html.desk .ov-details #dScroll > .d-body > .d-sec.boxed:not(.first) { position: static; max-height: none; overflow: visible; margin-top: revert-layer; }
 html.desk .ov-details > .d-bar { left: max(28px, calc((100% - var(--d-col)) / 2)); right: auto; width: min(var(--d-col), 100% - 56px); }
 html.desk .ov-details #dScroll > .d-body > .hs { margin-inline: 0 !important; } /* the row carries an inline «margin:0 -18px» for the phone bleed */
+
+/* ── توحيد المزايا مع الجوال — كل شي هنا للكمبيوتر بس (1024+) ── */
+@media (min-width: 1024px) {
+  /* البحث بالصورة والفلترة في مربع البحث العلوي (في الجوال هي في شريط البحث المخفي هنا) */
+  html.desk .dk-search .dk-mic { position: relative; flex: none; }
+  html.desk .dk-search .dk-filt { border-inline-start: 1px solid var(--line); border-radius: 0 10px 10px 0; padding-inline-start: 4px; width: 38px; }
+  html.desk .dk-search .dk-filt.has-dot::after { top: 5px; inset-inline-end: 5px; width: 8px; height: 8px; }
+
+  /* الشريط يبيّن وين أنت: التنبيهات وحسابي يضيئون مثل باقي الأقسام */
+  html.desk .dk-ib[data-tab] { position: relative; }
+  html.desk .dk-ib[data-tab].on { background: var(--card2, var(--card)); }
+  html.desk .dk-ib[data-tab].on::after { content: ''; position: absolute; bottom: -13px; left: 10px; right: 10px; height: 3px; border-radius: 3px; background: var(--lime); }
+
+  /* زر الفلترة في النتائج: زر واضح باسمه بدل أيقونة لحالها في طرف الصفحة */
+  html.desk .overlay #rFilt { width: auto; padding: 0 14px 0 12px; gap: 6px; border-radius: 12px; border: 1px solid var(--line2); display: inline-flex; align-items: center; }
+  html.desk .overlay #rFilt::before { content: 'الترتيب والفلترة'; font-size: 13px; font-weight: 700; color: var(--text); }
+
+  /* المساعد الذكي: العنوان على نفس حدود المحادثة */
+  html.desk #screen[data-tab="assistant"] > .big-title { max-width: 860px; margin-inline: auto; }
+
+  /* صفحة الدفع الآمن: عمود في الوسط بعرض مريح بدل ما تتمدد على الشاشة كلها */
+  html.desk .overlay.ov-order > *:not(.d-bar):not(.leaflet-container):not([class*="map"]) { padding-inline: max(28px, calc((100% - 860px) / 2)); }
+}
