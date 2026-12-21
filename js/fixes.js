@@ -4611,3 +4611,22 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     save(); closeSheet(true); haptic(10); repaintReq(); toast('عدّلنا عرضك ✓');
   };
 }, 860));
+
+/* Batch 13: a new version reaches the phone at once. The published index.html carries <meta name="souq-v"> and
+   version.txt (both written at publish time). On open: newer → reload into it. Back to an app left open: offer «حدّث»
+   (never reload under the user's hands). One try per version, so it can never loop. */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const cur = document.querySelector('meta[name="souq-v"]')?.content; if (!cur) return; // only on the published site
+  const latest = () => fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(t => t.trim()).catch(() => '');
+  const update = async v => {
+    const k = 'souq.upd.' + v; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
+    try { await fetch(location.pathname + location.search, { cache: 'reload' }); } catch { } // refresh the cached page itself
+    location.reload();
+  };
+  latest().then(v => { if (v && v !== cur) update(v); });
+  let asked = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || Date.now() - asked < 60000) return;
+    latest().then(v => { if (v && v !== cur && !sessionStorage.getItem('souq.upd.' + v)) { asked = Date.now(); toastUndo('فيه تحديث جديد لسوق', () => update(v), 'حدّث'); } });
+  });
+}, 880));
