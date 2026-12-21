@@ -3985,6 +3985,18 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const DL = [[24, '24 ساعة'], [48, 'يومين'], [120, '5 أيام'], [168, '7 أيام']];
   const dlName = h => (DL.find(x => x[0] === h) || [0, `${h} ساعة`])[1];
   const notify = (icon_, text, lid) => { S.notifications?.unshift({ id: 'n' + uid(), icon: icon_, text, t: Date.now(), read: false, ...(lid ? { listingId: lid } : {}) }); };
+  // the log ends with a closing line once the deal can't move any more
+  const noGuarHTML = `<p class="od-warn od-nog">${icon('info', 'xs')} <span><b>تنبيه:</b> سوق ما يضمن حالة السلعة ولا سلامتها. افحصها زين، ولا تعطي كود التسليم إلا بعد ما تعاينها وتتأكد منها.</span></p>`;
+  const closedHTML = od => {
+    const end = { done: 'انقفلت الصفقة ✓', refunded: 'انقفلت الصفقة', cancelled: 'انقفل الطلب', expired: 'انقفل الطلب' }[od.status];
+    return end ? `<li class="od-end"><b>🔒 ${end}</b><span>${timeAgo(od.log.at(-1)?.t || Date.now())} · ما عاد فيه خطوات</span></li>` : '';
+  };
+  const rateHTML = od => {
+    if (od.rated) return `<div class="od-rate done"><div class="od-stars">${[1, 2, 3, 4, 5].map(n => `<span class="${od.rating >= n ? 'on' : ''}">★</span>`).join('')}</div><span>شكراً — قيّمت ${esc(od.seller)}</span>${od.ratingNote ? `<p class="od-rn">«${esc(od.ratingNote)}»</p>` : ''}</div>`;
+    const p = ui.odRate?.id === od.id ? ui.odRate : null, v = p?.v || 0;
+    return `<div class="od-rate"><div class="od-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-action="od-rate" data-v="${n}" class="${v >= n ? 'on' : ''}" aria-label="${n} من 5">★</button>`).join('')}</div><span>قيّم ${esc(od.seller)}</span>
+      ${v ? `<textarea class="input od-rnote" rows="2" maxlength="300" placeholder="ملاحظة عن تعاملك (اختياري)">${esc(p.n || '')}</textarea><button type="button" class="btn lime block" data-action="od-rate-send">أرسل التقييم</button>` : ''}</div>`;
+  };
   const stateOf = od => {
     const r = role(od), v = `<b class="num">${fmt(od.v)}</b> ر.س`, what = od.kind === 'bid' ? 'السوم' : 'طلب الشراء';
     if (od.status === 'expired') return ['⌛', 'انتهت مهلة التسليم', 'ما تم التسليم خلال المهلة، فانلغى الطلب تلقائياً ورجع المبلغ للمشتري.' + (r === 'buyer' ? ' رسوم بوابة الدفع غير مستردة.' : ''), []];
@@ -4032,7 +4044,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const [ico, title, text, acts, note] = stateOf(od), m = { mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة ائتمانية' };
       const live2 = !od.status && od.step === 2; // paid, waiting for the delivery code
       const safety = `<div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>كيف يحميك الدفع الآمن؟</b></div><ul><li>المبلغ ينحجز عند سوق، وما يوصل البائع إلا بكود التسليم</li><li>لا تعطي كود التسليم إلا بعد ما تعاين السلعة وتتأكد منها</li><li>لا تحوّل أي مبلغ ولا تشارك بيانات بطاقتك برا التطبيق</li></ul></div>`;
-      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>${od.kind === 'bid' ? (od.step >= 1 || od.status === 'done' ? 'سوم مقبول' : 'صفقة سوم') : 'شراء مباشر'}</h2></div>
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>${od.kind === 'bid' ? (od.step >= 1 || od.status === 'done' ? 'سوم مقبول' : 'صفقة سوم') : 'شراء مباشر'}</h2><button class="ibtn od-flag ${od.reports?.length ? 'on' : ''}" data-action="od-report" aria-label="بلاغ عن ${role(od) === 'buyer' ? 'البائع' : 'المشتري'}">${icon('flag', 'sm')}</button></div>
         <div class="scroll"><div class="d-body od">
           <div class="od-demo">🧪 محاكاة — ما فيه دفع حقيقي ولا ينخصم أي مبلغ</div>
           ${od.demo ? `<div class="od-role">${segHTML('odRole', [['buyer', 'أنا المشتري'], ['seller', 'أنا البائع']], role(od), 'od-role')}</div>` : ''}
@@ -4043,13 +4055,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
           <div class="od-state ${od.status || ''}"><div class="od-ico">${ico}</div><h3>${title}</h3><p>${text}</p>
             ${live2 && od.deadline ? `<p class="od-clock ${od.deadline - Date.now() < WARN ? 'soon' : ''}">${icon('clock', 'xs')} باقي على مهلة التسليم <b class="num od-cd" data-dl="${od.deadline}">${leftTxt(od.deadline - Date.now())}</b></p>` : ''}
             ${live2 && role(od) === 'seller' && od.deadline && od.deadline - Date.now() < WARN ? `<p class="od-warn">${icon('info', 'xs')} المهلة قربت تخلص. إذا ما تم التسليم قبلها، ينلغي الطلب ويرجع المبلغ للمشتري.</p>` : ''}
+            ${!od.status && od.step === 1 && role(od) === 'buyer' ? noGuarHTML : ''}
             ${live2 && role(od) === 'buyer' && od.code ? `<div class="od-code"><span>كود التسليم</span><b class="num" dir="ltr">${od.code}</b><small>أعطه البائع بس لما تعاين السلعة وتتأكد إنها مناسبة لك</small></div>` : ''}
             ${live2 && role(od) === 'seller' ? `<form class="od-codef" data-form="od-code" novalidate><input class="input num" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="كود التسليم من المشتري" aria-label="كود التسليم من المشتري"><button class="btn lime">تأكيد</button></form>${od.demo ? `<p class="od-note">🧪 للتجربة فقط — الكود عند «أنا المشتري»: <b class="num">${od.code}</b></p>` : ''}` : ''}
             ${acts.length ? `<div class="f-actions od-acts">${acts.map(([a, k, t, c]) => `<button class="btn ${c} ${acts.length === 1 || c ? 'grow' : ''}" data-action="${a}" data-k="${k}">${t}</button>`).join('')}</div>` : ''}
             ${note ? `<p class="od-note">${icon('clock', 'xs')} ${note}</p>` : ''}
             ${live2 && role(od) === 'seller' ? `<button type="button" class="od-cx" data-action="od-act" data-k="seller-cancel">إلغاء البيعة</button>` : ''}
             ${live2 && role(od) === 'buyer' ? `<button type="button" class="od-cx" data-action="od-act" data-k="buyer-cancel">إلغاء الطلب</button>` : ''}
-            ${od.status === 'done' && role(od) === 'buyer' ? `<div class="od-rate">${[1, 2, 3, 4, 5].map(n => `<button data-action="od-rate" data-v="${n}" class="${(od.rating || 0) >= n ? 'on' : ''}" aria-label="${n} من 5">★</button>`).join('')}<span>${od.rating ? 'شكراً على تقييمك' : `قيّم ${esc(od.seller)}`}</span></div>` : ''}
+            ${od.status === 'done' && role(od) === 'buyer' ? rateHTML(od) : ''}
             <button type="button" class="od-share" data-action="od-share">${icon('share', 'xs')} مشاركة</button>
           </div>
           ${!od.status && od.step === 1 && role(od) === 'buyer' ? safety : ''}
@@ -4062,7 +4075,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
             ${od.deadlineH ? `<div class="spec"><span>مهلة التسليم</span><b>${dlName(od.deadlineH)}</b></div>` : ''}
             <div class="spec"><span>البائع</span><b>${esc(od.seller)}</b></div><div class="spec"><span>المشتري</span><b>${esc(od.buyer)}</b></div>
           </div></div>
-          <div class="d-sec"><h3>سجل الطلب</h3><ol class="od-log">${od.log.map(x => `<li><b>${esc(x.text)}</b><span>${timeAgo(x.t)}</span></li>`).join('')}</ol></div>
+          <div class="d-sec"><h3>سجل الطلب</h3><ol class="od-log">${od.log.map(x => `<li><b>${esc(x.text)}</b><span>${timeAgo(x.t)}</span></li>`).join('')}${closedHTML(od)}</ol></div>
           ${!od.status && od.step === 1 && role(od) === 'buyer' ? '' : safety}
           <div style="height:40px"></div>
         </div></div>`;
@@ -4113,7 +4126,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (k === 'refund') return go({ status: 'refunded' }, 'قرار سوق: رجع المبلغ للمشتري', '↩️ رجع المبلغ للمشتري');
     if (k === 'release') return go({ status: 'done', step: 4 }, 'قرار سوق: تحوّل المبلغ للبائع', '💰 تحوّل المبلغ للبائع');
   };
-  ACTIONS['od-rate'] = d => { const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return; od.rating = +d.v; save(); haptic(6); rerender(); };
+  // stars pick a rating; an optional note; «أرسل التقييم» locks it
+  ACTIONS['od-rate'] = d => { const o = curOrder(), od = o && orders()[o.data.id]; if (!od || od.rated) return; const n = $('.od-rnote', o.el)?.value || ''; ui.odRate = { id: od.id, v: +d.v, n }; haptic(6); rerender(); setTimeout(() => $('.od-rnote', o.el)?.focus({ preventScroll: true }), 50); };
+  ACTIONS['od-rate-send'] = () => {
+    const o = curOrder(), od = o && orders()[o.data.id], p = ui.odRate; if (!od || od.rated || p?.id !== od.id || !p.v) return;
+    const note = ($('.od-rnote', o.el)?.value || '').trim().slice(0, 300);
+    Object.assign(od, { rating: p.v, ratingNote: note, rated: true }); ui.odRate = null;
+    addLog(od, `المشتري قيّم ${od.seller} ${'★'.repeat(p.v)}`); save(); haptic(12); rerender(); toast('شكراً، وصل تقييمك');
+  };
 
   /* 3) the payment sheet: methods are buttons only — no card number, nothing sensitive is typed */
   ACTIONS['od-pay'] = () => {
@@ -4132,6 +4152,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       </ul>
       <p class="ps-lab">طريقة الدفع</p>
       <div class="od-methods">${m.map(([k, t, e]) => `<button type="button" class="od-m ${ui.odPay === k ? 'on' : ''}" data-action="od-m" data-v="${k}"><span>${icon(e, 'sm')}</span><b>${t}</b></button>`).join('')}</div>
+      ${noGuarHTML}
       <button class="btn lime block big" data-action="od-pay-go" id="odPayGo">ادفع ${tot} ر.س (محاكاة)</button>`);
   };
   ACTIONS['od-m'] = d => { ui.odPay = d.v; $$('#sheet-root .od-m').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); haptic(4); };
@@ -4185,6 +4206,62 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     openSheet(`<div class="sold-sh"><div class="sold-hero">🎉</div><h3>مبروك البيع!</h3><p class="sub">تحوّل لك <b class="num">${fmt(od.v)}</b> ر.س${od.demo ? ' (محاكاة)' : ''}. الله يبارك لك فيه.</p>
       ${typeof commBoxHTML === 'function' ? commBoxHTML(od.v) : ''}
       <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`);
+  };
+  /* report the other side of the deal — same look as the ad/seller report, with several photos and a note.
+     Souq guarantees nothing here: reports are gathered on that account and reviewed. Real deals also go to the
+     server's reports (as a report on that user, like any seller report); the demo deal stays on this phone. */
+  const OD_REASONS = [
+    ['notmatch', '📦', 'السلعة ما تطابق الوصف', 'الحالة أو المواصفات أو الصور غير اللي في الإعلان'],
+    ['defect', '🔧', 'عيب مخفي أو السلعة تالفة', 'عطل أو كسر ما ذكره البائع'],
+    ['outside', '💸', 'طلب الدفع أو التواصل خارج التطبيق', 'تحويل مباشر، رابط دفع، أو رقم حساب'],
+    ['noshow', '⏰', 'ما سلّم أو ما حضر للموعد', 'تأخير أو اختفاء بعد الاتفاق'],
+    ['scam', '🚫', 'احتيال أو نصب', 'بيانات مزيفة أو محاولة خداع'],
+    ['abuse', '🤬', 'تعامل مسيء', 'ألفاظ أو تهديد أو إزعاج'],
+    ['other', '💬', 'سبب آخر', ''],
+  ];
+  let odPh = [];
+  const odPhDraw = () => {
+    const box = $('#sheet-root .prob-ph'); if (!box) return;
+    $('.prob-list', box)?.remove();
+    if (odPh.length) box.insertAdjacentHTML('afterbegin', `<div class="prob-list hs">${odPh.map((img, i) => `<div class="prob-thumb"><img alt="" src="${img}"><button type="button" class="sh-x" data-action="od-rep-x" data-i="${i}" aria-label="شيل الصورة">${icon('x', 'sm')}</button></div>`).join('')}</div>`);
+    const s = $('.prob-add span', box); if (s) s.textContent = odPh.length ? `أضف صور (${odPh.length} من 6)` : 'أرفق صور (اختياري)';
+  };
+  ACTIONS['od-report'] = () => {
+    const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
+    const who = role(od) === 'buyer' ? od.seller : od.buyer, whoK = role(od) === 'buyer' ? 'البائع' : 'المشتري';
+    odPh = [];
+    openSheet(`<h3>الإبلاغ عن ${whoK}</h3><p class="sub">${esc(who)} · بلاغك سري، وما يعرف مين بلّغ</p>
+      <p class="od-warn">${icon('info', 'xs')} <span>سوق يجمع البلاغات على الحساب ويراجعها. البلاغ ما يوقف الصفقة ولا يضمن استرجاع المبلغ.</span></p>
+      <form data-form="od-report" novalidate>
+        <div class="opts">${OD_REASONS.map(([k, e, t, s]) => `<label class="opt radio"><input type="radio" name="r" value="${k}" required><span class="e">${e}</span><span><b>${t}</b>${s ? `<span>${s}</span>` : ''}</span><span class="dot-r"></span></label>`).join('')}</div>
+        <textarea class="input" name="note" rows="3" maxlength="1000" placeholder="اكتب وش صار (اختياري)" style="margin-top:10px"></textarea>
+        <div class="prob-ph"><label class="btn block prob-add">${icon('camera', 'sm')} <span>أرفق صور (اختياري)</span><input type="file" accept="image/*" multiple hidden></label></div>
+        <button class="btn danger block" style="margin-top:12px">${icon('flag', 'sm')} إرسال البلاغ</button>
+      </form>`, {
+      onMount: sh => {
+        $('form', sh).addEventListener('change', e => { if (e.target.name !== 'r') return; const n = $('form', sh).note, must = e.target.value === 'other'; n.placeholder = must ? 'اكتب السبب (مطلوب)' : 'اكتب وش صار (اختياري)'; n.classList.toggle('must', must); });
+        const inp = $('.prob-add input', sh);
+        inp?.addEventListener('change', async () => {
+          const files = [...(inp.files || [])].filter(f => f.type.startsWith('image/')); inp.value = '';
+          for (const f of files) { if (odPh.length >= 6) { toast('الحد 6 صور'); break; } try { odPh.push(await shrinkImage(f, 1200)); } catch { toast('تعذّر قراءة صورة'); } }
+          odPhDraw();
+        });
+      },
+    });
+  };
+  ACTIONS['od-rep-x'] = d => { odPh.splice(+d.i || 0, 1); odPhDraw(); };
+  EXTRA_FORMS['od-report'] = f => {
+    const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
+    const r = new FormData(f).get('r'), note = String(f.note.value || '').trim();
+    if (!r) return toast('اختر سبب البلاغ');
+    if (r === 'other' && !note) { f.note.classList.add('must'); f.note.focus(); return toast('اكتب سبب البلاغ'); }
+    const who = role(od) === 'buyer' ? od.seller : od.buyer, name = (OD_REASONS.find(x => x[0] === r) || [])[2] || r;
+    (od.reports ||= []).push({ by: role(od), who, reason: r, note, photos: odPh, t: Date.now() }); odPh = [];
+    // a real deal: also into the reports list (sent to the server like any report on a user; shown in «بلاغاتي»)
+    if (!od.demo) (S.reports ||= []).push({ seller: who, reason: name, note: `صفقة «${od.title}»${note ? ' — ' + note : ''}`, t: Date.now(), order: od.id });
+    addLog(od, `بلّغت عن ${role(od) === 'buyer' ? 'البائع' : 'المشتري'}: ${name}`);
+    save(); closeSheet(true); haptic(12); rerender();
+    toast('🛡️ وصلنا بلاغك وبنراجعه');
   };
   ACTIONS['od-share'] = () => {
     const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;

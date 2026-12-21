@@ -3629,3 +3629,21 @@ html[data-theme="light"] { --line: rgba(20, 22, 15, .10); --line2: rgba(20, 22, 
 .comm-acts { display: flex; gap: 8px; }
 .comm-acts .btn { gap: 6px; }
 .ob-st svg { vertical-align: -2px; }
+
+/* Round D: order log end, rating with note, no-guarantee warning, order report, clearer guest button */
+.od-flag { margin-inline-start: auto; color: var(--text2); }
+.od-flag.on { color: #ff5a4a; }
+.od-log li.od-end { border-inline-start-color: transparent; padding-bottom: 0; }
+.od-log li.od-end::before { background: var(--text2); }
+.od-log li.od-end b { color: var(--text2); }
+.od-rate { flex-wrap: wrap; }
+.od-stars { display: flex; gap: 2px; }
+.od-stars span { font-size: 26px; color: var(--line2); padding: 0 2px; }
+.od-stars span.on { color: var(--amber); }
+.od-rate .od-rnote { flex-basis: 100%; margin-top: 10px; }
+.od-rate .btn { flex-basis: 100%; margin-top: 8px; }
+.od-rn { flex-basis: 100%; margin: 6px 0 0; text-align: center; font-size: 12.5px; color: var(--text2); line-height: 1.6; }
+.od-nog { background: rgba(255, 90, 74, .1); }
+.od-nog svg, .od-warn svg { flex: none; margin-top: 3px; }
+.ob-bot [data-action="ob-guest"] { background: var(--card); border: 1.5px solid var(--text2); color: var(--text); font-weight: 700; }
+.ob-bot:has([data-action="ob-guest"]) { padding-bottom: calc(var(--safe-b, 0px) + 64px); }
