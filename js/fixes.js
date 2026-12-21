@@ -1326,7 +1326,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
         <button class="cp-tb" data-action="open" data-id="${l.id}"><b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span><small class="cp-go">افتح الإعلان ‹</small></button></div>`;
       const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${esc(kind(L[0]))} ثاني</small></button>`;
-      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>🔀 مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</h2></div>
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2 class="cp-h">${icon('compare', 'sm')}<span>مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</span></h2></div>
         <div class="scroll"><div class="cp-body">
           <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}"><div class="cp-sp"></div>${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
           ${L.length < 2 ? `<p class="cp-hint">اضغط <b>＋</b> واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم</p>` : tableHTML(L)}
@@ -1342,7 +1342,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         .sort((a, b) => dist(a) - dist(b)).slice(0, 80);
       const row = l => { const b = priceBadge(l); return `<button class="row" data-action="cp-pick" data-id="${l.id}">${mediaHTML(l)}<div class="row-b"><h3>${esc(l.title)}</h3><div class="price num">${fmt(l.price)} ${SAR}</div><div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span></div><div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${esc(l.hood || '')}</div></div><span class="cp-addb">＋ قارن</span></button>`; };
       const first = !o.el.innerHTML;
-      if (first) o.el.innerHTML = `<div class="cp-mode"><span>🔀 <b>وضع المقارنة</b> — اختر <b>${esc(kind(L[0]))}</b> ثاني</span><button data-action="back" aria-label="إلغاء">✕</button></div>
+      if (first) o.el.innerHTML = `<div class="cp-mode"><span>${icon('compare', 'xs')} <b>وضع المقارنة</b> — اختر <b>${esc(kind(L[0]))}</b> ثاني</span><button data-action="back" aria-label="إلغاء">✕</button></div>
         <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="ابحث في ${esc(kind(L[0]))}…" autocomplete="off"></div>
         <div class="scroll"><div class="cp-res"></div></div>`;
       $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint">${q ? 'ما لقينا إعلان يطابق بحثك' : `ما فيه إعلان ${esc(kind(L[0]))} ثاني حالياً — المقارنة تكون بين نفس النوع والموديل عشان تكون عادلة`}</p>`;
@@ -1383,7 +1383,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const l = findL(o.data.id), base = findL((S.compare || [])[0]);
     if (!l || !base || l.id === base.id || !same(base, l)) { tip.remove(); return; }
     tip.dataset.action = 'cmp-add'; tip.dataset.id = l.id;
-    tip.innerHTML = '🔀 <span>عندك <b>' + esc(kind(base)) + '</b> في المقارنة — <u>قارنه مع هذا</u></span>';
+    tip.innerHTML = icon('compare', 'xs') + ' <span>عندك <b>' + esc(kind(base)) + '</b> في المقارنة — <u>قارنه مع هذا</u></span>';
   };
   const _r = OVR.details.render;
   OVR.details.render = function (o) { const r = _r.apply(this, arguments); fix(o); return r; };
@@ -1581,7 +1581,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   }
   window.__souqSwipeStep = step;
 
-  /* 4) WhatsApp: on phones open the WhatsApp app itself (no Business prompt, no stuck web page) */
+  /* 4) WhatsApp: on Android phones ask «واتساب / واتساب أعمال» and open that app itself (no stuck web page) */
   // iPhone/iPad: never replace the wa.me link — Safari opens WhatsApp from the real link tap (universal link);
   // whatsapp:// failed silently there, and the 1.6 s window.open fallback ran outside the tap, so Safari blocked it
   const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1590,11 +1590,20 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     let u; try { u = new URL(a.href); } catch { return; }
     const phone = u.pathname.replace(/\D/g, ''), text = u.searchParams.get('text') || '';
     e.preventDefault();
-    let left = false; const away = () => { left = true; };
-    document.addEventListener('visibilitychange', away, { once: true });
-    location.href = 'whatsapp://send?' + (phone ? 'phone=' + phone + (text ? '&' : '') : '') + (text ? 'text=' + encodeURIComponent(text) : '');
-    setTimeout(() => { document.removeEventListener('visibilitychange', away); if (!left && !document.hidden) window.open(a.href, '_blank', 'noopener'); }, 1600);
+    // Android: ask which WhatsApp (regular / Business) — the last choice comes first. The intent opens that app straight on
+    // the chat (with a number) or on its «send to…» list (no number) with the text ready; not installed → wa.me in the browser.
+    WA_GO = pkg => {
+      try { localStorage.setItem('souq.waApp', pkg); } catch { }
+      const q = (phone ? 'phone=' + phone : '') + (phone && text ? '&' : '') + (text ? 'text=' + encodeURIComponent(text) : '');
+      location.href = `intent://send/?${q}#Intent;scheme=whatsapp;package=${pkg};S.browser_fallback_url=${encodeURIComponent(a.href)};end`;
+    };
+    const last = localStorage.getItem('souq.waApp'), opts = [['com.whatsapp', 'واتساب'], ['com.whatsapp.w4b', 'واتساب أعمال']];
+    if (last === 'com.whatsapp.w4b') opts.reverse();
+    openSheet(`<h3>${icon('wa', 'sm')} افتح بـ</h3><p class="sub">${phone ? 'يفتح المحادثة مباشرة والرسالة جاهزة.' : 'تختار المحادثة في واتساب والرسالة جاهزة.'}</p>
+      <div class="wa-pick">${opts.map(([p, t], i) => `<button class="btn ${i ? '' : 'lime'} block big" data-action="wa-go" data-v="${p}">${icon('wa', 'sm')} ${t}${i === 0 && last ? ' <small>آخر اختيار</small>' : ''}</button>`).join('')}</div>`);
   });
+  let WA_GO = null;
+  ACTIONS['wa-go'] = d => { closeSheet(true); WA_GO?.(d.v); };
 
   /* 5) the «sell» page: one input with the mic inside it, one row of shortcuts, form folded until needed */
   const htmlEl = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; };
@@ -3103,6 +3112,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   let SH = null; // what the open sheet shares: { title, text, url }
   const reqUrl = r => `${location.origin}${location.pathname}#r/${r.id}`;
   const reqEmo = r => (r.type === 'service' ? svcCat(r.scat)[2] : (r.cat && catById(r.cat)?.emoji) || '🛍️');
+  window.souqShareSheet = (...a) => shareSheet(...a); // Batch 11: the order page shares each step with the same sheet
   function shareSheet({ head, prev = '', title, text, url, label = 'الرابط' }) {
     SH = { title, text, url };
     const u = encodeURIComponent(url), m = encodeURIComponent(text), mu = encodeURIComponent(`${text}\n${url}`);
@@ -3967,25 +3977,43 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
 
   const role = od => od.role || 'buyer';
+  // Batch 11: gateway fee 1.5% (paid by the buyer, never refunded), a delivery deadline the buyer picks, a delivery code
+  const GW = 0.015, HRS = 36e5, WARN = 5 * HRS, DAY = 864e5;
+  const fmt2 = n => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const feeOf = od => Math.round(od.v * GW * 100) / 100;
+  const leftTxt = ms => { if (ms <= 0) return 'انتهت'; const s = Math.floor(ms / 1000), p = n => String(n).padStart(2, '0'), d = Math.floor(s / 86400); return `${d ? d + ' يوم · ' : ''}${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`; };
+  const DL = [[24, '24 ساعة'], [48, 'يومين'], [120, '5 أيام'], [168, '7 أيام']];
+  const dlName = h => (DL.find(x => x[0] === h) || [0, `${h} ساعة`])[1];
+  const notify = (icon_, text, lid) => { S.notifications?.unshift({ id: 'n' + uid(), icon: icon_, text, t: Date.now(), read: false, ...(lid ? { listingId: lid } : {}) }); };
   const stateOf = od => {
     const r = role(od), v = `<b class="num">${fmt(od.v)}</b> ر.س`, what = od.kind === 'bid' ? 'السوم' : 'طلب الشراء';
+    if (od.status === 'expired') return ['⌛', 'انتهت مهلة التسليم', 'ما تم التسليم خلال المهلة، فانلغى الطلب تلقائياً ورجع المبلغ للمشتري. رسوم بوابة الدفع غير مستردة.', []];
+    if (od.status === 'cancelled' && od.cancelBy === 'seller') return ['↩️', 'البائع ألغى البيعة', 'رجع المبلغ للمشتري. رسوم بوابة الدفع غير مستردة.', []];
     if (od.status === 'cancelled') return ['❌', 'انلغى الطلب', 'المشتري ألغى الطلب قبل الدفع، وما انخصم شي.', []];
-    if (od.status === 'rejected') return ['🚫', `البائع رفض ${what}`, 'تقدر تسوم من جديد أو تدوّر على إعلان ثاني.', []];
+    if (od.status === 'rejected') return r === 'buyer'
+      ? ['🚫', `البائع رفض ${od.kind === 'bid' ? 'سومك' : what}`, od.kind === 'bid' ? `تقدر تجدّد سومك بسعر أعلى من ${v}.` : 'تقدر تدوّر على إعلان ثاني.', od.kind === 'bid' ? [['od-act', 'rebid', 'جدّد سومك بسعر أعلى', 'lime']] : []]
+      : ['🚫', `رفضت ${what}`, 'بلّغنا المشتري، ويقدر يجدّد سومه بسعر أعلى.', []];
     if (od.status === 'refunded') return ['↩️', 'رجع المبلغ للمشتري', `فريق سوق راجع البلاغ ورجّع ${v} للمشتري.`, []];
     if (od.status === 'dispute') return ['🛟', 'فيه بلاغ على الطلب', `المبلغ ${v} محجوز عند سوق لين يطلع القرار. فريق سوق يراجع خلال 24 ساعة ويتواصل مع الطرفين.`,
       od.demo ? [['od-act', 'refund', 'قرار سوق: رجّع المبلغ', ''], ['od-act', 'release', 'قرار سوق: حوّل للبائع', 'lime']] : []];
     const S0 = {
       buyer: [
-        ['⏳', 'بانتظار رد البائع', `أرسلت ${what} ${v}. لما يقبله البائع تقدر تدفع بأمان.`, [['od-act', 'cancel', 'إلغاء الطلب', '']]],
-        ['✅', `البائع قبل ${what}`, `ادفع ${v} بأمان: فلوسك تنحجز عند سوق، وما توصل البائع لين تستلم وتأكد.`, [['od-act', 'cancel', 'إلغاء', ''], ['od-pay', '', `ادفع بأمان ${fmt(od.v + (od.fee || 0))} ر.س`, 'lime']]],
-        ['🔒', 'دفعت ✓ — المبلغ محجوز عند سوق', 'البائع الحين يجهّز السلعة ويسلّمها لك. إذا صار شي، اضغط «عندي مشكلة».', [['od-act', 'problem', 'عندي مشكلة', '']]],
-        ['📦', 'البائع يقول إنه سلّمك', 'عاين السلعة زين. إذا كل شي تمام أكّد الاستلام ويتحول المبلغ للبائع.', [['od-act', 'problem', 'عندي مشكلة', ''], ['od-act', 'confirm', 'استلمت وكل شي تمام', 'lime']], 'إذا ما أكّدت ولا بلّغت عن مشكلة خلال 48 ساعة، يتحول المبلغ للبائع.'],
+        od.counter
+          ? ['💬', 'البائع رد بعرض مضاد', `البائع يبيعها لك بـ <b class="num">${fmt(od.counter)}</b> ر.س بدل سومك ${v}.`, [['od-act', 'counter-no', 'رفض', 'od-no'], ['od-act', 'counter-ok', `اقبل ${fmt(od.counter)} ر.س`, 'lime']]]
+          : ['⏳', 'بانتظار رد البائع', `أرسلت ${what} ${v}. لما يقبله البائع تقدر تدفع بأمان.`, [['od-act', 'cancel', 'إلغاء الطلب', '']]],
+        ['✅', `البائع قبل ${od.kind === 'bid' ? 'سومك' : what} — ادفع بأمان`, 'فلوسك تنحجز عند سوق، وما توصل البائع إلا لما تعطيه كود التسليم.', [['od-act', 'cancel', 'إلغاء', ''], ['od-pay', '', `ادفع بأمان ${fmt2(od.v + feeOf(od))} ر.س`, 'lime']]],
+        ['🔒', 'دفعت ✓ — المبلغ محجوز عند سوق', 'عاين السلعة، وإذا كانت مناسبة لك أعطِ البائع كود التسليم.', [], 'إذا ما تم التسليم خلال المهلة، ينلغي الطلب ويرجع لك المبلغ تلقائياً.'],
+        ['📦', 'البائع يقول إنه سلّمك', 'عاين السلعة زين. إذا كل شي تمام أكّد الاستلام ويتحول المبلغ للبائع.', [['od-act', 'confirm', 'استلمت وكل شي تمام', 'lime']]],
         ['🎉', 'تمت الصفقة ✓', `تحوّل ${v} للبائع. مبروك عليك!`, []],
       ],
       seller: [
-        ['🔔', od.kind === 'bid' ? 'وصلك سوم' : 'وصلك طلب شراء', `${esc(od.buyer)} ${od.kind === 'bid' ? 'يسوم' : 'يبي يشتري'} بـ ${v}.`, [['od-act', 'reject', 'رفض', ''], ['od-act', 'accept', od.kind === 'bid' ? 'اقبل السوم' : 'اقبل طلب الشراء', 'lime']]],
+        od.counter
+          ? ['⏳', 'أرسلت عرض مضاد', `عرضت <b class="num">${fmt(od.counter)}</b> ر.س. ننتظر رد المشتري.`, []]
+          : ['🔔', od.kind === 'bid' ? 'وصلك سوم' : 'وصلك طلب شراء', `${esc(od.buyer)} ${od.kind === 'bid' ? 'يسوم' : 'يبي يشتري'} بـ ${v}.`, od.kind === 'bid'
+            ? [['od-act', 'reject', 'رفض', 'od-no'], ['od-act', 'counter', 'عرض مضاد', ''], ['od-act', 'accept', 'قبول السوم', 'lime']]
+            : [['od-act', 'reject', 'رفض', 'od-no'], ['od-act', 'accept', 'اقبل طلب الشراء', 'lime']]],
         ['⏳', 'قبلت — بانتظار دفع المشتري', 'لا تسلّم السلعة قبل ما يوصلك إشعار إن المشتري دفع.', []],
-        ['🔒', 'المشتري دفع — المبلغ محجوز', `سلّم السلعة للمشتري. لما يأكد الاستلام يتحول لك ${v}.`, [['od-act', 'deliver', 'سلّمت السلعة', 'lime']]],
+        ['🔒', 'المشتري دفع — المبلغ محجوز', 'سلّم السلعة، وإذا كانت مناسبة للمشتري اطلب منه كود التسليم. لما تكتبه يتحول لك المبلغ تلقائياً.', []],
         ['⏳', 'بانتظار تأكيد المشتري', 'المشتري يعاين السلعة. إذا ما أكّد ولا بلّغ عن مشكلة خلال 48 ساعة، يتحول لك المبلغ.', []],
         ['💰', 'وصلك المبلغ ✓', `تحوّل لك ${v}${od.demo ? ' (محاكاة)' : ''}.`, []],
       ],
@@ -4001,7 +4029,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const od = orders()[o.data.id];
       if (!od) { o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>الطلب</h2></div><div class="empty">الطلب مو موجود</div>`; return; }
       const [ico, title, text, acts, note] = stateOf(od), m = { mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة ائتمانية' };
-      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>${od.kind === 'bid' ? 'سوم مقبول' : 'شراء مباشر'}</h2></div>
+      const live2 = !od.status && od.step === 2; // paid, waiting for the delivery code
+      const safety = `<div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>كيف يحميك الدفع الآمن؟</b></div><ul><li>المبلغ ينحجز عند سوق، وما يوصل البائع إلا بكود التسليم</li><li>لا تعطي كود التسليم إلا بعد ما تعاين السلعة وتتأكد منها</li><li>لا تحوّل أي مبلغ ولا تشارك بيانات بطاقتك برا التطبيق</li></ul></div>`;
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>${od.kind === 'bid' ? (od.step >= 1 || od.status === 'done' ? 'سوم مقبول' : 'صفقة سوم') : 'شراء مباشر'}</h2></div>
         <div class="scroll"><div class="d-body od">
           <div class="od-demo">🧪 محاكاة — ما فيه دفع حقيقي ولا ينخصم أي مبلغ</div>
           ${od.demo ? `<div class="od-role">${segHTML('odRole', [['buyer', 'أنا المشتري'], ['seller', 'أنا البائع']], role(od), 'od-role')}</div>` : ''}
@@ -4010,19 +4040,27 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
             <b class="od-v num">${fmt(od.v)} <small>ر.س</small></b></button>
           ${stepperHTML(od)}
           <div class="od-state ${od.status || ''}"><div class="od-ico">${ico}</div><h3>${title}</h3><p>${text}</p>
+            ${live2 && od.deadline ? `<p class="od-clock ${od.deadline - Date.now() < WARN ? 'soon' : ''}">${icon('clock', 'xs')} باقي على مهلة التسليم <b class="num od-cd" data-dl="${od.deadline}">${leftTxt(od.deadline - Date.now())}</b></p>` : ''}
+            ${live2 && role(od) === 'seller' && od.deadline && od.deadline - Date.now() < WARN ? `<p class="od-warn">${icon('info', 'xs')} المهلة قربت تخلص. إذا ما تم التسليم قبلها، ينلغي الطلب ويرجع المبلغ للمشتري.</p>` : ''}
+            ${live2 && role(od) === 'buyer' && od.code ? `<div class="od-code"><span>كود التسليم</span><b class="num" dir="ltr">${od.code}</b><small>أعطه البائع بس لما تعاين السلعة وتتأكد إنها مناسبة لك</small></div>` : ''}
+            ${live2 && role(od) === 'seller' ? `<form class="od-codef" data-form="od-code" novalidate><input class="input num" name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="كود التسليم من المشتري" aria-label="كود التسليم من المشتري"><button class="btn lime">تأكيد</button></form>${od.demo ? `<p class="od-note">🧪 الكود عند «أنا المشتري»: <b class="num">${od.code}</b></p>` : ''}` : ''}
             ${acts.length ? `<div class="f-actions od-acts">${acts.map(([a, k, t, c]) => `<button class="btn ${c} ${acts.length === 1 || c ? 'grow' : ''}" data-action="${a}" data-k="${k}">${t}</button>`).join('')}</div>` : ''}
             ${note ? `<p class="od-note">${icon('clock', 'xs')} ${note}</p>` : ''}
+            ${live2 && role(od) === 'seller' ? `<button type="button" class="od-cx" data-action="od-act" data-k="seller-cancel">إلغاء البيعة</button>` : ''}
             ${od.status === 'done' && role(od) === 'buyer' ? `<div class="od-rate">${[1, 2, 3, 4, 5].map(n => `<button data-action="od-rate" data-v="${n}" class="${(od.rating || 0) >= n ? 'on' : ''}" aria-label="${n} من 5">★</button>`).join('')}<span>${od.rating ? 'شكراً على تقييمك' : `قيّم ${esc(od.seller)}`}</span></div>` : ''}
+            <button type="button" class="od-share" data-action="od-share">${icon('share', 'xs')} مشاركة</button>
           </div>
+          ${!od.status && od.step === 1 && role(od) === 'buyer' ? safety : ''}
           <div class="d-sec"><h3>ملخص الدفع</h3><div class="specs">
-            <div class="spec"><span>${od.kind === 'bid' ? 'السوم المقبول' : 'السعر'}</span><b class="num">${fmt(od.v)} ر.س</b></div>
-            <div class="spec"><span>رسوم سوق</span><b><span class="num">0</span> ر.س · الفترة التجريبية</b></div>
-            <div class="spec"><span>الإجمالي</span><b class="num">${fmt(od.v + (od.fee || 0))} ر.س</b></div>
+            <div class="spec"><span>${od.kind === 'bid' ? 'السوم' : 'السعر'}</span><b class="num">${od.prevV ? `<s class="od-old">${fmt(od.prevV)}</s> ` : ''}${fmt(od.v)} ر.س</b></div>
+            <div class="spec"><span class="od-fee">رسوم بوابة الدفع <button type="button" class="od-i" data-action="od-fee-info" aria-label="تفاصيل رسوم بوابة الدفع">!</button></span><b><span class="num">${fmt2(feeOf(od))}</span> ر.س · غير مستردة</b></div>
+            <div class="spec"><span>الإجمالي</span><b class="num">${fmt2(od.v + feeOf(od))} ر.س</b></div>
             ${od.method ? `<div class="spec"><span>طريقة الدفع</span><b>${m[od.method] || od.method}</b></div>` : ''}
+            ${od.deadlineH ? `<div class="spec"><span>مهلة التسليم</span><b>${dlName(od.deadlineH)}</b></div>` : ''}
             <div class="spec"><span>البائع</span><b>${esc(od.seller)}</b></div><div class="spec"><span>المشتري</span><b>${esc(od.buyer)}</b></div>
           </div></div>
-          <div class="d-sec"><h3>سجل الطلب</h3><ol class="od-log">${od.log.slice().reverse().map(x => `<li><b>${esc(x.text)}</b><span>${timeAgo(x.t)}</span></li>`).join('')}</ol></div>
-          <div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>كيف يحميك الدفع الآمن؟</b></div><ul><li>المبلغ ينحجز عند سوق، وما يوصل البائع لين تأكد الاستلام</li><li>إذا ما وصلتك السلعة أو طلعت غير الموصوفة، اضغط «عندي مشكلة» والمبلغ يبقى محجوز</li><li>لا تحوّل أي مبلغ برا التطبيق</li></ul></div>
+          <div class="d-sec"><h3>سجل الطلب</h3><ol class="od-log">${od.log.map(x => `<li><b>${esc(x.text)}</b><span>${timeAgo(x.t)}</span></li>`).join('')}</ol></div>
+          ${!od.status && od.step === 1 && role(od) === 'buyer' ? '' : safety}
           <div style="height:40px"></div>
         </div></div>`;
       layoutSegs(o.el);
@@ -4034,8 +4072,32 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
     const go = (patch, log, msg) => { Object.assign(od, patch); addLog(od, log); save(); haptic(10); rerender(); if (msg) toast(msg); };
     const k = d.k;
-    if (k === 'accept') return go({ step: 1 }, od.kind === 'bid' ? 'البائع قبل السوم' : 'البائع قبل طلب الشراء', od.demo ? '✅ قبلت — بدّل لـ «أنا المشتري» وادفع' : '✅ قبلت');
-    if (k === 'reject') return confirmSheet('ترفض الطلب؟', 'نبلّغ المشتري إنك رفضت.', 'رفض', () => go({ status: 'rejected' }, 'البائع رفض الطلب', 'رفضت الطلب'));
+    // accepting: a gentle note on Souq's 1% first (an explanation — nothing is deducted here)
+    if (k === 'accept') {
+      const c = Math.ceil(od.v * 0.01);
+      return openSheet(`<div class="od-trust"><div class="od-trust-ic">${icon('shield', 'sm')}</div><h3>قبل ما تقبل، معلومة صغيرة 🤍</h3>
+        <p class="sub">عمولة سوق <b class="num">1%</b> بس، ومبنية على الثقة بيننا: نحمي فلوسك وفلوس المشتري لين تتم الصفقة.</p>
+        <div class="specs od-sum"><div class="spec"><span>${od.kind === 'bid' ? 'السوم' : 'السعر'}</span><b class="num">${fmt(od.v)} ر.س</b></div><div class="spec"><span>عمولة سوق (1%)</span><b class="num">− ${fmt(c)} ر.س</b></div><div class="spec tot"><span>صافي لك</span><b class="num">${fmt(od.v - c)} ر.س</b></div></div>
+        <p class="f-note">${icon('info', 'xs')} هذا توضيح بس، وما ينخصم منك شي الحين.</p>
+        <div class="f-actions"><button class="btn" data-action="close-sheet">تراجع</button><button class="btn lime grow" data-action="od-act" data-k="accept-go">${od.kind === 'bid' ? 'قبول السوم' : 'قبول الطلب'}</button></div></div>`);
+    }
+    if (k === 'accept-go') { closeSheet(true); return go({ step: 1 }, od.kind === 'bid' ? 'البائع قبل السوم' : 'البائع قبل طلب الشراء', od.demo ? '✅ قبلت — بدّل لـ «أنا المشتري» وادفع' : '✅ قبلت'); }
+    if (k === 'reject') return confirmSheet(od.kind === 'bid' ? 'ترفض السوم؟' : 'ترفض الطلب؟', 'نبلّغ المشتري، ويقدر يجدّد سومه بسعر أعلى.', 'رفض', () => {
+      notify('🚫', `${od.demo ? '🧪 ' : ''}البائع رفض ${od.kind === 'bid' ? 'سومك' : 'طلبك'} على «${od.title}» — تقدر تجدّده بسعر أعلى`, od.lid);
+      go({ status: 'rejected', counter: undefined }, od.kind === 'bid' ? 'البائع رفض السوم' : 'البائع رفض الطلب', od.demo ? '🚫 رفضت — بدّل لـ «أنا المشتري» وجدّد السوم' : 'رفضت — بلّغنا المشتري');
+    });
+    if (k === 'counter') return openSheet(`<h3>عرض مضاد</h3><p class="sub">المشتري سام بـ <b class="num">${fmt(od.v)}</b> ر.س. اكتب السعر اللي تبيع فيه.</p>
+      <form data-form="od-counter" novalidate><div class="comm-in"><input class="input num" name="v" type="number" inputmode="numeric" min="${od.v + 1}" value="${od.price && od.price > od.v ? od.price : od.v + 1}" aria-label="سعرك"><span>ر.س</span></div>
+      <button class="btn lime block big">أرسل العرض</button></form>`);
+    if (k === 'counter-ok') return go({ prevV: od.v, v: od.counter, counter: undefined, step: 1 }, `المشتري قبل العرض المضاد ${fmt(od.counter)} ر.س`, od.demo ? '✅ قبلت العرض — ادفع بأمان' : '✅ قبلت العرض');
+    if (k === 'counter-no') return go({ counter: undefined }, 'المشتري رفض العرض المضاد', 'رفضت العرض — سومك باقي عند البائع');
+    if (k === 'rebid') return openSheet(`<h3>جدّد سومك</h3><p class="sub">سومك السابق <b class="num">${fmt(od.v)}</b> ر.س. السوم الجديد لازم يكون أعلى منه.</p>
+      <form data-form="od-rebid" novalidate><div class="comm-in"><input class="input num" name="v" type="number" inputmode="numeric" min="${od.v + 1}" value="" placeholder="أعلى من ${fmt(od.v)}" aria-label="سومك الجديد"><span>ر.س</span></div>
+      <button class="btn lime block big">أرسل السوم الجديد</button></form>`);
+    if (k === 'seller-cancel') return confirmSheet('تلغي البيعة؟', 'يرجع المبلغ للمشتري. انتبه: الإلغاء المتكرر يضعف تقييم حسابك.', 'إلغاء البيعة', () => {
+      notify('↩️', `${od.demo ? '🧪 ' : ''}البائع ألغى بيعة «${od.title}» ورجع لك المبلغ`, od.lid);
+      go({ status: 'cancelled', cancelBy: 'seller' }, 'البائع ألغى البيعة — رجع المبلغ للمشتري', 'ألغيت البيعة');
+    });
     if (k === 'cancel') return confirmSheet('تلغي الطلب؟', 'ما انخصم منك شي، ونبلّغ البائع.', 'إلغاء الطلب', () => go({ status: 'cancelled' }, 'المشتري ألغى الطلب', 'انلغى الطلب'));
     if (k === 'deliver') return go({ step: 3 }, 'البائع سلّم السلعة', od.demo ? '📦 سلّمت — بدّل لـ «أنا المشتري» وأكّد الاستلام' : '📦 بلّغنا المشتري');
     if (k === 'confirm') return confirmSheet('استلمت السلعة وكل شي تمام؟', `بعد التأكيد يتحول ${fmt(od.v)} ر.س للبائع، وما تقدر تتراجع.`, 'أكّد الاستلام', () => go({ step: 4, status: 'done' }, 'المشتري أكّد الاستلام وتحوّل المبلغ للبائع', '🎉 تمت الصفقة'), false);
@@ -4048,25 +4110,83 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* 3) the payment sheet: methods are buttons only — no card number, nothing sensitive is typed */
   ACTIONS['od-pay'] = () => {
     const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
-    ui.odPay = od.method || 'mada';
-    const m = [['mada', 'مدى', 'money'], ['apple', 'Apple Pay', 'mobile'], ['card', 'بطاقة ائتمانية', 'money']];
+    ui.odPay = ui.odPay || od.method || 'mada'; ui.odDl = ui.odDl || od.deadlineH || 24;
+    const m = [['mada', 'مدى', 'money'], ['apple', 'Apple Pay', 'mobile'], ['card', 'بطاقة ائتمانية', 'money']], tot = fmt2(od.v + feeOf(od));
     openSheet(`<h3>الدفع الآمن</h3><p class="sub">🧪 محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.</p>
-      <div class="specs od-sum"><div class="spec"><span>${esc(od.title)}</span><b class="num">${fmt(od.v)} ر.س</b></div><div class="spec"><span>رسوم سوق</span><b class="num">0 ر.س</b></div><div class="spec tot"><span>الإجمالي</span><b class="num">${fmt(od.v + (od.fee || 0))} ر.س</b></div></div>
+      <div class="specs od-sum"><div class="spec"><span>${esc(od.title)}</span><b class="num">${fmt(od.v)} ر.س</b></div><div class="spec"><span class="od-fee">رسوم بوابة الدفع <button type="button" class="od-i" data-action="od-fee-info" data-from="pay" aria-label="تفاصيل رسوم بوابة الدفع">!</button></span><b><span class="num">${fmt2(feeOf(od))}</span> ر.س · غير مستردة</b></div><div class="spec tot"><span>الإجمالي</span><b class="num">${tot} ر.س</b></div></div>
+      <p class="ps-lab">مهلة التسليم</p>
+      <div class="od-dls">${DL.map(([h, t]) => `<button type="button" class="od-dl ${ui.odDl === h ? 'on' : ''}" data-action="od-dl" data-v="${h}">${t}</button>`).join('')}</div>
+      <p class="f-note od-dl-note">إذا ما تم التسليم خلال المهلة، ينلغي الطلب تلقائياً ويرجع لك المبلغ. بينكم شحن؟ اختر مهلة أطول.</p>
       <p class="ps-lab">طريقة الدفع</p>
       <div class="od-methods">${m.map(([k, t, e]) => `<button type="button" class="od-m ${ui.odPay === k ? 'on' : ''}" data-action="od-m" data-v="${k}"><span>${icon(e, 'sm')}</span><b>${t}</b></button>`).join('')}</div>
-      <p class="f-note">${icon('shield', 'xs')} المبلغ ينحجز عند سوق، وما يوصل البائع لين تأكد الاستلام.</p>
-      <button class="btn lime block big" data-action="od-pay-go" id="odPayGo">ادفع ${fmt(od.v + (od.fee || 0))} ر.س (محاكاة)</button>`);
+      <button class="btn lime block big" data-action="od-pay-go" id="odPayGo">ادفع ${tot} ر.س (محاكاة)</button>`);
   };
   ACTIONS['od-m'] = d => { ui.odPay = d.v; $$('#sheet-root .od-m').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); haptic(4); };
+  ACTIONS['od-dl'] = d => { ui.odDl = +d.v; $$('#sheet-root .od-dl').forEach(b => b.classList.toggle('on', +b.dataset.v === ui.odDl)); haptic(4); };
+  ACTIONS['od-fee-info'] = d => openSheet(`<h3>رسوم بوابة الدفع</h3>
+    <p class="sub">رسوم <b class="num">1.5%</b> تروح لشركة الدفع مقابل معالجة العملية، ويدفعها المشتري مع المبلغ.</p>
+    <p class="od-warn">${icon('info', 'xs')} هذي الرسوم <b>غير مستردة في كل الأحوال</b>، حتى لو انلغى الطلب أو رجع لك المبلغ.</p>
+    <div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>نصائح الأمان</b></div><ul><li>ادفع من داخل التطبيق بس، ولا تحوّل لأي حساب</li><li>لا تعطي كود التسليم إلا بعد ما تعاين السلعة</li><li>اختر مهلة تسليم تكفي للشحن إذا بينكم شحن</li></ul></div>
+    <button class="btn block big" data-action="${d.from === 'pay' ? 'od-pay' : 'close-sheet'}" style="margin-top:12px">${d.from === 'pay' ? 'رجوع للدفع' : 'فهمت'}</button>`);
   ACTIONS['od-pay-go'] = () => {
     const o = curOrder(), od = o && orders()[o.data.id], b = $('#odPayGo'); if (!od || !b || b.disabled) return;
     b.disabled = true; b.innerHTML = '<span class="od-spin"></span> جاري الدفع…';
     setTimeout(() => {
       closeSheet(true);
-      od.method = ui.odPay; od.step = 2; addLog(od, `دفع المشتري ${fmt(od.v)} ر.س (${{ mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة' }[od.method]}) — المبلغ محجوز عند سوق`); save(); haptic(14);
-      rerender(); toast(od.demo ? '🔒 تم الدفع — بدّل لـ «أنا البائع» وسلّم السلعة' : '🔒 تم الدفع والمبلغ محجوز عند سوق');
+      od.method = ui.odPay; od.fee = feeOf(od); od.deadlineH = ui.odDl || 24; od.deadline = Date.now() + od.deadlineH * HRS; od.warned = false;
+      od.code = String(1000 + Math.floor(Math.random() * 9000)); od.step = 2;
+      addLog(od, `دفع المشتري ${fmt2(od.v + od.fee)} ر.س (${{ mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة' }[od.method]}) — المبلغ محجوز عند سوق، ومهلة التسليم ${dlName(od.deadlineH)}`); save(); haptic(14);
+      ui.odPay = null; ui.odDl = null;
+      rerender(); toast(od.demo ? '🔒 تم الدفع — عندك كود التسليم، بدّل لـ «أنا البائع» واكتبه' : '🔒 تم الدفع والمبلغ محجوز عند سوق');
     }, 1300);
   };
+
+  /* Batch 11: counter offer, a higher bid after a refusal, the delivery code, share, the delivery deadline */
+  EXTRA_FORMS['od-counter'] = f => {
+    const o = curOrder(), od = o && orders()[o.data.id], v = Math.round(+f.v.value); if (!od) return;
+    if (!(v > od.v)) { f.v.focus(); return toast(`العرض لازم يكون أعلى من السوم ${fmt(od.v)} ر.س`); }
+    closeSheet(true); od.counter = v; addLog(od, `البائع قدّم عرض مضاد ${fmt(v)} ر.س`);
+    notify('💬', `${od.demo ? '🧪 ' : ''}البائع رد على سومك في «${od.title}» بعرض ${fmt(v)} ر.س`, od.lid); save(); haptic(10); rerender();
+    toast(od.demo ? '💬 أرسلت العرض — بدّل لـ «أنا المشتري» ورد عليه' : '💬 أرسلنا عرضك للمشتري');
+  };
+  EXTRA_FORMS['od-rebid'] = f => {
+    const o = curOrder(), od = o && orders()[o.data.id], v = Math.round(+f.v.value); if (!od) return;
+    if (!(v > od.v)) { f.v.focus(); return toast(`لازم يكون أعلى من سومك السابق ${fmt(od.v)} ر.س`); }
+    closeSheet(true); const old = od.v;
+    Object.assign(od, { prevV: old, v, status: undefined, counter: undefined, step: 0 }); addLog(od, `المشتري جدّد سومه بـ ${fmt(v)} ر.س`);
+    // the new bid shows in «السوم» above the comments of the ad (the struck-through old one beside it)
+    if (od.lid && findL(od.lid)) { const t = Date.now(); (S.bids ||= {})[od.lid] = { v, t, exp: t + DAY, renewed: true, prev: old, title: od.title }; stack.filter(x => x.type === 'details').forEach(x => OVR.details.render(x)); }
+    save(); haptic(10); rerender(); toast(od.demo ? '🤝 جدّدت سومك — بدّل لـ «أنا البائع» ورد عليه' : '🤝 جدّدنا سومك');
+  };
+  EXTRA_FORMS['od-code'] = f => {
+    const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
+    const c = String(f.c.value).replace(/[^\d]/g, '');
+    if (c !== od.code) { f.c.select?.(); haptic(20); return toast('الكود غير صحيح — تأكد منه مع المشتري'); }
+    Object.assign(od, { step: 4, status: 'done' }); addLog(od, 'البائع أدخل كود التسليم — تحوّل المبلغ للبائع'); save(); haptic(16); rerender();
+    openSheet(`<div class="sold-sh"><div class="sold-hero">🎉</div><h3>مبروك البيع!</h3><p class="sub">تحوّل لك <b class="num">${fmt(od.v)}</b> ر.س${od.demo ? ' (محاكاة)' : ''}. الله يبارك لك فيه.</p>
+      ${typeof commBoxHTML === 'function' ? commBoxHTML(od.v) : ''}
+      <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`);
+  };
+  ACTIONS['od-share'] = () => {
+    const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
+    const [, title] = stateOf(od), l = od.lid && findL(od.lid);
+    const url = l && typeof listingUrl === 'function' ? listingUrl(l) : `${location.origin}${location.pathname}`;
+    const text = `${title.replace(/<[^>]+>/g, '')} — «${od.title}» عبر الدفع الآمن في سوق`;
+    if (typeof souqShareSheet === 'function') return souqShareSheet({ head: 'مشاركة خطوة الطلب', title: od.title, text, url });
+    navigator.share?.({ title: od.title, text, url }).catch(() => { });
+  };
+  // the deadline: a live countdown, a reminder to the seller 5 hours before, an automatic cancel when it ends
+  setInterval(() => {
+    $$('.od-cd[data-dl]').forEach(e => { const ms = +e.dataset.dl - Date.now(); e.textContent = leftTxt(ms); e.closest('.od-clock')?.classList.toggle('soon', ms < WARN); });
+    let changed = false;
+    Object.values(orders()).forEach(od => {
+      if (od.status || od.step !== 2 || !od.deadline) return;
+      const ms = od.deadline - Date.now();
+      if (ms <= 0) { od.status = 'expired'; addLog(od, 'انتهت مهلة التسليم — انلغى الطلب ورجع المبلغ للمشتري'); notify('⌛', `انتهت مهلة تسليم «${od.title}» — انلغى الطلب ورجع المبلغ للمشتري`, od.lid); changed = true; }
+      else if (ms < WARN && !od.warned) { od.warned = true; notify('⏰', `باقي أقل من 5 ساعات على مهلة تسليم «${od.title}». سلّم السلعة قبلها وإلا ينلغي الطلب`, od.lid); changed = true; }
+    });
+    if (changed) { save(); rerender(); }
+  }, 1000);
 
   /* 4) entry points: «حسابي» (demo + list), «سوماتي» lists the orders */
   if (typeof profileMenuHTML === 'function') {
@@ -4082,7 +4202,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (body) {
       body.querySelectorAll('.mb-row').forEach(row => { const b = row.querySelector('.mb-main'), id = b && +b.dataset.id; if (S.buyReqs?.[id] && row.querySelector('.bid-st.buy') && !row.querySelector('[data-action="buy-cancel"]')) row.insertAdjacentHTML('beforeend', `<div class="bid-acts"><button class="btn sm mb-x" data-action="buy-cancel" data-id="${id}">${icon('x', 'xs')} إلغاء طلب الشراء</button></div>`); });
       if (ods.length) $('h3', body).insertAdjacentHTML('afterend', `<p class="ps-lab">صفقاتي</p><div class="mb-list od-list">${ods.map(od => {
-        const st = od.status === 'done' ? 'تمت' : od.status === 'dispute' ? 'فيه بلاغ' : od.status === 'cancelled' ? 'ملغي' : od.status === 'rejected' ? 'مرفوض' : od.status === 'refunded' ? 'مسترجع' : ['بانتظار القبول', 'بانتظار الدفع', 'المبلغ محجوز', 'بانتظار الاستلام', 'تمت'][od.step];
+        const st = od.status === 'done' ? 'تمت' : od.status === 'dispute' ? 'فيه بلاغ' : od.status === 'cancelled' ? 'ملغي' : od.status === 'rejected' ? 'مرفوض' : od.status === 'refunded' ? 'مسترجع' : od.status === 'expired' ? 'انتهت المهلة' : od.counter ? 'عرض مضاد' : ['بانتظار القبول', 'بانتظار الدفع', 'المبلغ محجوز', 'بانتظار الاستلام', 'تمت'][od.step];
         const canX = !od.status && od.step <= 1 && role(od) === 'buyer';
         return `<div class="mb-row"><button class="mb-main" data-action="order-open" data-id="${od.id}"><span class="mb-ph">${od.emoji || '📦'}</span><span class="mb-b"><b>${esc(od.title)}</b><span>${od.demo ? '🧪 ' : ''}${od.kind === 'bid' ? 'سوم مقبول' : 'شراء مباشر'} · <i class="bid-st live">${st}</i></span></span><span class="mb-v num"><b>${fmt(od.v)}</b><small>ر.س</small></span></button>${canX ? `<div class="bid-acts"><button class="btn sm lime" data-action="order-open" data-id="${od.id}">${od.step === 1 ? 'ادفع بأمان' : 'صفحة الطلب'}</button><button class="btn sm mb-x" data-action="od-x" data-id="${od.id}">${icon('x', 'xs')} إلغاء الطلب</button></div>` : ''}</div>`;
       }).join('')}</div><p class="ps-lab">السوم وطلبات الشراء</p>`);
@@ -4173,3 +4293,198 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return _reqNew(f);
   };
 }, 820));
+
+/* =========================================================
+   Batch 11 — the commission calculator comes back (one component for «تم البيع» and for the delivery code),
+   «بعته خارج التطبيق» with a check above it, and the sold archive gets a clear visibility button and «تحرير»
+   to delete several sold ads at once.
+   Souq's 1% is on the item's FULL price: a deposit (عربون) is never the base, and never charged twice.
+   ========================================================= */
+function commBoxHTML(v) {
+  const p = Math.max(0, Math.round(+v || 0));
+  return `<div class="comm-box" data-comm>
+    <h4>${icon('money', 'xs')} حاسبة العمولة</h4>
+    <p class="sub">عمولة سوق <b class="num">1%</b> من السعر الإجمالي للسلعة — أمانة مبنية على الثقة 🤍</p>
+    <label class="comm-l" for="commP">سعر البيع الإجمالي</label>
+    <div class="comm-in"><input class="input num" id="commP" type="number" inputmode="numeric" min="0" value="${p || ''}"><span>ر.س</span></div>
+    <p class="comm-dep">${icon('info', 'xs')} استلمت عربون بس؟ اكتب سعر السلعة كامل: العمولة 1% من السعر الإجمالي مرة وحدة، مو من العربون.</p>
+    <div class="comm-res"><span>عمولة سوق</span><b class="num" id="commV">${fmt(Math.ceil(p * 0.01))}</b><small>ر.س</small></div>
+    <button type="button" class="btn block" data-action="comm-copy">${icon('copy', 'xs')} نسخ مبلغ العمولة</button></div>`;
+}
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) the calculator: live result; on a sold ad the price is remembered */
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'commP' || !e.target.closest('[data-comm]')) return;
+    const p = Math.max(0, +e.target.value || 0), out = $('#commV'); if (out) out.textContent = fmt(Math.ceil(p * 0.01));
+    const lid = +e.target.closest('[data-comm]').dataset.lid, l = lid && findL(lid); if (l) { l.soldPrice = p || null; save(); }
+  });
+  ACTIONS['comm-copy'] = () => { const v = $('#commV')?.textContent || ''; navigator.clipboard?.writeText(v.replace(/[^\d]/g, '')).then(() => toast(`نسخنا مبلغ العمولة: ${v} ر.س`), () => toast(`العمولة: ${v} ر.س`)); };
+
+  /* 2) «تم البيع»: the congrats sheet + «بعته خارج التطبيق» (check) + the calculator under it.
+     Sold through the safe payment → the paid amount fills in; otherwise the ad's price. Always editable. */
+  if (typeof openRateBuyer === 'function') {
+    const _orb = openRateBuyer;
+    openRateBuyer = function (l) {
+      const r = _orb.apply(this, arguments);
+      const sh = $('#sheet-root .sold-sh'); if (!sh || !l || $('.comm-box', sh)) return r;
+      const out = $('[data-action="sold-outside"]', sh);
+      if (out) { const dot = $('.dot-r', out); if (dot) dot.outerHTML = ''; out.insertAdjacentHTML('beforeend', `<span class="ck" aria-hidden="true">${icon('check', 'xs')}</span>`); }
+      const paid = Object.values(S.orders || {}).find(o => o.lid === l.id && o.status === 'done');
+      ($('.act-list', sh) || $('.sub', sh)).insertAdjacentHTML('afterend', commBoxHTML(paid ? paid.v : (l.soldPrice || l.price)));
+      $('.comm-box', sh).dataset.lid = l.id;
+      return r;
+    };
+  }
+
+  /* 3) the sold archive: a clear button for who sees it (line icon, not an emoji) + «تحرير» to delete several at once */
+  const soldMine = () => S.listings.filter(l => l.mine && l.status === 'sold');
+  const _rp = renderProfile;
+  renderProfile = function () {
+    const x = _rp.apply(this, arguments);
+    if (ui.profileTab !== 'listings') return x;
+    const vb = $('[data-action="archive-vis"]', baseEl()); if (!vb) return x;
+    const priv = S.settings.archiveVis === 'private', sold = soldMine();
+    if (!sold.length) ui.archEdit = false;
+    const pick = ui.archPick || (ui.archPick = new Set());
+    vb.outerHTML = `<div class="arch-tools"><button class="arch-vis" data-action="archive-vis" aria-label="مين يشوف أرشيفك؟ ${priv ? 'أنا فقط' : 'ظاهر للعامة'}">${icon(priv ? 'eyeOff' : 'eye', 'xs')}<span>${priv ? 'أنا فقط' : 'ظاهر للعامة'}</span>${icon('chev', 'xs')}</button>
+      <button class="arch-ed ${ui.archEdit ? 'on' : ''}" data-action="arch-edit">${ui.archEdit ? 'تم' : 'تحرير'}</button></div>`;
+    if (ui.archEdit) {
+      $$('.mine', baseEl()).forEach(m => {
+        const top = $('.mine-top', m), id = +top?.dataset.id, l = findL(id); if (!l || !l.mine || l.status !== 'sold') return;
+        m.classList.add('arch-sel'); if (pick.has(id)) m.classList.add('on');
+        top.dataset.action = 'arch-pick';
+        top.insertAdjacentHTML('afterbegin', `<span class="arch-ck" role="checkbox" aria-checked="${pick.has(id)}" aria-label="تحديد ${esc(l.title)}">${icon('check', 'xs')}</span>`);
+      });
+      const all = sold.length && sold.every(l => pick.has(l.id));
+      baseEl().insertAdjacentHTML('beforeend', `<div class="arch-bar"><button class="btn" data-action="arch-all">${all ? 'إلغاء التحديد' : 'تحديد الكل'}</button><button class="btn danger grow" data-action="arch-del" ${pick.size ? '' : 'disabled'}>${icon('trash', 'xs')} حذف${pick.size ? ` (<span class="num">${pick.size}</span>)` : ''}</button></div>`);
+    }
+    return x;
+  };
+  Object.assign(ACTIONS, {
+    'arch-edit': () => { ui.archEdit = !ui.archEdit; ui.archPick = new Set(); haptic(5); renderTab(); },
+    'arch-pick': d => { const id = +d.id, p = ui.archPick || (ui.archPick = new Set()); if (p.has(id)) p.delete(id); else p.add(id); haptic(4); const b = baseEl(), y = b.scrollTop; renderTab(); b.scrollTop = y; },
+    'arch-all': () => { const s = soldMine(), p = ui.archPick || (ui.archPick = new Set()); const all = s.every(l => p.has(l.id)); ui.archPick = all ? new Set() : new Set(s.map(l => l.id)); haptic(5); const b = baseEl(), y = b.scrollTop; renderTab(); b.scrollTop = y; },
+    'arch-del': () => {
+      const ids = [...(ui.archPick || [])].filter(id => findL(id)?.status === 'sold'); if (!ids.length) return;
+      confirmSheet(`تحذف ${ids.length > 1 ? `<span class="num">${ids.length}</span> إعلانات مباعة` : 'الإعلان المباع'} نهائياً؟`, 'تنحذف مع صورها من حسابك، وما تقدر ترجعها.', 'احذف نهائياً', () => {
+        S.listings = S.listings.filter(l => !ids.includes(l.id)); ui.archPick = new Set(); ui.archEdit = false; save(); renderTab(); toast(ids.length > 1 ? `حذفنا ${ids.length} إعلانات من الأرشيف` : 'حذفنا الإعلان من الأرشيف');
+      });
+    },
+  });
+}, 840));
+
+/* =========================================================
+   Batch 12 — the compare page is where «رجوع» comes back to; a bid goes to the seller's chat while the buyer stays
+   on the ad; a «مطلوب» offer can be edited or withdrawn.
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) an ad opened from the compare page always opens on top of it, so «رجوع» lands back on the comparison */
+  const _open = ACTIONS.open;
+  ACTIONS.open = (d, el) => { if (stack.at(-1)?.type === 'cmp') { closeSheet(true); return push('details', { id: +d.id }); } return _open(d, el); };
+
+  /* 2) quiet chat: the message reaches the chat (and the cloud, when signed in) without leaving the current page */
+  const quietConvo = (lid, name) => { const _p = push; push = () => { }; try { return startChat(lid, name); } finally { push = _p; } };
+  const quietSend = (c, text) => { if (c && text) OVR.chat.send({ type: 'chat', data: { id: c.id }, el: document.createElement('div') }, text); };
+  const sentToast = (c, text) => setTimeout(() => toastUndo(text, () => push('chat', { id: c.id }), 'افتح المحادثة'), 60);
+
+  const _so = submitOffer;
+  submitOffer = function (id, v) {
+    let c = null; const _sc = startChat;
+    startChat = function (lid, n) { const _p = push; push = () => { }; try { c = _sc.call(this, lid, n); } finally { push = _p; } return c; };
+    let r; try { r = _so.apply(this, arguments); } finally { startChat = _sc; }
+    if (c) { quietSend(c, `أسوم بـ ${fmt(v)} ريال`); sentToast(c, '✅ وصل سومك للبائع'); }
+    return r;
+  };
+  // renewing / withdrawing a bid tells the seller the same way, without leaving the ad
+  const BIDS = () => (S.bids ||= {});
+  const repaintAds = () => stack.filter(o => o.type === 'details').forEach(o => { const y = $('.scroll', o.el)?.scrollTop || 0; OVR.details.render(o); const s = $('.scroll', o.el); if (s) s.scrollTop = y; });
+  const tellQuiet = (l, text, msg) => { const c = quietConvo(l.id); quietSend(c, text); if (c && msg) sentToast(c, msg); };
+  ACTIONS['bid-renew'] = d => {
+    const l = findL(d.id), b = l && BIDS()[l.id]; if (!b) return;
+    b.exp = Date.now() + 864e5; b.t = Date.now(); b.renewed = true; save(); haptic(8);
+    repaintAds(); tellQuiet(l, `أسوم بـ ${fmt(b.v)} ريال`, 'جددنا سومك 24 ساعة ✓');
+  };
+  ACTIONS['bid-x'] = d => {
+    const l = findL(d.id); if (!l || !BIDS()[l.id]) return;
+    confirmSheet('تسحب سومك؟', 'ينشال سومك من هالإعلان ونبلّغ البائع في المحادثة.', 'سحب السوم', () => {
+      delete BIDS()[l.id]; save(); haptic(8); repaintAds(); tellQuiet(l, 'سحبت سومي على الإعلان', 'سحبت سومك');
+    });
+  };
+
+  // the bids box: every action button the same width with its icon (2×2 when there are four)
+  const _dr12 = OVR.details.render;
+  OVR.details.render = function (o) {
+    const x = _dr12.apply(this, arguments);
+    $$('#dBids .bid-acts', o.el).forEach(a => {
+      const bs = $$(':scope > .btn', a); a.style.setProperty('--n', bs.length === 4 ? 2 : bs.length);
+      bs.forEach(b => { if (!$('svg', b) && b.dataset.action === 'bid-x') b.insertAdjacentHTML('afterbegin', icon('x', 'xs') + ' '); });
+      const wa = $('.bid-wa', a); if (wa) wa.innerHTML = `${icon('wa', 'xs')} واتساب`;
+    });
+    return x;
+  };
+
+  /* 3) «مطلوب»: my sent offer — edit it or withdraw it (the request page's button opens it) */
+  const myOffer = r => {
+    let best = null;
+    S.convos.forEach(c => (c.messages || []).forEach(m => { if (m.from === 'me' && m.req && String(m.req.id) === String(r.id) && !m.req.withdrawn && (!best || m.t > best.m.t)) best = { c, m }; }));
+    return best;
+  };
+  const repaintReq = () => stack.filter(o => o.type === 'wanted').forEach(o => OVR.wanted.render(o));
+  const W = OVR.wanted;
+  if (W?.render) {
+    const _wr = W.render;
+    W.render = function (o) {
+      const x = _wr.apply(this, arguments);
+      const r = reqById(o.data.id), b = r && !reqMine(r) && $('.rq-bar [data-action="req-offer"]', o.el), mo = b && myOffer(r);
+      if (mo) { b.dataset.action = 'req-my-offer'; b.innerHTML = `${icon('check', 'xs')} عرضك${mo.m.req.price ? ` <span class="num">${fmt(mo.m.req.price)}</span> ر.س` : ' مُرسل'} · تعديل`; }
+      return x;
+    };
+  }
+  Object.assign(ACTIONS, {
+    'req-my-offer': d => {
+      const r = reqById(d.id), mo = r && myOffer(r); if (!mo) return r && openReqOffer(r);
+      const q = mo.m.req, l = q.listingId && findL(q.listingId);
+      openSheet(`<h3>عرضك على «${esc(r.item)}»</h3><p class="sub">أرسلته ${timeAgo(mo.m.t)}${mo.m.edited ? ' · معدّل' : ''}</p>
+        <div class="specs od-sum">${q.price ? `<div class="spec"><span>سعرك</span><b class="num">${fmt(q.price)} ر.س</b></div>` : ''}
+          ${l ? `<div class="spec"><span>الإعلان المرفق</span><b>${esc(l.title)}</b></div>` : ''}
+          ${mo.m.text && mo.m.text !== `أقدر أوفره لك بـ ${fmt(q.price || 0)} ر.س` ? `<div class="spec ro-note"><span>رسالتك</span><b>${esc(mo.m.text)}</b></div>` : ''}</div>
+        <div class="f-actions"><button class="btn od-no" data-action="req-offer-x" data-id="${r.id}">إلغاء العرض</button><button class="btn lime grow" data-action="req-offer-edit" data-id="${r.id}">${icon('edit', 'xs')} تعديل العرض</button></div>
+        <button class="btn ghost block" data-action="req-offer-new" data-id="${r.id}" style="margin-top:8px">أرسل عرض ثاني</button>`);
+    },
+    'req-offer-new': d => { const r = reqById(d.id); if (r) { closeSheet(true); openReqOffer(r); } },
+    'req-offer-edit': d => {
+      const r = reqById(d.id), mo = r && myOffer(r); if (!mo) return;
+      closeSheet(true); openReqOffer(r);
+      const f = $('#sheet-root form[data-form="req-offer"]'); if (!f) return;
+      const q = mo.m.req; f.dataset.edit = mo.m.id;
+      f.price.value = q.price || '';
+      const auto = q.price ? `أقدر أوفره لك بـ ${fmt(q.price)} ر.س` : '';
+      f.note.value = mo.m.text && mo.m.text !== auto ? mo.m.text : '';
+      $$('input[name="lid"]', f).forEach(i => { i.checked = String(i.value) === String(q.listingId || ''); });
+      const h = $('#sheet-root h3'); if (h) h.textContent = 'عدّل عرضك';
+      const s = $('.btn.lime.block.big', f); if (s) s.textContent = 'حفظ التعديل';
+    },
+    'req-offer-x': d => {
+      const r = reqById(d.id), mo = r && myOffer(r); if (!mo) return;
+      confirmSheet('تلغي عرضك؟', 'ينشال عرضك ونبلّغ صاحب الطلب في المحادثة.', 'إلغاء العرض', () => {
+        mo.m.req.withdrawn = true;
+        if (!myOffer(r)) { r.sentBy = (r.sentBy || []).filter(n => n !== USER.name); r.offers = Math.max(0, (r.offers || 1) - 1); }
+        save(); haptic(8); quietSend(mo.c, `سحبت عرضي على طلبك «${r.item}»`); repaintReq(); toast('ألغيت عرضك');
+      });
+    },
+  });
+  const _ro = EXTRA_FORMS['req-offer'];
+  EXTRA_FORMS['req-offer'] = f => {
+    if (!f.dataset.edit) return _ro(f);
+    const r = reqById(f.dataset.id); if (!r) return;
+    let mo = null; S.convos.some(c => { const m = (c.messages || []).find(x => x.id === f.dataset.edit); if (m) mo = { c, m }; return !!m; }); if (!mo) return _ro(f);
+    const price = +f.price.value || 0, note = f.note.value.trim(), lid = +(f.lid?.value || 0) || null;
+    if (!price && !note && !lid) return toast('اكتب سعرك أو وصف بسيط');
+    const text = note || (price ? `أقدر أوفره لك بـ ${fmt(price)} ر.س` : '');
+    mo.m.req = { ...mo.m.req, price, listingId: lid };
+    // through the chat's own edit, which also updates the cloud copy when signed in
+    if (text !== mo.m.text) OVR.chat.send({ type: 'chat', data: { id: mo.c.id }, el: document.createElement('div'), editing: mo.m.id }, text);
+    else mo.m.edited = true;
+    save(); closeSheet(true); haptic(10); repaintReq(); toast('عدّلنا عرضك ✓');
+  };
+}, 860));

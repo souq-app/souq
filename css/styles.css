@@ -3559,3 +3559,64 @@ html[data-theme="light"] { --line: rgba(20, 22, 15, .10); --line2: rgba(20, 22, 
   .ov-details > .d-bar .btn.ic { flex-basis: 44px; width: 44px; }
   .ov-details > .d-bar .bem { display: none; }
 }
+
+/* ── Batch 11: order flow (refuse / counter / accept, gateway fee, deadline, delivery code), calculator, archive edit ── */
+.od-state .od-acts { flex-wrap: wrap; }
+.btn.od-no { color: #ff5a4a; border-color: rgba(255, 90, 74, .35); background: rgba(255, 90, 74, .08); }
+.od-clock { margin-top: 10px; display: flex; gap: 6px; justify-content: center; align-items: center; font-size: 13px; color: var(--text2); }
+.od-clock b { font-size: 15px; color: var(--text); }
+.od-clock.soon b { color: #ff9f0a; }
+.od-warn { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 159, 10, .1); color: var(--text); font-size: 12.5px; line-height: 1.6; display: flex; gap: 6px; align-items: flex-start; text-align: start; }
+.od-code { margin: 14px auto 0; padding: 12px 16px; max-width: 260px; border-radius: 16px; border: 1px dashed var(--lime-t); background: rgba(212, 245, 60, .08); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.od-code span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.od-code b { font-family: Inter, sans-serif; font-size: 30px; letter-spacing: 8px; color: var(--lime-t); }
+.od-code small { font-size: 11.5px; color: var(--text2); line-height: 1.5; }
+.od-codef { display: flex; gap: 8px; margin-top: 14px; }
+.od-codef .input { flex: 1; min-width: 0; text-align: center; font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+.od-codef .btn { flex: none; padding-inline: 18px; }
+.od-cx { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 12px; font-size: 13px; font-weight: 600; color: #ff5a4a; background: none; }
+.od-share { display: inline-flex; gap: 6px; align-items: center; margin-top: 12px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text2); background: var(--surface); }
+.od-fee { display: inline-flex; align-items: center; gap: 6px; }
+.od-i { position: relative; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 12px/1 Inter, sans-serif; color: #ff9f0a; background: rgba(255, 159, 10, .14); }
+.od-i::after { content: ''; position: absolute; inset: -12px; }
+.od-old { color: var(--muted); font-weight: 500; }
+.od-dls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.od-dl { min-height: 44px; border-radius: 12px; border: 1px solid var(--line2); background: var(--card2); font-size: 13px; font-weight: 600; color: var(--text); }
+.od-dl.on { border-color: var(--lime-t); background: rgba(212, 245, 60, .12); color: var(--lime-t); }
+.od-dl-note { margin: 8px 0 4px; }
+.od-trust { text-align: center; }
+.od-trust-ic { width: 48px; height: 48px; margin: 0 auto 6px; border-radius: 16px; display: grid; place-items: center; color: var(--lime-t); background: rgba(212, 245, 60, .12); }
+.od-trust .specs { text-align: start; }
+.comm-dep { margin: -2px 0 10px; font-size: 12px; color: var(--text2); line-height: 1.6; display: flex; gap: 6px; align-items: flex-start; }
+.sold-sh .act.pick .ck { margin-inline-start: auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line2); color: transparent; }
+.sold-sh .act.pick.on .ck { border-color: var(--lime); background: var(--lime); color: var(--lime-ink, #111); }
+.arch-tools { display: flex; gap: 6px; align-items: center; }
+.arch-vis, .arch-ed { display: inline-flex; gap: 5px; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; border: 1px solid var(--line2); background: var(--card); color: var(--text); position: relative; }
+.arch-vis::after, .arch-ed::after { content: ''; position: absolute; inset: -4px 0; }
+.arch-ed.on { background: var(--lime); border-color: var(--lime); color: var(--lime-ink, #111); }
+.mine.arch-sel .mine-top { position: relative; }
+.mine.arch-sel .mine-actions, .mine.arch-sel .del-mini { display: none; }
+.arch-ck { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line2); color: transparent; }
+.mine.arch-sel.on { border-color: var(--lime-t); }
+.mine.arch-sel.on .arch-ck { background: var(--lime); border-color: var(--lime); color: var(--lime-ink, #111); }
+.arch-bar { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-b) + 8px); z-index: 5; display: flex; gap: 8px; margin: 8px 18px 0; padding: 8px; border-radius: 18px; background: var(--card); border: 1px solid var(--line2); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+.arch-bar .btn { min-height: 44px; }
+.arch-bar .btn[disabled] { opacity: .45; }
+
+/* ── Batch 12: calmer bids box (equal buttons), compare title icon, WhatsApp app choice, my «مطلوب» offer ── */
+#dBids .bid { padding: 12px 14px; border-radius: 18px; background: var(--card2); border: 1px solid var(--line); margin-bottom: 10px; }
+#dBids .bid.me { box-shadow: none; border-color: color-mix(in srgb, var(--lime-t) 45%, transparent); background: color-mix(in srgb, var(--lime) 6%, var(--card2)); }
+#dBids .bid-rk { min-width: 0; padding: 2px 7px; border-radius: 999px; font-size: 11.5px; background: var(--surface); color: var(--muted); }
+#dBids .bid-b b { font-size: 14.5px; }
+#dBids .bid-v b { font-size: 18px; letter-spacing: -.2px; }
+#dBids .bid-acts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+#dBids .bid-acts .btn { height: 40px; padding: 0 6px; gap: 5px; justify-content: center; font-size: 12.5px; font-weight: 600; border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dBids .bid-acts .btn svg { flex: none; }
+#dBids .bid-acts .btn[data-action="bid-x"] { color: #ff5a4a; }
+.cp-h { display: flex; align-items: center; gap: 8px; }
+.cp-h svg { flex: none; color: var(--lime-t); }
+.cp-mode svg, .cmp-inline svg { vertical-align: -2px; color: var(--lime-t); }
+.wa-pick { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.wa-pick .btn { gap: 8px; }
+.wa-pick small { font-size: 11px; font-weight: 600; opacity: .7; }
+.spec.ro-note b { font-weight: 500; white-space: normal; text-align: start; max-width: 70%; line-height: 1.5; }
