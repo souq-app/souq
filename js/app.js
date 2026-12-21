@@ -1482,7 +1482,7 @@ function renderProfile() {
   if (t === 'listings') {
     body = act.length ? act.map(mineHTML).join('') : '<div class="empty"><div class="e">📦</div>ما عندك إعلانات نشطة.<br><button class="link" data-action="tab" data-tab="add">أضف إعلانك الأول</button></div>';
     if (sold.length) {
-      const vis = S.settings.archiveVis === 'private' ? '🔒 أنا فقط' : '👁️ ظاهر للعامة';
+      const vis = S.settings.archiveVis === 'private' ? 'أنا فقط' : 'ظاهر للعامة';
       body += `<div class="sec" style="margin-top:8px"><h2 style="font-size:15px">المؤرشفة (تم البيع) <span class="c">${sold.length}</span></h2><button class="more" data-action="archive-vis">${vis}</button></div>` + sold.map(mineHTML).join('');
     }
   } else if (t === 'radar') {

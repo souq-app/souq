@@ -1093,7 +1093,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const cmts = (l.comments || []).length, active = l.status === 'active';
     const stat = (ic, n, lb) => `<span class="ob-st">${ic} <b class="num">${fmt(n)}</b> ${lb}</span>`;
     const bar = `<div class="own-bar">
-      <div class="ob-stats">${stat('👁', l.views || 0, 'مشاهدة')}${stat('💬', cmts, 'تعليق')}${stat('📨', chats, 'محادثة')}</div>
+      <div class="ob-stats">${stat('💬', cmts, 'تعليق')}${stat('📨', chats, 'محادثة')}</div>
       ${active ? `<div class="ob-acts">
         <button class="btn" data-action="l-edit" data-id="${l.id}">${icon('edit', 'sm')} تعديل</button>
         ${isConfirmed(l) ? `<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين</button>` : `<button class="btn ok" data-action="confirm" data-id="${l.id}">لسّا موجود؟ ✓</button>`}
