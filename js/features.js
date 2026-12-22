@@ -318,7 +318,15 @@ function migrateV5(S) {
 /* =========================================================
    التعليقات: ترقيم، إعجاب، منشن ورد، وتعليق صوتي
    ========================================================= */
-const cmtSorted = l => { const a = l.comments.slice().sort((x, y) => x.t - y.t); return [...a.filter(c => c.pinned), ...a.filter(c => !c.pinned)]; };
+const cmtSorted = l => { const a = l.comments.slice().sort((x, y) => x.t - y.t); return threadCmts([...a.filter(c => c.pinned), ...a.filter(c => !c.pinned)]); };
+// phone look: a reply sits right under the comment it answers
+function threadCmts(a) {
+  if (typeof calmOn !== 'function' || !calmOn()) return a;
+  const at = new Map(a.map(c => [c.id, c])), kids = new Map(), top = [];
+  a.forEach(c => { const p = c.replyTo && at.get(c.replyTo.id); if (p && p !== c && p.t <= c.t) kids.set(p.id, [...(kids.get(p.id) || []), c]); else top.push(c); });
+  const out = [], put = c => { if (out.includes(c)) return; out.push(c); (kids.get(c.id) || []).forEach(put); };
+  top.forEach(put); a.forEach(put); return out;
+}
 const cmtNum = (l, id) => l.comments.slice().sort((a, b) => a.t - b.t).findIndex(c => c.id === id) + 1;
 function cmtPeople(l) {
   const names = [l.seller?.name, ...l.comments.map(c => c.by)].filter(n => n && n !== USER.name);
@@ -581,9 +589,8 @@ function rerenderKeep(o) {
 const convoOf = o => S.convos.find(x => x.id === o.data.id);
 const fmtMobile = p => String(p).replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2 $3');
 function personPhone(name, l) {
-  if (l && !l.mine && l.seller?.name === name) return { phone: l.seller.phone, hidden: l.showPhone === false };
-  const h = hashStr(name);
-  return { phone: '05' + String(10000000 + (h % 89999999)).padStart(8, '0'), hidden: false };
+  if (l && !l.mine && l.seller?.name === name) return { phone: NO_PHONE, hidden: l.showPhone === false };
+  return { phone: NO_PHONE, hidden: false };
 }
 // batch 1: accepting an offer (no payment): the seller accepts one offer at a time, and others can still make offers
 const offerOf = m => { const x = !m.deleted && typeof m.text === 'string' && m.text.match(/^أسوم بـ ([\d,]+) ريال$/); return x ? +x[1].replace(/,/g, '') : 0; };
@@ -642,7 +649,7 @@ function openCallSheet(name, l, convoId) {
       <a class="btn lime block" href="tel:${phone}" data-action="call-dial">${icon('phone', 'sm')} اتصال</a>
       <div class="call-row">
         <button class="btn" data-action="call-copy" data-v="${phone}">${icon('copy', 'sm')} نسخ الرقم</button>
-        <a class="btn wa-btn" href="https://wa.me/966${phone.slice(1)}" target="_blank" rel="noopener">${icon('wa', 'sm')} واتساب</a>
+        <a class="btn wa-btn" href="https://wa.me/${NO_WA}" target="_blank" rel="noopener">${icon('wa', 'sm')} واتساب</a>
       </div>`}
     <p class="hint call-safe">${icon('shield', 'xs')} لا تحوّل أي مبلغ قبل ما تعاين السلعة</p>
   </div>`);

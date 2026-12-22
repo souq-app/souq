@@ -438,6 +438,9 @@ function pop() {
 }
 function clearStack() { while (stack.length) { const o = stack.pop(); o.destroy?.(); o.el.remove(); } baseEl().classList.remove('behind'); updateChrome(); }
 // المشاهدات: مرة وحدة لكل جهاز لكل إعلان، والرقم يتحدث فوراً في كل مكان ظاهر
+/* Calls and WhatsApp reach nobody for now (owner's request): every ad, request and chat uses this dead number.
+   To go live with the real numbers: use l.seller.phone again where NO_PHONE is used. */
+const NO_PHONE = '0000000000', NO_WA = '966000000000';
 const paintViews = l => $$(`[data-views="${l.id}"]`).forEach(x => { x.textContent = l.views || 0; });
 function countView(l) {
   S.seenL = S.seenL || {};
@@ -450,7 +453,7 @@ function refreshVisible() {
   stack.forEach(o => OVR[o.type].refresh?.(o));
 }
 function updateChrome() {
-  $('.tabbar').classList.toggle('hide', stack.length > 0 || ui.barHidden);
+  $('.tabbar').classList.toggle('hide', stack.length > 0 || !!ui.barHidden);
 }
 
 function enableSwipeBack(o) {
@@ -1494,7 +1497,7 @@ function renderProfile() {
       (S.myRadars.length ? S.myRadars.map(r => {
         const n = active().filter(l => !l.mine && radarMatch(r, l)).length;
         return `<div class="radar-item"><span class="radar-ico">${icon('target')}</span>
-          <div class="radar-b" data-action="radar-view" data-id="${r.id}"><b>${esc(r.item)}</b><span class="num">حتى ${fmt(r.maxPrice)} ر.س · ${r.hood}</span><span class="match">${n ? `${n} إعلان مطابق الحين ←` : 'يراقب الإعلانات الجديدة…'}</span></div>
+          <div class="radar-b" data-action="radar-view" data-id="${r.id}"><b>${esc(r.item)}</b><span class="num">${r.maxPrice >= 9e9 ? 'أي سعر' : `حتى ${fmt(r.maxPrice)} ر.س`} · ${r.hood}</span><span class="match">${n ? `${n} إعلان مطابق الحين ←` : 'يراقب الإعلانات الجديدة…'}</span></div>
           <button class="del" data-action="radar-del" data-id="${r.id}" aria-label="حذف">${icon('trash', 'sm')}</button></div>`;
       }).join('') : '<div class="empty"><div class="e">🔔</div>ما عندك تنبيهات.<br>سوّ تنبيه وبنبلغك أول ما ينزل اللي تبيه.</div>');
   } else if (t === 'following') {
@@ -1588,7 +1591,7 @@ OVR.details = {
     const st = $('.scroll', o.el)?.scrollTop || 0;
     const slideIdx = o.slide || 0;
     const showPhone = l.showPhone !== false;
-    const waNum = '966' + (l.seller.phone || '').replace(/^0/, '');
+    const waNum = NO_WA;
     const waText = encodeURIComponent(`السلام عليكم، بخصوص إعلانك في تطبيق سوق: ${l.title} (${fmt(l.price)} ر.س)`);
     const photos = l.photos?.length ? l.photos : [null];
     const shown = o.allComments ? l.comments : l.comments.slice(0, 2);
@@ -1861,7 +1864,7 @@ OVR.search = {
       ${S.recent.length ? `<div class="sec"><h2 style="font-size:15px">عمليات البحث الأخيرة</h2><button class="more" data-action="clear-recent">مسح الكل</button></div>
       <div class="s-list">${S.recent.map(r => `<button class="s-item" data-action="results" data-q="${esc(r)}">${icon('clock', 'sm')}<span class="sb">${esc(r)}</span><span class="chev">${icon('chevL', 'sm')}</span></button>`).join('')}</div>` : ''}
       <div class="sec"><h2 style="font-size:15px">عمليات البحث المحفوظة</h2><button class="more" data-action="radar-open">+ جديد</button></div>
-      <div class="s-list">${S.myRadars.map(r => `<button class="s-item" data-action="radar-view" data-id="${r.id}"><span class="lime">${icon('bell', 'sm')}</span><span class="sb">${esc(r.item)}<small class="num">حتى ${fmt(r.maxPrice)} ر.س · تنبيه فوري</small></span><span class="chev">${icon('chevL', 'sm')}</span></button>`).join('') || '<div class="empty" style="padding:18px">احفظ بحثك ليصلك تنبيه أول ما ينزل إعلان مطابق</div>'}</div>
+      <div class="s-list">${S.myRadars.map(r => `<button class="s-item" data-action="radar-view" data-id="${r.id}"><span class="lime">${icon('bell', 'sm')}</span><span class="sb">${esc(r.item)}<small class="num">${r.maxPrice >= 9e9 ? 'أي سعر' : `حتى ${fmt(r.maxPrice)} ر.س`} · تنبيه فوري</small></span><span class="chev">${icon('chevL', 'sm')}</span></button>`).join('') || '<div class="empty" style="padding:18px">احفظ بحثك ليصلك تنبيه أول ما ينزل إعلان مطابق</div>'}</div>
       <div class="sec"><h2 style="font-size:15px">الأكثر بحثاً الآن</h2></div>
       <div class="chips" style="flex-wrap:wrap;-webkit-mask-image:none;mask-image:none">${TRENDING.map((t, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-action="results" data-q="${esc(t)}">${icon('trend')} ${esc(t)}</button>`).join('')}</div>`;
   },
@@ -2383,11 +2386,12 @@ const ACTIONS = {
   cat: d => {
     if (ui.cat === d.cat) return;
     ui.cat = d.cat; ui.brand = ui.model = ui.year = null; haptic(5);
-    const sl = $('.home-chips')?.scrollLeft || 0;
+    const phone = typeof calmOn === 'function' && calmOn(), sl = $('.home-chips')?.scrollLeft || 0;
     const grid = $('#homeGrid');
     if (grid) { grid.style.transition = 'opacity .15s'; grid.style.opacity = 0; }
     setTimeout(() => {
       ui.animate = true; renderHome(); ui.animate = false;
+      if (phone) return; // the phone keeps its own row in place (renderHomeV2)
       const row = $('.home-chips'), ch = row && $(`.chip[data-cat="${d.cat}"]`, row);
       if (!row) return; row.scrollLeft = sl;
       if (ch) { const r = row.getBoundingClientRect(), c = ch.getBoundingClientRect(); row.scrollBy({ left: (c.left + c.width / 2) - (r.left + r.width / 2), behavior: 'smooth' }); }
@@ -2540,7 +2544,7 @@ const ACTIONS = {
   'radar-del': d => { S.myRadars = S.myRadars.filter(r => r.id !== d.id); save(); renderProfile(); layoutSegs(baseEl()); toast('تم حذف التنبيه'); },
   'radar-view': d => {
     const r = S.myRadars.find(x => x.id === d.id);
-    push('results', { f: { q: r.item, cat: r.cat || null, hood: r.hood !== 'أي حي' ? r.hood : null, maxPrice: r.maxPrice, kws: (r.keywords || []).slice(), radius: 0, sort: 'deal' }, saved: true });
+    push('results', { f: { q: r.quick ? '' : r.item, cat: r.cat || null, brand: r.brand || null, model: r.model || null, year: r.year || null, hood: r.hood !== 'أي حي' ? r.hood : null, maxPrice: r.maxPrice >= 9e9 ? null : r.maxPrice, kws: (r.keywords || []).slice(), radius: 0, sort: 'deal' }, saved: true });
   },
   'radar-contact': d => {
     closeSheet(true);

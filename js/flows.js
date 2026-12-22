@@ -411,7 +411,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 /* ── تعليقات الطلبات: نفس أزرار تعليقات الإعلانات (لايك، رد، ترجمة، ⋯) ── */
 reqCommentsHTML = function (r, keep = '') {
-  const cs0 = [...(r.comments || [])].sort((a, b) => a.t - b.t), cs = [...cs0.filter(c => c.pinned), ...cs0.filter(c => !c.pinned)];
+  const cs0 = [...(r.comments || [])].sort((a, b) => a.t - b.t), cs = threadCmts([...cs0.filter(c => c.pinned), ...cs0.filter(c => !c.pinned)]);
   const body = c => esc(canSeePhone(r.mine, c) ? c.text : maskPhones(c.text)).split(PHONE_MASK).join('<span class="ph-mask">' + PHONE_MASK + '</span>');
   const trv = c => TR_STATE[c.id];
   return `<div class="d-sec" id="rqC"><h3>الأسئلة والتعليقات <span class="c num">${cs.length}</span></h3>

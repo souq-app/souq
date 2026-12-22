@@ -1458,14 +1458,16 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // one history step per open layer: pages, a sheet, the photo viewer, and the assistant screen (a tab with no tab-bar
   // button, opened from home) — so Safari's back swipe closes it instead of leaving the app
   const lbOpen = () => !!document.querySelector('#app > .lightbox.in');
-  const asOpen = () => ui.tab === 'assistant';
-  const want = () => stack.length + (sheetOn ? 1 : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0);
+  const asOpen = () => ui.tab === 'assistant' || (calmOn() && !!ui.tab && ui.tab !== 'home'); // on the phone, back from any tab leads home
+  const obOpen = () => { const el = document.getElementById('onboard'); return el && !el.classList.contains('out') && calmOn() ? Math.max(0, ob.step + 1) : 0; }; // start screens: one step each
+  const want = () => stack.length + (sheetOn ? 1 : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0) + obOpen();
   const closeTop = () => {
     const lb = document.querySelector('#app > .lightbox.in');
     if (lb) { lb.querySelector('[data-lb="close"]')?.click(); lb.remove(); return; }
     if (sheetOn) return closeSheet(true);
+    if (obOpen()) { if (ob.step > 0) { ob.step -= 1; obRender(); } else ACTIONS['ob-lang-back'](); return; }
     if (stack.length) return pop();
-    if (asOpen()) { if (ACTIONS['as-back']) ACTIONS['as-back'](); else setTab('home'); }
+    if (asOpen()) { if (ui.tab === 'assistant' && ACTIONS['as-back']) ACTIONS['as-back'](); else setTab('home'); }
   };
   // The browser's own history.state is the source of truth (a counter kept on the side drifted and left
   // a stale entry, so one back press did nothing). Duplicate entries converge: we keep stepping back until in step.
@@ -1577,7 +1579,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
       step(o, (dx > 0 ? 1 : -1) * (IS_EN ? -1 : 1)); // RTL: the next one comes from the left
     }, { passive: true });
-    if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => toast('💡 اسحب يمين أو يسار وتنتقل للي بعده'), 900); }
+    if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => { if (stack.at(-1)?.type === 'details') toast('💡 اسحب يمين أو يسار وتنتقل للي بعده'); }, 900); }
   }
   window.__souqSwipeStep = step;
 
@@ -1929,7 +1931,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const t = l.createdAt || l.postedAt, d = new Date(t);
       const date = d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
       const row = document.createElement('div'); row.className = 'spec spec-posted';
-      row.innerHTML = `<span>تاريخ النشر</span><b>${timeAgo(t)} <small>· ${date}</small></b>`;
+      row.innerHTML = calmOn() ? `<span>تاريخ النشر</span><b>${date}</b>` : `<span>تاريخ النشر</span><b>${timeAgo(t)} <small>· ${date}</small></b>`;
       const cat = [...specs.children].find(s => s.querySelector('span')?.textContent === 'الفئة');
       cat ? cat.after(row) : specs.append(row);
     }
@@ -2095,12 +2097,14 @@ window.fillFromTitle = function (d) {
    listings on an ad. Hidden once an alert for the same thing exists. Tapping opens the usual alert sheet, pre-filled. */
 window.radarLineHTML = (item, cat, txt) => {
   if (!item) return '';
+  if (calmOn()) return ''; // the phone has one small button instead (alertPill, Batch 15)
   const have = (S.myRadars || []).some(r => norm(r.item || '') === norm(item) && (!cat || !r.cat || r.cat === cat));
   if (have) return `<p class="radar-line on">${icon('check', 'xs')} عندك تنبيه على «${esc(item)}»</p>`;
   return `<button type="button" class="radar-line" data-action="radar-open" data-item="${esc(item)}" data-cat="${cat || ''}">🔔 <span>${txt || `نبّهني إذا نزل جديد في «${esc(item)}»`}</span>${icon('chev', 'xs')}</button>`;
 };
 window.homeRadarHTML = () => {
   if (!ui.cat || ui.cat === 'all') return '';
+  if (calmOn()) return alertPill({ cat: ui.cat, brand: ui.brand, model: ui.model, year: ui.year });
   const item = ui.model ? modelName(ui.cat, ui.brand, ui.model) : ui.brand ? brandName(ui.cat, ui.brand) : catById(ui.cat).name;
   return `<div class="radar-wrap">${radarLineHTML(item, ui.cat)}</div>`;
 };
@@ -2111,7 +2115,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const x = rr.apply(this, arguments);
     const f = o.data.f || {}; o.el.querySelector('.radar-wrap')?.remove();
     const item = f.q || (f.model ? modelName(f.cat, f.brand, f.model) : f.brand ? brandName(f.cat, f.brand) : f.cat ? catById(f.cat).name : '');
-    if (item) o.el.querySelector('#rChips')?.insertAdjacentHTML('afterend', `<div class="radar-wrap">${radarLineHTML(item, f.cat)}</div>`);
+    if (calmOn()) {
+      o.el.querySelector('.al-pill')?.remove();
+      if (item) (o.el.querySelector('.save-s') || o.el.querySelector('#rChips'))?.insertAdjacentHTML('afterend', alertPill({ cat: f.cat, brand: f.brand, model: f.model, year: f.year, q: f.q }));
+    } else if (item) o.el.querySelector('#rChips')?.insertAdjacentHTML('afterend', `<div class="radar-wrap">${radarLineHTML(item, f.cat)}</div>`);
     return x;
   };
   // ad page: under «إعلانات مشابهة قريبة»
@@ -2132,7 +2139,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (fav) { fav.classList.add('bar-ic'); inner.appendChild(fav); }
       if (sh) { sh.classList.add('bar-ic'); inner.appendChild(sh); }
     }
-    if (l && h && !o.el.querySelector('.radar-wrap')) {
+    if (l && h && calmOn()) { if (!o.el.querySelector('.al-pill')) { h.classList.add('al-h'); h.insertAdjacentHTML('beforeend', alertPill({ cat: l.cat, brand: l.brand, model: l.model })); } }
+    else if (l && h && !o.el.querySelector('.radar-wrap')) {
       const item = l.model ? modelName(l.cat, l.brand, l.model) : l.brand ? brandName(l.cat, l.brand) : catById(l.cat).name;
       h.closest('.d-sec').insertAdjacentHTML('beforebegin', `<div class="radar-wrap d">${radarLineHTML(item, l.cat, `نبّهني إذا نزل مثله («${esc(item)}»)`)}</div>`);
     }
@@ -2147,16 +2155,18 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const call = inner.querySelector('.ct-hidden[data-action="call"], .ct-hidden.ct-call'), wa = inner.querySelector('.ct-hidden.wa');
     const isReq = o.type === 'wanted', who = isReq ? 'صاحب الطلب' : 'البائع', about = isReq ? 'الطلب' : 'الإعلان'; // the request page uses this sheet too
     const row = (k, ico, t, sub) => `<button class="opt" data-action="contact-pick" data-k="${k}"><span class="e">${icon(ico)}</span><span><b>${t}</b><span>${sub}</span></span>${icon('chev', 'xs')}</button>`;
+    // phone: a way the other side switched off stays visible with the reason, so it never looks like a missing button
+    const off = (ico, t, sub) => calmOn() ? `<div class="opt c-off" aria-disabled="true"><span class="e">${icon(ico)}</span><span><b>${t}</b><span>${sub}</span></span></div>` : '';
     openSheet(`<div class="sh-head"><h3>تواصل مع ${who}</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
       <div class="add-pick">
         ${row('chat', 'chat', 'محادثة داخل سوق', 'الأكثر أماناً، ومحفوظة عندك')}
-        ${call ? row('call', 'phone', 'اتصال', `يتصل على رقم ${who}`) : ''}
+        ${call ? row('call', 'phone', 'اتصال', `يتصل على رقم ${who}`) : off('phone', 'اتصال', `${who} يفضّل المحادثة`)}
         ${wa ? (wa.tagName === 'A'
           // a real link the user taps (not a hidden one clicked by code): iPhone opens WhatsApp from a real tap only
           ? `<a class="opt" href="${esc(wa.href)}" target="_blank" rel="noopener" data-wa-pick><span class="e">${icon('wa')}</span><span><b>واتساب</b><span>يفتح واتساب برسالة جاهزة عن ${about}</span></span>${icon('chev', 'xs')}</a>`
-          : row('wa', 'wa', 'واتساب', `يفتح واتساب برسالة جاهزة عن ${about}`)) : ''}
+          : row('wa', 'wa', 'واتساب', `يفتح واتساب برسالة جاهزة عن ${about}`)) : off('wa', 'واتساب', `${who} يفضّل المحادثة`)}
       </div>
-      ${call || wa ? '' : `<p class="f-note">${who} اختار التواصل بالمحادثة بس</p>`}`, {
+      ${call || wa || calmOn() ? '' : `<p class="f-note">${who} اختار التواصل بالمحادثة بس</p>`}`, {
       onMount: sh => $('[data-wa-pick]', sh)?.addEventListener('click', () => setTimeout(() => closeSheet(true), 400)),
     });
   };
@@ -3124,6 +3134,19 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ['رسالة', '#34c759', icon('chat'), `sms:?&body=${mu}`],
       ['البريد', '#0a84ff', icon('mail'), `mailto:?subject=${encodeURIComponent(title)}&body=${mu}`],
     ];
+    // phone: the apps' own logos on their plain official colours
+    if (calmOn()) {
+      const logo = (d, vb = '0 0 24 24', x = '') => `<svg class="br" viewBox="${vb}" aria-hidden="true"><path fill="currentColor" d="${d}" ${x}/></svg>`;
+      const LOGO = [
+        ['#25d366', logo('M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z')],
+        ['#fffc00', logo('M12.206.793c.99 0 4.347.276 5.93 3.821.529 1.193.403 3.219.299 4.847l-.003.06c-.012.18-.022.345-.03.51.075.045.203.09.401.09.3-.016.659-.12 1.033-.301.165-.088.344-.104.464-.104.182 0 .359.029.509.09.45.149.734.479.734.838.015.449-.39.839-1.213 1.168-.089.029-.209.075-.344.119-.45.135-1.139.36-1.333.81-.09.224-.061.524.12.868l.015.015c.06.136 1.526 3.475 4.791 4.014.255.044.435.27.42.509 0 .075-.015.149-.045.225-.24.569-1.273.988-3.146 1.271-.059.091-.12.375-.164.57-.029.179-.074.36-.134.553-.076.271-.27.405-.555.405h-.03c-.135 0-.313-.031-.538-.074-.36-.075-.765-.135-1.273-.135-.3 0-.599.015-.913.074-.6.104-1.123.464-1.723.884-.853.599-1.826 1.288-3.294 1.288-.06 0-.119-.015-.18-.015h-.149c-1.468 0-2.427-.675-3.279-1.288-.599-.42-1.107-.779-1.707-.884-.314-.045-.629-.074-.928-.074-.54 0-.958.089-1.272.149-.211.043-.391.074-.54.074-.374 0-.523-.224-.583-.42-.061-.192-.09-.389-.135-.567-.046-.181-.105-.494-.166-.57-1.918-.222-2.95-.642-3.189-1.226-.031-.063-.052-.15-.055-.225-.015-.243.165-.465.42-.509 3.264-.54 4.73-3.879 4.791-4.02l.016-.029c.18-.345.224-.645.119-.869-.195-.434-.884-.658-1.332-.809-.121-.029-.24-.074-.346-.119-1.107-.435-1.257-.93-1.197-1.273.09-.479.674-.793 1.168-.793.146 0 .27.029.383.074.42.194.789.3 1.104.3.234 0 .384-.06.465-.105l-.046-.569c-.098-1.626-.225-3.651.307-4.837C7.392 1.077 10.739.807 11.727.807l.419-.015h.06z', '-1 -1 26 26', 'stroke="#1b1b1b" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke"')],
+        ['#26a5e4', logo('M5.5 11.74l11.57-4.46c.53-.2 1 .13.83.94l-1.97 9.28c-.15.66-.54.82-1.09.51l-3-2.21-1.44 1.39c-.16.16-.3.3-.61.3l.21-3.05 5.56-5.02c.25-.22-.05-.34-.37-.13L8.32 13.6l-2.96-.92c-.64-.2-.66-.64.14-.95z', '3.4 4.8 16.6 15')],
+        ['#000', logo('M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z', '-2 -2 28 28')],
+        ['#34c759', logo('M12 3.2c-5.4 0-9.8 3.6-9.8 8 0 2.7 1.6 5 4.1 6.5-.1 1-.6 2.1-1.5 3 1.800-.2 3.400-1 4.600-2 .8.2 1.700.3 2.600.3 5.400 0 9.800-3.500 9.800-7.900s-4.400-7.900-9.800-7.900z')],
+        ['#0a84ff', '<svg class="br" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.800" y="4.500" width="20.400" height="15" rx="3.200" fill="currentColor"/><path d="M3.400 6.800l7.300 6a2 2 0 0 0 2.600 0l7.300-6" fill="none" stroke="#2a93fb" stroke-width="1.600" stroke-linecap="round"/></svg>'],
+      ];
+      apps.forEach((a, i) => { a[1] = `${LOGO[i][0]};color:#fff`; a[2] = LOGO[i][1]; });
+    }
     openSheet(`<div class="sh-head"><h3>${head}</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
       ${prev}
       <div class="share-grid">
@@ -3676,7 +3699,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   function waHref(l, b) {
     const url = `${location.origin}${location.pathname}#l/${l.id}`;
     const text = `السلام عليكم، سومي على إعلانك «${l.title}» في سوق: ${fmt(b.v)} ريال 🤝\n${url}`;
-    const ph = l.showPhone !== false && l.seller?.phone ? '966' + String(l.seller.phone).replace(/^0/, '') : '';
+    const ph = NO_WA;
     return `https://wa.me/${ph}?text=${encodeURIComponent(text)}`;
   }
 
@@ -4630,3 +4653,570 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     latest().then(v => { if (v && v !== cur && !sessionStorage.getItem('souq.upd.' + v)) { asked = Date.now(); toastUndo('فيه تحديث جديد لسوق', () => update(v), 'حدّث'); } });
   });
 }, 880));
+
+/* =========================================================
+   Batch 14: the calm phone look (styles: «الشكل الهادي» at the end of styles.css). Phone only — the desktop layout
+   (html.desk) is left exactly as it is. Start screens, round section icons with a travelling ring, one tag spot on
+   the photo, icons that draw themselves, and the card photo growing into the ad.
+   ========================================================= */
+const bigText = () => document.documentElement.matches('[data-fs="lg"], [data-fs="xl"]');
+const calmOn = () => !document.documentElement.classList.contains('desk');
+const calmStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calmT = (ar, en) => (typeof LANG !== 'undefined' && LANG === 'en' ? en : ar);
+// first visit on a phone opens on the photo grid; whoever picked a view keeps it
+if (typeof S === 'object' && calmOn() && !S.settings.homeView) S.settings.homeView = 'grid';
+
+// two round arrows (still available) and the up/down pair (compare)
+if (!ICONS.sync) ICONS.sync = '<path d="M3 12a9 9 0 0 1 9-9 9.750 9.750 0 0 1 6.740 2.740L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.750 9.750 0 0 1-6.740-2.740L3 16"/><path d="M8 16H3v5"/>';
+if (calmOn()) {
+  // two arrows to the right that cross in the middle: one goes down, one goes up
+  ICONS.compare = '<path d="M3 7h3.200c1.300 0 2.500.6 3.300 1.700l4 6.600c.8 1.100 2 1.700 3.300 1.700H21"/><path d="M3 17h3.200c1.300 0 2.500-.6 3.300-1.700l4-6.600C14.300 7.600 15.500 7 16.800 7H21"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>';
+  // post it again: two arrows going round
+  ICONS.repost = '<path d="m17 2.500 3.500 3.500L17 9.500"/><path d="M3.500 11.500V10a4 4 0 0 1 4-4h13"/><path d="m7 21.500-3.500-3.500L7 14.500"/><path d="M20.500 12.500V14a4 4 0 0 1-4 4h-13"/>';
+  ICONS.logout = '<path d="M9.500 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h3.500"/><path d="M10 12h10.500M16.800 8.300l3.700 3.700-3.700 3.700"/>';
+  // the messages tab: two bubbles, one behind the other
+  ICONS.chats = '<path d="M6.500 3.800h6.500a3.500 3.500 0 0 1 3.500 3.500v2.900a3.500 3.500 0 0 1-3.500 3.500H9l-3.600 2.900v-3.100A3.500 3.500 0 0 1 3 10.200V7.300a3.500 3.500 0 0 1 3.500-3.500z"/><path d="M19.300 9.100A3.400 3.400 0 0 1 21 12v2.500a3.400 3.400 0 0 1-2.200 3.200v2.700l-3.200-2.500H12a3.400 3.400 0 0 1-2.700-1.300"/>';
+  ICONS.pushpin = '<path d="M9 3.500h6M10 3.500v5.700L7 13v1.500h10V13l-3-3.800V3.500M12 14.500v6"/>';
+  ICONS.bellOff = '<path d="M8.700 3.900A6 6 0 0 1 18 8.800c0 2.300.4 4 .9 5.200M6.200 7.400C6.100 14 3 16 3 16h13M10 20a2 2 0 0 0 4 0M3.500 3.500l17 17"/>';
+  ICONS.ban = '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>';
+  ICONS.dots = '<path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="3.400"/>';
+  // messages: a soft round bubble with three quiet dots
+  ICONS.chat = '<path d="M12 4.200c5 0 8.800 3.200 8.800 7.300s-3.800 7.300-8.800 7.300c-.9 0-1.800-.1-2.600-.3-1.200.9-2.700 1.400-4.300 1.500.6-.8 1-1.700 1.100-2.700-1.900-1.300-3-3.400-3-5.800 0-4.100 3.800-7.300 8.800-7.300z"/><path d="M8.600 11.600h.01M12 11.600h.01M15.400 11.600h.01" stroke-width="2.200"/>';
+}
+// «منذ 5 ساعات» → a clock and «5 ساعات»
+const whenIcon = (e, t = e.textContent.trim()) => { if (/^حُدّث/.test(t)) return; if (typeof LANG !== 'undefined' && LANG === 'en') t = T(t).replace(/ ago$/, ''); e.dataset.raw = ''; e.classList.add('c-when'); e.innerHTML = icon('clock', 'xs') + '<span>' + t.replace(/^منذ /, '') + '</span>'; };
+
+// the short time for narrow cards, counted from the real date: 5 د · 5 س · 3 أيام · 21 يوم · 3 شهور · 4 سنين
+const shortAgo = ts => {
+  const en = document.documentElement.lang === 'en', m = Math.max(1, Math.round((Date.now() - ts) / 6e4)), h = Math.round(m / 60), d = Math.round(h / 24), mo = Math.round(d / 30), y = Math.round(d / 365);
+  const n = (v, one, two, few, many) => v === 1 ? one : v === 2 ? two : `${v} ${v <= 10 ? few : many}`;
+  if (m < 60) return m <= 1 ? (en ? 'now' : 'الآن') : en ? m + 'm' : m + ' د';
+  if (h < 24) return en ? h + 'h' : h + ' س';
+  if (d < 30) return en ? d + 'd' : n(d, 'يوم', 'يومين', 'أيام', 'يوم');
+  if (d < 365) return en ? mo + 'mo' : n(mo, 'شهر', 'شهرين', 'شهور', 'شهر');
+  return en ? y + 'y' : n(y, 'سنة', 'سنتين', 'سنين', 'سنة');
+};
+const calmTag = (k, t) => `<span class="c-tag ${k}" data-raw>${t}</span>`;
+const CALM_TAGS = { hot: () => calmTag('hot', calmT('لقطة', 'Steal')), fair: () => calmTag('fair', calmT('سعر عادل', 'Fair price')), want: () => calmTag('want', calmT('مطلوب', 'Wanted')), today: () => calmTag('today', calmT('مطلوب اليوم', 'Needed today')) };
+
+// English: strings these screens were still showing in Arabic
+if (typeof EN_DICT !== 'undefined') {
+  Object.entries({
+    'إيميلك': 'Your email', 'أرسل لي رمز الدخول': 'Send me a login code', 'أرسل لي رابط الدخول': 'Send me a login link', 'أو أسهل لك': 'Or an easier way',
+    'الدخول بـ Google': 'Continue with Google', 'الدخول بـ Apple': 'Continue with Apple', 'الدخول بالواتساب': 'Continue with WhatsApp',
+    'سجّل في سوق — مجاناً': 'Join Souq — free', 'التصفح متاح للكل، لكن النشر والتعليق والمحادثة تحتاج تسجيل.': 'Anyone can browse. Posting, commenting and chatting need an account.',
+    'بدون كلمة مرور. نتحقق إن الإيميل أو الحساب لك عشان نحمي الكل من الحسابات الوهمية.': 'No password. We check that the email or account is yours, to protect everyone from fake accounts.',
+    'حتى': 'up to', 'نوع الإعلانات': 'Listing type', 'البيع فقط': 'For sale only', 'مطلوب فقط': 'Wanted only', 'سعر لقطة فقط 🔥': 'Steal prices only 🔥', 'سعر لقطة فقط': 'Steal prices only',
+    'ابحث في القائمة…': 'Search the list…', 'ترتيب': 'Sort', 'الأقل سعراً': 'Lowest price', 'موقع تقريبي': 'Approximate location',
+    'ما فيه سوم ظاهر لك على هالإعلان. كن أول من يسوم.': 'No offers visible to you on this listing. Be the first to make one.',
+    'السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. يوصل للبائع في المحادثة.': 'An offer stays for 24 hours, then you can renew or raise it. It reaches the seller in chat.',
+    'خلال أسبوع': 'Within a week', 'خلال شهر': 'Within a month', 'الموقع تقريبي لحماية خصوصية صاحب الطلب': "Approximate, to protect the requester's privacy",
+    'قابل صاحب الطلب في مكان عام وسلّم بعد المعاينة': 'Meet in a public place and hand over after inspection', 'لا تحوّل أو تستلم عربون قبل ما تتفقون': "Don't send or take a deposit before you agree", 'الإبلاغ عن الطلب': 'Report this request',
+    'وش يشوف الناس من موقعك؟': 'What do people see of your location?', '🏘️ الحي بس': '🏘️ District only', 'موقع تقريبي، الأنسب لأغلب الناس': 'Approximate, best for most people', '🏪 الموقع الدقيق': '🏪 Exact location', 'للمعارض والمحلات': 'For showrooms and shops',
+    'يظهر للناس اسم الحي وموقع تقريبي بس، مو موقعك بالضبط': 'People see the district and an approximate spot, never your exact location',
+  }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
+  EN_RULES.push([/^نبّهني إذا نزل (?:جديد في|مثله) [«(]+(.+?)[»)]+$/, m => `Notify me about new “${T(m[1])}”`]);
+  EN_RULES.push([/^(عادي|كبير جداً|كبير) — كبّره عشان تقرأ براحة$/, m => `${T(m[1])} — make it bigger for easy reading`]);
+  EN_RULES.push([/^(.+?) - (.+?) ·$/, m => `${T(m[1])} - ${T(m[2])} ·`]);
+  EN_RULES.push([/^يبقى طلبك ظاهر (أسبوع|شهر)\. /, m => `Your request stays visible for a ${m[1] === 'شهر' ? 'month' : 'week'}. Then it leaves “Wanted” but stays in “My requests”, where you can bring it back.`]);
+}
+
+/* start screens (wrapped now, before the first paint) */
+if (typeof obRender === 'function' && typeof ob === 'object') {
+  const _obC = obRender;
+  const shot = (cat, q) => S.listings.find(l => l.cat === cat && l.photos?.[0] && l.title.includes(q)) || S.listings.find(l => l.cat === cat && l.photos?.[0]);
+  const mini = (cat, q, tag, name, price, css) => `<div class="ob-m" style="${css}"><div class="shot">${icon(CAT_ICON[cat])}${shot(cat, q) ? `<img src="${esc(shot(cat, q).photos[0])}" alt="" onerror="this.remove()">` : ''}${CALM_TAGS[tag]()}</div><b>${name}</b><i>${price}</i></div>`;
+  const line = (ic, t, s, i) => `<div class="ob-r ${i ? '' : 'on'}" style="animation-delay:${i * .12}s"><span>${icon(ic)}</span><span>${t}<small>${s}</small></span></div>`;
+  const ART = [
+    () => mini('watches', 'ألترا', 'hot', calmT('ساعة أبل ألترا 2', 'Apple Watch Ultra 2'), '2,400', 'width:158px;right:2px;top:0')
+      + mini('phones', '15 برو', 'fair', calmT('آيفون 15 برو', 'iPhone 15 Pro'), '3,900', 'width:148px;left:2px;top:46px;animation-delay:.14s')
+      + `<div class="ob-pill" style="right:20px;bottom:0">${icon('pin')} ${calmT('يبعد عنك 0.7 كم', '0.7 km away')}</div>`,
+    () => `<div class="ob-micr">${icon('mic')}</div><div class="ob-wave">${Array.from({ length: 19 }, (_, i) => `<u style="animation-delay:${-(i * 137 % 900)}ms"></u>`).join('')}</div>`
+      + line('sofa', calmT('كنب مودرن 7 مقاعد', 'Modern 7-seat sofa'), calmT('العقيق · 2,000 ريال', 'Al Aqiq · SAR 2,000'), 1)
+      + `<div class="ob-pill" style="position:relative;width:max-content;margin:0 auto">${icon('spark')} ${calmT('انكتب إعلانك', 'Your ad is written')}</div>`,
+    () => line('shield', calmT('تقدر تخفي رقمك', 'You can hide your number'), calmT('وتتواصل بالمحادثة بس', 'and use in-app chat only'), 0)
+      + line('money', calmT('السعر العادل', 'Fair price'), calmT('نقارنه لك بأسعار السوق', 'compared with the market for you'), 1)
+      + line('star', calmT('بائعين مقيّمين', 'Rated sellers'), calmT('تقييمات من صفقات موثّقة', 'reviews from verified deals'), 2),
+  ];
+  // the sections of the app, floating around the logo: [icon, size, x, y, delay, speed]
+  const BUBBLES = [['car', 54, 9, 16, .15, 2.6], ['mobile', 46, 70, 4, .25, 3.1], ['sofa', 58, 80, 42, .35, 2.8], ['watch', 44, 4, 56, .3, 3.3], ['gamepad', 48, 20, 80, .42, 2.5], ['laptop', 46, 70, 80, .5, 3]];
+  const stage = () => `<div class="ob-stage" aria-hidden="true">${BUBBLES.map(([ic, s, x, y, d, t]) => `<span class="bb" style="--s:${s}px;--x:${x}%;--y:${y}%;--d:${d}s;--t:${t}s"><i>${icon(ic)}</i></span>`).join('')}<span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span></div>`;
+  obRender = function () {
+    const r = _obC.apply(this, arguments), el = $('#onboard');
+    if (!el || !calmOn()) return r;
+    if (ob.step === -1) {
+      const mid = $('.ob-mid', el);
+      if (mid && !$('.ob-stage', mid)) mid.insertAdjacentHTML('afterbegin', `${stage()}<p class="ob-tag" data-raw>${calmT('سوق ذكي للمستعمل والجديد', 'The smart market for used and new')}</p>`);
+    } else if (ob.step < 3) {
+      const a = $('.ob-art', el); if (a) { a.classList.add('c'); a.dataset.raw = ''; a.innerHTML = ART[ob.step](); }
+    }
+    if (typeof navLater === 'function') navLater(); // the phone's back button walks these screens one by one
+    return r;
+  };
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const app = $('#app');
+  /* tags, round icons and the entrance, on whatever list was just drawn (runs before it is painted) */
+  const tagOf = c => {
+    if (c.dataset.action === 'req-open') return c.querySelector('.h2-inl') ? 'today' : c.querySelector('.kind-b') ? 'want' : '';
+    const l = findL(+c.dataset.id), b = l && l.status !== 'sold' && priceBadge(l);
+    return b && (b.cls === 'hot' || b.cls === 'fair') ? b.cls : '';
+  };
+  let ringFrom = null; // where the ring was before the section changed
+  const cats = row => {
+    row.dataset.c = '1';
+    row.querySelectorAll('.chip').forEach(c => {
+      const id = c.dataset.cat, k = CATS.find(x => x.id === id), name = id === 'all' ? calmT('الكل', 'All') : c.textContent.trim();
+      if (k?.grad) c.style.setProperty('--g', k.grad);
+      c.innerHTML = `<span class="c-ic">${icon(id === 'all' ? 'grid' : CAT_ICON[id])}</span><span${id === 'all' ? ' data-raw' : ''}>${name}</span>`;
+    });
+    const on = row.querySelector('.chip.on'); if (!on) return;
+    const ring = document.createElement('i'); ring.className = 'c-ring'; row.append(ring);
+    // the lime moves from the old section to the new one, under the names
+    const x = on.offsetLeft, w = on.offsetWidth, at = (l, k) => ({ transform: `translateX(${l}px)`, width: k + 'px' });
+    Object.assign(ring.style, at(x, w));
+    const from = ringFrom; ringFrom = { x, w };
+    if (!from || (from.x === x && from.w === w) || calmStill()) return;
+    ring.animate([at(from.x, from.w), at(x, w)], { duration: 340, easing: 'cubic-bezier(.32,.72,0,1)' });
+    draw(on.querySelector('.c-ic'));
+  };
+  // the icon's lines draw themselves
+  const draw = box => {
+    if (!box || calmStill()) return;
+    box.querySelectorAll('svg *').forEach(p => p.setAttribute('pathLength', '1'));
+    box.classList.remove('c-draw'); void box.offsetWidth; box.classList.add('c-draw');
+    clearTimeout(box._c); box._c = setTimeout(() => box.classList.remove('c-draw'), 620);
+  };
+  const dress = () => {
+    if (!calmOn()) return;
+    const row = $('#screen .h2-cats:not([data-c])'); if (row) cats(row);
+    const fresh = !!$('#screen .stagger') && !calmStill(); let k = 0;
+    $$('.h2-row:not([data-c]), .h2-card:not([data-c])', app).forEach(c => {
+      c.dataset.c = '1';
+      const t = tagOf(c), pr = c.querySelector('.h2-pr');
+      // every view reads the same: title, then price with its tag at the end, then seller · city with the time under the tag
+      if (t === 'hot' || t === 'fair') pr?.insertAdjacentHTML('beforeend', CALM_TAGS[t]());
+      else if (t) { c.insertAdjacentHTML('afterbegin', CALM_TAGS[t]()); c.firstElementChild.insertAdjacentHTML('afterbegin', icon('wanted', 'xs')); c.classList.add('c-want'); }
+      const w = c.querySelector('.h2-when'), at = c.querySelector('.h2-where'), by = c.querySelector('.h2-who, .h2-seller, .w2-mine'), old = [...c.querySelectorAll('.h2-meta')];
+      if (w && old.length) {
+        whenIcon(w); if (!c.closest('.h2-grid.big') && (bigText() || c.matches('.h2-card'))) { const x = w.querySelector('span'), it = c.dataset.action === 'req-open' ? reqById(c.dataset.id) : findL(+c.dataset.id), ts = it && (it.postedAt || it.createdAt); if (x && ts) x.textContent = shortAgo(ts); }
+        const m = document.createElement('div'); m.className = 'h2-meta c-line'; if (by && by.textContent.trim()) m.append(by); if (at) { m.append(at); if (at.textContent.trim().length > 7) m.classList.add('c-far'); } m.append(w); old[0].before(m); old.forEach(o => o.remove());
+      }
+      if (!c.querySelector('.media img')) c.classList.add('c-nop');
+      c.querySelector('h3')?.childNodes.forEach(n => { if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/ — /g, '\u00a0— ').replace(/ (?=\d{1,2}(?!\d| ?(?:ملم|جيجا|رام|مل|كيلو|قدم|ألف|شهور|GB|mm)))/g, '\u00a0').replace(/(\d) (?=ملم|جيجا|رام|مل|كيلو|قدم|ألف|شهور|GB|mm)/g, '$1\u00a0'); }); // a dash never opens a line, a number stays with its word
+      if (t || c.querySelector('.kind-b')) c.classList.add('c-tagged');
+      // only the first screenful rises in; the rest is simply there, so nothing can ever stay blank on a slow phone
+      if (fresh && k < 6 && c.closest('#homeGrid')) { c.style.setProperty('--d', k++ * 50 + 'ms'); c.classList.add('c-in'); }
+    });
+    // results, seller and similar ads: the same words on their own tag (its place and colour come from the styles)
+    $$('.card .media > .tag:is(.hot, .fair):not([data-raw])', app).forEach(t => { t.dataset.raw = ''; const cd = t.closest('.card'), p = cd.querySelector('.price'); if (p) { p.insertAdjacentHTML('beforeend', CALM_TAGS[t.matches('.hot') ? 'hot' : 'fair']()); t.remove(); } });
+    $$('.ov-details .d-photos:not([data-c])', app).forEach(p => {
+      p.dataset.c = '1';
+      const sec = p.closest('.d-sec'); if (!sec) return;
+      sec.classList.add('c-photo');
+    });
+  };
+  new MutationObserver(dress).observe(app, { childList: true, subtree: true }); dress();
+
+  /* bottom bar: the drop stretches more, the icon you land on draws itself, the page comes from that side */
+  setTimeout(() => {
+    paintInk = function () {
+      const el = $('.tab-ink'), sp = Math.min(Math.abs(ink.v) / 1900, .5), pr = 1 + ink.press * .08;
+      el.style.transform = `translateX(${ink.x.toFixed(2)}px) scale(${((1 + sp) * pr).toFixed(3)}, ${((1 - sp * .55) * pr).toFixed(3)})`;
+    };
+    const _st = setTab;
+    setTab = function (tab) {
+      const at = t => $(`.tabbar .tab[data-tab="${t}"]`), a = at(ui.tab), was = ui.tab;
+      const b = at(tab === 'wanted' ? 'home' : tab);
+      if (calmOn()) baseEl().style.setProperty('--sx', a && b && a !== b ? (b.offsetLeft < a.offsetLeft ? '-22px' : '22px') : '0px');
+      const r = _st.apply(this, arguments);
+      if (calmOn() && was && ui.tab !== was) draw($(`.tabbar .tab[data-tab="${ui.tab}"] .ti`));
+      return r;
+    };
+    // the «swipe» tip belongs to the ad: it goes away with it
+    const _uc = updateChrome;
+    updateChrome = function () {
+      const r = _uc.apply(this, arguments), t = $('#toast');
+      if (t && !stack.length && /اسحب يمين أو يسار|Swipe/.test(t.textContent)) t.classList.remove('show');
+      return r;
+    };
+  }, 900);
+});
+
+/* =========================================================
+   Batch 15 (phone only): one-tap alerts that follow the picked section, the calmer ad page, the photo that travels
+   to the ad and back, and one icon language instead of emoji (chats and people's own words keep theirs).
+   ========================================================= */
+
+/* ── «نبّهني»: one small button. It remembers exactly what is picked: a section, a maker, a model, a year or a search ── */
+const alertOf = f => {
+  const n = f.q || [f.model ? modelName(f.cat, f.brand, f.model) : f.brand ? brandName(f.cat, f.brand) : f.cat ? catById(f.cat).name : '', f.year || ''].filter(Boolean).join(' ');
+  return { item: n, cat: f.cat || '', brand: f.brand || '', model: f.model || '', year: +f.year || 0 };
+};
+const alertSaved = a => (S.myRadars || []).find(r => norm(r.item || '') === norm(a.item) && (r.cat || '') === a.cat && (r.brand || '') === a.brand && (r.model || '') === a.model && (+r.year || 0) === a.year);
+window.alertPill = f => {
+  const a = alertOf(f); if (!a.item) return '';
+  const on = !!alertSaved(a);
+  return `<button type="button" class="al-pill ${on ? 'on' : ''}" data-action="alert-quick" aria-pressed="${on}" aria-label="${calmT('نبّهني إذا نزل جديد في', 'Alert me about new listings in')} ${esc(a.item)}" data-item="${esc(a.item)}" data-cat="${a.cat}" data-brand="${a.brand}" data-model="${a.model}" data-year="${a.year || ''}" data-q="${f.q ? 1 : ''}" data-raw>${icon(on ? 'check' : 'bell', 'xs')}<b>${on ? calmT('بننبّهك', 'Alert on') : calmT('نبّهني', 'Alert me')}</b></button>`;
+};
+document.addEventListener('DOMContentLoaded', () => {
+  const paint = (d, on) => $$('.al-pill').forEach(b => {
+    if (b.dataset.item !== d.item || b.dataset.cat !== d.cat || b.dataset.year !== d.year) return;
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.innerHTML = `${icon(on ? 'check' : 'bell', 'xs')}<b>${on ? calmT('بننبّهك', 'Alert on') : calmT('نبّهني', 'Alert me')}</b>`;
+  });
+  ACTIONS['alert-quick'] = d => {
+    const a = { item: d.item, cat: d.cat, brand: d.brand, model: d.model, year: +d.year || 0 }, had = alertSaved(a);
+    if (had) {
+      S.myRadars = S.myRadars.filter(r => r !== had); save(); haptic(6); paint(d, false);
+      return toastUndo(calmT(`أوقفنا تنبيه «${d.item}»`, `Alert for “${d.item}” is off`), () => { S.myRadars.unshift(had); save(); paint(d, true); }, calmT('تراجع', 'Undo'));
+    }
+    if (typeof requireLogin === 'function' && requireLogin('عشان تفعّل تنبيه')) return;
+    S.myRadars.unshift({ id: 'r' + uid(), ...a, quick: !d.q, keywords: d.q ? keywords(d.item) : [], maxPrice: 9e9, hood: 'أي حي', createdAt: Date.now() });
+    save(); haptic(12); paint(d, true);
+    toast(calmT(`بننبّهك إذا نزل جديد في «${d.item}»`, `We'll alert you about new “${d.item}”`));
+  };
+  // an alert made for a maker, a model or a year accepts only that
+  const _rm = radarMatch;
+  radarMatch = function (r, l) {
+    if (r && l && ((r.brand && l.brand !== r.brand) || (r.model && l.model !== r.model) || (r.year && +l.year !== +r.year))) return false;
+    return _rm.apply(this, arguments);
+  };
+  /* saved alerts now really speak: a listing published after the alert was made, by someone else, that matches it */
+  const check = () => {
+    if (document.hidden || !(S.myRadars || []).length) return;
+    let hit = null, dirty = false;
+    S.myRadars.forEach(r => {
+      if (!r.from) { r.from = Date.now(); dirty = true; }
+      const got = r.got || (r.got = []);
+      active().forEach(l => {
+        if (l.mine || (l.createdAt || 0) <= r.from || got.includes(l.id) || !radarMatch(r, l)) return;
+        got.push(l.id); dirty = true;
+        if (S.notifications.some(n => n.alert && n.listingId === l.id)) return; // two alerts, one listing: say it once
+        S.notifications.unshift({ id: 'n' + uid(), icon: '🔔', alert: 1, text: `نزل جديد في «${r.item}»: ${l.title}`, t: Date.now(), read: false, listingId: l.id }); hit = r;
+      });
+    });
+    if (dirty) save();
+    if (hit) toast(`نزل جديد في «${hit.item}»`);
+  };
+  setTimeout(check, 3500); setInterval(check, 9000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(check, 1500); });
+});
+if (typeof EN_RULES !== 'undefined') {
+  EN_RULES.push([/^نزل جديد في «(.+?)»(?:: (.+))?$/, m => `New in “${T(m[1])}”${m[2] ? ': ' + T(m[2]) : ''}`]);
+  Object.entries({ 'الموقع': 'Location', 'كل المناطق': 'All regions', 'القريب منك': 'Near you', 'أي سعر': 'Any price', 'المشاهدات': 'Views', 'رقم الإعلان': 'Listing no.', 'إعلان': 'listings' }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
+  if (calmOn()) EN_DICT.set('الكل', 'All');
+  Object.entries({ 'سوماتي وطلبات الشراء': 'My offers & purchases', 'كل سوم أو طلب شراء قدّمته': 'Every offer or purchase request you made', 'كل سوم أو طلب شراء قدّمته من هالجوال.': 'Every offer or purchase request you made from this phone.', 'لسا ما قدّمت سوم ولا طلب شراء.': 'You haven’t made an offer or purchase request yet.', 'جرّب الدفع الآمن (محاكاة)': 'Try secure payment (demo)', 'جرّب الدفع الآمن': 'Try secure payment', 'شوف خطوات السوم المقبول والشراء المباشر كاملة': 'See every step of an accepted offer and a direct purchase', 'ظاهر للعامة': 'Visible to everyone', 'بدون كلمة مرور — نتحقق إن الإيميل أو الحساب لك.': 'No password. We just check that the email or account is yours.', 'بدخولك توافق على': 'By logging in you agree to the ', 'و': ' and ', 'اختر الحجم اللي يريحك — يتغيّر على طول': 'Pick a comfortable size. It changes right away', 'أهلاً بك في سوق': 'Welcome to Souq', 'سوم مقبول': 'Accepted offer', 'شراء مباشر': 'Direct purchase' }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
+  EN_RULES.push([/^المسافة منك \(من (.+)\)$/, m => `Distance from you (${T(m[1])})`]);
+  Object.entries({ 'عرض ثاني': 'New offer', 'قدّم عرضك': 'Make an offer', 'صاحب الطلب يفضّل المحادثة': 'The requester prefers chat', 'البائع يفضّل المحادثة': 'The seller prefers chat', 'مدة السوم': 'How long an offer lasts', 'كن أول من يسوم': 'Be the first to make an offer' }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const app = $('#app');
+
+  /* ── the ad page: price, title, one line, seller. What was said twice is gone, the small facts join «المعلومات» ── */
+  const tidyAd = head => {
+    head.dataset.c = '1';
+    const ov = head.closest('.ov-details'), specs = $('.specs', ov);
+    const o = stack.find(s => s.el === ov), l = o && findL(+o.data.id), b = l && l.status !== 'sold' && priceBadge(l), sub = $('.d-sub', head);
+    if (b && (b.cls === 'hot' || b.cls === 'fair')) {
+      $('.d-top', head)?.insertAdjacentHTML('beforeend', CALM_TAGS[b.cls]()); ov.classList.add('c-tagd');
+      Object.assign($('.d-top > .c-tag', head).dataset, { action: 'explain', k: b.cls });
+    }
+    // one line under the price: city · time · views, and «موجود للحين» at its end (district and distance are in «المعلومات»)
+    if (l && sub) {
+      const loc = $('[data-k^="loc"]', sub), when = [...sub.children].filter(e => e.matches('span') && /نُشر|حُدّث|منذ|ago|Posted/.test(e.textContent)), ok = $('.top-ok, .ok-dot', head);
+      if (loc) loc.textContent = lCity(l);
+      if (when.length) { when[0].textContent = wasBumped(l) ? `حُدّث ${timeAgo(l.postedAt)}` : timeAgo(l.createdAt || l.postedAt); when.slice(1).forEach(e => e.remove()); whenIcon(when[0]); }
+      if (ok) { sub.append(ok); ok.dataset.raw = ''; ok.innerHTML = `${icon('sync', 'xs')}<span>${document.documentElement.dataset.fs === 'xl' ? calmT('موجود', 'Available') : calmT('موجود للحين', 'Still available')}</span>`; }
+    }
+    // the seller's preference is said where it matters: in the «تواصل» sheet
+    $$('.d-note', head).forEach(n => { if (/يفضّل التواصل|prefers in-app/.test(n.textContent)) n.remove(); });
+    const rep = $('.seller-b > span', head); if (rep) rep.innerHTML = bigText() ? rep.innerHTML.replace(' · يرد عادة خلال ساعة', '') : rep.innerHTML.replace('يرد عادة خلال ساعة', 'يرد خلال ساعة').replace(/ · usually repl\w+[^<]*/i, bigText() ? '' : ' · replies in 1h');
+    if (specs) {
+      const row = (k, v) => { const e = document.createElement('div'); e.className = 'spec'; e.innerHTML = `<span>${k}</span><b></b>`; e.lastElementChild.append(v); specs.append(e); };
+      const ref = $('.d-ref', ov), nego = $('.d-price .exp', head);
+      const cell = t => [...specs.children].find(s => s.firstElementChild?.textContent.trim() === t)?.querySelector('b'), at = cell('الموقع') || cell('Location');
+      if (at) at.classList.add('c-loc');
+      if (l && at && document.documentElement.lang === 'en') at.insertAdjacentHTML('afterbegin', `<small class="num">${kmTxt(l)} km</small>`);
+      else if (l && at) at.innerHTML = `<small class="num">${kmTxt(l)} كم</small>${l.hood ? `<span>حي ${esc(window.__souqHoodName?.(l.hood) || l.hood)}</span>` : ''}`;
+      if (ref) { const w = ref.closest('.d-ref-h'); row('رقم الإعلان', ref); if (w) w.classList.add('c-gone'); }
+      // the riyal sign never drops to a line of its own
+      specs.querySelectorAll('.spec > b:not(.c-loc) > .num').forEach(n => { const s = n.nextElementSibling; if (!s || s.matches('.save, small')) return; const w = document.createElement('span'); w.className = 'c-amt'; n.before(w); w.append(n, ' ', s); });
+      if (nego) [...specs.children].forEach(s => { if (/^(التسعير|Pricing)$/.test(s.firstElementChild?.textContent)) s.remove(); });
+    }
+  };
+  // the request's main button: one short line, so it shares the row with «تواصل» like the ad's bar
+  const tidyReq = b => { b.dataset.c = '1'; const sent = /أرسلت/.test(b.textContent); b.innerHTML = `${icon('tag', 'sm')} ${sent ? 'عرض ثاني' : 'قدّم عرضك'}`; };
+  const dress = () => { if (calmOn()) { $$('.ov-details .d-head-body:not([data-c])', app).forEach(tidyAd); $$('.rq-bar2 > [data-action="req-offer"]:not([data-c])', app).forEach(tidyReq); $$('#dBids:not([data-c])', app).forEach(tidyBids); $$('.ov-wanted .d-sub.tidy:not([data-c])', app).forEach(tidyWhere); $$('input[name="c"][placeholder*="@"]', app).forEach(i => { i.placeholder = calmT('اكتب تعليق…', 'Write a comment…'); }); $$('.ov-wanted > .scroll:not([data-c])', app).forEach(barOf); $$('.wm-note:not([data-c])', app).forEach(noteOf); $$('button:not([data-pen])', app).forEach(penOf);
+    $$('.ov-chat .ohead h2 > span:not([data-c]), .ohead [data-action="seller"] h2 > span:not([data-c])', app).forEach(s => { s.dataset.c = '1'; s.textContent = s.textContent.replace(/ · (?:اضغط لعرض الملف|tap to view profile)$/, ''); });
+    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m), g1 = $('.me-g .set-card', m); if (late && g1) g1.append(late); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
+  // every «تعديل / تحرير» button carries the pen, wherever it is
+  const PEN = /^(?:تحرير|تعديل|عدّل|أعدّل|رفع \/ تعديل|Edit|Raise \/ edit)(?=\s|$)/;
+  function penOf(b) {
+    b.dataset.pen = '1'; const t = b.textContent.trim();
+    if (b.matches('.edit-btn, .set-row, .opt') || !(PEN.test(t) || b.matches('[data-op="edit"]'))) { if (b.matches('.arch-ed.on')) b.insertAdjacentHTML('afterbegin', icon('check', 'xs')); return; }
+    const s = b.querySelector('svg'); if (!s) return b.insertAdjacentHTML('afterbegin', icon('edit', 'xs'));
+    if (!s.innerHTML.includes('M4 20h4')) s.outerHTML = icon('edit', b.matches('.act') ? 'sm' : 'xs');
+  }
+  // «حسابي»: the options in cards by subject, one short line each, the value at the end of the line
+  const ME = [['my-bids', 'my-reviews', 'mod-open', 'pay-demo'], ['fs-quick', 'look', 'open-lang', 'go-settings'], ['help', 'problem-open', 'support-chat', 'my-reports'], ['safety-tips', 'terms', 'invite']];
+  function meOf(root) {
+    const out = $('.set-row[data-action="logout"]', root); if (!out) return;
+    const gs = $$(':scope > .set-group', root), at = document.createElement('div'); at.className = 'me-groups'; gs[0].before(at);
+    ME.forEach(ks => {
+      const g = document.createElement('div'); g.className = 'set-group me-g'; g.innerHTML = '<div class="set-card"></div>';
+      ks.forEach(k => { const r = $(k === 'look' ? '.look-row' : `.set-row[data-action="${k}"]`, root); if (r) g.firstChild.append(r); });
+      at.append(g);
+    });
+    const rest = gs.flatMap(g => $$('.set-row', g)).filter(r => r !== out); if (rest.length) at.lastChild.firstChild.append(...rest); // anything new stays reachable
+    out.className = 'me-out'; out.innerHTML = `${icon('logout', 'sm')}<b>${$('b', out).innerHTML}</b>`; at.append(out); gs.forEach(g => g.remove());
+    $$('.me-g .set-row', at).forEach(meRow);
+    const pay = $('.set-row[data-action="pay-demo"] .si', at); if (pay) pay.innerHTML = icon('money', 'sm'); // the shield is the control panel's
+    const pc = $('.p-complete', root);
+    if (pc) {
+      const h = $('.pc-h', pc), set = () => { pc.classList.toggle('open', !!ui.pcOpen); h.setAttribute('aria-expanded', !!ui.pcOpen); };
+      h.setAttribute('role', 'button'); h.tabIndex = 0; h.insertAdjacentHTML('beforeend', icon('chev', 'xs')); set();
+      h.onclick = () => { ui.pcOpen = !ui.pcOpen; haptic(4); set(); }; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
+    }
+    const st = $('.stats .stat span', root); if (st) st.textContent = calmT('نشطة', 'Active');
+  }
+  function meRow(r) {
+    r.dataset.me = '1'; const k = r.dataset.action, s = $('.sb > span', r); if (!s) return;
+    const t = s.textContent.trim(), v = k === 'fs-quick' ? t.split(' — ')[0] : k === 'open-lang' ? t.replace(/^\P{L}+/u, '') : k === 'my-reviews' ? (myReviews().length ? String(myRating()) : '') : k === 'mod-open' ? (r.matches('.hot') ? (t.match(/\d+/) || [''])[0] : '') : /^(my-bids|my-reports)$/.test(k) ? (t.match(/^\d+/) || [''])[0] : '';
+    let e = $('.me-v', r); if (!e) { e = document.createElement('span'); e.className = 'me-v'; const ch = $('.chev', r); if (ch) ch.before(e); else { r.append(e); r.insertAdjacentHTML('beforeend', `<span class="chev">${icon('chevL', 'xs')}</span>`); } }
+    if (e.textContent !== v) e.textContent = v; e.hidden = !v;
+  }
+  // a comment's «…»: its own small button; «رد» is already beside it, so the menu does not repeat it
+  function dotsOf(b) { b.dataset.c = '1'; b.innerHTML = icon('dots', 'sm'); }
+  // the messages: line icons in place of the emoji, for a deleted message and in the edit bar
+  function goneOf(n) { n.dataset.c = '1'; const t = [...n.childNodes].find(x => x.nodeType === 3 && x.nodeValue.includes('🚫')); if (!t) return; const [a, z] = t.nodeValue.split('🚫'), s = document.createElement('span'); s.className = 'c-gone-m'; s.innerHTML = icon('ban', 'xs'); s.append(z.trim()); t.replaceWith(a, s); }
+  function cvBar(b) { b.dataset.c = '1'; const k = b.dataset.op, on = /إلغاء|Un/.test(b.textContent), i = b.querySelector('i:not(.ic)'); if (i && (k === 'pin' || k === 'mute')) { const s = document.createElement('span'); s.className = 'cv-i'; s.innerHTML = icon(k === 'pin' ? 'pushpin' : on ? 'bell' : 'bellOff', 'sm'); i.replaceWith(s); } }
+  // every map: the privacy line is short enough to stay on one line
+  function noteOf(n) { n.dataset.c = '1'; n.dataset.raw = ''; n.innerHTML = `${icon('shield', 'xs')}<span>${calmT('المواقع تقريبية على مستوى الحي', 'Locations are approximate')}</span>`; }
+  // similar ads sit together in one light frame
+  function simBox(h) { h.dataset.c = '1'; const s = h.closest('.d-sec'), row = s?.nextElementSibling; if (!row?.matches('.hs')) return; const b = document.createElement('div'); b.className = 'c-sim'; s.before(b); b.append(s, row); }
+  // the 24-hour rule is one tap away instead of two lines on the page
+  if (typeof EXPLAIN === 'object') EXPLAIN.bid24 = ['مدة السوم', 'السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. يوصل للبائع في المحادثة.'];
+  function tidyBids(s) {
+    s.dataset.c = '1'; $('.bid-note', s)?.remove();
+    $('h3', s)?.insertAdjacentHTML('beforeend', `<button type="button" class="c-info c-ask" data-action="explain" data-k="bid24" aria-label="مدة السوم">${icon('info', 'xs')}</button>`);
+    const e = $('.bid-empty', s); if (e && /كن أول/.test(e.textContent)) e.textContent = 'كن أول من يسوم';
+  }
+  // same as the ad: the city under the price, district and distance in the info
+  function tidyWhere(s) {
+    const o = stack.find(x => x.el.contains(s)), r = o && reqById(o.data.id), [at, when] = s.children, b = o && $('.rq-loc b', o.el); if (!r || !when || !b) return;
+    s.dataset.c = '1';
+    const km = $('.num', at)?.textContent; at.textContent = reqCity(r); when.textContent = timeAgo(r.createdAt); whenIcon(when);
+    if (r.hoodName) { b.classList.add('c-loc'); b.innerHTML = `${km ? `<small class="num">${esc(km)}</small>` : ''}<span>حي ${esc(r.hoodName)}</span>`; }
+  }
+  // the request page's top bar stands out once the page moves, like the ad's
+  function barOf(s) { s.dataset.c = '1'; const h = s.parentElement.querySelector('.ohead'); s.addEventListener('scroll', () => h?.classList.toggle('solid', s.scrollTop > 8), { passive: true }); }
+  new MutationObserver(dress).observe(app, { childList: true, subtree: true }); dress();
+
+  /* ── the photo travels to the ad, and back to its card ──
+     Any touch, wheel, back or a page that moved under it ends the trip at once: the real photo is simply there. */
+  let trip = null;
+  const plain = () => !calmOn() || calmStill() || document.documentElement.matches('.no-anim, [data-fs="lg"], [data-fs="xl"]');
+  const whole = im => { // the ad shows the whole photo inside its frame: the rectangle the photo really covers
+    const r = im.getBoundingClientRect(), nw = im.naturalWidth || r.width, nh = im.naturalHeight || r.height, z = Math.min(r.width / nw, r.height / nh);
+    return { left: r.left + (r.width - nw * z) / 2, top: r.top + (r.height - nh * z) / 2, width: nw * z, height: nh * z };
+  };
+  const hide = im => { im.style.transition = 'none'; im.style.opacity = 0; };
+  const show = im => { im.style.opacity = ''; requestAnimationFrame(() => { im.style.transition = ''; }); };
+  const stop = () => trip?.end();
+  const fly = (src, a, ra, target, rectOf, rb, ms, under) => {
+    stop();
+    const f = document.createElement('img'), px = o => ({ left: o.left + 'px', top: o.top + 'px', width: o.width + 'px', height: o.height + 'px' });
+    f.className = 'c-fly' + (under ? ' under' : ''); f.alt = ''; f.src = src; Object.assign(f.style, px(a), { borderRadius: ra + 'px' });
+    app.append(f); hide(target);
+    const b = rectOf(target), t = trip = { done: false, end() { if (t.done) return; t.done = true; if (trip === t) trip = null; show(target); f.remove(); clearTimeout(cap); } };
+    const cap = setTimeout(() => t.end(), ms + 900);
+    const go = f.animate([{ ...px(a), borderRadius: ra + 'px' }, { ...px(b), borderRadius: rb + 'px' }], { duration: ms, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+    go.onfinish = () => { const ok = () => t.end(); target.complete ? ok() : target.addEventListener('load', ok, { once: true }); };
+    const watch = () => { if (t.done) return; const n = rectOf(target); if (!target.isConnected || Math.abs(n.top - b.top) > 3 || Math.abs(n.left - b.left) > 3) return t.end(); requestAnimationFrame(watch); };
+    requestAnimationFrame(watch);
+  };
+  ['touchstart', 'pointerdown', 'wheel', 'popstate'].forEach(k => window.addEventListener(k, stop, { capture: true, passive: true }));
+
+  let from = null; // the card that was just tapped
+  document.addEventListener('click', e => {
+    from = null; if (plain()) return;
+    const card = e.target.closest?.('[data-action]'); if (!card || card.dataset.action !== 'open' || card.closest('.sheet')) return;
+    const box = card.querySelector('.media') || card, r0 = box.getBoundingClientRect();
+    const im = [...card.querySelectorAll('img.ok')].find(i => { const r = i.getBoundingClientRect(); return r.width > 40 && Math.abs(r.left - r0.left) < 8; });
+    if (im) from = { id: +card.dataset.id, src: im.currentSrc || im.src, rect: im.getBoundingClientRect(), t: performance.now() };
+  }, true);
+  const inner = o => $$('.d-photos img', o.el);
+  setTimeout(() => {
+    const _push = window.push, _pop = window.pop;
+    window.push = push = function (type, data) {
+      const f = from; from = null;
+      const o = _push.apply(this, arguments);
+      if (!f || type !== 'details' || +data?.id !== f.id || performance.now() - f.t > 600 || plain() || !o?.el) return o;
+      const el = o.el; o.hero = true; el.classList.add('c-hero', 'in');
+      setTimeout(() => el.classList.remove('c-hero'), 420);
+      const im = inner(o)[0]; if (im) fly(f.src, f.rect, 17, im, whole, 18, 340);
+      return o;
+    };
+    window.pop = pop = function () {
+      const o = stack.at(-1); stop();
+      const drag = o && (o.el.matches('.dragging, .swiped') || !!o.el.style.transform);
+      if (!o || o.type !== 'details' || !o.hero || drag || plain()) return _pop.apply(this, arguments);
+      // the photo on screen now; scrolled away or on another photo → the page just fades, nothing flies
+      const sc = $('#dScroll', o.el), im = inner(o)[0], r = im && whole(im), v = sc?.getBoundingClientRect();
+      const seen = im?.complete && im.naturalWidth && r.top >= v.top - 30 && Math.abs(im.getBoundingClientRect().left - $('.d-photos', o.el).getBoundingClientRect().left) < 8;
+      const id = +o.data.id, src = im && (im.currentSrc || im.src);
+      o.el.classList.add('c-leave');
+      // the list under the ad is refreshed once the page has gone, so nothing blinks or waits on the way back
+      const rv = refreshVisible; let x;
+      refreshVisible = () => {};
+      try { x = _pop.apply(this, arguments); } finally { refreshVisible = rv; }
+      setTimeout(() => refreshVisible(), 460);
+      if (!seen) return x;
+      const root = topEl(), lim = root.getBoundingClientRect(), t = $$(`[data-action="open"][data-id="${id}"] .media img`, root).find(i => { const b = i.getBoundingClientRect(); return b.width > 40 && b.top > lim.top + 40 && b.bottom < lim.bottom - 24; });
+      if (t) fly(src, r, 18, t, i => i.getBoundingClientRect(), 17, 320, true);
+      return x;
+    };
+  }, 1000);
+
+  /* ── one icon language: emoji inside the app's own words become its line icons (or go, when they only decorate).
+     Chats, comments, titles and descriptions belong to people and stay as written. ── */
+  if (!ICONS.sun) ICONS.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const TO = {};
+  Object.entries({ bell: '🔔🔕📢', pin: '📍📌', target: '🎯', check: '✅👍👌', chat: '💬🗨📨', shield: '🔒🛡🔑🪪🛟', tag: '🏷📦🛍🛒', trash: '🗑🧹', camera: '📷📸', mic: '🎙🎤', search: '🔎🔍👀', edit: '✏📝✍📥', flag: '🚩⛔🚫⚠', link: '🔗📎', image: '🖼', phone: '📞☎', mobile: '📱', mail: '✉📩', spark: '✨💡', money: '💰💸', clock: '⏳⌛⏰🗓⚡⏸', hand: '🤝', reply: '↩', gear: '⚙', sun: '☀', moon: '🌙', globe: '🌐', map: '🗺🏙', repost: '↺', house: '🏘🏠🏡', copy: '📋', refresh: '🔄', send: '🚀', plus: '🆕', wrench: '🛠🔧', play: '🎬', info: 'ℹ❓❔', user: '👤👥🙋👷', heart: '🤍❤💚', up: '⬆', car: '🚗🚙', sofa: '🛋', watch: '⌚', laptop: '💻', all: '📊' })
+    .forEach(([k, v]) => { if (ICONS[k]) for (const c of v) TO[c] = k; });
+  const EMO = /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?|ⓘ|↺)/gu;
+  const KEEP = /[©®™♥♡▪☰-☿]/u;
+  const THEIRS = '.bub, .msg, .msgs, .ch-list, .convo, .as-msgs, .composer, textarea, input, select, script, style, svg, .emo, .media, [data-emo], .leaflet-container, .d-title, .desc, .cmt, .cmt2, .cmt-b, .rc, .rc-b, .react, .rx, .bday, #bday, [data-action="open"] h3, .rv-txt, .c-e, .emoji-row';
+  const swap = n => {
+    const p = n.parentElement; if (!p || !EMO.test(n.nodeValue)) return; EMO.lastIndex = 0;
+    if (p.closest(THEIRS)) return;
+    const own = !n.nodeValue.replace(EMO, '').trim() && p.childNodes.length === 1; // the emoji is the icon itself (.e boxes)
+    const out = document.createDocumentFragment(); let at = 0, did = false;
+    for (const m of n.nodeValue.matchAll(EMO)) {
+      const c = m[0], ch = [...c][0]; if (KEEP.test(ch) || ch === '⭐') continue;
+      did = true;
+      const k = c === 'ⓘ' ? 'info' : TO[ch] || (own ? 'spark' : ''), t = n.nodeValue.slice(at, m.index); at = m.index + c.length;
+      if (t.trim()) out.append(t);
+      if (k) { const i = document.createElement('i'); i.className = c === 'ⓘ' ? 'c-e c-info' : own ? 'c-e own' : 'c-e'; i.innerHTML = icon(k, 'xs'); out.append(i); }
+    }
+    if (!did) return;
+    const rest = n.nodeValue.slice(at); if (rest.trim()) out.append(rest);
+    n.replaceWith(out);
+  };
+  // a listing with no photo shows its section's own icon on a quiet ground
+  const blank = root => root.querySelectorAll && root.querySelectorAll('.media .emo:not([data-c])').forEach(e => {
+    e.dataset.c = '1';
+    const c = e.closest('[data-id]'), it = c && (findL(+c.dataset.id) || (typeof reqById === 'function' && reqById(c.dataset.id)));
+    e.classList.add('c-emo'); e.innerHTML = icon((it && CAT_ICON[it.cat]) || TO[[...e.textContent.trim()][0]] || 'tag');
+  });
+  const sweep = root => {
+    if (!calmOn() || !root.isConnected) return;
+    blank(root.nodeType === 1 && root.matches('.emo') ? root.parentElement : root);
+    if (root.nodeType === 3) return swap(root);
+    if (root.nodeType !== 1 || root.closest(THEIRS)) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), all = []; while (w.nextNode()) { EMO.lastIndex = 0; if (EMO.test(w.currentNode.nodeValue)) all.push(w.currentNode); }
+    EMO.lastIndex = 0; all.forEach(n => { EMO.lastIndex = 0; swap(n); });
+  };
+  new MutationObserver(ms => ms.forEach(m => m.type === 'characterData' ? sweep(m.target) : m.addedNodes.forEach(sweep))).observe(document.body, { childList: true, subtree: true, characterData: true });
+  sweep(document.body);
+});
+
+/* ── comments stay where you are: the box to write a reply opens under the comment itself, and posting never throws the page ── */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const near = (sc, el) => { // only as far as needed to see it, above the bottom bar
+    if (!sc || !el) return;
+    const bar = sc.parentElement.querySelector(':scope > .d-bar, :scope > .rq-bar'), r = el.getBoundingClientRect(), v = sc.getBoundingClientRect();
+    const low = v.bottom - (bar ? bar.offsetHeight : 0) - 14, top = v.top + 70;
+    const by = r.bottom > low ? Math.min(r.bottom - low, r.top - top) : r.top < top ? r.top - top : 0;
+    if (Math.abs(by) > 2) sc.scrollBy({ top: by, behavior: 'smooth' });
+  };
+  const box = o => { // the ad already has one box; the request's form and its number row are wrapped into the same kind
+    const w = $('.cmt-compose', o.el); if (w) return w;
+    const f = $('#rqC .rc-form', o.el); if (!f) return null;
+    const d = document.createElement('div'); d.className = 'cmt-compose'; f.before(d);
+    const ph = f.nextElementSibling; d.append(f); if (ph?.matches('.cmt-ph')) d.append(ph);
+    return d;
+  };
+  const place = o => {
+    if (!calmOn() || !o?.el) return;
+    const id = o.type === 'details' ? o.replyTo?.id : o.rcTo?.id, at = id && $(`#${o.type === 'details' ? 'cm' : 'rc'}-${CSS.escape(id)}`, o.el), b = at && box(o);
+    if (!b) return;
+    b.classList.add('c-here');
+    if (o.type !== 'details' && !$('.reply-bar', b)) b.insertAdjacentHTML('afterbegin', `<div class="reply-bar on">↩ رد على <b>@${esc(o.rcTo.by)}</b><button type="button" data-action="rc-reply-x" aria-label="إلغاء">✕</button></div>`);
+    if (at.nextElementSibling !== b) at.after(b);
+  };
+  const _dr = OVR.details.render, _wr = OVR_WANTED.render;
+  // the page is drawn again on every reply, translation or like, and what is above the comments settles a moment later:
+  // the comment in front of you is held where it was until that is over (a touch or a wheel lets go at once)
+  let free = false, held = 0, now = null; // now: the hold still running, so a second redraw keeps the same place
+  ['touchstart', 'wheel', 'pointerdown'].forEach(k => window.addEventListener(k, () => { held++; }, { capture: true, passive: true }));
+  const mark = o => {
+    const sc = calmOn() && !free && o?.el && $('.scroll', o.el); if (!sc || sc.scrollTop < 40) return null;
+    if (now && now.o === o && now.me === held && performance.now() < now.end) return now.m;
+    const v = sc.getBoundingClientRect(), el = [...sc.querySelectorAll('.cmt2[id], .rc[id], #cmtSec, #rqC')].filter(e => e.offsetHeight).find(e => { const r = e.getBoundingClientRect(); return e.matches('.cmt2, .rc') ? r.bottom > v.top + 90 && r.top < v.bottom - 90 : r.top > v.top && r.top < v.bottom - 120; });
+    return el && { id: el.id, top: el.getBoundingClientRect().top };
+  };
+  const hold = (o, m, ms = 420) => {
+    if (!m) return; const me = ++held, end = performance.now() + ms; now = { o, m, me, end };
+    const fix = () => { const sc = $('.scroll', o.el), el = sc && $('#' + CSS.escape(m.id), sc); if (!el) return; const by = el.getBoundingClientRect().top - m.top; if (Math.abs(by) > 1) sc.scrollTo({ top: sc.scrollTop + by, behavior: 'instant' }); };
+    const run = () => { if (me !== held || !o.el.isConnected) return; fix(); if (performance.now() < end) setTimeout(run, 16); };
+    fix(); setTimeout(run, 0);
+  };
+  const steady = fn => function (o) { const m = mark(o), r = fn.apply(this, arguments); place(o); hold(o, m); return r; };
+  OVR.details.render = steady(_dr); OVR_WANTED.render = steady(_wr);
+  const _jump = ACTIONS['cmt-jump']; ACTIONS['cmt-jump'] = function () { free = true; try { return _jump.apply(this, arguments); } finally { free = false; } };
+
+  const _rep = ACTIONS['cmt-reply'], _rc = ACTIONS['rc-reply'];
+  ACTIONS['cmt-reply'] = function (d, el) {
+    const o = curOv('details'); if (!calmOn() || !o || isLoggedOut()) return _rep.apply(this, arguments);
+    const c = findL(o.data.id)?.comments.find(x => x.id === d.c); if (!c) return;
+    o.replyTo = { id: c.id, by: c.by }; o.focusCmt = true; haptic(6);
+    OVR.details.render(o); setTimeout(() => near($('#dScroll', o.el), $('.cmt-compose', o.el)), 460);
+  };
+  ACTIONS['rc-reply'] = function (d, el) {
+    const o = stack.at(-1), row = el?.closest?.('.rc'); if (!calmOn() || !row || !o || isLoggedOut()) return _rc.apply(this, arguments);
+    const sc = $('.scroll', o.el), y = sc.scrollTop; $('.reply-bar', o.el)?.remove();
+    o.rcTo = { id: row.id.slice(3), by: d.name }; place(o); sc.scrollTop = y; haptic(6);
+    const i = $('#rqC input[name=c]', o.el); i.value = `@${d.name} `; i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length);
+    setTimeout(() => near(sc, $('.cmt-compose', o.el)), 90);
+  };
+  ACTIONS['rc-reply-x'] = () => { const o = stack.at(-1); if (!o) return; o.rcTo = null; const i = $('#rqC input[name=c]', o.el); if (i) i.value = ''; OVR_WANTED.render(o); };
+
+  // after posting: the page stays, and moves only if the new comment is out of sight
+  const posted = (o, id) => { $('#' + CSS.escape(id), o.el)?.classList.add('fresh'); setTimeout(() => near($('.scroll', o.el), $('#' + CSS.escape(id), o.el)), 460); };
+  const _add = window.addComment;
+  window.addComment = addComment = function (lid) {
+    const o = curOv('details'), r = _add.apply(this, arguments);
+    if (o && calmOn()) posted(o, 'cm-' + findL(lid).comments.at(-1).id);
+    return r;
+  };
+  const _f = EXTRA_FORMS.rc;
+  EXTRA_FORMS.rc = function (f) {
+    const o = stack.at(-1), r = reqById(f.dataset.id), n = r?.comments?.length || 0, to = o?.rcTo, out = _f.apply(this, arguments);
+    const c = r?.comments?.at(-1); if (!calmOn() || !o || !c || r.comments.length === n) return out;
+    if (to) { c.replyTo = { ...to }; o.rcTo = null; save(); }
+    const i = $('#rqC input[name=c]', o.el); if (i) i.value = '';
+    OVR_WANTED.render(o); posted(o, 'rc-' + c.id);
+    return out;
+  };
+  const _menu = ACTIONS['cm-menu'];
+  ACTIONS['cm-menu'] = function () { const r = _menu.apply(this, arguments); if (calmOn()) $$('.sheet [data-action="cm-reply"]').forEach(b => b.remove()); return r; };
+}, 1200));
+
+/* ── sign in: the email first, then «أو», then Google, Apple and WhatsApp as full-width buttons in one line ── */
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof authBoxHTML !== 'function') return;
+  if (typeof EN_DICT !== 'undefined' && !EN_DICT.has('أو')) EN_DICT.set('أو', 'or');
+  const _box = authBoxHTML;
+  authBoxHTML = function () {
+    const h = _box.apply(this, arguments); if (!calmOn()) return h;
+    const t = document.createElement('template'); t.innerHTML = h;
+    const b = t.content.firstElementChild, form = b.querySelector('.au-form'), or = b.querySelector('.lg-or'); if (!form || !or) return h;
+    b.classList.add('au-new'); or.firstElementChild.textContent = 'أو'; b.prepend(form, or);
+    b.querySelectorAll('.au-btn').forEach(x => { [...x.childNodes].filter(n => n.nodeType === 3 && n.nodeValue.trim()).forEach(n => { const s = document.createElement('span'); s.className = 'au-t'; s.textContent = n.nodeValue.trim(); n.replaceWith(s); }); });
+    return b.outerHTML;
+  };
+});

@@ -390,7 +390,9 @@ window.addEventListener('DOMContentLoaded', () => {
   homeSubHTML = function () {
     let h = _sub.apply(this, arguments);
     const tx = taxoOf(ui.cat); if (!tx) return h;
-    if (tx.years) {
+    if (tx.years && !ui.brand && !ui.year && typeof calmOn === 'function' && calmOn()) { // phone: the years come after the maker is picked
+      const at = h.indexOf('<div class="sub-lvl lvl3"'); if (at >= 0) h = h.slice(0, at);
+    } else if (tx.years) {
       const pool = active().filter(l => l.cat === ui.cat && (!ui.brand || l.brand === ui.brand) && (!ui.model || l.model === ui.model));
       const n = y => pool.filter(l => l.year === y).length;
       const chip = (v, label, k, on) => `<button class="chip sm ${on ? 'on' : ''} ${k === 0 ? 'dim' : ''}" data-action="sub-year" data-v="${v}">${label}${k ? ` <span class="cnt num">${k}</span>` : ''}</button>`;
@@ -404,7 +406,7 @@ window.addEventListener('DOMContentLoaded', () => {
     return h;
   };
   // الخيار المختار يجي في النص دايماً (ما يضيع آخر الصف)
-  const center = () => requestAnimationFrame(() => $$('.sub-lvl .chips', baseEl()).forEach(row => {
+  const center = () => (typeof calmOn === 'function' && calmOn()) || requestAnimationFrame(() => $$('.sub-lvl .chips', baseEl()).forEach(row => {
     const on = $('.chip.on', row); if (!on) return;
     row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }));

@@ -81,7 +81,7 @@ const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? 
 const h2OneLine = (where, t, who) => `<div class="h2-meta h2-one"><span class="h2-who">${who || ''}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(t)}</span><span class="h2-where">${icon('pin', 'xs')} ${where}</span></div>`;
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
-    <div class="h2-ph">${mediaHTML(l)}</div>
+    <div class="h2-ph">${mediaHTML(l)}</div>${h2Phone() ? favBtn(l) : ''}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr h2-pr2"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
@@ -91,7 +91,7 @@ function h2RowHTML(l, i = 0) {
 }
 function h2CardHTML(l, i = 0) {
   return `<article class="h2-card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, "")}
+    ${mediaMultiHTML(l, h2Phone() ? favBtn(l) : "")}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
@@ -115,12 +115,14 @@ function h2LocLabel() {
   if (L.mode === 'region' && L.region) return [L.region, true];
   return ['المنطقة', false];
 }
+// phone: the bell lives in the bottom bar only
+const h2Phone = () => typeof calmOn === 'function' && calmOn();
 function h2LocRowHTML() {
   const L = h2Loc(), [lbl, on] = h2LocLabel(), v = h2View();
   const allIco = L.mode === 'region' && !L.region && !L.city;
   return `<div class="h2-locrow">
     <button class="h2-pill ${on ? 'on' : ''}" data-action="h2-region">${icon(allIco ? 'globe' : 'pin', 'xs')} <b>${esc(lbl)}</b> ${icon('chev', 'xs')}</button>
-    <button class="h2-pill ${L.mode === 'near' ? 'on' : ''}" data-action="h2-near">${icon('target', 'xs')} <b>القريب</b></button>
+    <button class="h2-pill ${L.mode === 'near' ? 'on' : ''}" data-action="h2-near">${icon('target', 'xs')} <b>القريب</b></button>${h2Phone() && typeof homeRadarHTML === 'function' ? homeRadarHTML() : ''}
     <div class="h2-views" role="group" aria-label="طريقة العرض">
       <button class="${v === 'list' ? 'on' : ''}" data-action="home-view" data-v="list" aria-label="قائمة">${icon('list', 'sm')}</button>
       <button class="${v === 'grid' ? 'on' : ''}" data-action="home-view" data-v="grid" aria-label="شبكة">${icon('grid', 'sm')}</button>
@@ -147,15 +149,36 @@ function h2TopHTML() {
     <span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span>
     <span class="mini-title">الرئيسية</span>
     <div class="acts">
-      <button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button>
+      ${h2Phone() ? '' : `<button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button>`}
       <button class="ibtn" data-action="open-favs" aria-label="المفضلة">${icon('heart', 'sm')}</button>
     </div>
     ${h2DockHTML()}
   </header>`;
 }
 
+// phone: the section rows stay exactly where the finger left them; a chip that is partly hidden slides in just enough
+const h2RowsSel = '.sub-lvl .chips, .h2-cats';
+const h2RowKey = r => r.matches('.h2-cats') ? 'cats' : ui.cat + (r.closest('.lvl3') ? 3 : r.closest('.lvl2') ? 2 : 1);
+let h2RowX = {};
+function h2Slide(row, by, now) {
+  if (now || matchMedia('(prefers-reduced-motion: reduce)').matches) { row.scrollLeft += by; return; }
+  const a = row.scrollLeft, t0 = performance.now(); let on = true;
+  row.addEventListener('pointerdown', () => { on = false; }, { once: true }); // the finger always wins
+  const step = t => { if (!on || !row.isConnected) return; const k = clamp((t - t0) / 300, 0, 1); row.scrollLeft = a + by * (1 - (1 - k) ** 3); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function h2KeepRows() {
+  $$(h2RowsSel, baseEl()).forEach(row => {
+    const old = h2RowX[h2RowKey(row)], on = $('.chip.on', row);
+    if (old != null) row.scrollLeft = old;
+    if (!on || row.scrollWidth <= row.clientWidth) return;
+    const r = row.getBoundingClientRect(), c = on.getBoundingClientRect(), pad = 26, over = c.right > r.right - pad ? c.right - r.right + pad : c.left < r.left + pad ? c.left - r.left - pad : 0;
+    if (Math.abs(over) > 12) h2Slide(row, over, old == null);
+  });
+}
 function renderHomeV2() {
   const list = h2List();
+  if (h2Phone()) $$(h2RowsSel, baseEl()).forEach(r => { if (r.dataset.k) h2RowX[r.dataset.k] = r.scrollLeft; });
   baseEl().innerHTML = `
     <div class="ptr" id="ptr">${icon('refresh', 'sm')}</div>
     ${h2TopHTML()}
@@ -172,9 +195,10 @@ function renderHomeV2() {
     </div>
     ${homeSubHTML()}
     ${h2LocRowHTML()}
-    ${typeof homeRadarHTML === 'function' ? homeRadarHTML() : ''}
+    ${!h2Phone() && typeof homeRadarHTML === 'function' ? homeRadarHTML() : ''}
     <div id="homeGrid" class="${ui.animate ? 'stagger' : ''}">${h2ItemsHTML(list)}</div>
     <div style="height:24px"></div>`;
+  if (h2Phone()) { $$(h2RowsSel, baseEl()).forEach(r => { r.dataset.k = h2RowKey(r); }); return queueMicrotask(h2KeepRows); } // after the section icons are in place, still before the paint
   requestAnimationFrame(() => $$('.sub-lvl .chips, .h2-cats', baseEl()).forEach(row => {
     const on = $('.chip.on', row); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
   }));

@@ -55,7 +55,7 @@ const reqBudget = r => r.maxPrice ? `حتى ${fmt(r.maxPrice)} ر.س` : 'على 
 const reqMine = r => !!r.mine;
 const reqById = id => (S.buyerRadars || []).find(x => x.id === id);
 const kmOf = d => '~' + Math.max(1, Math.round(d));
-const reqPhone = r => '05' + String(10000000 + hashStr(r.id + r.name) % 89999999).slice(0, 8);
+const reqPhone = () => NO_PHONE;
 
 /* ── بطاقات الرئيسية ── */
 function wantedCardHTML(r) {
@@ -147,7 +147,7 @@ const OVR_WANTED = {
         : `<button class="btn" data-action="req-edit" data-id="${r.id}">${icon('type', 'sm')} تعديل</button><button class="btn lime grow" data-action="req-done" data-id="${r.id}">✓ حصّلت اللي أبيه</button>`)
         : `<button class="ibtn big" data-action="req-chat" data-id="${r.id}" aria-label="محادثة">${icon('chat', 'sm')}</button>
            ${r.call ? `<a class="ibtn big" href="tel:${reqPhone(r)}" aria-label="اتصال">${icon('phone', 'sm')}</a>` : ''}
-           ${r.wa ? `<a class="ibtn big wa" href="https://wa.me/966${reqPhone(r).slice(1)}?text=${encodeURIComponent('السلام عليكم، شفت طلبك «' + r.item + '» في سوق')}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
+           ${r.wa ? `<a class="ibtn big wa" href="https://wa.me/${NO_WA}?text=${encodeURIComponent('السلام عليكم، شفت طلبك «' + r.item + '» في سوق')}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
            <button class="btn lime grow" data-action="req-offer" data-id="${r.id}">${sent ? '✓ أرسلت عرض — أرسل ثاني' : r.type === 'service' ? '🛠️ قدّم عرضك' : '🛍️ عندي — قدّم عرض'}</button>`}</div>`;
     $('.scroll', o.el).scrollTop = y;
     this.mapInit(o, r);
