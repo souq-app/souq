@@ -547,7 +547,7 @@ Object.entries({
   'البريد': 'Email', 'تيليجرام': 'Telegram', 'واتساب': 'WhatsApp', 'المزيد…': 'More…', 'نسخ': 'Copy', 'تعذّر النسخ': "Couldn't copy",
   'بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.': "You'll be logged out on this device. Your listings and chats stay saved, and you can log back in with your number and a verification code.",
   'سجّلت خروجك 👋': 'Logged out 👋', 'أهلاً بعودتك 👋': 'Welcome back 👋',
-  'سجّل دخولك': 'Log in', 'سجّل دخولك أول': 'Log in first', 'ادخل برقم جوالك أو إيميلك برمز تحقق — بدون كلمة مرور': 'Log in with your phone or email and a verification code — no password',
+  'سجّل دخولك': 'Log in', 'سجّل دخولك أول': 'Log in first', 'ادخل بإيميلك برمز تحقق — بدون كلمة مرور': 'Log in with your email and a verification code — no password',
   'الدخول برقم الجوال': 'Log in with phone', 'الدخول بالإيميل': 'Log in with email',
   'تقدر تتصفح الإعلانات بدون حساب، لكن النشر والمحادثة والتقييم والمفضلة تحتاج تسجيل دخول.': 'You can browse listings without an account, but posting, chatting, rating and favorites need you to log in.',
   'المظهر، اللغة، الإشعارات': 'Appearance, language, notifications', 'سجّل دخولك عشان تشوف رسائلك': 'Log in to see your messages',

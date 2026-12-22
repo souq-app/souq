@@ -1279,7 +1279,7 @@ const BIO = {
       S.account.loggedOut = false; save(); haptic(16); closeSheet(true);
       if ($('#onboard')) obFinish(`حيّاك من جديد ${USER.name || ''} 👋`); else { refreshAll(); toast(`حيّاك من جديد ${USER.name || ''} 👋`); }
       const after = ui.afterLink; ui.afterLink = null; if (typeof after === 'function') setTimeout(after, 250);
-    } catch { toast('ما تم التحقق — ادخل برقم جوالك'); }
+    } catch { toast('ما تم التحقق — ادخل بإيميلك'); }
   },
 };
 const bioBtnHTML = () => ''; // Face ID sign-in is off until it uses a real session (see «8) Face ID» below)

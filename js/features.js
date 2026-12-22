@@ -1367,7 +1367,7 @@ function loginPromptHTML(title, sub) {
 function renderLoggedOut() {
   baseEl().innerHTML = `${appbarHTML('حسابي')}
     <div class="big-title"><h1>حسابي</h1></div>
-    ${loginPromptHTML('سجّل دخولك', 'ادخل برقم جوالك أو إيميلك برمز تحقق — بدون كلمة مرور')}
+    ${loginPromptHTML('سجّل دخولك', 'ادخل بإيميلك برمز تحقق — بدون كلمة مرور')}
     <div class="set-group" style="margin-top:18px"><div class="set-card">
       <button class="set-row" data-action="go-settings"><span class="si g">${icon('gear', 'sm')}</span><span class="sb"><b>الإعدادات</b><span>المظهر، اللغة، الإشعارات</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
       <button class="set-row" data-action="help"><span class="si g">${icon('info', 'sm')}</span><span class="sb"><b>المساعدة والأسئلة الشائعة</b></span><span class="chev">${icon('chevL', 'xs')}</span></button>
