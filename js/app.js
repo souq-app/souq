@@ -264,12 +264,12 @@ const favBtn = l => !canFav(l) ? '' : `<button class="fav ${S.favorites.includes
 const tagHTML = l => { const b = priceBadge(l); return b.cls === 'high' || b.cls === 'odd' || b.cls === 'none' ? '' : `<span class="tag ${b.cls}">${b.cls === 'fair' ? icon('check') : '🔥'} ${b.text}</span>`; };
 
 // صور الكرت تتحرك يمين ويسار من برى لو فيه أكثر من صورة
-function mediaMultiHTML(l, extra = '') {
+function mediaMultiHTML(l, extra = '', late = false) {
   const ph = (l.photos || []).map(cardSrc).filter(p => !FAILED.has(p)).slice(0, 6);
   if (ph.length < 2) return mediaHTML(l, extra);
   const emo = l.emoji || catById(l.cat)?.emoji || '🛍️';
   return `<div class="media multi ${LOADED.has(ph[0]) ? 'loaded' : 'shimmer'}" data-emo="${emo}">
-    <div class="m-track">${ph.map((p, i) => `<div class="m-slide" data-emo="${emo}"><img src="${esc(p)}" class="${LOADED.has(p) ? 'ok' : ''}" alt="" draggable="false" loading="${i ? 'lazy' : 'eager'}" decoding="async" onload="imgOk(this)" onerror="imgFail(this)"></div>`).join('')}</div>
+    <div class="m-track">${ph.map((p, i) => `<div class="m-slide" data-emo="${emo}"><img src="${esc(p)}" class="${LOADED.has(p) ? 'ok' : ''}" alt="" draggable="false" loading="${i || late ? 'lazy' : 'eager'}" decoding="async" onload="imgOk(this)" onerror="imgFail(this)"></div>`).join('')}</div>
     <div class="m-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>${extra}</div>`;
 }
 document.addEventListener('scroll', e => {
@@ -938,7 +938,7 @@ const PUBLISH_EXAMPLES = IS_EN ? ['Selling iPhone 14 Pro 256GB, clean, for 2900 
   'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين',
   'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي',
 ];
-const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: !!S.account?.phone && S.settings.phoneDefault !== false });
+const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: false });
 
 function renderAdd() {
   if (!ui.draft) ui.draft = newDraft();
@@ -1167,7 +1167,7 @@ function publish() {
   if (!d.cat) { toast('باقي القسم'); return openFieldEditor('cat'); }
   if (!d.price || d.price <= 0) { toast('باقي السعر، اكتبه وننشر إعلانك'); return openFieldEditor('price'); }
   if (typeof requireLogin === 'function' && requireLogin('عشان تنشر إعلانك')) { ui.afterLink = () => publish(); return; }
-  if (d.showPhone && !S.account.phone) d.showPhone = false;
+  if (d.showPhone && !myPhone()) d.showPhone = false; // only a number confirmed by a code
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
   if (!d.condition) d.condition = 'مستعمل';
@@ -1530,9 +1530,9 @@ function renderProfile() {
 }
 const fmtPhone = v => v.replace(/^\+966(\d{2})(\d{3})(\d{4})$/, '+966 $1 $2 $3');
 function accountRow(k) {
-  const val = S.account[k], isPhone = k === 'phone';
+  const isPhone = k === 'phone', val = isPhone ? myPhone() : S.account[k];
   return `<button class="set-row" data-action="${isPhone ? 'link-phone' : 'link-email'}"><span class="si">${icon(isPhone ? 'phone' : 'mail', 'sm')}</span>
-    <span class="sb"><b>${isPhone ? 'رقم الجوال' : 'البريد الإلكتروني'}</b><span ${val ? 'dir="ltr" style="text-align:right"' : ''}>${val ? esc(isPhone ? fmtPhone(val) : val) : (isPhone ? 'أضف جوالك لتسجيل الدخول برمز SMS' : 'أضف إيميلك لتسجيل الدخول واستعادة الحساب')}</span></span>
+    <span class="sb"><b>${isPhone ? 'رقم الجوال' : 'البريد الإلكتروني'}</b><span ${val ? 'dir="ltr" style="text-align:right"' : ''}>${val ? esc(isPhone ? fmtPhone(val) : val) : (isPhone ? 'ينضاف برمز تحقق' : 'أضف إيميلك لتسجيل الدخول واستعادة الحساب')}</span></span>
     <span class="st ${val ? 'ok' : 'add'}">${val ? '✓ مربوط' : '+ إضافة'}</span></button>`;
 }
 function settingsHTML() {
@@ -2198,7 +2198,7 @@ OVR.map = {
     if (scroll && card) card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     $('#mSheet', o.el).classList.remove('collapsed');
     const l = findL(id);
-    if (o.map && l) o.map.panTo([l.lat, l.lng], { animate: true, duration: 0.5 });
+    if (o.map && l) o.map.panTo([l.lat, l.lng], { animate: true, duration: 0.8, easeLinearity: 0.15 });
   },
   refresh(o) { o.lastKey = null; this.update(o, false); },
 };
@@ -2422,7 +2422,7 @@ const ACTIONS = {
     const me = $('.me-pin', o.el); if (me) { me.classList.remove('ping'); me.offsetWidth; me.classList.add('ping'); }
     toast(`📍 موقعك: حي ${S.hood}`);
   },
-  'map-all': () => { const o = curOv('map'); const f = o.data.f ? { ...o.data.f } : filtersFromQuery(''); f.radius = [2, 5, 10].find(x => x >= o.data.radius) || 0; f.sort = 'near'; push('results', { f, view: 'list' }); },
+  'map-all': () => { const o = curOv('map'); const f = o.data.f ? { ...o.data.f } : filtersFromQuery(''); const cat = o.data.cat !== undefined ? o.data.cat : f.cat || null; if (cat !== (f.cat || null)) { f.cat = cat; f.brand = f.model = f.yearMin = f.yearMax = null; } f.radius = [2, 5, 10].find(x => x >= o.data.radius) || 0; f.sort = 'near'; push('results', { f, view: 'list' }); },
   pin: d => { const o = curOv('map'); if (o) OVR.map.select(o, +d.id, true); },
   'r-view': d => {
     const o = curOv('results'); if (!o) return;

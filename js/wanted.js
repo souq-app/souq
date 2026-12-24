@@ -14,6 +14,9 @@ const svcCat = k => SVC_CATS.find(x => x[0] === k) || SVC_CATS.at(-1);
 const URGENCY = [['today', 'اليوم'], ['week', 'خلال أسبوع'], ['month', 'خلال شهر'], ['any', 'مو مستعجل']];
 // how long a request stays visible follows «when do you need it»; after that it leaves «مطلوب» and waits in «طلباتي»
 const URG_DAYS = { today: 3, week: 7, month: 30, any: 30 };
+// «يبيه اليوم» holds for 24 hours from posting; after that the request simply shows its age
+const reqToday = r => r.urgency === 'today' && Date.now() - (r.createdAt || 0) < 864e5;
+const reqWhen = r => (r.urgency === 'today' && !reqToday(r) ? 'في أقرب وقت' : urgLabel(r.urgency));
 const urgLabel = k => (URGENCY.find(x => x[0] === k) || URGENCY[2])[1];
 const COND_REQ = { any: 'أي حالة', used: 'مستعمل نظيف', new: 'جديد' };
 const REQ_NAMES = { b1: 'سعود', b2: 'أم فيصل', b3: 'ماجد', b4: 'ريم', b5: 'عبدالله', b6: 'خالد', b7: 'نورة', b8: 'فهد', b9: 'تركي' };
@@ -60,7 +63,7 @@ const reqPhone = () => NO_PHONE;
 /* ── بطاقات الرئيسية ── */
 function wantedCardHTML(r) {
   const m = r.type === 'item' && wantedMine(r), sent = r.sentBy?.includes(USER.name);
-  const when = r.urgency === 'today' ? '<b class="w-hot">⚡ يبيه اليوم</b>' : timeAgo(r.createdAt);
+  const when = reqToday(r) ? '<b class="w-hot">⚡ يبيه اليوم</b>' : timeAgo(r.createdAt);
   return `<div class="wanted" data-action="req-open" data-id="${r.id}" role="button" tabindex="0">
     <div class="w-head"><span class="w-ico">${reqIco(r)}</span>
       <span class="w-tt"><b class="w-item">${esc(r.item)}</b><span class="w-max num">${reqBudget(r)}</span></span></div>
@@ -97,7 +100,7 @@ function wantedAllHTML(f = 'all') {
     <div class="w-tools"><button class="w-cta" data-action="req-new">${icon('plus', 'sm')}<span><b>اطلب شي</b><small>غرض أو خدمة</small></span></button><button class="w-cta map" data-action="wmap">${icon('map', 'sm')}<span><b>الخريطة</b><small>الطلبات حولك</small></span></button></div>
     <div class="chips w-cats">${chips.map(([id, n]) => { const k = all.filter(r => reqPass(r, id)).length; return k || id === f ? `<button class="chip sm ${f === id ? 'on' : ''}" data-action="wanted-cat" data-v="${id}">${n} <span class="cnt num">${k}</span></button>` : ''; }).join('')}</div>
     <div class="w-list">${list.length ? list.map(r => `<div class="w-row" data-action="req-open" data-id="${r.id}" role="button"><span class="w-ico">${reqIco(r)}</span>
-        <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${esc(r.hoodName)} · ${kmOf(reqDist(r))} كم</span><span>${r.urgency === 'today' ? '⚡ يبيه اليوم · ' : ''}${timeAgo(r.createdAt)} · ${(r.offers || 0) + r.responses.length} ردود</span></div>
+        <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${esc(r.hoodName)} · ${kmOf(reqDist(r))} كم</span><span>${reqToday(r) ? '⚡ يبيه اليوم · ' : ''}${timeAgo(r.createdAt)} · ${(r.offers || 0) + r.responses.length} ردود</span></div>
         ${icon('chevL', 'xs')}</div>`).join('') : '<div class="empty">ما فيه طلبات هنا حالياً</div>'}</div>`;
 }
 
@@ -118,7 +121,7 @@ const OVR_WANTED = {
         <button class="ibtn" data-action="req-share" data-id="${r.id}" aria-label="مشاركة">${icon('share', 'sm')}</button>
         ${mine ? '' : `<button class="ibtn" data-action="report" data-seller="${esc(r.name)}" aria-label="بلاغ">${icon('flag', 'sm')}</button>`}</div>
       <div class="scroll"><div class="d-body rq-body">
-        <div class="rq-tags"><span class="w-type ${r.type}">${r.type === 'service' ? '🛠️ خدمة' : '🛍️ غرض'}</span><span class="rq-cat">${reqCatName(r)}</span>${r.done ? '<span class="pill ok">✓ مغلق</span>' : r.urgency === 'today' ? '<span class="pill hot">⚡ يبيه اليوم</span>' : ''}</div>
+        <div class="rq-tags"><span class="w-type ${r.type}">${r.type === 'service' ? '🛠️ خدمة' : '🛍️ غرض'}</span><span class="rq-cat">${reqCatName(r)}</span>${r.done ? '<span class="pill ok">✓ مغلق</span>' : reqToday(r) ? '<span class="pill hot">⚡ يبيه اليوم</span>' : ''}</div>
         <h1 class="d-title">${esc(r.item)}</h1>
         <div class="d-price num">${reqBudget(r)}</div>
         <div class="d-sub"><span>${icon('pin', 'xs')} حي ${esc(r.hoodName)} · <b class="num">${kmOf(d)} كم</b></span><span>${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span><span>💬 <b class="num">${(r.offers || 0) + resp.length}</b> ردود</span><button class="link" data-action="rq-to-c">🗨️ <b class="num">${(r.comments || []).length}</b> تعليقات</button></div>
@@ -128,7 +131,7 @@ const OVR_WANTED = {
           ${spec('الميزانية', reqBudget(r))}
           ${reqSpecRows(r).map(([k, v]) => `<div class="spec"><span>${k}</span><b class="svs">${specValsHTML(v)}</b></div>`).join('')}
           ${r.type === 'item' ? spec('الحالة المطلوبة', COND_REQ[r.cond] || 'أي حالة') : ''}
-          ${spec('متى يحتاجه', urgLabel(r.urgency))}
+          ${spec('متى يحتاجه', reqWhen(r))}
           ${spec('التواصل', ['💬 محادثة', r.call ? '📞 اتصال' : '', r.wa ? '🟢 واتساب' : ''].filter(Boolean).join(' · '))}
           ${spec('ينتهي الطلب', r.done ? 'مغلق' : `بعد ${left} يوم`)}
         </div></div>
@@ -343,7 +346,7 @@ const OVR_WMAP = {
     const card = $(`#wmCar .wanted[data-id="${id}"]`, o.el);
     if (scroll && card) card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     const r = reqById(id);
-    if (o.map && r) { const h = $('#wmSheet', o.el)?.offsetHeight || 0; const z = 13, p = reqSpot(r); o.map.setView(o.map.unproject(o.map.project([p.lat, p.lng], z).add([0, h / 2 - 30]), z), z, { animate: true, duration: 0.5 }); }
+    if (o.map && r) { const h = $('#wmSheet', o.el)?.offsetHeight || 0; const z = 13, p = reqSpot(r); o.map.setView(o.map.unproject(o.map.project([p.lat, p.lng], z).add([0, h / 2 - 30]), z), z, { animate: true, duration: 0.8, easeLinearity: 0.15 }); }
   },
 };
 
@@ -412,7 +415,7 @@ Object.assign(EXTRA_FORMS, {
     if (d.item.length < 3) { f.item.focus(); return toast(d.type === 'service' ? 'اكتب وش الخدمة اللي تحتاجها' : 'اكتب وش تدوّر عليه'); }
     if (d.type === 'service' && !d.scat) return toast('اختر قسم الخدمة');
     if (!d.open && !d.maxPrice) { f.max.focus(); return toast('اكتب ميزانيتك، أو اختر «على حسب العروض»'); }
-    if ((d.call || d.wa) && !S.account.phone) { d.call = false; d.wa = false; }
+    if ((d.call || d.wa) && !myPhone()) { d.call = false; d.wa = false; }
     const c = HOODS[d.hood] || here(), h = hashStr(d.item + Date.now());
     const base = {
       type: d.type, item: d.item, cat: d.type === 'item' ? (d.cat || detectCat(d.item) || '') : '', scat: d.type === 'service' ? d.scat : '', keywords: keywords(d.item),
@@ -670,7 +673,7 @@ const wSet = () => { const s = S.settings; s.wSort = W_SORTS[s.wSort] ? s.wSort 
 function wantedListBody(o) {
   const s = wSet(), f = o.data.f || 'all';
   const all = (S.buyerRadars || []).filter(r => !r.done);
-  const list = all.filter(r => reqPass(r, f)).filter(r => !ui.wToday || r.urgency === 'today').sort(W_SORTS[s.wSort][3]);
+  const list = all.filter(r => reqPass(r, f)).filter(r => !ui.wToday || reqToday(r)).sort(W_SORTS[s.wSort][3]);
   const chips = [['all', 'الكل'], ['item', '🛍️ أغراض'], ['service', '🛠️ خدمات'], ...CATS.map(c => [c.id, c.name]), ...SVC_CATS.map(x => [x[0], `${x[2]} ${x[1]}`])];
   return `
     <div class="w-stick">
@@ -684,7 +687,7 @@ function wantedListBody(o) {
     <div class="w-count">${list.length < all.length ? `يظهر ${list.length} من ${all.length} طلب <button class="link" data-action="w-reset">اعرض الكل</button>` : `${list.length} طلب`}</div>
     ${list.length ? (s.wView === 'list'
       ? `<div class="w-list">${list.map(r => `<div class="w-row" data-action="req-open" data-id="${r.id}" role="button"><span class="w-ico">${reqIco(r)}</span>
-          <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${esc(r.hoodName)} · ${kmOf(reqDist(r))} كم</span><span>${r.urgency === 'today' ? '⚡ يبيه اليوم · ' : ''}${timeAgo(r.createdAt)} · ${(r.offers || 0) + r.responses.length} ردود</span></div>
+          <div class="w-rb"><b>${esc(r.item)}</b><span class="num">${reqBudget(r)} · ${esc(r.hoodName)} · ${kmOf(reqDist(r))} كم</span><span>${reqToday(r) ? '⚡ يبيه اليوم · ' : ''}${timeAgo(r.createdAt)} · ${(r.offers || 0) + r.responses.length} ردود</span></div>
           ${icon('chevL', 'xs')}</div>`).join('')}</div>`
       : `<div class="w-grid">${list.map(wantedCardHTML).join('')}</div>`)
       : `<div class="empty">ما فيه طلبات بهذا الفلتر${ui.wToday ? '<br><button class="link" data-action="w-today">اعرض كل الطلبات</button>' : ''}</div>`}

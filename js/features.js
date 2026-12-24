@@ -223,8 +223,8 @@ function openReportSheet({ id, seller }) {
 const safetyHTML = l => `<div class="safety">
     <div class="sf-h">${icon('shield', 'sm')} <b>نصائح للأمان</b></div>
     <ul>
-      <li>عاين السلعة وقابل البائع في مكان عام</li>
-      <li>لا تحوّل عربون أو أي مبلغ قبل المعاينة</li>
+      <li>عاين السلعة وتأكد من حالتها قبل ما تتفق</li>
+      <li>تأكد من الطرف الثاني ومن تفاصيل الاتفاق قبل أي تعامل مالي</li>
       <li>لا تشارك رمز التحقق أو بياناتك البنكية مع أحد</li>
     </ul>
     ${l.mine ? '' : `<button class="link report-l" data-action="report" data-id="${l.id}">${icon('flag', 'xs')} ${S.reports.some(r => r.id === l.id) ? 'تم الإبلاغ عن الإعلان' : 'الإبلاغ عن الإعلان'}</button>`}
@@ -1135,7 +1135,7 @@ function profileCompleteHTML() {
   const items = [
     ['photo', !!a.photo, 'صورة شخصية', 'photo-sheet'],
     ['bio', !!a.bio, 'نبذة عنك', 'edit-profile'],
-    ['phone', !!a.phone, 'ربط الجوال', 'link-phone'],
+    ...(window.SOUQ_PHONE_CODE || myPhone() ? [['phone', !!myPhone(), 'ربط الجوال', 'link-phone']] : []),
     ['email', !!a.email, 'ربط الإيميل', 'link-email'],
     ['bday', !!a.bday, 'تاريخ ميلادك', 'edit-profile'],
   ];
@@ -1190,7 +1190,6 @@ const OVR_SETTINGS = {
         </div></div>
         ${settingsHTML().replace('<div id="settings">', '<div>').replace(/<p class="set-foot">[\s\S]*?<\/p>/, '')}
         <div class="set-group"><h4>الخصوصية</h4><div class="set-card">
-          ${sw('phoneDefault', 'إظهار رقمي في الإعلانات الجديدة', 'تقدر تغيّره لكل إعلان على حدة', 'phone')}
           ${sw('readReceipts', 'علامات القراءة ✓✓', 'إظهار علامات الإرسال تحت رسائلك', 'chat')}
           <button class="set-row" data-action="blocked-list"><span class="si g">${icon('shield', 'sm')}</span><span class="sb"><b>المحظورين</b><span>${blocked.length ? `${blocked.length} محظور` : 'ما حظرت أحد'}</span></span><span class="chev">${icon('chevL', 'xs')}</span></button>
         </div></div>
@@ -1210,7 +1209,7 @@ const FAQ = [
   ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
   ['وش يعني «لسّا موجود؟ أكّد»؟', 'يطلع على إعلانك علامة ✓ «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».'],
   ['وش هو «نبّهني إذا نزل»؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
-  ['كيف أخفي رقمي؟', 'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.'],
+  ['كيف أخفي رقمي؟', 'رقمك ما يظهر إلا إذا اخترت «محادثة + اتصال» في الإعلان، وتقدر تخفيه من صفحة إعلانك.'],
   ['كيف أبلّغ عن إعلان أو شخص؟', 'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.'],
 ];
 Object.assign(EXTRA_ACTIONS, {
@@ -1230,7 +1229,7 @@ Object.assign(EXTRA_ACTIONS, {
     push('chat', { id: c.id });
   },
   'safety-tips': () => openSheet(`<h3>${icon('shield', 'sm')} نصائح الأمان</h3><ul class="tips">
-    <li>عاين السلعة وقابل البائع في مكان عام ومزدحم</li><li>لا تحوّل عربون أو أي مبلغ قبل المعاينة</li>
+    <li>عاين السلعة وتأكد من حالتها قبل ما تتفق</li><li>تأكد من الطرف الثاني ومن تفاصيل الاتفاق قبل أي تعامل مالي</li>
     <li>لا تشارك رمز التحقق أو بياناتك البنكية مع أحد</li><li>تأكد من رقم الجهاز التسلسلي والفاتورة للأجهزة الغالية</li>
     <li>استخدم المحادثة داخل التطبيق عشان يبقى عندك سجل</li><li>أي شي مريب؟ بلّغ عنه فوراً</li></ul>`),
   terms: () => openSheet(`<h3>الشروط وسياسة الخصوصية</h3><ul class="tips">
@@ -1457,6 +1456,7 @@ Object.assign(EXTRA_ACTIONS, {
 });
 
 /* ── طريقة التواصل في الإعلان ── */
+var myPhone = () => null; // the verified number of this account (filled in fixes.js, 4)
 function contactModeHTML(d) {
   const phoneOn = d.showPhone !== false;
   return `<div class="cm-box"><div class="cm-h">${icon('chat', 'sm')}<b>كيف يتواصل معك المشتري؟</b></div>

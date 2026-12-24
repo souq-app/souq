@@ -91,7 +91,7 @@ function h2RowHTML(l, i = 0) {
 }
 function h2CardHTML(l, i = 0) {
   return `<article class="h2-card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, h2Phone() ? favBtn(l) : "")}
+    ${mediaMultiHTML(l, h2Phone() ? favBtn(l) : "", i > 5)}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
@@ -342,7 +342,7 @@ const w2View = () => (S.settings.wView === 'grid' ? 'grid' : 'list');
 function w2List() {
   const s = wSet(), f = ui.wTab?.data.f || 'all', L = w2Loc();
   const q = norm(ui.wq || '').trim();
-  let list = (S.buyerRadars || []).filter(r => !r.done).filter(r => reqPass(r, f)).filter(r => !ui.wToday || r.urgency === 'today');
+  let list = (S.buyerRadars || []).filter(r => !r.done).filter(r => reqPass(r, f)).filter(r => !ui.wToday || reqToday(r));
   if (q) list = list.filter(r => norm(`${r.item} ${r.note || ''} ${reqCatName(r)}`).includes(q));
   if (L.mode === 'near') { const n = list.filter(r => reqDist(r) <= NEAR_KM); if (n.length) list = n; }
   else if (L.city) list = list.filter(r => reqCity(r) === L.city);
@@ -352,7 +352,7 @@ function w2List() {
 const w2Where = r => w2Loc().mode === 'near' ? `<span class="num">${kmOf(reqDist(r))} كم</span>` : esc(reqCity(r));
 function w2RowHTML(r, i = 0) {
   const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-ico">${reqIco(r)}</div>`;
-  const tag = r.urgency === 'today' ? '<span class="h2-hot h2-inl">⚡ يبيه اليوم</span>' : '';
+  const tag = reqToday(r) ? '<span class="h2-hot h2-inl">⚡ يبيه اليوم</span>' : '';
   const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
   return `<article class="h2-row w2-row" data-action="req-open" data-id="${r.id}" style="--i:${i}">
     <div class="h2-ph">${ph}</div>
@@ -365,7 +365,7 @@ function w2RowHTML(r, i = 0) {
 }
 function w2CardHTML(r, i = 0) {
   const ph = r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<div class="w2-gico">${reqIco(r)}</div>`;
-  const tag = r.urgency === 'today' ? '<span class="h2-hot h2-inl">⚡ اليوم</span>' : '';
+  const tag = reqToday(r) ? '<span class="h2-hot h2-inl">⚡ اليوم</span>' : '';
   const mine = reqMine(r) ? `<span class="w2-mine">طلبك · ${r.responses.length} عروض</span>` : '';
   return `<article class="h2-card w2-card" data-action="req-open" data-id="${r.id}" style="--i:${i}">
     ${ph}

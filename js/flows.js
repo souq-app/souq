@@ -46,7 +46,7 @@ function startEditListing(id) {
   ui.draft = {
     ...newDraft(), editId: l.id, title: l.title, cat: l.cat, price: l.price, hood: l.hood, condition: l.condition,
     priceType: l.priceType, minOffer: l.minOffer || '', desc: l.desc || '', photos: (l.photos || []).slice(),
-    showPhone: l.showPhone !== false, origPrice: l.origPrice || '', brand: l.brand, model: l.model, year: l.year, noPhotoOk: true,
+    showPhone: l.showPhone !== false && !!myPhone(), origPrice: l.origPrice || '', brand: l.brand, model: l.model, year: l.year, noPhotoOk: true,
     exactLoc: !!l.exactLoc, exactPt: l.exactLoc ? { lat: l.lat, lng: l.lng } : undefined,
   };
   clearStack(); setTab('add');
@@ -995,6 +995,10 @@ window.addEventListener('DOMContentLoaded', () => {
   });
   ACTIONS['sold-outside'] = d => {
     if (requireLogin('')) return; const l = findL(+d.id); if (!l) return;
+    if (l.soldTo === 'outside') { // tapped again: not chosen any more
+      delete l.soldTo; save(); haptic(5);
+      return $$('.sold-sh [data-action="sold-outside"]').forEach(b => { b.classList.toggle('on', false); b.setAttribute('aria-checked', 'false'); });
+    }
     const prev = l.soldTo; l.soldTo = 'outside'; save(); haptic(6);
     $$('.sold-sh [data-action="sold-outside"]').forEach(b => { b.classList.toggle('on', true); b.setAttribute('aria-checked', 'true'); });
     undoToast('تمام 👍 سجّلنا إنك بعته خارج التطبيق', () => {
@@ -1238,7 +1242,7 @@ function openLegal(k) {
 function openLegalMenu() {
   const row = (k, e, sub) => `<button class="act" data-action="legal" data-v="${k}"><span class="e" style="font-size:20px">${e}</span><span>${LEGAL[k].title}<small style="display:block;color:var(--muted)">${sub}</small></span>${icon('chevL', 'xs')}</button>`;
   openSheet(`<h3>عن سوق والسياسات</h3><div class="act-list">
-    ${row('about', 'ℹ️', 'منصة مجانية للتواصل المباشر — بدون عمولة')}
+    ${row('about', 'ℹ️', 'وش نقدّم، والعمولة 1% بعد البيع')}
     ${row('terms', '📜', 'حقوقك والتزاماتك')}
     ${row('privacy', '🔒', 'وش نجمع من بيانات وكيف نحميها')}
     ${row('banned', '🚫', 'وش ما ينفع ينشر في سوق')}
@@ -1438,7 +1442,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const _loc = ACTIONS['map-locate'];
   ACTIONS['map-locate'] = (d, el) => { const o = curOv('map'); if (o?.data.center && !el.classList.contains('on')) { o.data.center = null; o.lastKey = null; OVR.map.update(o, false); } _loc(d, el); };
 });
-FAQ.unshift(['هل سوق مجاني؟ وهل تاخذون عمولة؟', 'سوق مجاني بالكامل حالياً خلال فترة الإطلاق، وما ناخذ أي عمولة. دورنا نعرض الإعلانات ونسهّل التواصل المباشر بينك وبين البائع أو المشتري — ما نستلم فلوس ولا نتوسط في الدفع ولا نضمن التعاملات، فعاين قبل ما تدفع.']);
+FAQ.unshift(['كم عمولة سوق؟', 'إذا تم البيع، 1% من السعر الإجمالي للسلعة.']);
 
 /* ───────── v5.8 الخريطة: بطاقات أنيقة تتوسّط، ضغطة توسّط وضغطتين تفتح، والإعلانات تتحدّث تلقائياً مع التنقل ───────── */
 function mapCardHTML(l) {
@@ -1447,12 +1451,12 @@ function mapCardHTML(l) {
     <span class="mc-b"><b class="mc-t">${esc(l.title)}</b><span class="mc-p num">${fmt(l.price)} <small>${SAR}</small></span>
     <span class="mc-m">${icon('pin', 'xs')} ${esc(l.hood)} · <span class="num">${kmTxt(l)}</span> كم</span></span></button>`;
 }
-// الضغطة على بطاقة جانبية: نجيبها للنص بدل ما نفتحها
+// a tap on a side card opens it at once, and centres it so it is the picked one on the way back
 function centerFirstTap(car, o, sel, pick) {
   if (!car || car.dataset.tap) return; car.dataset.tap = '1';
   car.addEventListener('click', e => {
     const c = e.target.closest(pick); if (!c || c.classList.contains('sel')) return;
-    e.preventDefault(); e.stopPropagation(); sel(o, c.dataset.id); haptic(5);
+    sel(o, c.dataset.id);
   }, true);
 }
 window.addEventListener('DOMContentLoaded', () => {

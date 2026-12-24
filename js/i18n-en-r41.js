@@ -140,14 +140,14 @@
     'باقي لك': 'You have', 'محاولات اليوم': 'tries left today', 'أضف للمقارنة': 'Add to compare', 'اضغط': 'Tap',
     'واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم': 'and pick another listing in the same category to see the difference',
     // help / terms / language
-    'هل سوق مجاني؟ وهل تاخذون عمولة؟': 'Is Souq free? Do you take a commission?',
-    'منصة مجانية للتواصل المباشر — بدون عمولة': 'A free platform for direct contact — no commission', 'حقوقك والتزاماتك': 'Your rights and obligations',
+    'كم عمولة سوق؟': 'How much is Souq’s commission?',
+    'وش نقدّم، والعمولة 1% بعد البيع': 'What we do, and the 1% commission after a sale', 'حقوقك والتزاماتك': 'Your rights and obligations',
     'وش نجمع من بيانات وكيف نحميها': 'What data we collect and how we protect it', 'وش ما ينفع ينشر في سوق': 'What can’t be posted on Souq', 'كلّم فريق سوق': 'Talk to the Souq team',
     'يحذف حسابك وكل بياناته': 'Deletes your account and all its data', 'العربية': 'Arabic', 'لغات جاية قريباً': 'Languages coming soon', 'اردو': 'Urdu', 'پښتو': 'Pashto', 'فارسی': 'Persian',
     'ابحث عن لغتك… (عربي أو English)': 'Search your language… (Arabic or English)', 'ما لقينا هاللغة — اقترحها علينا من «تواصل مع الدعم» 💚': 'Language not found — suggest it via “Contact support” 💚',
   });
   // long help answers (prefix match keeps them maintainable)
-  R(/^سوق مجاني بالكامل حالياً/, () => 'Souq is completely free during launch, and we take no commission. We list ads and make direct contact between you and the buyer or seller easy — payment and handover are between you.');
+  R(/^إذا تم البيع، 1% من السعر الإجمالي للسلعة/, () => 'Once the item is sold, 1% of its full price.');
   R(/^يطلع على إعلانك علامة ✓ «موجود للحين»/, () => 'Your listing shows a ✓ “Still available” mark so buyers know the item is still there. The confirmation ends at the end of the day, so confirm it daily — confirmed listings rank higher.');
 
   /* ── dynamic strings ── */

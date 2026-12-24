@@ -295,9 +295,24 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _tab = ACTIONS.tab;
     ACTIONS.tab = (d, el) => d.tab === 'add' ? openAddPick() : _tab(d, el);
     // straight to the sell page: the tab-bar tap rules must not turn this into another «أضف إعلان» tap
-    const goSell = () => { addTapAt = 0; window.__addDirect = true; try { setTab('add'); } finally { window.__addDirect = false; } };
+    const goSell = () => { if (ui.tab !== 'add') ui.addFrom = ui.tab === 'assistant' ? 'home' : ui.tab || 'home'; addTapAt = 0; window.__addDirect = true; try { setTab('add'); } finally { window.__addDirect = false; } };
+    // not signed in: ask now, then open the page that was picked (after the name step of a new account, if any)
+    const guestPick = (act, d, why) => {
+      if (!isLoggedOut()) return false;
+      requireLogin(why);
+      const go = (n = 0) => {
+        if (isLoggedOut()) return;
+        if ($('#sheet-root .sheet')) { if (n < 600) setTimeout(() => go(n + 1), 300); return; }
+        ACTIONS[act](d);
+      };
+      ui.afterLink = () => go(); ui.afterLink.pick = 1;
+      return true;
+    };
+    // back from the sell page: the page you came from, with the three choices open on it
+    ACTIONS['add-back'] = () => { const ed = ui.draft?.editId; setTab(ui.addFrom || 'home'); if (!ed) setTimeout(openAddPick, 60); };
     // «أبيع شي» with an unfinished listing: one box (the preview-card one), never two
     ACTIONS['add-sell'] = () => {
+      if (guestPick('add-sell', {}, 'عشان تنشر إعلانك')) return;
       closeSheet(true);
       const d = ui.draft;
       if (typeof draftHasContent === 'function' && draftHasContent(d) && !d.editId && typeof openResumeDraft === 'function') { ui.draftAway = false; return openResumeDraft(); }
@@ -317,7 +332,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
     // «أبي أشتري» / «أحتاج خدمة» with a saved request of that kind: the same box as selling (continue or start fresh)
     ACTIONS['add-want'] = d => {
-      closeSheet(true); if (requireLogin('عشان ترفع طلب')) return;
+      if (guestPick('add-want', d, 'عشان ترفع طلب')) return;
+      closeSheet(true);
       const type = d.t === 'service' ? 'service' : 'item';
       const dr = (S.drafts || []).find(x => x.kind === 'request' && (x.data.type || 'item') === type);
       if (!dr) return push('reqnew', { type, fromPick: true });
@@ -907,7 +923,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const inp = f.querySelector('[name=c]'); inp.value = inp.value.replace(/\s*0?5\d{8}\s*/g, ' ').trim();
       delete f.dataset.vis; f.classList.remove('has-ph'); el.classList.remove('on'); return toast('شلنا رقمك من التعليق');
     }
-    if (!S.account.phone) { const sel = 'form.cmt-form[data-form="' + f.dataset.form + '"][data-id="' + f.dataset.id + '"]'; ui.afterLink = () => setTimeout(() => applyPh(document.querySelector(sel), d.v), 120); return openLinkSheet('phone'); }
+    if (!myPhone()) { const sel = 'form.cmt-form[data-form="' + f.dataset.form + '"][data-id="' + f.dataset.id + '"]'; ui.afterLink = () => setTimeout(() => applyPh(document.querySelector(sel), d.v), 120); return openLinkSheet('phone'); }
     applyPh(f, d.v);
   };
 
@@ -928,42 +944,98 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
   }
 
-  /* 4) phone number: saved straight away (no code) until verification exists; then it fills listings, requests and comments */
-  if (typeof openLinkSheet === 'function') {
-    const _ols = openLinkSheet;
-    openLinkSheet = function (kind) {
-      if (kind !== 'phone') return _ols.apply(this, arguments);
-      const cur = S.account.phone ? S.account.phone.replace(/^\+966/, '') : '';
-      openSheet(`<h3>📱 رقم جوالك</h3><p class="sub">نحفظه بحسابك عشان ينضاف بضغطة في إعلاناتك وطلباتك وتعليقاتك — وأنت تختار وين يظهر.</p>
-        <form data-form="phone-save"><div class="phone-in field"><span class="cc">+966</span><input class="input" name="v" type="tel" inputmode="numeric" placeholder="5X XXX XXXX" maxlength="11" required value="${esc(cur)}" autocomplete="tel-national"></div>
-        <button class="btn lime block">حفظ الرقم</button>
-        ${cur ? '<button type="button" class="btn block" style="margin-top:8px" data-action="unlink" data-k="phone">شيل الرقم</button>' : ''}
-        <p class="f-note" style="margin-top:10px">${icon('shield', 'xs')} رقمك ما يظهر لأحد إلا لما تختار أنت إظهاره</p></form>`,
-        { onMount: sh => setTimeout(() => $('input[name=v]', sh)?.focus(), 350) });
-    };
-  }
-  EXTRA_FORMS['phone-save'] = f => {
-    let v = String(f.v.value || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '').replace(/^(966|0)/, '');
-    if (!/^5\d{8}$/.test(v)) { f.v.focus(); return toast('رقم الجوال لازم يبدأ بـ 5 ويتكون من 9 أرقام'); }
-    S.account.phone = '+966' + v; S.account.phoneVerified = false; USER.phone = '0' + v; save(); haptic?.(12);
-    const after = ui.afterLink; ui.afterLink = null;
-    closeSheet(); refreshAll?.(); toast('✅ حفظنا رقمك');
-    if (typeof after === 'function') setTimeout(after, 380);
+  /* 4) phone numbers, one rule everywhere: a number is added only after a code sent to it is typed. No code, no number.
+     One number per account: an ad is «chat only» or «chat + calls» with that number, in one tap.
+     WhatsApp is not linked yet: set window.SOUQ_PHONE_CODE = { send: async n => true, check: async (n, code) => true }
+     (both answered by the server, which must also keep the verified number) and the whole flow opens. */
+  const P_RE = /^\+9665\d{8}$/, pUid = () => (typeof CLOUD !== 'undefined' && CLOUD.user?.id) || '', pShow = n => fmtMobile('0' + n.slice(4));
+  const pKeep = n => {
+    S.myPhone = n ? { uid: pUid(), n } : null; S.account.phone = n; S.account.phoneVerified = !!n; USER.phone = n ? '0' + n.slice(4) : ''; save();
   };
-  /* «verified» badge only once a number is really verified */
-  new MutationObserver(() => { if (!S.account.phoneVerified && ui.tab === 'profile') $$('#screen h2 .verified-i').forEach(x => x.remove()); }).observe(document.body, { childList: true, subtree: true });
-  /* listing contact: choosing «chat + call» without a number asks for it, then switches */
-  const _cmode = ACTIONS['contact-mode'];
-  if (_cmode) ACTIONS['contact-mode'] = (d, el) => {
-    if (d.v === 'all' && !S.account.phone) { ui.afterLink = () => { if (ui.draft) ui.draft.showPhone = true; renderTab?.(); }; return openLinkSheet('phone'); }
-    return _cmode(d, el);
+  window.myPhone = () => (!isLoggedOut() && S.myPhone?.uid === pUid() && P_RE.test(S.myPhone.n) ? S.myPhone.n : null);
+  const pRead = v => { const n = '+966' + String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g, '').replace(/^(966|0)/, ''); return P_RE.test(n) ? n : null; };
+  const pDone = n => { const go = ui.phoneThen; ui.phoneThen = null; const after = go || ui.afterLink; if (!go) ui.afterLink = null; closeSheet(); refreshAll?.(); if (typeof after === 'function') setTimeout(() => after(n), 380); };
+  const addPhone = then => {
+    if (isLoggedOut()) { requireLogin('عشان تضيف رقمك'); return; }
+    if (!window.SOUQ_PHONE_CODE) {
+      ui.afterLink = null;
+      return openSheet(`<div class="soon-sh"><div class="soon-e">⏳</div><h3>إضافة الأرقام قريباً</h3>
+        <p class="sub">الرقم ينضاف برمز يوصلك على الواتساب، عشان ما أحد يحط رقم غيره.<br>لين ذاك الوقت التواصل بالمحادثة.</p>
+        <button class="btn lime block big" data-action="close-sheet">تمام</button>
+        ${S.account.phone && !myPhone() ? '<button type="button" class="btn block" style="margin-top:8px" data-action="unlink" data-k="phone">شيل الرقم المحفوظ</button>' : ''}</div>`);
+    }
+    ui.phoneThen = then || null;
+    openSheet(`<h3>رقم جوالك</h3><p class="sub">نرسل له رمز على الواتساب، تكتبه وينضاف.</p>
+      <form data-form="ph-send"><div class="phone-in field"><span class="cc">+966</span><input class="input" name="v" type="tel" inputmode="numeric" placeholder="5X XXX XXXX" maxlength="11" required autocomplete="tel-national"></div>
+      <button class="btn lime block">أرسل الرمز</button></form>`, { onMount: sh => setTimeout(() => $('input[name=v]', sh)?.focus(), 350) });
   };
+  EXTRA_FORMS['ph-send'] = async f => {
+    const n = pRead(f.v.value), b = $('button', f);
+    if (!n) { f.v.focus(); return toast('رقم الجوال لازم يبدأ بـ 5 ويتكون من 9 أرقام'); }
+    if (myPhone() === n) { toast('هذا الرقم مضاف عندك'); return pDone(n); }
+    b.disabled = true; let ok = false; try { ok = await window.SOUQ_PHONE_CODE.send(n); } catch { }
+    if (!f.isConnected) return; b.disabled = false;
+    if (!ok) return toast('ما قدرنا نرسل الرمز، جرّب بعد شوي');
+    f.outerHTML = `<form data-form="ph-code" data-n="${n}"><p class="hint-s">أرسلنا الرمز إلى <b dir="ltr">${pShow(n)}</b></p>
+      <div class="field"><input class="input ph-code" name="c" dir="ltr" inputmode="numeric" maxlength="6" required aria-label="رمز التحقق" autocomplete="one-time-code"></div>
+      <button class="btn lime block">تأكيد</button></form>`;
+    $('.ph-code')?.focus();
+  };
+  EXTRA_FORMS['ph-code'] = async f => {
+    const n = f.dataset.n, c = String(f.c.value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''), b = $('button', f);
+    if (c.length < 4) return toast('اكتب الرمز كامل');
+    b.disabled = true; let ok = false; try { ok = await window.SOUQ_PHONE_CODE.check(n, c); } catch { }
+    if (!f.isConnected) return; b.disabled = false;
+    if (!ok) { f.c.value = ''; f.c.focus(); return toast('الرمز غير صحيح'); }
+    pKeep(n); haptic?.(12); toast('✅ أضفنا الرقم'); pDone(n);
+  };
+  // old doors that kept a number without a real code stay shut
+  delete EXTRA_FORMS['phone-save'];
+  const _lv = linkVerify; linkVerify = function (f) { if (f?.dataset.k !== 'phone') return _lv.apply(this, arguments); closeSheet(); addPhone(); };
+  const _ols = openLinkSheet;
+  openLinkSheet = function (kind) {
+    if (kind !== 'phone' || isLoggedOut()) return _ols.apply(this, arguments);
+    const n = myPhone(); if (!n) return addPhone();
+    openSheet(`<h3>رقم جوالك</h3><p class="sub">ما يظهر إلا في الإعلان اللي تختار له «محادثة + اتصال».</p>
+      <div class="set-card"><div class="set-row"><span class="si g">${icon('phone', 'sm')}</span><span class="sb"><b><bdi dir="ltr" class="num tel-n">${pShow(n)}</bdi></b></span><button type="button" class="link del-mini" data-action="unlink" data-k="phone">${icon('trash', 'xs')} حذف</button></div></div>
+      <button type="button" class="btn block outline" style="margin-top:12px" data-action="tel-change">غيّر الرقم</button>`);
+  };
+  ACTIONS['tel-change'] = () => addPhone();
+  const _unl = ACTIONS.unlink;
+  ACTIONS.unlink = (d, el) => { if (d.k === 'phone') pKeep(null); return _unl(d, el); };
+
+  /* the ad: chat only, or chat + calls with your number in one tap */
+  contactModeHTML = function (d) {
+    const n = myPhone(), on = d.showPhone !== false && !!n, open = !!window.SOUQ_PHONE_CODE;
+    const row = (v, b, sub, sel, cls = '') => `<button type="button" class="cm-opt ${sel ? 'on' : ''} ${cls}" data-action="contact-mode" data-v="${v}" aria-pressed="${!!sel}"><b>${b}</b><span>${sub}</span></button>`;
+    return `<div class="cm-box" id="cmBox"><div class="cm-h">${icon('chat', 'sm')}<b>كيف يتواصل معك المشتري؟</b></div>
+      <div class="cm-opts">
+        ${row('chat', '💬 محادثة بس', 'رقمك مخفي تماماً', !on)}
+        ${row('all', '📞 محادثة + اتصال', n ? `يظهر رقمك <bdi dir="ltr" class="num tel-n">${pShow(n)}</bdi>` : open ? 'ينضاف رقمك برمز تحقق' : 'قريباً، رقمك ينضاف برمز تحقق', on, n || open ? '' : 'soon')}
+      </div></div>`;
+  };
+  const cmSet = on => { const d = ui.draft; if (!d) return; d.showPhone = !!on; const b = $('#cmBox'); if (b) b.outerHTML = contactModeHTML(d); };
+  ACTIONS['contact-mode'] = d => { if (!ui.draft) return; haptic(5); return d.v !== 'all' ? cmSet(false) : myPhone() ? cmSet(true) : addPhone(() => cmSet(true)); };
+  const _lph = ACTIONS['l-phone'];
+  ACTIONS['l-phone'] = (d, el) => { const l = findL(d.id); if (l && l.showPhone === false && !myPhone()) return addPhone(() => ACTIONS['l-phone'](d, el)); return _lph(d, el); };
+
+  /* «verified» badge only once a number is really verified; «add my number» under comments only when there is a way to have one */
+  const phCls = () => document.documentElement.classList.toggle('no-ph', !window.SOUQ_PHONE_CODE && !myPhone());
+  phCls(); const _ra = refreshAll; refreshAll = function () { phCls(); return _ra.apply(this, arguments); };
+  new MutationObserver(() => { if (!myPhone() && ui.tab === 'profile') $$('#screen h2 .verified-i').forEach(x => x.remove()); }).observe(document.body, { childList: true, subtree: true });
   /* request contact: call / WhatsApp without a number asks for it, then turns on */
   const _tog = ACTIONS['rn-tog'];
   if (_tog) ACTIONS['rn-tog'] = (d, el) => {
-    if (!S.account.phone && (d.k === 'call' || d.k === 'wa')) { ui.afterLink = () => _tog(d, el); return openLinkSheet('phone'); }
+    if (!myPhone() && (d.k === 'call' || d.k === 'wa')) return addPhone(() => _tog(d, el));
     return _tog(d, el);
   };
+  Object.assign(EN_DICT, {
+    'عشان تضيف رقمك': 'to add your number', 'إضافة الأرقام قريباً': 'Phone numbers are coming soon', 'الرقم ينضاف برمز يوصلك على الواتساب، عشان ما أحد يحط رقم غيره.': 'A number is added with a code sent on WhatsApp, so nobody can use someone else’s number.',
+    'لين ذاك الوقت التواصل بالمحادثة.': 'Until then, contact is by chat.', 'تمام': 'OK', 'شيل الرقم المحفوظ': 'Remove the saved number', 'غيّر الرقم': 'Change number', 'ما يظهر إلا في الإعلان اللي تختار له «محادثة + اتصال».': 'It shows only in listings where you choose “Chat + calls”.',
+    'نرسل له رمز على الواتساب، تكتبه وينضاف.': 'We send it a code on WhatsApp; type it and the number is added.', 'أرسل الرمز': 'Send the code', 'هذا الرقم مضاف عندك': 'You already have this number',
+    'ما قدرنا نرسل الرمز، جرّب بعد شوي': 'We couldn’t send the code, try again shortly', 'أرسلنا الرمز إلى': 'We sent the code to', 'رمز التحقق': 'Verification code', 'الرمز غير صحيح': 'Wrong code', '✅ أضفنا الرقم': '✅ Number added',
+    'ينضاف رقمك برمز تحقق': 'Your number is added with a code', 'قريباً، رقمك ينضاف برمز تحقق': 'Coming soon, your number is added with a code', 'يظهر رقمك': 'Shows your number', 'ينضاف برمز تحقق': 'Added with a verification code',
+  });
 
   /* 5) theme + language one tap away from «حسابي» */
   const addLook = () => {
@@ -1179,7 +1251,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   // admin side
   const rpc = (fn, args) => CLOUD.sb.rpc(fn, args || {});
+  // another account (or none) on this phone: the answer about the last one no longer counts
+  const who = () => { const u = CLOUD.user?.id || ''; if (MOD.uid !== undefined && MOD.uid !== u) { MOD.admin = false; MOD.checked = 0; MOD.unseen = 0; } MOD.uid = u; return u && !isLoggedOut(); };
   const check = async () => {
+    who();
     if (!CLOUD.on?.() || !CLOUD.user) return;
     try {
       if (!MOD.checked) { const { data, error } = await rpc('is_admin'); if (error) return; MOD.admin = !!data; MOD.checked = 1; }
@@ -1191,9 +1266,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     } catch (e) { /* 007 not run yet */ }
   };
   const paint = () => {
+    if (!who()) document.querySelector('#screen [data-action="mod-open"]')?.remove();
     const tab = document.querySelector('.tabbar [data-tab="profile"]');
     if (tab) { tab.classList.toggle('mod-dot', MOD.admin && MOD.unseen > 0); }
-    if (ui.tab !== 'profile' || !MOD.admin) return;
+    if (ui.tab !== 'profile' || !MOD.admin || isLoggedOut()) return;
     const anchor = document.querySelector('#screen [data-action="fs-quick"]') || document.querySelector('#screen [data-action="go-settings"]');
     if (!anchor) return;
     let row = document.querySelector('#screen [data-action="mod-open"]');
@@ -1458,16 +1534,20 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // one history step per open layer: pages, a sheet, the photo viewer, and the assistant screen (a tab with no tab-bar
   // button, opened from home) — so Safari's back swipe closes it instead of leaving the app
   const lbOpen = () => !!document.querySelector('#app > .lightbox.in');
-  const asOpen = () => ui.tab === 'assistant' || (calmOn() && !!ui.tab && ui.tab !== 'home'); // on the phone, back from any tab leads home
+  const asOpen = () => ui.tab === 'assistant' || (calmOn() && ui.tab === 'add'); // these two were opened from somewhere: back returns there
+  // the main tabs are left only from the bottom bar: one spare step is kept under them, so a back swipe lands on the same tab.
+  // The installed app on iPhone has no back gesture there, and on Android the home still closes the app as usual.
+  const alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, droid = /Android/i.test(navigator.userAgent);
+  const stay = () => (calmOn() && !(alone && (!droid || (ui.tab === 'home' && !stack.length && !sheetOn))) ? 1 : 0);
   const obOpen = () => { const el = document.getElementById('onboard'); return el && !el.classList.contains('out') && calmOn() ? Math.max(0, ob.step + 1) : 0; }; // start screens: one step each
-  const want = () => stack.length + (sheetOn ? 1 : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0) + obOpen();
+  const want = () => stack.length + (sheetOn ? 1 : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0) + obOpen() + stay();
   const closeTop = () => {
     const lb = document.querySelector('#app > .lightbox.in');
     if (lb) { lb.querySelector('[data-lb="close"]')?.click(); lb.remove(); return; }
     if (sheetOn) return closeSheet(true);
     if (obOpen()) { if (ob.step > 0) { ob.step -= 1; obRender(); } else ACTIONS['ob-lang-back'](); return; }
     if (stack.length) return pop();
-    if (asOpen()) { if (ui.tab === 'assistant' && ACTIONS['as-back']) ACTIONS['as-back'](); else setTab('home'); }
+    if (asOpen()) { if (ui.tab === 'assistant' && ACTIONS['as-back']) ACTIONS['as-back'](); else if (ui.tab === 'add' && ACTIONS['add-back']) ACTIONS['add-back'](); else setTab('home'); }
   };
   // The browser's own history.state is the source of truth (a counter kept on the side drifted and left
   // a stale entry, so one back press did nothing). Duplicate entries converge: we keep stepping back until in step.
@@ -2781,15 +2861,21 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
     if (ob.step !== -1) return _obL.apply(this, arguments);
     let el = $('#onboard');
     if (!el) { el = document.createElement('div'); el.id = 'onboard'; $('#app').appendChild(el); }
-    const cur = S.settings.lang || 'ar';
+    const cur = ob.lang || S.settings.lang || 'ar';
     el.innerHTML = `<div class="ob-top"><span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span></div>
       <div class="ob-mid left"><h1 data-raw>اختر لغتك</h1><p data-raw dir="ltr" class="ob-lang-en">Choose your language</p>
-        <div class="add-pick ob-langs">${LANGS.filter(x => x[3]).map(([k, name]) => `<button class="opt radio ${cur === k ? 'on' : ''}" data-action="ob-lang" data-v="${k}" data-raw><span class="e ob-lang-k">${k === 'ar' ? 'ع' : 'EN'}</span><span><b>${name}</b><span>${k === 'ar' ? 'الواجهة بالعربي' : 'Interface in English'}</span></span><span class="dot-r"></span></button>`).join('')}</div>
+        <div class="add-pick ob-langs">${LANGS.filter(x => x[3]).map(([k, name]) => `<button class="opt radio ${cur === k ? 'on' : ''}" data-action="ob-lang-pick" data-v="${k}" aria-pressed="${cur === k}" data-raw><span class="e ob-lang-k">${k === 'ar' ? 'ع' : 'EN'}</span><span><b>${name}</b><span>${k === 'ar' ? 'الواجهة بالعربي' : 'Interface in English'}</span></span><span class="dot-r"></span></button>`).join('')}</div>
       </div>
-      <div class="ob-bot"><button class="btn lime block big" data-action="ob-lang" data-v="${cur}" data-raw>${cur === 'en' ? 'Continue' : 'متابعة'}</button></div>`;
+      <div class="ob-bot"><button class="btn lime block big ob-lang-go" data-action="ob-lang" data-v="${cur}" data-raw>${cur === 'en' ? 'Continue' : 'متابعة'}</button></div>`;
+  };
+  // a tap only marks the language; the button under it moves on
+  EXTRA_ACTIONS['ob-lang-pick'] = d => {
+    ob.lang = d.v; haptic(5);
+    $$('.ob-langs .opt').forEach(b => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const go = $('.ob-lang-go'); if (go) { go.dataset.v = d.v; go.textContent = d.v === 'en' ? 'Continue' : 'متابعة'; }
   };
   EXTRA_ACTIONS['ob-lang'] = d => {
-    S.settings.langPicked = true;
+    ob.lang = null; S.settings.langPicked = true;
     if ((d.v || 'ar') === (S.settings.lang || 'ar') && (d.v || 'ar') === LANG) { save(); ob.step = 0; haptic(5); return obRender(); }
     S.settings.lang = d.v; save(); setTimeout(() => location.reload(), 150); // the interface language is read once at start
   };
@@ -2801,6 +2887,7 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   if (typeof renderHomeV2 !== 'function' || typeof w2BodyHTML !== 'function') return;
   if (typeof ACTIONS['ob-lang'] !== 'function') ACTIONS['ob-lang'] = EXTRA_ACTIONS['ob-lang'];
+  ACTIONS['ob-lang-pick'] = EXTRA_ACTIONS['ob-lang-pick'];
   // one merged home list; «مطلوب فقط» (in the filter sheet) narrows it to requests
   const hKind = () => (S.settings.homeKind === 'want' || S.settings.homeKind === 'sale' ? S.settings.homeKind : 'all');
 
@@ -2953,7 +3040,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return `<div class="media loaded" data-emo="${e}">${r.photo ? `<img src="${esc(r.photo)}" class="ok" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">` : `<span class="emo">${e}</span>`}</div>`;
   };
   const price = r => (r.maxPrice ? `<div class="h2-price num"><small class="rq-upto">حتى</small> ${fmt(r.maxPrice)} ${SAR}</div>` : '<div class="h2-price rq-open">حسب العرض</div>');
-  const tag = r => (r.urgency === 'today' ? '<span class="h2-hot h2-inl">⚡ يبيه اليوم</span>' : '');
+  const tag = r => (reqToday(r) ? '<span class="h2-hot h2-inl">⚡ يبيه اليوم</span>' : '');
   const offersTxt = n => (!n ? 'طلبك' : `طلبك · ${n === 1 ? 'عرض واحد' : n === 2 ? 'عرضين' : `${n} عروض`}`);
   const who = r => (reqMine(r) ? `<span class="w2-mine">${offersTxt((r.responses || []).length)}</span>`
     : r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : '');
@@ -3050,7 +3137,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const o = curOv('map');
     if (!areaOn(o)) return _all(d, el);
     const f = { ...o.data.f, radius: 0, sort: 'near' };
-    if (o.data.cat !== undefined) f.cat = o.data.cat;
+    if (o.data.cat !== undefined && o.data.cat !== (f.cat || null)) { f.cat = o.data.cat; f.brand = f.model = f.yearMin = f.yearMax = null; }
     if (o.data.area.city) f.city = o.data.area.city;
     if (o.data.area.hood) f.hood = o.data.area.hood;
     push('results', { f, view: 'list' });
@@ -3231,7 +3318,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (top && ob.step >= 0 && ob.step <= 3 && !$('.ob-back', top)) {
         const logo = $('.logo', top);
         const btn = ob.step === 0
-          ? `<button class="ob-back ob-langbtn" data-action="ob-lang-back" data-raw>${icon('globe', 'sm')}<span>${LANG === 'en' ? 'English' : 'العربية'}</span></button>`
+          ? (calmOn() ? `<button class="ibtn ob-back" data-action="ob-lang-back" aria-label="رجوع">${icon('back', 'sm')}</button>` : `<button class="ob-back ob-langbtn" data-action="ob-lang-back" data-raw>${icon('globe', 'sm')}<span>${LANG === 'en' ? 'English' : 'العربية'}</span></button>`)
           : `<button class="ibtn ob-back" data-action="ob-go" data-s="${ob.step - 1}" aria-label="رجوع">${icon('back', 'sm')}</button>`;
         if (logo) logo.outerHTML = btn; else top.insertAdjacentHTML('afterbegin', btn);
       }
@@ -3603,7 +3690,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     body.dataset.v2 = 1; body.classList.add('rq-v2');
     const mine = reqMine(r), d = reqDist(r);
     const owner = mine ? '' : (secBy(body, /^صاحب الطلب/)?.querySelector('.seller')?.outerHTML || '');
-    const urg = r.done ? '<span class="pill ok">✓ مغلق</span>' : r.urgency === 'today' ? '<span class="pill hot">⚡ يبيه اليوم</span>' : '';
+    const urg = r.done ? '<span class="pill ok">✓ مغلق</span>' : reqToday(r) ? '<span class="pill hot">⚡ يبيه اليوم</span>' : '';
     const place = [r.hoodName ? `حي ${esc(r.hoodName)}` : '', reqCity(r) ? esc(reqCity(r)) : ''].filter(Boolean).join(' - ');
     const card = `<div class="d-ad rq-ad"><div class="d-body d-head-body">
         <div class="d-toprow"><nav class="d-tags" aria-label="التصنيف"><span class="rq-kind">${icon('wanted', 'xs')} مطلوب</span><span class="d-tag">${esc(r.type === 'service' ? 'خدمة · ' : '')}${esc(reqCatName(r))}</span>${urg}</nav></div>
@@ -3626,7 +3713,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const ch = $('#rqC > h3', body); if (ch?.firstChild?.nodeType === 3) ch.firstChild.textContent = 'التعليقات ';
     // the same safety box as the ad page
     const tips = $('.tips-box', body)?.closest('.d-sec');
-    tips?.replaceWith(Object.assign(document.createElement('div'), { className: 'safety', innerHTML: `<div class="sf-h">${icon('shield', 'sm')} <b>نصائح للأمان</b></div><ul><li>قابل صاحب الطلب في مكان عام وسلّم بعد المعاينة</li><li>لا تحوّل أو تستلم عربون قبل ما تتفقون</li><li>لا تشارك رمز التحقق أو بياناتك البنكية مع أحد</li></ul>${mine ? '' : `<button class="link report-l" data-action="report" data-seller="${esc(r.name)}">${icon('flag', 'xs')} الإبلاغ عن الطلب</button>`}` }));
+    tips?.replaceWith(Object.assign(document.createElement('div'), { className: 'safety', innerHTML: `<div class="sf-h">${icon('shield', 'sm')} <b>نصائح للأمان</b></div><ul><li>اتفقوا على السعر والتفاصيل بوضوح من البداية</li><li>تأكد من الطرف الثاني ومن تفاصيل الاتفاق قبل أي تعامل مالي</li><li>لا تشارك رمز التحقق أو بياناتك البنكية مع أحد</li></ul>${mine ? '' : `<button class="link report-l" data-action="report" data-seller="${esc(r.name)}">${icon('flag', 'xs')} الإبلاغ عن الطلب</button>`}` }));
     return x;
   };
 }, 700));
@@ -4711,7 +4798,7 @@ if (typeof EN_DICT !== 'undefined') {
     'ما فيه سوم ظاهر لك على هالإعلان. كن أول من يسوم.': 'No offers visible to you on this listing. Be the first to make one.',
     'السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. يوصل للبائع في المحادثة.': 'An offer stays for 24 hours, then you can renew or raise it. It reaches the seller in chat.',
     'خلال أسبوع': 'Within a week', 'خلال شهر': 'Within a month', 'الموقع تقريبي لحماية خصوصية صاحب الطلب': "Approximate, to protect the requester's privacy",
-    'قابل صاحب الطلب في مكان عام وسلّم بعد المعاينة': 'Meet in a public place and hand over after inspection', 'لا تحوّل أو تستلم عربون قبل ما تتفقون': "Don't send or take a deposit before you agree", 'الإبلاغ عن الطلب': 'Report this request',
+    'اتفقوا على السعر والتفاصيل بوضوح من البداية': 'Agree on the price and details clearly from the start', 'تأكد من الطرف الثاني ومن تفاصيل الاتفاق قبل أي تعامل مالي': 'Check who you are dealing with and the details of the deal before any payment', 'عاين السلعة وتأكد من حالتها قبل ما تتفق': 'Inspect the item and check its condition before you agree', 'الإبلاغ عن الطلب': 'Report this request',
     'وش يشوف الناس من موقعك؟': 'What do people see of your location?', '🏘️ الحي بس': '🏘️ District only', 'موقع تقريبي، الأنسب لأغلب الناس': 'Approximate, best for most people', '🏪 الموقع الدقيق': '🏪 Exact location', 'للمعارض والمحلات': 'For showrooms and shops',
     'يظهر للناس اسم الحي وموقع تقريبي بس، مو موقعك بالضبط': 'People see the district and an approximate spot, never your exact location',
   }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
@@ -4951,7 +5038,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tidyReq = b => { b.dataset.c = '1'; const sent = /أرسلت/.test(b.textContent); b.innerHTML = `${icon('tag', 'sm')} ${sent ? 'عرض ثاني' : 'قدّم عرضك'}`; };
   const dress = () => { if (calmOn()) { $$('.ov-details .d-head-body:not([data-c])', app).forEach(tidyAd); $$('.rq-bar2 > [data-action="req-offer"]:not([data-c])', app).forEach(tidyReq); $$('#dBids:not([data-c])', app).forEach(tidyBids); $$('.ov-wanted .d-sub.tidy:not([data-c])', app).forEach(tidyWhere); $$('input[name="c"][placeholder*="@"]', app).forEach(i => { i.placeholder = calmT('اكتب تعليق…', 'Write a comment…'); }); $$('.ov-wanted > .scroll:not([data-c])', app).forEach(barOf); $$('.wm-note:not([data-c])', app).forEach(noteOf); $$('button:not([data-pen])', app).forEach(penOf);
     $$('.ov-chat .ohead h2 > span:not([data-c]), .ohead [data-action="seller"] h2 > span:not([data-c])', app).forEach(s => { s.dataset.c = '1'; s.textContent = s.textContent.replace(/ · (?:اضغط لعرض الملف|tap to view profile)$/, ''); });
-    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m), g1 = $('.me-g .set-card', m); if (late && g1) g1.append(late); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
+    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m); if (late && $('.me-out', m)) admOf(late, m); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
   // every «تعديل / تحرير» button carries the pen, wherever it is
   const PEN = /^(?:تحرير|تعديل|عدّل|أعدّل|رفع \/ تعديل|Edit|Raise \/ edit)(?=\s|$)/;
   function penOf(b) {
@@ -4961,7 +5048,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!s.innerHTML.includes('M4 20h4')) s.outerHTML = icon('edit', b.matches('.act') ? 'sm' : 'xs');
   }
   // «حسابي»: the options in cards by subject, one short line each, the value at the end of the line
-  const ME = [['my-bids', 'my-reviews', 'mod-open', 'pay-demo'], ['fs-quick', 'look', 'open-lang', 'go-settings'], ['help', 'problem-open', 'support-chat', 'my-reports'], ['safety-tips', 'terms', 'invite']];
+  const ME = [['my-bids', 'my-reviews', 'pay-demo'], ['fs-quick', 'look', 'open-lang', 'go-settings'], ['help', 'problem-open', 'support-chat', 'my-reports'], ['safety-tips', 'terms', 'invite']];
   function meOf(root) {
     const out = $('.set-row[data-action="logout"]', root); if (!out) return;
     const gs = $$(':scope > .set-group', root), at = document.createElement('div'); at.className = 'me-groups'; gs[0].before(at);
@@ -4970,8 +5057,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ks.forEach(k => { const r = $(k === 'look' ? '.look-row' : `.set-row[data-action="${k}"]`, root); if (r) g.firstChild.append(r); });
       at.append(g);
     });
-    const rest = gs.flatMap(g => $$('.set-row', g)).filter(r => r !== out); if (rest.length) at.lastChild.firstChild.append(...rest); // anything new stays reachable
-    out.className = 'me-out'; out.innerHTML = `${icon('logout', 'sm')}<b>${$('b', out).innerHTML}</b>`; at.append(out); gs.forEach(g => g.remove());
+    const rest = gs.flatMap(g => $$('.set-row', g)).filter(r => r !== out && r.dataset.action !== 'mod-open'), adm = $('.set-row[data-action="mod-open"]', root); if (rest.length) at.lastChild.firstChild.append(...rest); // anything new stays reachable
+    out.className = 'me-out'; out.innerHTML = `${icon('logout', 'sm')}<b>${$('b', out).innerHTML}</b>`; at.append(out); if (adm) admOf(adm, root); gs.forEach(g => g.remove());
     $$('.me-g .set-row', at).forEach(meRow);
     const pay = $('.set-row[data-action="pay-demo"] .si', at); if (pay) pay.innerHTML = icon('money', 'sm'); // the shield is the control panel's
     const pc = $('.p-complete', root);
@@ -4981,6 +5068,11 @@ document.addEventListener('DOMContentLoaded', () => {
       h.onclick = () => { ui.pcOpen = !ui.pcOpen; haptic(4); set(); }; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
     }
     const st = $('.stats .stat span', root); if (st) st.textContent = calmT('نشطة', 'Active');
+  }
+  // admins only: the control panel stands alone in its own box, away from «بلاغاتي»
+  function admOf(row, root) {
+    const g = document.createElement('div'); g.className = 'set-group me-g me-adm'; g.innerHTML = `<h4>${calmT('لمدراء التطبيق فقط', 'App admins only')}</h4><div class="set-card"></div>`;
+    $('.me-adm', root)?.remove(); g.lastChild.append(row); $('.me-out', root).before(g);
   }
   function meRow(r) {
     r.dataset.me = '1'; const k = r.dataset.action, s = $('.sb > span', r); if (!s) return;
@@ -5085,7 +5177,7 @@ document.addEventListener('DOMContentLoaded', () => {
      Chats, comments, titles and descriptions belong to people and stay as written. ── */
   if (!ICONS.sun) ICONS.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
   const TO = {};
-  Object.entries({ bell: '🔔🔕📢', pin: '📍📌', target: '🎯', check: '✅👍👌', chat: '💬🗨📨', shield: '🔒🛡🔑🪪🛟', tag: '🏷📦🛍🛒', trash: '🗑🧹', camera: '📷📸', mic: '🎙🎤', search: '🔎🔍👀', edit: '✏📝✍📥', flag: '🚩⛔🚫⚠', link: '🔗📎', image: '🖼', phone: '📞☎', mobile: '📱', mail: '✉📩', spark: '✨💡', money: '💰💸', clock: '⏳⌛⏰🗓⚡⏸', hand: '🤝', reply: '↩', gear: '⚙', sun: '☀', moon: '🌙', globe: '🌐', map: '🗺🏙', repost: '↺', house: '🏘🏠🏡', copy: '📋', refresh: '🔄', send: '🚀', plus: '🆕', wrench: '🛠🔧', play: '🎬', info: 'ℹ❓❔', user: '👤👥🙋👷', heart: '🤍❤💚', up: '⬆', car: '🚗🚙', sofa: '🛋', watch: '⌚', laptop: '💻', all: '📊' })
+  Object.entries({ bell: '🔔🔕📢', pin: '📍📌🏪', target: '🎯', check: '✅👍👌', chat: '💬🗨📨', shield: '🔒🛡🔑🪪🛟', tag: '🏷📦🛍🛒', trash: '🗑🧹', camera: '📷📸', mic: '🎙🎤', search: '🔎🔍👀', edit: '✏📝✍📥', flag: '🚩⛔🚫⚠', link: '🔗📎', image: '🖼', phone: '📞☎', mobile: '📱', mail: '✉📩', spark: '✨💡', money: '💰💸', clock: '⏳⌛⏰🗓⚡⏸', hand: '🤝', reply: '↩', gear: '⚙', sun: '☀', moon: '🌙', globe: '🌐', map: '🗺🏙', repost: '↺', house: '🏘🏠🏡', copy: '📋', refresh: '🔄', send: '🚀', plus: '🆕', wrench: '🛠🔧', play: '🎬', info: 'ℹ❓❔', user: '👤👥🙋👷', heart: '🤍❤💚', up: '⬆', car: '🚗🚙', sofa: '🛋', watch: '⌚', laptop: '💻', all: '📊' })
     .forEach(([k, v]) => { if (ICONS[k]) for (const c of v) TO[c] = k; });
   const EMO = /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?|ⓘ|↺)/gu;
   const KEEP = /[©®™♥♡▪☰-☿]/u;
@@ -5220,3 +5312,151 @@ document.addEventListener('DOMContentLoaded', () => {
     return b.outerHTML;
   };
 });
+
+/* =========================================================
+   Round 11 (phone): the start screens, the sell page's back button, the map's ads that hide and glide,
+   one question open at a time, «حسابي» in frames, and a light home list.
+   ========================================================= */
+if (typeof EN_DICT !== 'undefined') Object.entries({
+  'في أقرب وقت': 'As soon as possible',
+}).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
+
+document.addEventListener('DOMContentLoaded', () => {
+  // questions: opening one closes the one that was open
+  document.addEventListener('toggle', e => {
+    const d = e.target; if (!d.matches?.('.faq > details') || !d.open) return;
+    $$(':scope > details[open]', d.parentElement).forEach(x => { if (x !== d) x.open = false; });
+  }, true);
+});
+
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  /* 1) «وين ساكن؟»: search first, then the automatic location, then the city and its districts in two separate boxes */
+  const _ob = obRender;
+  obRender = function () {
+    const x = _ob.apply(this, arguments);
+    const mid = calmOn() && ob.step === 4 && $('#onboard .ob-mid'); if (!mid || $('.ob-box', mid)) return x;
+    const q = $('.ob-search', mid), res = $('#obLocRes', mid), gps = $('[data-action="ob-gps"]', mid), sub = $('.ob-sub', mid), cs = $('.ob-cities', mid), hs = $('.ob-hoods', mid);
+    if (!q || !gps || !cs || !hs) return x;
+    const left = cs.scrollLeft, had = document.activeElement?.id === 'obLocQ', city = ui.obCity || cityOf(S.hood);
+    const box = (cls, h, el) => { const b = document.createElement('div'); b.className = 'ob-box ' + cls; b.innerHTML = `<div class="ob-box-h" data-raw>${h}</div>`; b.append(el); return b; };
+    sub?.remove(); gps.classList.add('ob-gps');
+    gps.before(q, res);
+    gps.after(box('ob-b1', calmT('المدينة', 'City'), cs), box('ob-b2', calmT(`أحياء ${esc(city)}`, `Districts in ${esc(typeof T === 'function' ? T(city) : city)}`), hs));
+    cs.scrollLeft = left;
+    const on = $('.chip.on', cs); if (on && !left) { const a = cs.getBoundingClientRect(), b = on.getBoundingClientRect(); cs.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2; }
+    const inp = $('#obLocQ', mid), hide = () => mid.classList.toggle('ob-find', !!inp.value.trim());
+    inp.addEventListener('input', hide); hide(); if (had) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    return x;
+  };
+  if ($('#onboard') && ob.step === 4) obRender();
+
+  /* 2) the sell page has a back arrow like every other page */
+  const _ra = renderAdd;
+  renderAdd = function () {
+    const x = _ra.apply(this, arguments), a = calmOn() && $('.appbar .acts', baseEl());
+    if (a && !$('.add-back', a)) a.insertAdjacentHTML('afterbegin', `<button class="ibtn add-back" data-action="add-back" aria-label="رجوع">${icon('back', 'sm')}</button>`);
+    return x;
+  };
+  if (ui.tab === 'add') renderTab();
+  // signing in was dropped for another page: the picked page does not open by surprise later
+  const _st = setTab;
+  setTab = function () { if (ui.afterLink?.pick && isLoggedOut()) ui.afterLink = null; return _st.apply(this, arguments); };
+
+  /* 3) both maps: the ads at the bottom glide with the finger, and hide to leave the whole screen to the map */
+  const glide = (o, sh, carSel, cardSel, pin, go) => {
+    const car = $(carSel, o.el); if (!car || car.dataset.glide) return; car.dataset.glide = '1';
+    let raf = 0, end = 0;
+    const mark = () => {
+      raf = 0; if (o.byTap) return;
+      const r = car.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9;
+      $$(cardSel, car).forEach(c => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < bd) { bd = d; best = c; } });
+      if (!best || best.classList.contains('sel')) return;
+      $$(cardSel, car).forEach(c => c.classList.toggle('sel', c === best)); pin(best.dataset.id);
+    };
+    car.addEventListener('scroll', () => { clearTimeout(end); end = setTimeout(() => { o.byTap = false; }, 160); if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
+    car.addEventListener('pointerdown', () => { o.byTap = false; }, { passive: true });
+    // a tap on a side card only brings it to the middle (and moves the map to it); the card in the middle opens.
+    // a finger that slips a little is still a tap, not a slide
+    let tp = null, moved = 0;
+    car.addEventListener('scroll', () => { moved = Date.now(); }, { passive: true });
+    car.addEventListener('touchstart', e => { tp = e.touches.length === 1 && Date.now() - moved > 120 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
+    car.addEventListener('touchend', e => {
+      const p = tp, f = e.changedTouches[0], b = e.target.closest?.('[data-action]'); tp = null;
+      if (!p || !b || !car.contains(b) || Date.now() - p.t > 450 || Math.hypot(f.clientX - p.x, f.clientY - p.y) > 14) return;
+      if (e.cancelable) e.preventDefault(); b.click();
+    });
+    car.addEventListener('click', e => {
+      const c = e.target.closest(cardSel); if (!c) return; o.pick = c.dataset.id; if (c.classList.contains('sel')) return;
+      e.preventDefault(); e.stopImmediatePropagation(); go(c.dataset.id); haptic(5);
+      $$(cardSel, car).forEach(m => m.classList.toggle('sel', m === c)); pin(c.dataset.id);
+    }, true);
+    const n = () => $$(cardSel, car).length;
+    const head = $('.sec', sh), more = $('.more', head);
+    $('.grip', sh)?.remove();
+    sh.insertAdjacentHTML('afterbegin', '<div class="m-grip" data-action="m-sheet" aria-hidden="true"><i></i></div>');
+    more.insertAdjacentHTML('afterend', `<button type="button" class="m-hide" data-action="m-sheet" aria-label="${calmT('إخفاء الإعلانات', 'Hide listings')}">${icon('chev', 'sm')}</button>`);
+    sh.insertAdjacentHTML('beforeend', '<button type="button" class="m-up" data-action="m-sheet" data-raw></button>');
+    const up = $('.m-up', sh), req = carSel === '#wmCar';
+    const lbl = () => { const k = n(); up.innerHTML = `${icon('chev', 'xs up')}<span>${k ? (req ? calmT(`اعرض الطلبات (${k})`, `Show requests (${k})`) : calmT(`اعرض الإعلانات (${k})`, `Show listings (${k})`)) : req ? calmT('اعرض الطلبات', 'Show requests') : calmT('اعرض الإعلانات', 'Show listings')}</span>`; };
+    new MutationObserver(lbl).observe(car, { childList: true }); lbl();
+    // the handle and the title follow the finger down
+    let y0 = null, dy = 0;
+    const down = e => { if (e.target.closest('.more, .m-hide')) return; y0 = e.touches[0].clientY; dy = 0; };
+    const move = e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { sh.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } };
+    const up2 = () => { if (y0 == null) return; y0 = null; sh.classList.remove('drag'); sh.style.transform = ''; if (dy > 46) { sh.classList.add('collapsed'); haptic(5); } };
+    [$('.m-grip', sh), head].forEach(h => { h.addEventListener('touchstart', down, { passive: true }); h.addEventListener('touchmove', move, { passive: true }); h.addEventListener('touchend', up2); h.addEventListener('touchcancel', up2); });
+  };
+  ACTIONS['m-sheet'] = (d, el) => { el.closest('.near-sheet')?.classList.toggle('collapsed'); haptic(5); };
+  const M = OVR.map, WM = typeof OVR_WMAP === 'object' ? OVR_WMAP : OVR.wmap;
+  const wire = (ov, sh, car, card, pinSel, key) => {
+    const _r = ov.render, _s = ov.select, _f = ov.refresh;
+    // back from an ad: the card that was opened is the one in the middle
+    ov.refresh = function (o) {
+      const x = _f.apply(this, arguments), el = calmOn() && $(car, o.el), c = el && o.pick && $$(card, el).find(m => m.dataset.id === String(o.pick)); if (!c) return x;
+      $$(card, el).forEach(m => m.classList.toggle('sel', m === c)); $$(pinSel, o.el).forEach(p => p.classList.toggle('sel', String(p.dataset[key]) === String(o.pick)));
+      const a = el.getBoundingClientRect(), b = c.getBoundingClientRect(); el.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2;
+      return x;
+    };
+    ov.render = function (o) {
+      const x = _r.apply(this, arguments), s = calmOn() && $(sh, o.el);
+      if (s) glide(o, s, car, card, id => $$(pinSel, o.el).forEach(p => p.classList.toggle('sel', String(p.dataset[key]) === String(id))), id => ov.select(o, id, true));
+      return x;
+    };
+    ov.select = function (o, id, scroll) {
+      if (scroll && calmOn()) { o.byTap = true; $(sh, o.el)?.classList.remove('collapsed'); clearTimeout(o.byT); o.byT = setTimeout(() => { o.byTap = false; }, 900); }
+      return _s.apply(this, arguments);
+    };
+  };
+  wire(M, '#mSheet', '#mCar', '.mini', '.mpin', 'id'); wire(WM, '#wmSheet', '#wmCar', '.wanted[data-id]', '.mpin[data-rid]', 'rid');
+
+  /* 4) «حسابي»: the four sections and what is in them share one frame */
+  const _rp = renderProfile;
+  renderProfile = function () {
+    const x = _rp.apply(this, arguments), t = calmOn() && $('.ptabs', baseEl()), b = $('#pBody', baseEl());
+    if (t && b && !t.closest('.me-box')) { const w = document.createElement('div'); w.className = 'me-box'; t.before(w); w.append(t, b); layoutSegs(w); }
+    return x;
+  };
+  if (ui.tab === 'profile' && !stack.length) renderTab();
+
+  /* 5) settings: «حذف الحساب» looks like «تسجيل الخروج» */
+  const _se = OVR.settings.render;
+  OVR.settings.render = function (o) {
+    const x = _se.apply(this, arguments), r = calmOn() && $('.set-row[data-action="del-account"]', o.el); if (!r) return x;
+    const g = r.closest('.set-group'), b = document.createElement('button');
+    b.className = 'me-out'; b.dataset.action = 'del-account'; b.innerHTML = `${icon('trash', 'sm')}<b>${$('b', r).innerHTML}</b>`;
+    r.remove(); g.after(b); if (!$('.set-row', g)) g.remove();
+    return x;
+  };
+
+  /* 6) the home list: a card far from the screen is not drawn, so long lists of big photos stay light on the phone */
+  const _rh = renderHome;
+  const inH = e => { const c = getComputedStyle(e); return e.offsetHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) - parseFloat(c.borderTopWidth) - parseFloat(c.borderBottomWidth); }; // the reserved height is the inside of the card only
+  renderHome = function () {
+    // the same view drawn again keeps every card's height, so the page stays exactly where it was
+    const v = h2View() + document.documentElement.dataset.fs, was = new Map(); if (calmOn() && $('#homeGrid', baseEl())?.dataset.v === v) $$('#homeGrid :is(.h2-card, .h2-row)', baseEl()).forEach(e => was.set(e.dataset.action + e.dataset.id, inH(e)));
+    const x = _rh.apply(this, arguments), g = calmOn() && $('#homeGrid', baseEl()), c = g && $('.h2-card:not(.c-want), .h2-row:not(.c-want)', g);
+    if (c) { const h = inH(c); if (h > 0) g.style.setProperty('--ch', h + 'px'); const u = g.querySelector('.rq-u'), w = u && inH(u); if (w > 0) g.style.setProperty('--cw', w + 'px'); g.dataset.v = v; g.classList.add('lite'); if (was.size) $$('.h2-card, .h2-row', g).forEach(e => { const k = was.get(e.dataset.action + e.dataset.id); if (k > 0) e.style.containIntrinsicHeight = `auto ${k}px`; }); }
+    return x;
+  };
+  if (ui.tab === 'home' && !stack.length) refreshHomeList();
+}, 1500));

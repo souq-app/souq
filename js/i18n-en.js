@@ -478,7 +478,7 @@ Object.entries({
   'وش هو «نبّهني إذا نزل»؟': 'What is Radar?',
   'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.': 'Save a request (e.g. iPhone 15 under 3,500) and we\'ll alert you as soon as a matching listing appears.',
   'كيف أخفي رقمي؟': 'How do I hide my number?',
-  'من صفحة إعلانك → «إظهار رقمي في هذا الإعلان»، أو من الإعدادات → الخصوصية للإعلانات الجديدة.': 'On your listing → “Show my number on this listing”, or Settings → Privacy for new listings.',
+  'رقمك ما يظهر إلا إذا اخترت «محادثة + اتصال» في الإعلان، وتقدر تخفيه من صفحة إعلانك.': 'Your number shows only if you choose “Chat + calls” in the listing, and you can hide it from your listing page.',
   'كيف أبلّغ عن إعلان أو شخص؟': 'How do I report a listing or person?',
   'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.': 'Tap the flag 🏳️ on the listing or seller profile, or use the ⋮ menu inside a chat.',
   'ما لقيت جوابك؟ كلّم الدعم': 'Didn\'t find your answer? Contact support', 'نصائح الأمان': 'Safety tips',
