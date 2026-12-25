@@ -2926,7 +2926,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const mixHTML = (onlyReq = false) => {
     const ls = onlyReq ? [] : h2List(), rs = homeReqs(), k = h2SortKey(), v = h2View();
     // listings lead; one request after every 4 listings (requests in the same order: nearest or newest), the rest at the end
-    const q = rs.slice().sort(k === 'near' ? (a, b) => reqDist(a) - reqDist(b) : (a, b) => b.createdAt - a.createdAt), mix = [];
+    const q = rs.slice().sort(k === 'near' ? (a, b) => reqDist(a) - reqDist(b) : (a, b) => reqT(b) - reqT(a)), mix = [];
     ls.forEach((l, i) => { mix.push(l); if (i % 4 === 3 && q.length) mix.push(q.shift()); });
     mix.push(...q);
     if (!mix.length) return onlyReq ? '<div class="empty">ما فيه طلبات هنا حالياً</div>' : '<div class="empty">ما فيه إعلانات أو طلبات هنا حالياً</div>';
@@ -3034,7 +3034,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const f = o.data.f || {}, terms = [f.q, ...(f.kws || []).map(k => (typeof kwLabel === 'function' ? kwLabel(k) : k))].filter(Boolean).map(t => norm(String(t)).trim()).filter(Boolean);
     if (!terms.length && !f.cat) return x;
     const reqs = (S.buyerRadars || []).filter(r => !r.done && (!f.cat || reqPass(r, f.cat)) && terms.every(t => norm(`${r.item} ${r.note || ''} ${reqCatName(r)}`).includes(t)))
-      .sort((a, b) => b.createdAt - a.createdAt);
+      .sort((a, b) => reqT(b) - reqT(a));
     if (!reqs.length) return x;
     o.el.querySelector('#rList')?.insertAdjacentHTML('afterend', `<div class="r-want ${calmOn() ? 'c-home' : ''}"><div class="sec"><h2>مطلوب يطابق بحثك <span class="c num">${reqs.length}</span></h2></div>
       <p class="r-want-sub">ناس يدوّرون على نفس الشي — إذا عندك، رد عليهم.</p>
@@ -3068,7 +3068,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr h2-pr2">${price(r)}${tag(r)}</div>
-      ${h2OneLine(where(r), r.createdAt, who(r))}
+      ${h2OneLine(where(r), reqT(r), who(r))}
     </div>
   </article>`;
   const uCard = (r, i = 0) => `<article class="h2-card rq-u" data-action="req-open" data-id="${r.id}" style="--i:${+i || 0}">
@@ -3076,10 +3076,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr">${price(r)}${tag(r)}</div>
-      <div class="h2-meta h2-gt"><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span><span class="h2-where">${icon('pin', 'xs')} ${where(r)}</span></div>
+      <div class="h2-meta h2-gt"><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(reqT(r))}</span><span class="h2-where">${icon('pin', 'xs')} ${where(r)}</span></div>
       <div class="h2-meta">${who(r)}</div>
     </div>
   </article>`;
+  window.__reqCard = (r, i) => uCard(r, i).replace('<h3>', `<h3><span class="kind-b">${icon('wanted', 'xs')}مطلوب</span> `); // the same card on the advertiser's profile
   // the home's own render borrows these two for its request cards; everywhere else keeps the old ones
   const _rhU = renderHome;
   renderHome = function () {
@@ -3111,11 +3112,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const f = { ...emptyFilters(), kws: [] };
     if (ui.cat !== 'all') Object.assign(f, { cat: ui.cat, brand: ui.brand || null, model: ui.model || null, yearMin: ui.year || null, yearMax: ui.year || null });
     if (S.settings.homeConfirmed) f.confirmed = true;
-    if (S.settings.homeKind === 'want') toast('الخريطة تعرض الإعلانات المعروضة');
+    const kind = !calmOn() ? undefined : ['want', 'sale'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all'; // the same ads as the home, requests too
+    if (!calmOn() && S.settings.homeKind === 'want') toast('الخريطة تعرض الإعلانات المعروضة');
     const L = h2Loc();
     const hood = window.__souqHoodOk?.(L) ? L.hood : null; // a picked district: the map shows that district's ads
-    if (L.mode === 'region' && (L.city || L.region)) return push('map', { f, area: { city: L.city || null, hood, region: L.city ? null : L.region, label: hood ? `حي ${window.__souqHoodName ? __souqHoodName(hood) : hood}` : L.city || L.region }, radius: RMAX });
-    return push('map', { f, radius: L.mode === 'near' ? Math.min(NEAR_KM, RMAX) : 10 });
+    if (L.mode === 'region' && (L.city || L.region)) return push('map', { f, kind, area: { city: L.city || null, hood, region: L.city ? null : L.region, label: hood ? `حي ${window.__souqHoodName ? __souqHoodName(hood) : hood}` : L.city || L.region }, radius: RMAX });
+    return push('map', { f, kind, radius: L.mode === 'near' ? Math.min(NEAR_KM, RMAX) : 10 });
   };
 
   const _base = M.base;
@@ -4884,6 +4886,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const l = findL(+c.dataset.id), b = l && l.status !== 'sold' && priceBadge(l);
     return b && (b.cls === 'hot' || b.cls === 'fair') ? b.cls : '';
   };
+  /* a second tap on the chosen section goes back to «الكل»; the small ✕ on it says so (sub-sections: the tap only, their «الكل» is right there) */
+  const OFF = ['cat', 'wanted-cat', 'map-cat', 'wm-f'], OFF2 = ['sub-brand', 'sub-model', 'sub-year'];
+  const isAll = c => ['all', ''].includes(c.dataset.cat ?? c.dataset.v ?? '');
+  const offX = c => {
+    if (!c || c.dataset.off || isAll(c)) return; c.dataset.off = '1';
+    const name = [...c.childNodes].filter(n => !n.classList?.contains('n') && !n.classList?.contains('cnt')).map(n => n.textContent).join(' ').trim();
+    c.setAttribute('aria-label', calmT(`${name}، اضغط عشان ترجع للكل`, `${T(name)}, tap to show all`));
+    c.insertAdjacentHTML('beforeend', `<span class="chip-x">${icon('x', 'xs')}</span>`);
+  };
+  document.addEventListener('click', e => {
+    const c = calmOn() && e.target.closest?.('.chip.on[data-action]'); if (!c || isAll(c) || ![...OFF, ...OFF2].includes(c.dataset.action)) return;
+    if (typeof dragJustMoved !== 'undefined' && dragJustMoved) return;
+    const all = [...c.parentElement.children].find(x => x.dataset?.action === c.dataset.action && isAll(x)); if (!all) return;
+    e.preventDefault(); e.stopPropagation(); all.click();
+  }, true);
   let ringFrom = null; // where the ring was before the section changed
   const cats = row => {
     row.dataset.c = '1';
@@ -4893,6 +4910,7 @@ document.addEventListener('DOMContentLoaded', () => {
       c.innerHTML = `<span class="c-ic">${icon(id === 'all' ? 'grid' : CAT_ICON[id])}</span><span${id === 'all' ? ' data-raw' : ''}>${name}</span>`;
     });
     const on = row.querySelector('.chip.on'); if (!on) return;
+    offX(on); // before the lime is measured
     const ring = document.createElement('i'); ring.className = 'c-ring'; row.append(ring);
     // the lime moves from the old section to the new one, under the names
     const x = on.offsetLeft, w = on.offsetWidth, at = (l, k) => ({ transform: `translateX(${l}px)`, width: k + 'px' });
@@ -4912,6 +4930,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const dress = () => {
     if (!calmOn()) return;
     const row = $('#screen .h2-cats:not([data-c])'); if (row) cats(row);
+    OFF.forEach(a => $$(`.chip.on[data-action="${a}"]:not([data-off])`, app).forEach(offX));
     const fresh = !!$('#screen .stagger') && !calmStill(); let k = 0;
     $$('.h2-row:not([data-c]), .h2-card:not([data-c])', app).forEach(c => {
       c.dataset.c = '1';
@@ -5134,7 +5153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.textContent !== v) e.textContent = v; e.hidden = !v;
   }
   // the owner's «موجود للحين»: short, with the same two arrows the ad shows
-  function okOf(b) { b.dataset.c = '1'; b.innerHTML = `${icon('sync', 'xs')} <span>${calmT('موجود للحين', 'Still available')}</span>`; }
+  function okOf(b) { b.dataset.c = '1'; b.innerHTML = `${icon('sync', 'xs')} <span>${calmT('موجود للحين', b.closest('.ov-wanted') ? 'Still needed' : 'Still available')}</span>`; }
   // a comment's «…»: its own small button; «رد» is already beside it, so the menu does not repeat it
   function dotsOf(b) { b.dataset.c = '1'; b.innerHTML = icon('dots', 'sm'); }
   // the messages: line icons in place of the emoji, for a deleted message and in the edit bar
@@ -5155,7 +5174,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function tidyWhere(s) {
     const o = stack.find(x => x.el.contains(s)), r = o && reqById(o.data.id), [at, when] = s.children, b = o && $('.rq-loc b', o.el); if (!r || !when || !b) return;
     s.dataset.c = '1';
-    const km = $('.num', at)?.textContent; at.textContent = reqCity(r); when.textContent = timeAgo(r.createdAt); whenIcon(when);
+    const km = $('.num', at)?.textContent; at.textContent = reqCity(r); when.textContent = reqBumped(r) ? `حُدّث ${timeAgo(reqT(r))}` : timeAgo(r.createdAt); whenIcon(when);
+    if (reqOk(r)) s.insertAdjacentHTML('beforeend', `<span class="top-ok" role="img" aria-label="${calmT('موجود للحين', 'Still needed')}" data-raw>${icon('sync', 'xs')}</span>`);
     if (r.hoodName) { b.classList.add('c-loc'); b.innerHTML = `${km ? `<small class="num">${esc(km)}</small>` : ''}<span>حي ${esc(r.hoodName)}</span>`; }
   }
   // the request page's top bar stands out once the page moves, like the ad's
@@ -5464,21 +5484,78 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const n = () => $$(cardSel, car).length;
     const head = $('.sec', sh), more = $('.more', head);
     $('.grip', sh)?.remove();
-    sh.insertAdjacentHTML('afterbegin', '<div class="m-grip" data-action="m-sheet" aria-hidden="true"><i></i></div>');
-    more.insertAdjacentHTML('afterend', `<button type="button" class="m-hide" data-action="m-sheet" aria-label="${calmT('إخفاء الإعلانات', 'Hide listings')}">${icon('chev', 'sm')}</button>`);
+    sh.insertAdjacentHTML('afterbegin', `<button type="button" class="m-grip" data-action="m-sheet" aria-label="${calmT('إخفاء الإعلانات', 'Hide listings')}">${icon('chev')}</button>`);
+    more.innerHTML = `<span data-raw>${carSel === '#mCar' ? calmT('عرض الكل', 'View all') : calmT('اطلب شي', 'Request something')}</span>${icon('chevL', 'xs')}`; // the arrow points to the page it opens
     sh.insertAdjacentHTML('beforeend', '<button type="button" class="m-up" data-action="m-sheet" data-raw></button>');
     const up = $('.m-up', sh), req = carSel === '#wmCar';
     const lbl = () => { const k = n(); up.innerHTML = `${icon('chev', 'xs up')}<span>${k ? (req ? calmT(`اعرض الطلبات (${k})`, `Show requests (${k})`) : calmT(`اعرض الإعلانات (${k})`, `Show listings (${k})`)) : req ? calmT('اعرض الطلبات', 'Show requests') : calmT('اعرض الإعلانات', 'Show listings')}</span>`; };
     new MutationObserver(lbl).observe(car, { childList: true }); lbl();
     // the handle and the title follow the finger down
     let y0 = null, dy = 0;
-    const down = e => { if (e.target.closest('.more, .m-hide')) return; y0 = e.touches[0].clientY; dy = 0; };
+    const down = e => { if (e.target.closest('.more')) return; y0 = e.touches[0].clientY; dy = 0; };
     const move = e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { sh.classList.add('drag'); sh.style.transform = `translateY(${dy}px)`; } };
     const up2 = () => { if (y0 == null) return; y0 = null; sh.classList.remove('drag'); sh.style.transform = ''; if (dy > 46) { sh.classList.add('collapsed'); haptic(5); } };
     [$('.m-grip', sh), head].forEach(h => { h.addEventListener('touchstart', down, { passive: true }); h.addEventListener('touchmove', move, { passive: true }); h.addEventListener('touchend', up2); h.addEventListener('touchcancel', up2); });
   };
   ACTIONS['m-sheet'] = (d, el) => { el.closest('.near-sheet')?.classList.toggle('collapsed'); haptic(5); };
   const M = OVR.map, WM = typeof OVR_WMAP === 'object' ? OVR_WMAP : OVR.wmap;
+
+  /* the map opened from the home shows what the home shows: requests sit with the ads, each as a stand-in with a number below zero */
+  const reqNo = r => -(hashStr(r.id) % 1e9) - 1, reqOf = n => (S.buyerRadars || []).find(r => reqNo(r) === +n);
+  const standIn = r => ({ id: reqNo(r), req: r, title: r.item, price: r.maxPrice || 0, cat: r.cat, hood: r.hoodName, ...reqSpot(r) });
+  const mapReqs = o => {
+    const d = o.data; if (!calmOn() || !d.kind || d.kind === 'sale' || d.f?.brand) return [];
+    const a = !d.center && !d.view && d.area, c = d.center || here();
+    return (S.buyerRadars || []).filter(r => !r.done).filter(r => { const p = reqSpot(r);
+      return d.view ? d.view.contains([p.lat, p.lng]) : !a ? haversine(c, p) <= d.radius : a.hood ? r.hoodName === a.hood : a.city ? reqCity(r) === a.city : regionOfCity(reqCity(r)) === a.region; }).map(standIn);
+  };
+  const _mb = M.base;
+  M.base = function (o) { const rs = mapReqs(o); return calmOn() && o.data.kind === 'want' ? rs : _mb.apply(this, arguments).concat(rs); };
+  const _pbw = priceBadge; priceBadge = function (l) { return l?.req ? { cls: 'want' } : _pbw.apply(this, arguments); };
+  const _mh = miniHTML; miniHTML = function (l) { return l?.req ? '<button class="card mini"></button>' : _mh.apply(this, arguments); }; // redrawn by mapCardHTML right after
+  const _mch = mapCardHTML;
+  mapCardHTML = function (l) {
+    const r = l?.req; if (!r) return _mch.apply(this, arguments);
+    return `<button class="card mini mcard c-want" data-action="map-req" data-id="${l.id}">
+      <span class="c-tag">${icon('wanted', 'xs')}${calmT('مطلوب', 'Wanted')}</span>
+      <span class="mc-img">${r.photo ? `<div class="media loaded"><img src="${esc(r.photo)}" class="ok" alt="" loading="lazy"></div>` : `<span class="mc-ico">${reqIco(r)}</span>`}</span>
+      <span class="mc-b"><b class="mc-t">${esc(r.item)}</b><span class="mc-p num">${r.maxPrice ? `<small>${calmT('حتى', 'up to')}</small> ${fmt(r.maxPrice)} <small>${SAR}</small>` : `<small>${calmT('حسب العرض', 'Open budget')}</small>`}</span>
+      ${r.name ? `<span class="mc-s"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span>${esc(r.name)}</span>` : ''}
+      <span class="mc-m">${icon('pin', 'xs')} ${esc(r.hoodName || '')} · <span class="num">${kmOf(reqDist(r))}</span> كم</span></span></button>`;
+  };
+  ACTIONS['map-req'] = (d, el) => { const r = reqOf(d.id); if (r) ACTIONS['req-open']({ id: r.id }, el); };
+  // the sheet holds ads and requests now, so its title is not «عروض»
+  const mapTitle = o => {
+    const h = calmOn() && $('#mSheet .sec h2', o.el); if (!h) return;
+    const w = o.data.kind === 'want', t = h.textContent, n = calmT(w ? 'طلبات' : 'إعلانات', w ? 'Requests' : 'Listings');
+    if (t === 'عروض قريبة') h.textContent = calmT(w ? 'الطلبات القريبة' : 'الإعلانات القريبة', w ? 'Nearby requests' : 'Nearby listings');
+    else if (t === 'عروض في هالمنطقة') h.textContent = calmT(n + ' هالمنطقة', n + ' in this area');
+    else if (t.startsWith('عروض حول حي ')) h.textContent = calmT(t.replace('عروض', n), `${n} around ${T(t.slice(12))}`);
+    else if (t.startsWith('عروض في ')) h.textContent = calmT(t.replace('عروض', n), `${n} in ${T(t.slice(8))}`);
+  };
+  const _mu = M.update;
+  M.update = function (o) {
+    const x = _mu.apply(this, arguments); if (!calmOn()) return x;
+    $$('.mpin.want:not([data-w])', o.el).forEach(p => { p.dataset.w = '1'; const r = reqOf(p.dataset.id); p.innerHTML = icon('wanted', 'xs') + (r?.maxPrice ? shortPrice(r.maxPrice) : ''); });
+    const em = o.data.kind === 'want' && $('#mCar .empty', o.el); if (em) em.textContent = calmT('ما فيه طلبات هنا. حرّك الخريطة أو صغّرها', 'No requests here. Move the map or zoom out');
+    mapTitle(o); if (o.map && !o.ttl) { o.ttl = 1; o.map.on('moveend', () => mapTitle(o)); }
+    return x;
+  };
+  const _msl = M.select;
+  M.select = function (o, id) {
+    const x = _msl.apply(this, arguments), r = +id < 0 && reqOf(id);
+    if (r && o.map) { const p = reqSpot(r); o.map.panTo([p.lat, p.lng], { animate: true, duration: .8, easeLinearity: .15 }); }
+    return x;
+  };
+  // «عرض كقائمة» from the home's map is the home itself, on the section picked on the map
+  const _mall = ACTIONS['map-all'];
+  ACTIONS['map-all'] = (d, el) => {
+    const o = curOv('map'); if (!calmOn() || !o?.data.kind || ui.tab !== 'home') return _mall(d, el);
+    const cat = o.data.cat !== undefined ? o.data.cat || 'all' : ui.cat;
+    S.settings.homeView = 'list'; save(); pop();
+    if (cat !== ui.cat) ACTIONS.cat({ cat }); else refreshHomeList();
+  };
+
   const wire = (ov, sh, car, card, pinSel, key) => {
     const _r = ov.render, _s = ov.select, _f = ov.refresh;
     // back from an ad: the card that was opened is the one in the middle
@@ -5494,10 +5571,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       return x;
     };
     ov.select = function (o, id, scroll) {
+      if (!scroll && calmOn() && $(sh, o.el)?.classList.contains('collapsed')) return; // hidden stays hidden, and the map stays where the finger left it
       if (scroll && calmOn()) { o.byTap = true; $(sh, o.el)?.classList.remove('collapsed'); clearTimeout(o.byT); o.byT = setTimeout(() => { o.byTap = false; }, 900); }
       return _s.apply(this, arguments);
     };
   };
+  // some sellers show their exact place, so the ads map does not say every place is approximate (each ad says which it is); requests always are, so their map keeps the line
+  const _mrn = M.render; M.render = function (o) { const x = _mrn.apply(this, arguments); $('.wm-note', o.el)?.remove(); return x; };
   wire(M, '#mSheet', '#mCar', '.mini', '.mpin', 'id'); wire(WM, '#wmSheet', '#wmCar', '.wanted[data-id]', '.mpin[data-rid]', 'rid');
 
   /* 4) «حسابي»: the four sections and what is in them share one frame */
@@ -5537,3 +5617,131 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   if (ui.tab === 'home' && !stack.length) refreshHomeList();
 }, 1500));
+
+/* =========================================================
+   A request is an ad: its page, its owner's tools and its advertiser's profile use the sale page's own pieces.
+   What stays different is the meaning: «حتى» before the price, «قدّم عرضك», when it is needed, when it ends.
+   The refresh time (postedAt) and «موجود للحين» (confirmed) travel with the request like its other details.
+   ========================================================= */
+window.reqT = r => Math.max(r.createdAt || 0, Math.min(Date.now(), +r.postedAt || 0));
+window.reqBumped = r => reqT(r) - (r.createdAt || 0) > 3600e3;
+window.reqOk = r => !r.done && r.confirmed === todayStr();
+window.reqRef = r => refOf(hashStr(r.id));
+window.addEventListener('DOMContentLoaded', () => { if (typeof RQ_DATA_KEYS !== 'undefined') ['postedAt', 'confirmed'].forEach(k => RQ_DATA_KEYS.includes(k) || RQ_DATA_KEYS.push(k)); });
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const W = OVR.wanted, P = OVR.seller; if (!W?.render) return;
+  const _w = W.render;
+  W.render = function (o) {
+    const x = _w.apply(this, arguments), r = reqById(o.data.id), body = $('.rq-v2', o.el), head = $('.d-head-body', body || o.el);
+    if (!calmOn() || !r || !body || !head) return x;
+    const mine = reqMine(r), svc = r.type === 'service', bar = $('.ohead', o.el);
+    $('h2', bar).textContent = reqCatName(r);
+    $('[data-action="report"]', bar)?.classList.add('rep-h');
+    // «مطلوب» takes the price tag's place; the row above the title stays only for «يبيه اليوم» / «مغلق»
+    const top = $('.d-top', head), row = $('.d-toprow', head), urg = $('.pill', row), kind = $('.rq-kind', row);
+    $('.rq-bud', top)?.remove(); if (kind) { kind.className = 'c-tag rq-tag'; top.append(kind); }
+    if (urg) $('.d-tags', row).replaceChildren(urg); else row?.remove();
+    $('.d-price', top).innerHTML = r.maxPrice ? `<small class="rq-to" data-raw>${calmT('حتى', 'up to')}</small> ${fmt(r.maxPrice)} <small>ر.س</small>` : `<span class="rq-any">حسب العرض</span>`;
+    // the photo leads the same card, like the ad's
+    const ph = $(':scope > .rq-photo', body); if (ph) $('.d-ad', body).prepend(ph);
+    // the account: the same box, rating and follow button
+    const nm = mine ? USER.name : r.name, inf = sellerInfo(nm), stars = mine ? +myRating() || 0 : inf.ratingCount ? inf.rating : 0;
+    const box = `<div class="seller slim ${mine ? '' : 'tap'}" ${mine ? '' : `data-action="seller" data-name="${esc(nm)}" role="button" tabindex="0"`}>${avaHTML(nm, '', true)}
+      <div class="seller-b"><b>${esc(nm)}${mine ? ' (أنت)' : ''}</b><span>${stars ? `⭐ ${stars}` : calmT('معلن جديد', 'New advertiser')}${mine || inf.real || bigText() ? '' : calmT(' · يرد خلال ساعة', ' · replies in 1h')}</span></div>${mine ? '' : followBtnHTML(nm)}</div>`;
+    const old = $('.seller', head); if (old) old.outerHTML = box; else $('.d-sub', head).insertAdjacentHTML('afterend', box);
+    const dh = $('.d-sec.first h3', body); if (dh) dh.textContent = 'الوصف';
+    // the info list: the ad's name for it, and the rows it was missing
+    const info = [...$$('.d-sec > h3', body)].find(h => /^معلومات الطلب/.test(h.textContent)), specs = info && $('.specs', info.parentElement);
+    if (specs) {
+      info.textContent = 'المعلومات';
+      const mk = (k, v) => { const e = document.createElement('div'); e.className = 'spec'; e.innerHTML = `<span>${k}</span><b>${v}</b>`; return e; };
+      const when = [...specs.children].find(e => /^متى يحتاجه/.test(e.textContent)), ref = reqRef(r);
+      const date = new Date(r.createdAt).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
+      const add = [mk('الفئة', esc(reqCatName(r))), mk('تاريخ النشر', date)];
+      if (when) when.before(...add); else specs.append(...add);
+      specs.append(mk('رقم الإعلان', `<span class="d-ref"><span class="num">#${ref}</span><button type="button" class="d-copy" data-action="copy-ref" data-id="${hashStr(r.id)}" aria-label="انسخ رقم الإعلان">${icon('copy', 'xs')}</button></span>`));
+    }
+    const end = body.lastElementChild;
+    // the owner's tools: the ad's own bar, in the ad's place; delete at the end of the page
+    if (mine) {
+      const stat = (ic, n, lb) => `<span class="ob-st">${icon(ic, 'xs')} <b class="num">${n}</b> ${lb}</span>`;
+      head.insertAdjacentHTML('beforeend', `<div class="own-bar"><div class="ob-stats">${stat('chat', (r.comments || []).length, 'تعليق')}${stat('tag', (r.responses || []).length, calmT('عرض', (r.responses || []).length === 1 ? 'offer' : 'offers'))}</div>
+        ${r.done ? `<div class="ob-sold"><span class="sold-tag">${calmT('الطلب مغلق', 'Request closed')}</span><button class="btn lime" data-action="req-reopen" data-id="${r.id}">↺ إعادة نشر</button></div>` : `<div class="ob-acts">
+        <button class="btn" data-action="req-edit" data-id="${r.id}">${icon('edit', 'sm')} تعديل</button>
+        ${reqOk(r) ? '<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين</button>' : `<button class="btn ok" data-action="req-ok" data-id="${r.id}">${icon('sync', 'xs')} <span>${calmT('موجود للحين', 'Still needed')}</span></button>`}
+        <button class="btn" data-action="req-done" data-id="${r.id}">${calmT('حصّلته', 'Found it')}</button></div>`}</div>`);
+      $('.rq-bar', o.el)?.remove();
+      end.insertAdjacentHTML('beforebegin', `<div class="d-sec owner-settings"><button class="btn block del-l" data-action="req-del" data-id="${r.id}">${icon('trash', 'sm')} حذف الطلب</button></div>`);
+    }
+    // similar requests: near this one first (15 km), else the nearest ones; none = no section
+    const at = reqSpot(r), far = q => haversine(at, reqSpot(q));
+    const all = (S.buyerRadars || []).filter(q => q.id !== r.id && !q.done && !reqMine(q) && q.type === r.type && (svc || q.cat === r.cat)).sort((a, b) => far(a) - far(b));
+    const same = svc ? all.filter(q => q.scat === r.scat) : all, pool = same.length ? same : all;
+    const near = pool.filter(q => far(q) <= 15), sim = (near.length >= 2 ? near : pool).slice(0, 6);
+    const simT = !same.length ? calmT('طلبات خدمات ثانية', 'Other service requests') : near.length >= 2 ? calmT('طلبات مشابهة قريبة', 'Similar requests nearby') : calmT('طلبات مشابهة', 'Similar requests');
+    if (sim.length) end.insertAdjacentHTML('beforebegin', `<div class="c-sim"><div class="d-sec" style="padding-bottom:0"><h3>${simT}</h3></div><div class="hs" style="margin:0 -18px">${sim.map(q => `<button class="card mini" data-action="req-open" data-id="${q.id}">
+      <div class="media loaded" data-emo="🛍️">${q.photo ? `<img src="${esc(q.photo)}" class="ok" alt="" loading="lazy" decoding="async" onerror="imgFail(this)">` : `<span class="mc-ico">${reqIco(q)}</span>`}</div>
+      <div class="card-b"><h3>${esc(q.item)}</h3><div class="price num">${q.maxPrice ? `<small>${calmT('حتى', 'up to')}</small> ${fmt(q.maxPrice)} ${SAR}` : 'حسب العرض'}</div><div class="meta">${esc(q.hoodName || '')} · <span class="km num">${kmOf(reqDist(q))} كم</span></div></div></button>`).join('')}</div></div>`);
+    return x;
+  };
+  // once a day, like the ad: the request says «حُدّث» and goes back to the top of its list
+  ACTIONS['req-ok'] = d => {
+    const r = reqById(d.id); if (!r || !reqMine(r) || r.done) return;
+    if (!reqOk(r)) { r.confirmed = todayStr(); r.postedAt = Date.now(); save(); haptic(12); }
+    toast(calmT('حدّثنا طلبك، صار في أول القائمة', 'Request refreshed, now at the top')); refreshVisible();
+  };
+
+  /* the profile lists everything the person posted, requests too, and does not call them a seller */
+  if (P?.render) {
+    const _p = P.render;
+    P.render = function (o) {
+      const x = _p.apply(this, arguments); if (!calmOn()) return x;
+      const rs = (S.buyerRadars || []).filter(r => !r.done && !reqMine(r) && r.name === o.data.name).sort((a, b) => reqT(b) - reqT(a));
+      const h = [...$$('.d-sec > h3', o.el)].find(e => /^إعلانات البائع/.test(e.textContent)), list = h?.closest('.d-sec').nextElementSibling;
+      if (h) {
+        const c = $('.c', h), n = $('.stats .stat b', o.el);
+        h.firstChild.textContent = calmT('الإعلانات ', 'Ads ');
+        if (rs.length) {
+          if (c) c.textContent = +c.textContent + rs.length; if (n) n.textContent = +n.textContent + rs.length;
+          const cards = rs.map((r, i) => window.__reqCard(r, i)).join(''), grid = $('.h2-grid', list);
+          if (grid) grid.insertAdjacentHTML('beforeend', cards); else list.innerHTML = h2Wrap(cards, 'grid');
+        }
+      }
+      const b = $('[data-action="rate-seller"]', o.el); if (b) b.textContent = calmT('⭐ قيّم المعلن', '⭐ Rate advertiser');
+      return x;
+    };
+  }
+
+  /* a request's number opens it from the search, like an ad's */
+  const _ps = push;
+  push = function (type, data = {}) {
+    const q = type === 'results' && String(data?.f?.q || '').trim().replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)), m = q && /^(?:#|رقم\s*(?:ال)?[اإ]علان\s*:?\s*#?)?\s*([1-9]\d{7})$/.exec(q);
+    const r = m && idOfRef(q) == null && (S.buyerRadars || []).find(k => !k.done && reqRef(k) === +m[1]);
+    return r ? _ps.call(this, 'wanted', { id: r.id }) : _ps.apply(this, arguments);
+  };
+
+  /* full-screen photos: one tap leaves the photo alone on the screen, another brings the buttons back.
+     The tap waits a moment, so two quick taps still zoom */
+  const _ol = openLightbox;
+  openLightbox = function () {
+    const x = _ol.apply(this, arguments), lb = $$('#app > .lightbox').at(-1), tr = lb && $('.lb-track', lb);
+    if (!calmOn() || !tr || lb.dataset.tap) return x; lb.dataset.tap = '1';
+    const hint = $('.lb-hint', lb); if (hint) { hint.dataset.raw = ''; hint.textContent = calmT('ضغطة تخفي الأزرار، وضغطتين للتكبير', 'Tap to hide the buttons, double-tap to zoom'); }
+    // a finger's second tap already zoomed; the browser's own double-click right after it would undo that
+    let touchAt = 0; tr.addEventListener('dblclick', e => { if (Date.now() - touchAt < 600) e.stopImmediatePropagation(); }, true);
+    const flip = () => lb.classList.toggle('bare'), on = new Set();
+    let wait = 0, last = 0, tap = null;
+    tr.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') touchAt = Date.now();
+      on.add(e.pointerId); const now = Date.now(), quick = now - last < 280; last = quick ? 0 : now;
+      if (wait) { clearTimeout(wait); wait = 0; if (!quick) flip(); }
+      tap = on.size === 1 && !quick ? { x: e.clientX, y: e.clientY, t: now } : null;
+    });
+    tr.addEventListener('pointerup', e => {
+      on.delete(e.pointerId); const p = tap; tap = null;
+      if (p && Date.now() - p.t < 350 && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) wait = setTimeout(() => { wait = 0; flip(); }, 290);
+    });
+    tr.addEventListener('pointercancel', e => { on.delete(e.pointerId); tap = null; });
+    return x;
+  };
+}, 1550));

@@ -587,7 +587,7 @@ Object.entries({
   'نطاق السعر المتوقع لسلعة بنفس النوع والحالة، محسوب من الإعلانات المشابهة. يساعدك تعرف إذا السعر معقول قبل تسوم.': "The expected price range for an item of the same type and condition, based on similar listings. It helps you judge the price before you make an offer.",
   'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.': "The seller accepts lower offers. Tap “Make an offer”, enter your amount, and the seller can accept, decline or counter.",
   'البائع أكّد اليوم إن السلعة لسا موجودة وما انباعت — يعني احتمال كبير تلقاها إذا تواصلت معه الحين.': "The seller confirmed today that the item is still available — so it's very likely still there if you contact them now.",
-  'نعرض الحي والمسافة التقريبية من حيّك بس، مو العنوان بالضبط — عشان خصوصية البائع.': "We only show the neighborhood and approximate distance from yours, not the exact address — for the seller's privacy.",
+  'نعرض الحي والمسافة التقريبية من حيّك عشان خصوصية البائع، إلا إذا اختار البائع يعرض موقعه الدقيق.': "We show the district and approximate distance from yours to protect the seller's privacy, unless the seller chose to show the exact location.",
   '🔥 سعر لقطة': '🔥 Great deal', '✓ سعر عادل': '✓ Fair price', '📊 السعر العادل': '📊 Fair price', '🤝 قابل للسوم': '🤝 Open to offers', '● متوفر اليوم': '● Available today', '📍 الموقع': '📍 Location',
   'قابل للسوم ⓘ': 'Open to offers ⓘ', '● متوفر اليوم ⓘ': '● Available today ⓘ', 'السعر العادل ⓘ': 'Fair price ⓘ',
   'مقارنة الإعلانات': 'Compare listings', 'إزالة': 'Remove', 'تقييم السعر': 'Price rating', 'المسافة': 'Distance', 'السوم': 'Offers', 'يقبل السوم': 'Accepts offers', 'نُشر': 'Posted', 'الأرخص': 'Cheapest',

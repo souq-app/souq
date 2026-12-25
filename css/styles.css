@@ -2712,8 +2712,8 @@ html[data-fs="xl"] :is(#screen, .c-home) .h2-row .h2-b { height: auto; min-heigh
 #ov-root .ohead .ibtn, .ov-details .ohead .ibtn { width: 40px; height: 40px; }
 .ov-details .ohead .ibtn.fav:not(.on) { background: var(--card, #fff) !important; border: 1px solid var(--line) !important; color: var(--text) !important; backdrop-filter: none !important; }
 .ov-details .ohead .ibtn.fav:not(.on) svg { color: var(--text) !important; stroke: var(--text) !important; fill: none !important; }
-.ov-details .ohead .ibtn.rep-h { color: var(--muted); }
-.ov-details .ohead .ibtn.rep-h svg { stroke-width: 1.9; }
+:is(.ov-details, .ov-wanted) .ohead .ibtn.rep-h { color: var(--muted); }
+:is(.ov-details, .ov-wanted) .ohead .ibtn.rep-h svg { stroke-width: 1.9; }
 .cmt-form .ph-add { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); }
 .cmt-form.has-ph .ph-add { color: var(--lime-t); background: color-mix(in srgb, var(--lime-t) 14%, transparent); }
 .cmt-hint[data-vis] { display: block; color: var(--lime-t); font-weight: 600; }
@@ -2869,9 +2869,9 @@ html[data-fs="lg"] :is(#screen, .c-home) .h2-one .h2-who, html[data-fs="xl"] :is
 .ibtn.fav.has-badge { position: relative !important; inset: auto !important; overflow: visible; }
 .fav-badge { position: absolute; top: -6px; right: -7px; left: auto; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; font-weight: 700; line-height: 1; color: #fff; background: var(--ink, #151612); border: 2px solid var(--bg, #fff); direction: ltr; pointer-events: none; }
 /* round 35: report = soft red, so it reads as a warning action but stays calm */
-.ov-details .ohead .ibtn.rep-h { color: #d64545; background: rgba(214, 69, 69, .09); }
-.ov-details .ohead .ibtn.rep-h.on { color: #fff; background: #d64545; }
-html.dark .ov-details .ohead .ibtn.rep-h, [data-theme="dark"] .ov-details .ohead .ibtn.rep-h { color: #ff7a7a; background: rgba(255, 122, 122, .13); }
+:is(.ov-details, .ov-wanted) .ohead .ibtn.rep-h { color: #d64545; background: rgba(214, 69, 69, .09); }
+:is(.ov-details, .ov-wanted) .ohead .ibtn.rep-h.on { color: #fff; background: #d64545; }
+html.dark :is(.ov-details, .ov-wanted) .ohead .ibtn.rep-h, [data-theme="dark"] :is(.ov-details, .ov-wanted) .ohead .ibtn.rep-h { color: #ff7a7a; background: rgba(255, 122, 122, .13); }
 /* round 35: ad/seller report = the same short list as the comment report (one line each, red pick), button visible without scrolling */
 form[data-form="report"] .opts { display: grid; gap: 7px; }
 form[data-form="report"] .opt { margin: 0; padding: 11px 14px; gap: 10px; }
@@ -3830,8 +3830,8 @@ html:not(.desk)[data-theme="light"] .login-card { border-color: transparent; bor
 
 /* ── صفحة الإعلان: الصورة أول شي ── */
 html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad { display: flex; flex-direction: column; border: 0; border-radius: 24px; box-shadow: none; }
-html:not(.desk) .ov-details .d-ad-main { display: contents; }
-html:not(.desk) .ov-details .d-ad > .d-head-body { border-bottom: 0; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad-main { display: contents; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad > .d-head-body { border-bottom: 0; }
 html:not(.desk) .ov-details .c-photo { order: -1; position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 0 !important; }
 html:not(.desk) .ov-details .c-photo .d-photos { flex: 0 0 100%; min-width: 0; }
 html:not(.desk) .ov-details .c-photo .d-photos .d-ph { border-radius: 18px; }
@@ -3913,26 +3913,26 @@ html:not(.desk) .h2-grid.big .h2-b .h2-price { font-size: 20px; }
 html:not(.desk) .h2-grid.big .h2-b .h2-meta, html:not(.desk) .h2-grid.big .h2-b .h2-meta * { color: rgba(255, 255, 255, .86) !important; }
 
 /* ── صفحة الإعلان: السعر، العنوان، سطر واحد، ثم البائع ── */
-html:not(.desk) .ov-details .d-head-body { display: flex; flex-direction: column; padding-top: 16px; }
-html:not(.desk) .ov-details .d-head-body > * { order: 4; }
-html:not(.desk) .ov-details .d-head-body > .d-note { order: 0; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body { display: flex; flex-direction: column; padding-top: 16px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > * { order: 4; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-note { order: 0; }
 html:not(.desk) .ov-details .d-head-body > .d-toprow, html:not(.desk) .ov-details .d-head-body > .d-tags, html:not(.desk) .c-gone { display: none !important; }
-html:not(.desk) .ov-details .d-head-body > .d-top { order: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
-html:not(.desk) .ov-details .d-head-body > .d-title { order: 2; margin: 6px 0 0; font-size: 19px; font-weight: 500; line-height: 1.6; }
-html:not(.desk) .ov-details .d-head-body > .d-sub { order: 3; }
-html:not(.desk) .ov-details .d-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 27px; line-height: 1.35; }
-html:not(.desk) .ov-details :is(.d-price > em.exp, .d-top > .top-ok) { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; font-size: 14px !important; font-weight: 400; color: var(--muted) !important; }
-html:not(.desk) .ov-details .d-price > em.exp { margin-inline-start: 6px !important; }
-html:not(.desk) .ov-details .d-head-body > .d-top > button.top-ok { color: var(--lime-t) !important; margin-inline-start: auto !important; }
-html:not(.desk) .ov-details .d-top .c-info { display: none; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-top { order: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-title { order: 2; margin: 6px 0 0; font-size: 19px; font-weight: 500; line-height: 1.6; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-sub { order: 3; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; font-size: 27px; line-height: 1.35; }
+html:not(.desk) :is(.ov-details, .ov-wanted) :is(.d-price > em.exp, .d-top > .top-ok) { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; font-size: 14px !important; font-weight: 400; color: var(--muted) !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-price > em.exp { margin-inline-start: 6px !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-top > button.top-ok { color: var(--lime-t) !important; margin-inline-start: auto !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-top .c-info { display: none; }
 html:not(.desk) .ov-details.c-tagd .d-top > .pill.exp { display: none !important; }
-html:not(.desk) .ov-details .d-sub { display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 2px 16px !important; margin: 8px 0 16px !important; padding: 0; border: 0; }
-html:not(.desk) .ov-details .d-sub > * { justify-content: flex-start; padding: 0 !important; border: 0 !important; font-size: 13px !important; font-weight: 400; color: var(--muted) !important; max-width: 100%; }
-html:not(.desk) .ov-details .d-sub b { font-weight: 400; }
-html:not(.desk) .ov-details .seller.slim { padding: 14px 0 2px; border: 0; border-top: 1px solid var(--line2); border-radius: 0; background: none; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub { display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 2px 16px !important; margin: 8px 0 16px !important; padding: 0; border: 0; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > * { justify-content: flex-start; padding: 0 !important; border: 0 !important; font-size: 13px !important; font-weight: 400; color: var(--muted) !important; max-width: 100%; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub b { font-weight: 400; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .seller.slim { padding: 14px 0 2px; border: 0; border-top: 1px solid var(--line2); border-radius: 0; background: none; }
 html:not(.desk) .seller-b b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html:not(.desk) .seller-b > span { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html:not(.desk) .ov-details .d-sec > h3, html:not(.desk) .ov-details .d-sec h3 { font-size: 17px; font-weight: 600; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec > h3, html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec h3 { font-size: 17px; font-weight: 600; }
 
 /* ── صفوف المعلومات: القيم على عمود واحد، والباهت قبلها ── */
 html:not(.desk) .spec { font-size: 14px; }
@@ -3978,9 +3978,9 @@ html:not(.desk) .h2-row .h2-one > span { flex: none; max-width: none; overflow: 
 html:not(.desk) :is(.cmt-acts, .rc-acts) { flex-wrap: nowrap; gap: 4px; margin-top: 4px; }
 html:not(.desk) :is(.cmt-acts, .rc-acts) button { background: none; border: 0; min-height: 36px; padding: 0 8px; font-weight: 500; font-size: 13px; color: var(--muted); }
 html:not(.desk) :is(.cmt-acts, .rc-acts) button:first-of-type + button { padding-inline-start: 0; }
-html:not(.desk) .ov-details .cmt-ph { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-html:not(.desk) .ov-details .cmt-ph::-webkit-scrollbar { display: none; }
-html:not(.desk) .ov-details .cmt-ph > * { flex: none; white-space: nowrap; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .cmt-ph { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .cmt-ph::-webkit-scrollbar { display: none; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .cmt-ph > * { flex: none; white-space: nowrap; }
 
 /* الوقت والمكان في كل البطاقات: سطر واحد هادي بدون أيقونات، «منذ 3 ساعات · الرياض» */
 html:not(.desk) :is(.h2-gt, .h2-one) { display: flex; flex-wrap: nowrap !important; justify-content: flex-start; gap: 0 !important; min-width: 0; }
@@ -4001,8 +4001,8 @@ html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .h2-grid:not(.big) .h2-card >
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.h2-grid:not(.big) .h2-card, .card) .media > .fav { width: 30px; height: 30px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .card .media > .tag { height: 22px; padding: 0 8px; font-size: 11px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .h2-row .h2-one { flex-wrap: wrap !important; height: auto; overflow: visible; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-sub .c-info { display: none; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-sub > * { white-space: normal; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.ov-details, .ov-wanted) .d-sub .c-info { display: none; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.ov-details, .ov-wanted) .d-sub > * { white-space: normal; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.seller-b b, .seller-b > span) { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .pc-items { display: flex; flex-wrap: wrap; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .pc-items .chip { flex: 1 1 auto; width: auto; max-width: none; overflow: visible; }
@@ -4037,7 +4037,7 @@ html:not(.desk) .arch-tools button, html:not(.desk) .arch-vis span { white-space
    الشكل الهادي ٣ — للجوال بس: وسم السعر آخر سطر السعر، القلب زجاجي، «مطلوب» له شكله، وملف المعلن والأزرار موحّدة
    ========================================================= */
 /* «لقطة» و«سعر عادل»: يسار سطر السعر في كل البطاقات */
-html:not(.desk) .ov-details .d-top > .c-tag { height: 28px; padding: 0 12px; font-size: 13px; align-self: center; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-top > .c-tag { height: 28px; padding: 0 12px; font-size: 13px; align-self: center; }
 
 /* القلب: زجاج شفاف على الصورة، بنفس المكان في كل طرق العرض */
 html:not(.desk) :is(.h2-card, .card) .media > .fav, html:not(.desk) .h2-row > .fav { background: rgba(60, 66, 60, .3) !important; color: #fff !important; border: 0; box-shadow: none; -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
@@ -4089,8 +4089,8 @@ html:not(.desk) .rq-kind { background: var(--lime) !important; color: #14180a !i
 html:not(.desk) .ov-details .d-bar .bar-ic.fav { position: relative !important; }
 html:not(.desk) .ov-details .d-bar .bar-ic .fav-badge { top: 5px; right: auto; left: auto; inset-inline-end: 1px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
 html:not(.desk) .ov-details .d-bar .bar-ic.fav { inset: auto !important; }
-html:not(.desk) .ov-details .d-top > .c-tag { margin-inline-start: auto; }
-html:not(.desk) .ov-details .d-sub > .top-ok { height: auto !important; min-height: 0 !important; margin: 0 !important; background: none !important; color: var(--lime-t) !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-top > .c-tag { margin-inline-start: auto; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > .top-ok { height: auto !important; min-height: 0 !important; margin: 0 !important; background: none !important; color: var(--lime-t) !important; }
 html:not(.desk)[data-theme="dark"] .c-want { background: color-mix(in srgb, var(--lime) 9%, var(--card)) !important; }
 html:not(.desk)[data-theme="dark"] :is(.ov-details, .ov-wanted) .d-head-body .seller.slim { background: color-mix(in srgb, var(--lime) 7%, var(--card2)); }
 html:not(.desk) .ov-details .d-bar .inner > .btn.lime.grow { order: -1 !important; }
@@ -4108,7 +4108,7 @@ html:not(.desk)[data-theme="dark"] .c-tag.hot { background: rgba(212, 245, 60, .
 html:not(.desk)[data-theme="dark"] .c-tag.fair { background: rgba(255, 255, 255, .1); color: #e4e6de; }
 html:not(.desk) .h2-grid.big .h2-card:not(.c-nop) .h2-meta > .c-tag { height: 30px; padding: 0 14px; font-size: 13px; color: #fff !important; background: rgba(255, 255, 255, .2); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
 html:not(.desk) .h2-grid.big .h2-card:not(.c-nop) .h2-meta > .c-tag.hot { color: #e4fa7e !important; background: rgba(20, 22, 16, .55); }
-html:not(.desk) .ov-details .d-top > .c-tag { height: 28px; padding: 0 13px; font-size: 13px; align-self: center; pointer-events: auto; cursor: pointer; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-top > .c-tag { height: 28px; padding: 0 13px; font-size: 13px; align-self: center; pointer-events: auto; cursor: pointer; }
 html:not(.desk) .card .meta { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
 /* the comparison: same price tag as the home, every cell centred on its row */
 html:not(.desk) :is(.cp-t td, .ov-cmppick .pills) > .c-tag { position: static; height: 24px; margin: 0; padding: 0 10px; font-size: 11.5px; font-weight: 600; animation: none; vertical-align: middle; }
@@ -4145,14 +4145,14 @@ html:not(.desk) :is(#screen, .c-home) .h2-locrow .al-pill { width: 36px; padding
 html:not(.desk) :is(#screen, .c-home) .h2-locrow .al-pill b { display: none; }
 
 /* صفحة الإعلان: العنوان، السعر، ثم سطر واحد */
-html:not(.desk) .ov-details .d-head-body > .d-title { order: 1; margin: 0; text-wrap: balance; }
-html:not(.desk) .ov-details .d-head-body > .d-top { order: 2; margin: 6px 0 0; flex-wrap: nowrap; }
-html:not(.desk) .ov-details .d-sub { flex-wrap: nowrap; gap: 0 !important; margin: 6px 0 14px !important; white-space: nowrap; }
-html:not(.desk) .ov-details .d-sub > * { flex: none; white-space: nowrap; }
-html:not(.desk) .ov-details .d-sub > [data-k^="loc"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
-html:not(.desk) .ov-details .d-sub > * + *:not(.top-ok, .ok-dot)::before { content: '·'; margin-inline: 6px; }
-html:not(.desk) .ov-details .d-sub > :is(.top-ok, .ok-dot) { margin-inline-start: auto !important; padding-inline-start: 8px !important; }
-html:not(.desk) .ov-details .d-head-body .c-info { display: none; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-title { order: 1; margin: 0; text-wrap: balance; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-top { order: 2; margin: 6px 0 0; flex-wrap: nowrap; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub { flex-wrap: nowrap; gap: 0 !important; margin: 6px 0 14px !important; white-space: nowrap; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > * { flex: none; white-space: nowrap; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > [data-k^="loc"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > * + *:not(.top-ok, .ok-dot)::before { content: '·'; margin-inline: 6px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > :is(.top-ok, .ok-dot) { margin-inline-start: auto !important; padding-inline-start: 8px !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body .c-info { display: none; }
 html:not(.desk) .c-ask { background: none; border: 0; padding: 8px; margin: -8px 0; vertical-align: middle; }
 html:not(.desk) :is(.ov-details, .ov-wanted) .d-map-n { display: none; }
 
@@ -4174,8 +4174,6 @@ html:not(.desk) :is(#screen, .c-home) .h2-locrow .h2-pill { padding-inline: 10px
 html:not(.desk) :is(#screen, .c-home) .h2-locrow [data-action="h2-region"] { min-width: 84px !important; }
 html:not(.desk) :is(#screen, .c-home) .h2-locrow .h2-views button { width: 28px; }
 html:not(.desk):not([data-fs="lg"]):not([data-fs="xl"]) :is(#screen, .c-home) .h2-locrow .h2-pill { padding-inline: 8px; gap: 4px; }
-html:not(.desk) .ov-wanted .d-sub.tidy { display: flex; flex-wrap: nowrap; gap: 0 !important; justify-content: flex-start; white-space: nowrap; }
-html:not(.desk) .ov-wanted .d-sub.tidy > span + span::before { content: '·'; margin-inline: 6px; }
 
 /* الخط الوسط والكبير: كل سطر في مكانه بدون قص أو نزول */
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .h2-row .h2-pr { flex-wrap: wrap; row-gap: 3px; }
@@ -4189,10 +4187,10 @@ html:not(.desk)[data-fs="lg"] .h2-grid:not(.big) .h2-gt { font-size: 11px; }
 html:not(.desk)[data-fs="xl"] .h2-grid:not(.big) .h2-gt { font-size: 10px; letter-spacing: -.1px; }
 html:not(.desk)[data-fs="xl"] .h2-grid:not(.big) .h2-gt > .h2-where::before { margin-inline: 2px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .h2-grid:not(.big) .h2-meta > .c-tag { padding: 0 7px; font-size: 10.5px; height: 22px; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-price { flex-wrap: nowrap; white-space: nowrap; font-size: 23px; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-price > em.exp { font-size: 12.5px !important; margin-inline-start: 2px !important; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-sub > * { font-size: 12px !important; white-space: nowrap; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .d-sub > * + *:not(.top-ok, .ok-dot)::before { margin-inline: 4px; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.ov-details, .ov-wanted) .d-price { flex-wrap: nowrap; white-space: nowrap; font-size: 23px; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.ov-details, .ov-wanted) .d-price > em.exp { font-size: 12.5px !important; margin-inline-start: 2px !important; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.ov-details, .ov-wanted) .d-sub > * { font-size: 12px !important; white-space: nowrap; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.ov-details, .ov-wanted) .d-sub > * + *:not(.top-ok, .ok-dot)::before { margin-inline: 4px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.cmt-acts, .rc-acts) { gap: 0; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) :is(.cmt-acts, .rc-acts) button { padding: 0 5px; font-size: 12px; }
 html:not(.desk)[data-fs="xl"] :is(.rq-bar2, .ov-details .d-bar) .btn.grow { font-size: 12.5px !important; }
@@ -4205,8 +4203,8 @@ html:not(.desk):not([data-fs="lg"]):not([data-fs="xl"]) :is(#screen, .c-home) .h
   html:not(.desk) .h2-row .h2-one { font-size: 10.5px; }
   html:not(.desk) .h2-row .h2-one > .c-tag { padding: 0 6px; font-size: 10px; }
   html:not(.desk) .h2-row .h2-one .h2-where::before { margin-inline: 2px; }
-  html:not(.desk) .ov-details .d-sub > * { font-size: 11px !important; }
-  html:not(.desk) .ov-details .d-sub > * + *:not(.top-ok, .ok-dot)::before { margin-inline: 3px; }
+  html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > * { font-size: 11px !important; }
+  html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > * + *:not(.top-ok, .ok-dot)::before { margin-inline: 3px; }
   html:not(.desk) :is(.cmt-acts, .rc-acts) { gap: 0; }
   html:not(.desk) :is(.cmt-acts, .rc-acts) button { padding: 0 5px; font-size: 12px; }
 }
@@ -4242,14 +4240,14 @@ html:not(.desk)[data-theme="dark"] .c-tag.hot { background: rgba(212, 245, 60, .
 html:not(.desk) .h2-grid.big .h2-card:not(.c-nop) .h2-meta > .c-tag, html:not(.desk) .h2-grid.big .h2-card:not(.c-nop) .h2-meta > .c-tag.hot { height: 26px; padding: 0 11px; font-size: 12px; color: #fff !important; background: rgba(255, 255, 255, .22); }
 
 /* العنوان والوصف: خط واحد يبدأ تحت الكلمة ويختفي بهدوء */
-html:not(.desk) .ov-details .d-sec.first.boxed { border-top: 0; padding-top: 8px; }
-html:not(.desk) .ov-details .d-sec.first.boxed > .d-sec-h { margin: 0 0 10px; padding: 0 0 9px; border: 0; background: linear-gradient(to left, var(--line2), transparent 78%) bottom / 100% 1px no-repeat; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec.first.boxed { border-top: 0; padding-top: 8px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec.first.boxed > .d-sec-h { margin: 0 0 10px; padding: 0 0 9px; border: 0; background: linear-gradient(to left, var(--line2), transparent 78%) bottom / 100% 1px no-repeat; }
 
 /* المدينة والوقت والمشاهدات و«موجود»: أبعاد متساوية */
-html:not(.desk) .ov-details .d-sub { justify-content: space-between; }
-html:not(.desk) .ov-details .d-sub > * + *:not(.top-ok, .ok-dot)::before { content: none !important; }
-html:not(.desk) .ov-details .d-sub > :is(.top-ok, .ok-dot) { margin-inline-start: 0 !important; padding-inline-start: 0 !important; }
-html:not(.desk) .ov-details .d-sub > :is(.top-ok, .ok-dot, .c-when) { display: inline-flex !important; align-items: center; gap: 5px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub { justify-content: space-between; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > * + *:not(.top-ok, .ok-dot)::before { content: none !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > :is(.top-ok, .ok-dot) { margin-inline-start: 0 !important; padding-inline-start: 0 !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > :is(.top-ok, .ok-dot, .c-when) { display: inline-flex !important; align-items: center; gap: 5px; }
 html:not(.desk) :is(.d-sub, .h2-meta) .c-when svg, html:not(.desk) .d-sub > .top-ok svg { display: block !important; width: 14px; height: 14px; flex: none; }
 html:not(.desk) .d-sub .c-when, html:not(.desk) .h2-meta .c-when { display: inline-flex !important; align-items: center; gap: 4px; }
 
@@ -4311,7 +4309,7 @@ html:not(.desk) .spec > b.c-loc > small { order: 0; font-weight: 500; color: var
 html:not(.desk):not([data-fs="lg"]):not([data-fs="xl"]) :is(#screen, .c-home) .h2-locrow:has(.al-pill) .h2-views button { width: 31.5px; }
 html:not(.desk) :is(#screen, .c-home) .h2-locrow:has(.al-pill) .al-pill { width: 35px; }
 html:not(.desk) .h2-grid.big .c-want { box-shadow: none; outline: 1.5px solid color-mix(in srgb, var(--lime) 75%, #7d9a1c); outline-offset: -1.5px; }
-html:not(.desk) .ov-details .d-sec.first.boxed { border-top: 0 !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec.first.boxed { border-top: 0 !important; }
 html:not(.desk) .ov-details .d-bar .inner > .btn.dark.grow { padding-inline: 5px; gap: 5px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .h2-grid.big .c-line { gap: 0 8px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .h2-grid.big .c-line .h2-ava { display: none !important; }
@@ -4331,9 +4329,9 @@ html:not(.desk) .share-grid .si { width: 56px; height: 56px; border-radius: 16px
 html:not(.desk) .share-grid .si svg.br { width: 32px; height: 32px; filter: none; }
 
 /* الوصف: إطار خفيف داخل البطاقة */
-html:not(.desk) .ov-details .d-sec.first.boxed { padding: 4px 14px 14px !important; }
-html:not(.desk) .ov-details .d-sec.first.boxed > .d-sec-h { margin: 0; padding: 12px 14px 8px; border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; background: color-mix(in srgb, var(--card2) 55%, var(--card)); }
-html:not(.desk) .ov-details .d-sec.first.boxed > .desc { padding: 0 14px 14px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 18px 18px; background: color-mix(in srgb, var(--card2) 55%, var(--card)); min-height: 0; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec.first.boxed { padding: 4px 14px 14px !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec.first.boxed > .d-sec-h { margin: 0; padding: 12px 14px 8px; border: 1px solid var(--line); border-bottom: 0; border-radius: 18px 18px 0 0; background: color-mix(in srgb, var(--card2) 55%, var(--card)); }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sec.first.boxed > .desc { padding: 0 14px 14px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 18px 18px; background: color-mix(in srgb, var(--card2) 55%, var(--card)); min-height: 0; }
 
 /* المعلن: أوضح، وحدوده على نفس حدود السطر اللي فوقه */
 html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body .seller.slim { margin: 2px 0 6px; background: color-mix(in srgb, var(--lime) 20%, var(--card)); border: 1px solid color-mix(in srgb, var(--lime) 58%, var(--card)); }
@@ -4354,6 +4352,9 @@ html:not(.desk)[data-theme="dark"] .ov-details .al-pill:not(.on) { background: c
 html:not(.desk) #screen.v2 .h2-search { margin-bottom: 0; }
 html:not(.desk) #screen .h2-cats { padding: 11px 16px 0; }
 html:not(.desk) #screen .h2-cats .c-ring { top: 11px; }
+/* the ✕ on the chosen section: a second tap goes back to all */
+html:not(.desk) .chip .chip-x { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-inline: 1px -5px; border-radius: 50%; background: rgba(11, 13, 2, .13); color: inherit; vertical-align: middle; }
+html:not(.desk) .chip .chip-x svg { width: 11px; height: 11px; margin: 0; stroke-width: 2.6; }
 html:not(.desk) #screen .sub-lvl { padding-top: 9px; }
 html:not(.desk) #screen .sub-lvl .chip { height: 34px; min-height: 34px; border-radius: 999px; }
 html:not(.desk) :is(#screen, .c-home) .h2-locrow { padding: 9px 16px 11px; }
@@ -4521,16 +4522,16 @@ html:not(.desk) .edit-btn, html:not(.desk) .edit-btn.on, html:not(.desk)[data-th
 html:not(.desk) .edit-btn.on { font-weight: 600; }
 
 /* داخل الإعلان: العنوان والسعر والمعلومات على نفس حد الكلام داخل الإطارات */
-html:not(.desk) .ov-details .d-head-body > :is(.d-title, .d-top, .d-sub) { padding-inline: 15px !important; }
-html:not(.desk) .ov-details .d-head-body .seller.slim { padding-inline: 14px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > :is(.d-title, .d-top, .d-sub) { padding-inline: 15px !important; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body .seller.slim { padding-inline: 14px; }
 
 /* صورة المعلن في القائمة والمربعات */
 html:not(.desk) :is(#screen, .c-home) :is(.h2-row, .h2-grid:not(.big)) .c-line .h2-ava { display: grid !important; width: 18px !important; height: 18px !important; font-size: 10px !important; flex: none; }
 html:not(.desk) :is(#screen, .c-home) :is(.h2-row, .h2-grid:not(.big)) .c-line .h2-seller { gap: 4px; }
 html:not(.desk) :is(#screen, .c-home) .h2-grid:not(.big) .c-line .h2-ava { width: 16px !important; height: 16px !important; font-size: 9px !important; }
 html:not(.desk) :is(#screen, .c-home) .h2-grid:not(.big) .c-line > .h2-when svg { display: none !important; }
-html:not(.desk) .ov-details .d-head-body .seller.slim { gap: 9px; }
-html:not(.desk) .ov-details .d-head-body .seller.slim .btn { padding-inline: 11px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body .seller.slim { gap: 9px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body .seller.slim .btn { padding-inline: 11px; }
 /* مدينة اسمها طويل: الاسم يبقى مقروء والمدينة هي اللي تختصر */
 html:not(.desk):not([data-fs="lg"]):not([data-fs="xl"]) :is(#screen, .c-home) :is(.h2-row, .h2-grid:not(.big)) .c-far > :is(.h2-who, .h2-seller) { min-width: 58px; flex-shrink: 1000 !important; }
 html:not(.desk)[data-fs="lg"] :is(#screen, .c-home) .h2-row .c-far > .h2-who { min-width: 58px; flex-shrink: 1000 !important; }
@@ -4616,7 +4617,7 @@ html:not(.desk)[data-fs="lg"] .w-grid .wanted .w-head { gap: 6px; }
 html:not(.desk)[data-fs="xl"] .w-grid .wanted .w-ico { display: none; }
 html:not(.desk) .card .price { display: flex; align-items: center; column-gap: 4px; }
 @media (max-width: 350px) { html:not(.desk) .w-grid .wanted .w-ico { display: none; } }
-html:not(.desk)[data-fs="xl"] .ov-details .d-head-body > .d-top { flex-wrap: wrap; }
+html:not(.desk)[data-fs="xl"] :is(.ov-details, .ov-wanted) .d-head-body > .d-top { flex-wrap: wrap; }
 html:not(.desk) .ohead h2 .off-tag { color: #fff !important; }
 html:not(.desk) #onboard:has(.au-new) .ob-bot { position: static; }
 html:not(.desk) #onboard:has(.au-new) .ob-mid { flex: 1 0 auto; }
@@ -4660,6 +4661,7 @@ html:not(.desk) #onboard .ob-top > .ibtn { grid-area: 1 / 1; justify-self: start
 html:not(.desk) #onboard .ob-top > .ob-n { grid-area: 1 / 2; margin: 0; font-size: 14px; }
 html:not(.desk) #onboard .ob-top > .link { grid-area: 1 / 3; justify-self: end; }
 /* the email box, in every sign-in place */
+html:not(.desk) .call-sh > .login-card { width: 100%; } /* the sign-in window is as wide as the sign-in on the messages page */
 html:not(.desk) :is(.auth-box, .auth-slot, .login-card) .input { border: 1.5px solid rgba(30, 35, 20, .26); background: var(--card); }
 html:not(.desk)[data-theme="dark"] :is(.auth-box, .auth-slot, .login-card) .input { border-color: rgba(255, 255, 255, .28); }
 html:not(.desk) :is(.auth-box, .auth-slot, .login-card) .input:focus { border-color: var(--pick); box-shadow: 0 0 0 3px var(--pick-g); outline: 0; }
@@ -4710,12 +4712,21 @@ html:not(.desk) #locMode > .f-note { margin: 8px 2px 0; }
 html:not(.desk) .near-sheet { transition: transform .42s cubic-bezier(.32, .72, 0, 1); padding-top: 0; }
 html:not(.desk) .near-sheet.drag { transition: none; }
 html:not(.desk) .near-sheet.collapsed { transform: translateY(100%); }
-html:not(.desk) .m-grip { display: grid; place-items: center; height: 24px; touch-action: none; cursor: grab; }
-html:not(.desk) .m-grip i { width: 42px; height: 5px; border-radius: 4px; background: var(--muted); opacity: .45; }
+html:not(.desk) .m-grip { display: grid; place-items: center; width: 100%; height: 38px; padding: 0; border: 0; background: none; color: var(--text); touch-action: none; cursor: grab; }
+html:not(.desk) .m-grip .i { width: 24px; height: 24px; }
 html:not(.desk) .near-sheet .sec { touch-action: none; padding-top: 0; }
-html:not(.desk) .near-sheet .sec .more { margin-inline-start: auto; }
-html:not(.desk) .m-hide { flex: none; width: 36px; height: 36px; margin-inline-start: 10px; border: 0; border-radius: 50%; background: var(--card2); color: var(--text); display: grid; place-items: center; }
+html:not(.desk) .near-sheet .sec .more { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* requests among the ads on the map: an outlined tag with the «مطلوب» icon, and the home's corner tag on the card */
+html:not(.desk) .mpin.want { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--lime-t), 0 4px 12px rgba(0, 0, 0, .22); padding: 5px 9px; }
+html:not(.desk) .mpin.want .i { width: 14px; height: 14px; color: var(--lime-t); }
+html:not(.desk) .mpin.want.sel .i { color: inherit; }
+html:not(.desk) .mcard.c-want { position: relative; }
+html:not(.desk) .mcard.c-want > .c-tag { position: absolute; z-index: 3; top: -1px; inset-inline-start: -1px; display: inline-flex; align-items: center; gap: 4px; height: 26px; margin: 0; padding: 0 10px; border-radius: 0; border-start-start-radius: 20px; border-end-end-radius: 14px; background: var(--lime); color: #14180a; font-size: 12px; font-weight: 700; animation: none; }
+html:not(.desk) .mcard.c-want .mc-img { background: color-mix(in srgb, var(--lime) 20%, var(--card2)); }
+html:not(.desk) .mcard .mc-ico { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; color: var(--muted); }
+html:not(.desk) .mcard .mc-ico .i { width: 32px; height: 32px; }
 html:not(.desk) .m-up { position: absolute; bottom: calc(100% + 18px + var(--safe-b)); left: 50%; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink-d); color: var(--ink-t); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 26px rgba(0, 0, 0, .25); opacity: 0; visibility: hidden; transform: translate(-50%, 14px); transition: opacity .25s, transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s .25s; }
+html:not(.desk)[data-fs="xl"] .m-up { left: calc(50% + 28px); }
 html:not(.desk) .near-sheet.collapsed .m-up { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: .12s, .12s, 0s; }
 html:not(.desk) .near-sheet.collapsed .locate { bottom: auto !important; top: calc(-66px - var(--safe-b)); }
 html:not(.desk) :is(#mCar, #wmCar) { overscroll-behavior-x: contain; }
@@ -4822,9 +4833,9 @@ html:not(.desk) .c-home .is-card > .h2-card { flex: 1; }
 html:not(.desk) :is(.h2-row, .h2-card) .media > .check { top: auto; bottom: 6px; left: auto; right: auto; inset-inline-start: 6px; width: 22px; height: 22px; z-index: 3; }
 html:not(.desk) :is(.h2-row, .h2-card) .media > .check svg { width: 13px; height: 13px; stroke-width: 2.4; }
 html:not(.desk) .h2-grid.big .media > .check { top: 14px; bottom: auto; inset-inline-start: 14px; width: 28px; height: 28px; }
-html:not(.desk) .ov-details .d-sub > :is(.top-ok, .ok-dot) { position: relative; color: var(--lime-t); }
-html:not(.desk) .ov-details .d-sub > :is(.top-ok, .ok-dot) svg { width: 17px; height: 17px; }
-html:not(.desk) .ov-details .d-sub > :is(.top-ok, .ok-dot)::after { content: ''; position: absolute; inset: -14px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > :is(.top-ok, .ok-dot) { position: relative; color: var(--lime-t); }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > :is(.top-ok, .ok-dot) svg { width: 17px; height: 17px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-sub > :is(.top-ok, .ok-dot)::after { content: ''; position: absolute; inset: -14px; }
 html:not(.desk) #pBody .c-home .h2-grid { padding-inline: 0 !important; }
 /* results header: the alert is named, so it is not taken for the notifications page */
 html:not(.desk) .ov-results .ohead :is(.al-pill, .save-s) { width: auto; height: 40px; min-height: 0; padding: 0 14px; margin: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 999px; background: var(--card); color: var(--text); font-size: 13.5px; white-space: nowrap; }
@@ -4837,3 +4848,29 @@ html:not(.desk) #screen .h2-locrow .al-pill { position: relative; overflow: visi
 html:not(.desk) #screen .h2-locrow .al-pill:not(.on)::before { content: '+'; position: absolute; top: 5px; inset-inline-end: 5px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; background: var(--lime); color: var(--lime-ink); font: 700 11px/1 system-ui, sans-serif; }
 .c-home .h2-locrow { display: flex; align-items: center; }
 html:not(.desk) #rLoc .h2-locrow { padding-top: 0 !important; }
+
+/* a request's page: what the sale page has no piece for */
+html:not(.desk) .ov-wanted .d-head-body > .d-toprow { order: 0; margin: 0 0 6px; padding-inline: 15px; }
+html:not(.desk) .ov-wanted .d-top > .rq-tag { gap: 5px; background: var(--lime); color: #14180a; pointer-events: none; animation: none; position: static; }
+html:not(.desk) .ov-wanted .rq-tag .i { width: 14px; height: 14px; }
+html:not(.desk) .ov-wanted .d-price .rq-any { font-size: 21px; }
+html:not(.desk) .ov-wanted .svs .sv { padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+html:not(.desk) .ov-wanted .svs .sv:not(.or) + .sv:not(.or)::before { content: '، '; }
+html:not(.desk) .ov-wanted .d-ad > .rq-photo { order: -1; width: calc(100% - 16px); aspect-ratio: 4 / 3; max-height: none; margin: 8px 8px 0; object-fit: contain; border: 1px solid var(--line); border-radius: 18px; background: var(--card2); }
+html:not(.desk) .ov-wanted .c-sim .media { position: relative; }
+html:not(.desk) .ov-wanted .c-sim .mc-ico { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; color: var(--muted); }
+html:not(.desk) .ov-wanted .c-sim .mc-ico .i { width: 36px; height: 36px; }
+html:not(.desk) .ov-seller .c-home > .hint { margin: 0; padding-inline: 18px; font-size: 13px; }
+/* full-screen photos: a tap leaves only the photo */
+html:not(.desk) .lightbox :is(.lb-top, .lb-nav, .lb-thumbs, .lb-hint) { transition: opacity .2s ease, visibility 0s; }
+html:not(.desk) .lightbox.bare :is(.lb-top, .lb-nav, .lb-thumbs, .lb-hint) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease, visibility 0s .2s; }
+html:not(.desk) .ov-wanted .scroll > .rq-v2:first-child { padding-top: 6px; }
+/* the owner's three buttons take the room their words need, on an ad and on a request */
+html:not(.desk):not([data-fs="lg"], [data-fs="xl"]) .ob-acts { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 7px; }
+html:not(.desk):not([data-fs="lg"], [data-fs="xl"]) .ob-acts .btn.ok { padding-inline: 12px; }
+html:not(.desk)[dir="ltr"] .rq-bar2 > [data-action="req-offer"] { font-size: 12px; padding-inline: 4px; }
+html:not(.desk)[dir="ltr"] .rq-bar2 > [data-action="req-offer"] > svg { display: none; }
+html:not(.desk) .ov-wanted .ohead { gap: 5px; }
+html:not(.desk) .ov-wanted .ohead h2 { margin-inline: 4px 10px; }
+html:not(.desk) .ov-wanted .ohead .ibtn:not([data-action="back"]) { width: 36px !important; height: 36px !important; }
+html:not(.desk) .ov-wanted .ohead .ibtn:not([data-action="back"]) svg { width: 17px; height: 17px; }
