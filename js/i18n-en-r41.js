@@ -137,7 +137,7 @@
     'تاريخ النشر': 'Posted on', '📞 أضف رقمي': '📞 Add my number', '🔒 لـصاحب الإعلان بس': '🔒 Listing owner only', '🌐 للكل': '🌐 Everyone',
     'رقم الإعلان': 'Listing ID', 'انسخ رقم الإعلان': 'Copy listing ID', 'أضف رقم جوالي': 'Add my phone number',
     'محتوى مسيء أو غير لائق': 'Abusive or inappropriate content', 'ألفاظ أو صور مسيئة أو مخلّة': 'Offensive or indecent words or images',
-    'باقي لك': 'You have', 'محاولات اليوم': 'tries left today', 'أضف للمقارنة': 'Add to compare', 'اضغط': 'Tap',
+    'باقي لك': 'You have', 'محاولات اليوم': 'tries left today', 'أضف للمقارنة': 'Add to compare', 'أعلى من المعتاد': 'Above usual', 'اضغط': 'Tap',
     'واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم': 'and pick another listing in the same category to see the difference',
     // help / terms / language
     'كم عمولة سوق؟': 'How much is Souq’s commission?',

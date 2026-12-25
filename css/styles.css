@@ -3849,7 +3849,7 @@ html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad, html:not(.desk) :is(.ov-deta
 /* =========================================================
    الشكل الهادي ٢ — للجوال بس: خط واحد للحروف والأرقام، أقسام مستطيلة، الصورة هي البطل، وصفحة إعلان مرتبة
    ========================================================= */
-html:not(.desk) { --font: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+html:not(.desk) { --font: 'Cairo', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
 html:not(.desk) :is(.num, .money .input, .stat b, .copy-row input, .ob-m i, .tab-cnt, .badge) { font-family: var(--font); letter-spacing: 0; }
 html:not(.desk) :is(h1, h2, h3, .btn, .d-title) { letter-spacing: 0; }
 html:not(.desk) #screen .appbar [data-action="notifs"] { display: none !important; }
@@ -4012,7 +4012,8 @@ html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #screen .pc-items { display: 
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #screen .pc-items .chip { flex: 1 1 auto !important; width: auto !important; max-width: none !important; overflow: visible !important; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .ohead [data-action="cmp-add"] { gap: 0 !important; justify-content: center; }
 html:not(.desk)[data-theme="light"] #toast .t-act { color: var(--lime-t); }
-html:not(.desk)[lang="en"] { --font: 'Inter', 'Readex Pro', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html:not(.desk)[lang="en"] { --font: 'Inter', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html:not(.desk)[lang="en"] body { font-family: var(--font); }
 /* الجوالات الصغيرة جداً */
 @media (max-width: 350px) {
   html:not(.desk) .h2-grid:not(.big) .h2-card > .c-tag, html:not(.desk) .card .media > .tag { height: 22px; padding: 0 8px; font-size: 11px; }
@@ -4105,6 +4106,15 @@ html:not(.desk) .h2-grid.big .h2-card:not(.c-nop) .h2-meta > .c-tag { height: 30
 html:not(.desk) .h2-grid.big .h2-card:not(.c-nop) .h2-meta > .c-tag.hot { color: #e4fa7e !important; background: rgba(20, 22, 16, .55); }
 html:not(.desk) .ov-details .d-top > .c-tag { height: 28px; padding: 0 13px; font-size: 13px; align-self: center; pointer-events: auto; cursor: pointer; }
 html:not(.desk) .card .meta { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+/* the comparison: same price tag as the home, every cell centred on its row */
+html:not(.desk) :is(.cp-t td, .ov-cmppick .pills) > .c-tag { position: static; height: 24px; margin: 0; padding: 0 10px; font-size: 11.5px; font-weight: 600; animation: none; vertical-align: middle; }
+html:not(.desk) .cp-t :is(th, td) { vertical-align: middle; }
+html:not(.desk) .cp-t td > .pill { padding: 3px 8px; vertical-align: middle; }
+html:not(.desk) .ov-cmppick .row .meta { display: block; padding-inline-end: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not(.desk)[dir="ltr"] .ov-cmppick .row .meta { padding-inline-end: 94px; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-cmppick .row .meta { padding-inline-end: 0; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-cmppick .cp-addb { bottom: 44px; }
+html:not(.desk) .cp-ok { display: inline-grid; place-items: center; vertical-align: middle; color: var(--lime-t); }
 html:not(.desk) .card.mini .price { display: flex; align-items: center; gap: 4px; }
 html:not(.desk) .card.mini .price > .c-tag { height: 21px; padding: 0 7px; font-size: 10.5px; }
 

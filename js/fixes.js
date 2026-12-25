@@ -1370,16 +1370,18 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   cmpUpdate();
   const syncBtns = () => $$('[data-action="cmp-add"]').forEach(b => b.classList.toggle('on', (S.compare || []).includes(+b.dataset.id)));
 
+  // the price tag: on the phone the same «لقطة» / «سعر عادل» tag as the home cards
+  const priceTag = l => { const b = priceBadge(l); return calmOn() && CALM_TAGS[b.cls] ? CALM_TAGS[b.cls]() : b.text ? `<span class="pill ${b.cls}">${`${b.ico} ${b.text}`.trim()}</span>` : ''; };
   const best = (L, vals, pick) => { const ok = vals.filter(x => x != null && !isNaN(x)); if (ok.length < 2) return vals.map(() => false); const v = pick(...ok); return vals.map(x => L.length > 1 && x != null && x === v); };
   const tableHTML = L => {
     if (L.length < 2) return '';
     const wPrice = best(L, L.map(l => +l.price), Math.min);
     const wDist = best(L, L.map(l => +dist(l).toFixed(1)), Math.min);
-    const wRate = best(L, L.map(l => +l.seller?.rating || 0), Math.max);
+    const wRate = best(L, L.map(l => +l.seller?.rating || 0), Math.max).map((w, i) => w && +L[i].seller?.rating > 0); // no rating is never «the best»
     const wYear = best(L, L.map(l => l.year ? +l.year : null), Math.max);
     const rows = [
       ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`, wPrice],
-      ['تقييم السعر', l => { const b = priceBadge(l); return `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>`; }],
+      ['تقييم السعر', l => priceTag(l) || '—'],
       ['الحالة', l => esc(l.condition || '—')],
       ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
       ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
@@ -1387,7 +1389,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم<br><small>${esc(l.hood || '')}</small>`, wDist],
       ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${+l.seller?.rating || '—'}</small>`, wRate],
       ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
-      ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
+      ['موجود للحين', l => isConfirmed(l) ? (calmOn() ? `<span class="cp-ok" role="img" aria-label="${calmT('موجود للحين', 'Still available')}">${icon('sync', 'xs')}</span>` : '✓') : '—'],
       ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
     ].filter(([k, fn]) => L.some(l => { const v = fn(l); return v && v !== '—'; }));
     return `<div class="cp-tw"><table class="cp-t">${rows.map(([k, fn, w]) => `<tr><th>${k}</th>${L.map((l, i) => `<td class="${w?.[i] ? 'win' : ''}">${fn(l)}</td>`).join('')}</tr>`).join('')}</table></div>
@@ -1398,10 +1400,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     refresh(o) { this.render(o); },
     render(o) {
       const L = list(), cat = cmpCat();
-      const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="شيل">✕</button>
+      const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="${calmT('شيل', 'Remove')}">✕</button>
         <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
         <button class="cp-tb" data-action="open" data-id="${l.id}"><b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span><small class="cp-go">افتح الإعلان ‹</small></button></div>`;
-      const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${esc(kind(L[0]))} ثاني</small></button>`;
+      const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${calmT(`${esc(kind(L[0]))} ثاني`, `another ${esc(T(kind(L[0])))}`)}</small></button>`;
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2 class="cp-h">${icon('compare', 'sm')}<span>مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</span></h2></div>
         <div class="scroll"><div class="cp-body">
           <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}"><div class="cp-sp"></div>${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
@@ -1416,10 +1418,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const have = new Set(L.map(l => l.id));
       const base = L[0]; const R = active().filter(l => base && sameKind(base, l) && !have.has(l.id) && (!q || `${l.title} ${l.desc || ''}`.toLowerCase().includes(q)))
         .sort((a, b) => dist(a) - dist(b)).slice(0, 80);
-      const row = l => { const b = priceBadge(l); return `<button class="row" data-action="cp-pick" data-id="${l.id}">${mediaHTML(l)}<div class="row-b"><h3>${esc(l.title)}</h3><div class="price num">${fmt(l.price)} ${SAR}</div><div class="pills"><span class="pill ${b.cls}">${b.ico} ${b.text}</span></div><div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${esc(l.hood || '')}</div></div><span class="cp-addb">＋ قارن</span></button>`; };
+      const row = l => `<button class="row" data-action="cp-pick" data-id="${l.id}">${mediaHTML(l)}<div class="row-b"><h3>${esc(l.title)}</h3><div class="price num">${fmt(l.price)} ${SAR}</div><div class="pills">${priceTag(l)}</div><div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${esc(l.hood || '')}</div></div><span class="cp-addb">＋ قارن</span></button>`;
       const first = !o.el.innerHTML;
-      if (first) o.el.innerHTML = `<div class="cp-mode"><span>${icon('compare', 'xs')} <b>وضع المقارنة</b> — اختر <b>${esc(kind(L[0]))}</b> ثاني</span><button data-action="back" aria-label="إلغاء">✕</button></div>
-        <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="ابحث في ${esc(kind(L[0]))}…" autocomplete="off"></div>
+      if (first) o.el.innerHTML = `<div class="cp-mode"><span data-raw>${icon('compare', 'xs')} ${calmT(`<b>وضع المقارنة</b> — اختر <b>${esc(kind(L[0]))}</b> ثاني`, `<b>Compare mode</b> — pick another <b>${esc(T(kind(L[0])))}</b>`)}</span><button data-action="back" aria-label="إلغاء">✕</button></div>
+        <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="${calmT(`ابحث في ${esc(kind(L[0]))}…`, `Search ${esc(T(kind(L[0])))}…`)}" autocomplete="off"></div>
         <div class="scroll"><div class="cp-res"></div></div>`;
       $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint">${q ? 'ما لقينا إعلان يطابق بحثك' : `ما فيه إعلان ${esc(kind(L[0]))} ثاني حالياً — المقارنة تكون بين نفس النوع والموديل عشان تكون عادلة`}</p>`;
       if (first) $('#cpQ', o.el).addEventListener('input', e => { o.q = e.target.value; this.render(o); });
