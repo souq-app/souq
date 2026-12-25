@@ -479,10 +479,10 @@ svg.i.lg { width: 28px; height: 28px; }
 .fair-bar i { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--bg); transform: translate(50%, -50%); transition: right .4s var(--spring); }
 .fair-msg { margin-top: 6px; font-size: 13px; font-weight: 600; }
 .fair-msg.hot { color: #ffb08f; } .fair-msg.fair { color: var(--lime-t); } .fair-msg.high { color: var(--amber); }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 16px; position: relative; }
-.seg button { position: relative; z-index: 1; height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--muted); transition: color .25s; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--surface); border-radius: 999px; position: relative; }
+.seg button { position: relative; z-index: 1; height: 40px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); transition: color .25s; }
 .seg button.on { color: var(--lime-ink); }
-.seg .ink { position: absolute; z-index: 0; top: 4px; bottom: 4px; border-radius: 12px; background: var(--lime); transition: right .4s var(--spring), width .4s var(--spring); }
+.seg .ink { position: absolute; z-index: 0; top: 4px; bottom: 4px; border-radius: 999px; background: var(--lime); transition: right .4s var(--spring), width .4s var(--spring); }
 .wrap-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* inputs */
@@ -1121,7 +1121,7 @@ html[dir="ltr"] .fair-bar { transform: scaleX(-1); }
 .wanted .w-item { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wanted .w-max { font-size: 13px; color: var(--lime-t); font-weight: 700; }
 .wanted .w-by { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wanted .btn.sm { height: 34px; font-size: 13px; margin-top: 6px; gap: 4px; border-radius: 12px; }
+.wanted .btn.sm { height: 34px; font-size: 13px; margin-top: 6px; gap: 4px; border-radius: 999px; }
 
 /* صفحة البائع */
 .sp-card { margin: 6px 18px 0; padding: 22px 16px 18px; border-radius: var(--r-xl, 24px); background: var(--card); border: 1px solid var(--line); text-align: center; display: flex; flex-direction: column; align-items: center; }
@@ -1539,7 +1539,7 @@ button.pill.exp { display: inline-flex; align-items: center; gap: 4px; }
 .ob-dots { display: flex; justify-content: center; gap: 7px; margin-bottom: 8px; }
 .ob-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); transition: width .3s; }
 .ob-dots i.on { width: 22px; background: var(--lime); }
-.btn.big { height: 56px; font-size: 16px; border-radius: 20px; }
+.btn.big { height: 56px; font-size: 16px; border-radius: 999px; }
 .input.big { height: 54px; font-size: 18px; }
 .otp.big input { width: 60px; height: 64px; font-size: 26px; }
 .ob-fs-list { display: flex; flex-direction: column; gap: 10px; }
@@ -1612,7 +1612,7 @@ button.pill.exp { display: inline-flex; align-items: center; gap: 4px; }
 .rq-bar2 > .inner { display: flex; gap: 8px; flex: 1 1 100%; }
 .rq-bar2 > .inner > .btn.grow { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rq-bar .btn { min-height: 48px; }
-.ibtn.big { width: 48px; height: 48px; flex: none; border-radius: 16px; background: var(--card); border: 1px solid var(--line2); display: grid; place-items: center; color: var(--text); }
+.ibtn.big { width: 48px; height: 48px; flex: none; border-radius: 999px; background: var(--card); border: 1px solid var(--line2); display: grid; place-items: center; color: var(--text); }
 .ibtn.big.wa { color: #25d366; }
 .rq-off { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); margin-bottom: 8px; }
 .rq-ob { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -2077,8 +2077,8 @@ html[data-fs="lg"] .w-fb, html[data-fs="xl"] .w-fb { flex: none; width: 100%; he
 .ban-sh .sub { text-align: center; }
 .rep-q { padding: 10px 12px; border-radius: 12px; background: var(--card2, rgba(127,127,127,.1)); font-style: italic; }
 .ibtn.rep-h.on { color: #ef4444; }
-.ob-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 16px; background: var(--card2, rgba(127,127,127,.12)); margin-bottom: 16px; }
-.ob-mode button { height: 44px; border-radius: 12px; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.ob-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 999px; background: var(--card2, rgba(127,127,127,.12)); margin-bottom: 16px; }
+.ob-mode button { height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
 .ob-mode button.on { background: var(--lime); color: var(--lime-ink); }
 .ob-top .ob-skip { margin-inline-start: auto; }
 .bio-btn { height: 50px; font-weight: 700; border: 1.5px solid var(--lime-t); color: var(--text); background: transparent; margin-bottom: 4px; }
@@ -2700,7 +2700,7 @@ html[data-fs="xl"] #screen .h2-row .h2-b { height: auto; min-height: 122px; }
 .cm-opt.soon { opacity: .6; }
 .switch.dis { opacity: .4; }
 .look-seg { display: flex; gap: 4px; margin-inline-start: auto; }
-.look-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding: 5px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-size: 16px; line-height: 1.2; color: var(--text); }
+.look-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; padding: 5px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 16px; line-height: 1.2; color: var(--text); }
 .look-seg button small { font-size: 11px; color: var(--muted); }
 .look-seg button.on { border-color: var(--lime-t); box-shadow: 0 0 0 1px var(--lime-t) inset; }
 
@@ -3053,7 +3053,7 @@ form[data-form="profile"] .pe-save { position: sticky; bottom: calc(-22px - var(
 .pick-drafts { display: grid; gap: 8px; margin-top: 14px; }
 .pick-drafts .drafts-strip { margin: 0; }
 /* «أرفق صورة» in a request: a full-width dashed drop area, not a small chip */
-.rq-photo-add > .btn { width: 100%; min-height: 64px; justify-content: center; gap: 8px; border: 1.5px dashed var(--line, #d6d6cf); background: transparent; color: var(--text); font-weight: 600; border-radius: 16px; }
+.rq-photo-add > .btn { width: 100%; min-height: 64px; justify-content: center; gap: 8px; border: 1.5px dashed var(--line, #d6d6cf); background: transparent; color: var(--text); font-weight: 600; border-radius: 999px; }
 .rq-photo-add { margin: 4px 0 16px; }
 /* sort list: one radio row per choice */
 .sort-list { display: grid; gap: 6px; }
@@ -3610,7 +3610,7 @@ html[data-theme="light"] { --line: rgba(20, 22, 15, .10); --line2: rgba(20, 22, 
 #dBids .bid-b b { font-size: 14.5px; }
 #dBids .bid-v b { font-size: 18px; letter-spacing: -.2px; }
 #dBids .bid-acts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-#dBids .bid-acts .btn { height: 40px; padding: 0 6px; gap: 5px; justify-content: center; font-size: 12.5px; font-weight: 600; border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dBids .bid-acts .btn { height: 40px; padding: 0 6px; gap: 5px; justify-content: center; font-size: 12.5px; font-weight: 600; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #dBids .bid-acts .btn svg { flex: none; }
 #dBids .bid-acts .btn[data-action="bid-x"] { color: #ff5a4a; }
 .cp-h { display: flex; align-items: center; gap: 8px; }
@@ -3626,8 +3626,6 @@ html[data-theme="light"] { --line: rgba(20, 22, 15, .10); --line2: rgba(20, 22, 
 .od-ship { list-style: none; margin: 8px 0 4px; padding: 10px 12px; border-radius: 14px; background: var(--card2); display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.6; color: var(--text2); }
 .od-ship li { display: flex; gap: 6px; align-items: flex-start; }
 .od-ship svg { flex: none; margin-top: 3px; color: var(--lime-t); }
-.comm-acts { display: flex; gap: 8px; }
-.comm-acts .btn { gap: 6px; }
 .ob-st svg { vertical-align: -2px; }
 
 /* Round D: order log end, rating with note, no-guarantee warning, order report, clearer guest button */
@@ -4026,8 +4024,9 @@ html:not(.desk)[lang="en"] { --font: 'Inter', 'Readex Pro', system-ui, -apple-sy
   html:not(.desk)[lang="en"] .ov-details > .d-bar .btn.grow { font-size: 12px; padding-inline: 3px; }
   html:not(.desk)[lang="en"] .ov-details > .d-bar .btn.grow svg { display: none; }
 }
-html:not(.desk) .sec:has(> .arch-tools) { flex-wrap: wrap; row-gap: 8px; }
-html:not(.desk) .sec > h2:has(+ .arch-tools) { white-space: nowrap; }
+html:not(.desk) .sec:has(> .arch-tools) { flex-wrap: nowrap; align-items: center; gap: 8px; }
+html:not(.desk) .sec > h2:has(+ .arch-tools) { flex: 1 1 0; min-width: 0; }
+html:not(.desk) .arch-tools { flex: none; margin-inline-start: auto; }
 html:not(.desk) .arch-tools button, html:not(.desk) .arch-vis span { white-space: nowrap; }
 
 /* =========================================================
@@ -4559,12 +4558,6 @@ html:not(.desk) .me-out b { font-weight: 600; }
 html:not(.desk) .me-out svg { width: 21px; height: 21px; }
 html:not(.desk)[dir="rtl"] .me-out svg { transform: scaleX(-1); }
 html:not(.desk) .me-out:active { filter: brightness(.95); }
-html:not(.desk) .p-complete .pc-h { cursor: pointer; margin: 0; min-height: 28px; display: flex; align-items: center; gap: 8px; }
-html:not(.desk) .p-complete .pc-h b { margin-inline-end: auto; }
-html:not(.desk) .p-complete .pc-h svg { transition: transform .2s; color: var(--muted); }
-html:not(.desk) .p-complete.open .pc-h svg { transform: rotate(180deg); }
-html:not(.desk) .p-complete:not(.open) > p, html:not(.desk) #screen .p-complete:not(.open) .pc-items { display: none !important; }
-html:not(.desk) .p-complete:not(.open) .pc-bar { margin-bottom: 2px; }
 html:not(.desk) #screen[data-tab="profile"] .empty { border: 0; background: var(--card); border-radius: 20px; margin-inline: 18px; flex-wrap: wrap; }
 html:not(.desk) #screen[data-tab="profile"] .empty button { white-space: nowrap; }
 html:not(.desk) .arch-ed, html:not(.desk) .arch-ed.on { color: var(--quiet-t); background: var(--quiet); border-color: transparent; }
@@ -4648,7 +4641,7 @@ html:not(.desk) #onboard .ob-search .input { height: 54px; padding-inline-start:
 html:not(.desk)[data-theme="dark"] #onboard .ob-search .input { border-color: rgba(255, 255, 255, .28); }
 html:not(.desk) #onboard .ob-search .input:focus { border-color: var(--pick); box-shadow: 0 0 0 3px var(--pick-g); outline: 0; }
 html:not(.desk) #onboard .ob-search > svg { width: 21px; height: 21px; inset-inline-start: 16px; color: var(--text); z-index: 1; }
-html:not(.desk) #onboard .ob-gps { min-height: 54px; margin: 0; border: 0; border-radius: 18px; background: var(--ink-d); color: var(--ink-t); }
+html:not(.desk) #onboard .ob-gps { min-height: 54px; margin: 0; border: 0; border-radius: 999px; background: var(--ink-d); color: var(--ink-t); }
 html:not(.desk)[data-theme="light"] #onboard .ob-gps svg { color: var(--lime); }
 html:not(.desk) .ob-box { margin-top: 14px; padding: 14px; border-radius: 22px; background: var(--card); }
 html:not(.desk) .ob-box + .ob-box { margin-top: 10px; }
@@ -4731,3 +4724,31 @@ html:not(.desk)[dir="ltr"][data-fs="xl"] .me-box .ptabs button { font-size: 9.6p
 .ph-code { text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 6px; }
 html.no-ph .cmt-ph { display: none; }
 .tel-n { white-space: nowrap; }
+
+/* «حسابي»: the four sections in the same soft frame as «المظهر», delete in a frame, framed login details */
+html:not(.desk) #screen .me-box .ptabs .seg { gap: 2px; padding: 3px; border-radius: 999px; background: var(--card2); }
+html:not(.desk) #screen .me-box .ptabs .seg button { height: 38px; border-radius: 999px; }
+html:not(.desk) #screen .me-box .ptabs .seg button.on { color: var(--text) !important; }
+html:not(.desk) #screen .me-box .ptabs .seg > .ink { top: 3px; bottom: 3px; border-radius: 999px; background: var(--card) !important; box-shadow: 0 1px 4px rgba(30, 35, 20, .14); }
+html:not(.desk)[data-theme="dark"] #screen .me-box .ptabs .seg > .ink { background: #4a4d52 !important; }
+html:not(.desk) .me-box .del-mini { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; margin: 8px 0 0; border: 1px solid rgba(214, 60, 60, .35); border-radius: 999px; text-decoration: none; }
+html:not(.desk) .me-box .me-new { margin: 0 0 12px; }
+html:not(.desk) .me-box .empty .btn { margin-top: 12px; }
+html:not(.desk) .pcard .p-next { margin-top: 10px; }
+html:not(.desk) form[data-form="profile"] .set-card { border: 1px solid var(--line2); border-radius: 18px; background: var(--card2); overflow: hidden; }
+
+/* commission calculator: a clear «sold outside» choice and a big, separated price */
+.sold-sh .act.pick { border: 1.5px solid var(--line2); background: var(--card2); }
+.sold-sh .act.pick.on { border-color: var(--lime-t); background: var(--lime-soft); }
+html .comm-box .comm-in #commP { min-width: 0; height: 58px; font-size: 26px; text-align: start; border: 1.5px solid var(--line2); background: var(--card); }
+html[dir="rtl"] .comm-box .comm-in #commP { text-align: right; }
+html .comm-box .comm-in #commP:focus { border-color: var(--lime-t); }
+/* very large text: the archive title and its two buttons still fit on one line */
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .sec > h2:has(+ .arch-tools) { font-size: 13.5px !important; line-height: 1.35; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .arch-tools { gap: 4px; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .arch-tools button { padding: 0 9px; font-size: 11.5px; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .arch-tools button > svg { display: none; }
+
+/* every button has round ends: the desktop bar, the square icon buttons and the small view switch */
+.dk-add, .dk-ib, .dk-link, button.ibtn.bar-ic, .p-complete .pc-items button, button[data-action="w-view"] { border-radius: 999px !important; }
+*:has(> button[data-action="w-view"]) { border-radius: 999px; }

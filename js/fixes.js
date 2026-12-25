@@ -441,7 +441,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* ── round 6: reports — «other» needs an explanation, follow-up hint, cancel with a reason ── */
 (() => {
-  const FOLLOW = 'تتابعه من «حسابي ← بلاغاتي»';
+  const FOLLOW = document.documentElement.classList.contains('desk') ? 'تتابعه من «حسابي ← بلاغاتي»' : 'تتابعه من «حسابي ← المساعدة والدعم ← بلاغاتي»';
   const isOther = r => /^other$|سبب (ثاني|آخر)/.test(String(r || ''));
   const findComment = cid => {
     let hit = null;
@@ -2281,22 +2281,35 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
    Batch 1 (critical fixes): the phone box returns to «تعديل الملف الشخصي» after adding or removing a number
    ========================================================= */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  // what was typed in «تعديل الملف» (birthday too), put back when the form opens again
+  window.pfKeep = pf => {
+    const K = ['name', 'bio', 'bday_d', 'bday_m', 'bday_y'], v = K.map(k => pf.elements[k]?.value);
+    return () => { const f = $('#sheet-root form[data-form="profile"]'); if (f) K.forEach((k, i) => { if (f.elements[k] && v[i] != null) f.elements[k].value = v[i]; }); };
+  };
   ['link-phone', 'link-email'].forEach(a => {
     const orig = ACTIONS[a]; if (!orig) return;
     ACTIONS[a] = (d, el) => {
       const pf = $('#sheet-root form[data-form="profile"]');
       ui.linkBack = null;
       if (pf) {
-        const keep = { name: pf.name?.value, bio: pf.bio?.value };
+        const keep = pfKeep(pf);
         ui.linkBack = () => {
           ui.linkBack = null; openProfileSheet();
-          setTimeout(() => { const f = $('#sheet-root form[data-form="profile"]'); if (!f) return; if (f.name && keep.name != null) f.name.value = keep.name; if (f.bio && keep.bio != null) f.bio.value = keep.bio; }, 30);
+          setTimeout(keep, 30);
         };
         if (!ui.afterLink) ui.afterLink = ui.linkBack;
       }
-      return orig(d, el);
+      const r = orig(d, el), sh = ui.linkBack && $('#sheet-root .sheet'); if (sh) sh._back = ui.linkBack;
+      return r;
     };
   });
+  // «تمام» (or closing it) on a sheet opened from «تعديل الملف» goes back there
+  const _cs = ACTIONS['close-sheet'];
+  ACTIONS['close-sheet'] = (d, el) => {
+    const back = $('#sheet-root .sheet')?._back; if (!back) return _cs(d, el);
+    if (ui.afterLink === back) ui.afterLink = null;
+    back();
+  };
   const _unlink = ACTIONS.unlink;
   if (_unlink) ACTIONS.unlink = (d, el) => {
     const back = ui.linkBack; ui.linkBack = null; if (ui.afterLink === back) ui.afterLink = null;
@@ -2666,13 +2679,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const pf = $('#sheet-root form[data-form="profile"]');
     photoBack = null;
     if (pf) {
-      const keep = { name: pf.name?.value, bio: pf.bio?.value };
+      const keep = pfKeep(pf);
       photoBack = () => {
         openProfileSheet();
-        setTimeout(() => { const f = $('#sheet-root form[data-form="profile"]'); if (!f) return; if (f.name && keep.name != null) f.name.value = keep.name; if (f.bio && keep.bio != null) f.bio.value = keep.bio; }, 30);
+        setTimeout(keep, 30);
       };
     }
-    return _ps(d, el);
+    const r = _ps(d, el), sh = photoBack && $('#sheet-root .sheet'); if (sh) sh._back = () => { const b = photoBack; photoBack = null; b?.(); };
+    return r;
   };
   const takeBack = () => { const b = photoBack; photoBack = null; if (b) setTimeout(b, 380); };
   if (typeof setMyPhoto === 'function') {
@@ -4506,30 +4520,34 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
    to delete several sold ads at once.
    Souq's 1% is on the item's FULL price: a deposit (عربون) is never the base, and never charged twice.
    ========================================================= */
+// the price is typed with thousands separators («3,900»); this reads the number back, Arabic digits included
+const commNum = v => +String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 9) || 0;
 function commBoxHTML(v) {
   const p = Math.max(0, Math.round(+v || 0));
   return `<div class="comm-box" data-comm>
     <h4>${icon('money', 'xs')} حاسبة العمولة</h4>
     <p class="sub">عمولة سوق <b class="num">1%</b> من السعر الإجمالي للسلعة — أمانة مبنية على الثقة 🤍</p>
     <label class="comm-l" for="commP">سعر البيع الإجمالي</label>
-    <div class="comm-in"><input class="input num" id="commP" type="number" inputmode="numeric" min="0" value="${p || ''}"><span>ر.س</span></div>
+    <div class="comm-in"><input class="input num" id="commP" type="text" dir="ltr" inputmode="numeric" maxlength="11" autocomplete="off" value="${p ? fmt(p) : ''}"><span>ر.س</span></div>
     <p class="comm-dep">${icon('info', 'xs')} استلمت عربون بس؟ اكتب سعر السلعة كامل: العمولة 1% من السعر الإجمالي مرة وحدة، مو من العربون.</p>
     <div class="comm-res"><span>عمولة سوق</span><b class="num" id="commV">${fmt(Math.ceil(p * 0.01))}</b><small>ر.س</small></div>
-    <div class="comm-acts"><button type="button" class="btn lime grow" data-action="comm-pay">${icon('money', 'xs')} ادفع العمولة</button>
-    <button type="button" class="btn" data-action="comm-copy" aria-label="نسخ مبلغ العمولة">${icon('copy', 'xs')} نسخ</button></div></div>`;
+    <button type="button" class="btn lime block" data-action="comm-pay">${icon('money', 'xs')} ادفع العمولة</button></div>`;
 }
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* 1) the calculator: live result; on a sold ad the price is remembered */
   document.addEventListener('input', e => {
     if (e.target.id !== 'commP' || !e.target.closest('[data-comm]')) return;
-    const p = Math.max(0, +e.target.value || 0), out = $('#commV'); if (out) out.textContent = fmt(Math.ceil(p * 0.01));
-    const lid = +e.target.closest('[data-comm]').dataset.lid, l = lid && findL(lid); if (l) { l.soldPrice = p || null; save(); }
+    const i = e.target, p = commNum(i.value), out = $('#commV'), left = i.value.slice(0, i.selectionStart).replace(/[^\d٠-٩]/g, '').length;
+    i.value = p ? fmt(p) : '';
+    let at = 0, n = 0; while (n < left && at < i.value.length) if (/\d/.test(i.value[at++])) n++; // the caret stays after the same digit
+    i.setSelectionRange(at, at);
+    if (out) out.textContent = fmt(Math.ceil(p * 0.01));
+    const lid = +i.closest('[data-comm]').dataset.lid, l = lid && findL(lid); if (l) { l.soldPrice = p || null; save(); }
   });
-  ACTIONS['comm-copy'] = () => { const v = $('#commV')?.textContent || ''; navigator.clipboard?.writeText(v.replace(/[^\d]/g, '')).then(() => toast(`نسخنا مبلغ العمولة: ${v} ر.س`), () => toast(`العمولة: ${v} ر.س`)); };
   /* «ادفع العمولة»: a payment simulation like the order's — buttons only, no card data is typed */
   let CP = null;
   ACTIONS['comm-pay'] = () => {
-    const box = $('[data-comm]'), p = Math.max(0, +$('#commP')?.value || 0), c = Math.ceil(p * 0.01);
+    const box = $('[data-comm]'), p = commNum($('#commP')?.value), c = Math.ceil(p * 0.01);
     if (!c) return toast('اكتب سعر البيع أول');
     CP = { c, p, lid: +box?.dataset.lid || null, m: CP?.m || 'mada' };
     const m = [['mada', 'مدى', 'money'], ['apple', 'Apple Pay', 'mobile'], ['card', 'بطاقة ائتمانية', 'money']];
@@ -5038,7 +5056,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tidyReq = b => { b.dataset.c = '1'; const sent = /أرسلت/.test(b.textContent); b.innerHTML = `${icon('tag', 'sm')} ${sent ? 'عرض ثاني' : 'قدّم عرضك'}`; };
   const dress = () => { if (calmOn()) { $$('.ov-details .d-head-body:not([data-c])', app).forEach(tidyAd); $$('.rq-bar2 > [data-action="req-offer"]:not([data-c])', app).forEach(tidyReq); $$('#dBids:not([data-c])', app).forEach(tidyBids); $$('.ov-wanted .d-sub.tidy:not([data-c])', app).forEach(tidyWhere); $$('input[name="c"][placeholder*="@"]', app).forEach(i => { i.placeholder = calmT('اكتب تعليق…', 'Write a comment…'); }); $$('.ov-wanted > .scroll:not([data-c])', app).forEach(barOf); $$('.wm-note:not([data-c])', app).forEach(noteOf); $$('button:not([data-pen])', app).forEach(penOf);
     $$('.ov-chat .ohead h2 > span:not([data-c]), .ohead [data-action="seller"] h2 > span:not([data-c])', app).forEach(s => { s.dataset.c = '1'; s.textContent = s.textContent.replace(/ · (?:اضغط لعرض الملف|tap to view profile)$/, ''); });
-    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m); if (late && $('.me-out', m)) admOf(late, m); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
+    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m); if (late && $('.me-out', m)) admOf(late, m); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.btn.ok.done:not([data-c])', app).forEach(okOf); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
   // every «تعديل / تحرير» button carries the pen, wherever it is
   const PEN = /^(?:تحرير|تعديل|عدّل|أعدّل|رفع \/ تعديل|Edit|Raise \/ edit)(?=\s|$)/;
   function penOf(b) {
@@ -5048,9 +5066,27 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!s.innerHTML.includes('M4 20h4')) s.outerHTML = icon('edit', b.matches('.act') ? 'sm' : 'xs');
   }
   // «حسابي»: the options in cards by subject, one short line each, the value at the end of the line
-  const ME = [['my-bids', 'my-reviews', 'pay-demo'], ['fs-quick', 'look', 'open-lang', 'go-settings'], ['help', 'problem-open', 'support-chat', 'my-reports'], ['safety-tips', 'terms', 'invite']];
+  const ME = [['my-bids'], ['fs-quick', 'look', 'open-lang', 'go-settings'], ['help-hub', 'invite']];
+  // everything about help sits in one page behind «المساعدة والدعم»; the reviews are already in the numbers at the top
+  const HUB = [['support-chat', 'problem-open', 'my-reports'], ['help', 'safety-tips', 'terms'], ['pay-demo']];
+  OVR.helphub = {
+    render(o) {
+      const all = document.createElement('div'); all.innerHTML = profileMenuHTML();
+      o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="${calmT('رجوع', 'Back')}">${icon('back', 'sm')}</button><h2>${calmT('المساعدة والدعم', 'Help & support')}</h2></div><div class="scroll"></div>`;
+      HUB.forEach(ks => {
+        const g = document.createElement('div'); g.className = 'set-group'; g.innerHTML = '<div class="set-card"></div>';
+        ks.forEach(k => { const r = $(`.set-row[data-action="${k}"]`, all); if (r) g.firstChild.append(r); });
+        if (g.firstChild.children.length) $('.scroll', o.el).append(g);
+      });
+      const pay = $('[data-action="pay-demo"] .si', o.el); if (pay) pay.innerHTML = icon('money', 'sm'); // the shield is the control panel's
+    },
+  };
+  ACTIONS['help-hub'] = () => push('helphub');
   function meOf(root) {
     const out = $('.set-row[data-action="logout"]', root); if (!out) return;
+    const inv = $('.set-row[data-action="invite"]', root);
+    inv?.insertAdjacentHTML('beforebegin', `<button class="set-row" data-action="help-hub"><span class="si g">${icon('info', 'sm')}</span><span class="sb"><b>${calmT('المساعدة والدعم', 'Help & support')}</b></span><span class="chev">${icon('chevL', 'xs')}</span></button>`);
+    [...HUB.flat(), 'my-reviews'].forEach(k => $(`.set-row[data-action="${k}"]`, root)?.remove());
     const gs = $$(':scope > .set-group', root), at = document.createElement('div'); at.className = 'me-groups'; gs[0].before(at);
     ME.forEach(ks => {
       const g = document.createElement('div'); g.className = 'set-group me-g'; g.innerHTML = '<div class="set-card"></div>';
@@ -5060,12 +5096,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const rest = gs.flatMap(g => $$('.set-row', g)).filter(r => r !== out && r.dataset.action !== 'mod-open'), adm = $('.set-row[data-action="mod-open"]', root); if (rest.length) at.lastChild.firstChild.append(...rest); // anything new stays reachable
     out.className = 'me-out'; out.innerHTML = `${icon('logout', 'sm')}<b>${$('b', out).innerHTML}</b>`; at.append(out); if (adm) admOf(adm, root); gs.forEach(g => g.remove());
     $$('.me-g .set-row', at).forEach(meRow);
-    const pay = $('.set-row[data-action="pay-demo"] .si', at); if (pay) pay.innerHTML = icon('money', 'sm'); // the shield is the control panel's
+    // «اكتمال ملفك»: one line like the district's above it, naming the next missing thing; gone when nothing is missing
     const pc = $('.p-complete', root);
     if (pc) {
-      const h = $('.pc-h', pc), set = () => { pc.classList.toggle('open', !!ui.pcOpen); h.setAttribute('aria-expanded', !!ui.pcOpen); };
-      h.setAttribute('role', 'button'); h.tabIndex = 0; h.insertAdjacentHTML('beforeend', icon('chev', 'xs')); set();
-      h.onclick = () => { ui.pcOpen = !ui.pcOpen; haptic(4); set(); }; h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
+      const A = S.account, nx = [
+        [!A.photo, 'photo-sheet', 'أضف صورة', 'Add a photo'], [!A.bio, 'edit-profile', 'أضف نبذة عنك', 'Add a bio'], [window.SOUQ_PHONE_CODE && !myPhone(), 'link-phone', 'أضف جوالك', 'Add your number'],
+        [!A.email, 'link-email', 'أضف إيميلك', 'Add your email'], [!A.bday, 'edit-profile', 'أضف تاريخ ميلادك', 'Add your birthday']].find(x => x[0]);
+      if (nx) pc.outerHTML = `<button class="p-hood p-next" data-action="${nx[1]}">${icon('user', 'xs')}<span class="p-hood-n">${calmT('كمّل ملفك', 'Complete your profile')}</span><em>${calmT(nx[2], nx[3])}</em></button>`; else pc.remove();
     }
     const st = $('.stats .stat span', root); if (st) st.textContent = calmT('نشطة', 'Active');
   }
@@ -5080,6 +5117,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let e = $('.me-v', r); if (!e) { e = document.createElement('span'); e.className = 'me-v'; const ch = $('.chev', r); if (ch) ch.before(e); else { r.append(e); r.insertAdjacentHTML('beforeend', `<span class="chev">${icon('chevL', 'xs')}</span>`); } }
     if (e.textContent !== v) e.textContent = v; e.hidden = !v;
   }
+  // the owner's «موجود للحين»: short, with the same two arrows the ad shows
+  function okOf(b) { b.dataset.c = '1'; b.innerHTML = `${icon('sync', 'xs')} <span>${calmT('موجود للحين', 'Still available')}</span>`; }
   // a comment's «…»: its own small button; «رد» is already beside it, so the menu does not repeat it
   function dotsOf(b) { b.dataset.c = '1'; b.innerHTML = icon('dots', 'sm'); }
   // the messages: line icons in place of the emoji, for a deleted message and in the edit bar
@@ -5434,6 +5473,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   renderProfile = function () {
     const x = _rp.apply(this, arguments), t = calmOn() && $('.ptabs', baseEl()), b = $('#pBody', baseEl());
     if (t && b && !t.closest('.me-box')) { const w = document.createElement('div'); w.className = 'me-box'; t.before(w); w.append(t, b); layoutSegs(w); }
+    // a green word is not clearly a button: the same framed button as «تنبيه جديد»
+    if (t && b) $$('.link[data-action="req-new"], .empty .link', b).forEach(l => {
+      const sec = l.closest('.sec'), t2 = l.textContent.replace(/^\s*\+\s*/, '').trim();
+      l.className = 'btn block outline'; l.innerHTML = icon('plus', 'sm') + ' '; l.append(t2);
+      if (sec) { l.classList.add('me-new'); sec.after(l); } else l.previousElementSibling?.matches('br') && l.previousElementSibling.remove();
+    });
     return x;
   };
   if (ui.tab === 'profile' && !stack.length) renderTab();

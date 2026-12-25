@@ -168,4 +168,12 @@
   N({ 'المحمدية': 'Al Muhammadiyah', 'مركز الملك عبدالله المالي': 'KAFD', 'الملك فيصل': 'King Faisal', 'الملك فهد': 'King Fahd', 'الندى': 'An Nada',
     'النسيم الغربي': 'West Naseem', 'النسيم الشرقي': 'East Naseem', 'السويدي الغربي': 'West Suwaidi', 'العريجاء الوسطى': 'Central Uraija', 'العريجاء الغربية': 'West Uraija',
     'منفوحة الجديدة': 'New Manfuhah', 'الدار البيضاء': 'Ad Dar Al Baida', 'المدينة الصناعية الثانية': '2nd Industrial City', 'اسكان الرياض': 'Riyadh Housing', 'الإزدهار': 'Al Izdihar', 'الأندلس': 'Al Andalus' });
+  // commission calculator, its payment sheets and the «we got your report» line
+  D({ 'حاسبة العمولة': 'Commission calculator', 'من السعر الإجمالي للسلعة — أمانة مبنية على الثقة': 'of the item’s full price — an honor system built on trust', 'من السعر الإجمالي للسلعة — أمانة مبنية على الثقة 🤍': 'of the item’s full price — an honor system built on trust 🤍',
+    'سعر البيع الإجمالي': 'Total sale price', 'استلمت عربون بس؟ اكتب سعر السلعة كامل: العمولة 1% من السعر الإجمالي مرة وحدة، مو من العربون.': 'Only got a deposit? Enter the item’s full price: the 1% is charged once on the full price, not on the deposit.',
+    'ادفع العمولة': 'Pay the commission', 'اكتب سعر البيع أول': 'Enter the sale price first', 'ادفع عمولة سوق': 'Pay Souq’s commission', 'سعر البيع': 'Sale price', 'طريقة الدفع': 'Payment method', 'مدى': 'mada', 'بطاقة ائتمانية': 'Credit card',
+    '🧪 محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.': '🧪 Demo — nothing is charged and no card details are asked for.', 'محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.': 'Demo — nothing is charged and no card details are asked for.',
+    'جاري الدفع…': 'Paying…', 'شكراً على أمانتك!': 'Thank you for your honesty!', 'وصلت عمولة سوق': 'We received Souq’s commission:', 'ر.س (محاكاة). الله يبارك لك في رزقك.': 'SAR (demo). Thank you!' });
+  R(/^ادفع ([\d,]+) ر\.س \(محاكاة\)$/, m => `Pay ${m[1]} SAR (demo)`);
+  R(/^(?:🛡️ استلمنا|🚩 وصلنا) بلاغك وبنراجعه — تتابعه من «حسابي ← (المساعدة والدعم ← )?بلاغاتي»$/, m => `We got your report and will review it — follow it in “Profile → ${m[1] ? 'Help & support → ' : ''}My reports”`);
 })();
