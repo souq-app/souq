@@ -454,7 +454,7 @@ const RF = {
   cars: [
     { k: 'brand', t: 'brand', label: 'الشركة' }, { k: 'models', t: 'models', label: 'الموديل' }, { k: 'years', t: 'years', label: 'سنة الصنع' },
     { k: 'km', t: 'chips', label: 'الممشى', opts: [['any', 'أي ممشى'], ['100', 'أقل من 100 ألف'], ['150', 'أقل من 150 ألف'], ['200', 'أقل من 200 ألف']] },
-    { k: 'gear', t: 'chips', label: 'القير', opts: [['any', 'أي نوع'], ['auto', 'أوتوماتيك'], ['manual', 'عادي']] },
+    { k: 'gear', t: 'chips', label: 'القير', opts: [['any', 'أي نوع'], ['auto', 'أوتوماتيك'], ['manual', LANG === 'en' ? 'Manual' : 'عادي']] },
   ],
   phones: [
     { k: 'brand', t: 'brand', label: 'الشركة' }, { k: 'models', t: 'models', label: 'الموديل' },

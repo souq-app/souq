@@ -2889,6 +2889,7 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
     ob.lang = d.v; haptic(5);
     $$('.ob-langs .opt').forEach(b => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     const go = $('.ob-lang-go'); if (go) { go.dataset.v = d.v; go.textContent = d.v === 'en' ? 'Continue' : 'متابعة'; }
+    const tag = $('.ob-tag'); if (tag) tag.textContent = obTag(d.v);
   };
   EXTRA_ACTIONS['ob-lang'] = d => {
     ob.lang = null; S.settings.langPicked = true;
@@ -3338,6 +3339,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
           : `<button class="ibtn ob-back" data-action="ob-go" data-s="${ob.step - 1}" aria-label="رجوع">${icon('back', 'sm')}</button>`;
         if (logo) logo.outerHTML = btn; else top.insertAdjacentHTML('afterbegin', btn);
       }
+      if (calmOn()) obNum(); // again here: the sign-in page is drawn anew by its own file
       return x;
     };
     ACTIONS['ob-lang-back'] = () => { ob.step = -1; S.settings.langPicked = false; haptic?.(5); obRender(); };
@@ -4828,6 +4830,14 @@ if (typeof EN_DICT !== 'undefined') {
 }
 
 /* start screens (wrapped now, before the first paint) */
+const obTag = lang => (lang === 'en' ? 'The smart market for used and new' : 'سوق ذكي للمستعمل والجديد');
+// one count for all six pages after the language: «1 / 6» in the middle of the top row, instead of dots and then a second count
+const obNum = () => {
+  const top = $('#onboard .ob-top'); if (!top || ob.step < 0 || ob.step > 5) return;
+  $('#onboard .ob-dots')?.remove();
+  let n = $('.ob-n', top); if (!n) { n = document.createElement('span'); n.className = 'ob-n num'; n.dir = 'ltr'; top.append(n); }
+  n.textContent = `${ob.step + 1} / 6`;
+};
 if (typeof obRender === 'function' && typeof ob === 'object') {
   const _obC = obRender;
   const shot = (cat, q) => S.listings.find(l => l.cat === cat && l.photos?.[0] && l.title.includes(q)) || S.listings.find(l => l.cat === cat && l.photos?.[0]);
@@ -4852,10 +4862,13 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
     if (!el || !calmOn()) return r;
     if (ob.step === -1) {
       const mid = $('.ob-mid', el);
-      if (mid && !$('.ob-stage', mid)) mid.insertAdjacentHTML('afterbegin', `${stage()}<p class="ob-tag" data-raw>${calmT('سوق ذكي للمستعمل والجديد', 'The smart market for used and new')}</p>`);
+      if (mid && !$('.ob-stage', mid)) mid.insertAdjacentHTML('afterbegin', `${stage()}<p class="ob-tag" data-raw>${obTag(ob.lang || S.settings.lang)}</p>`);
     } else if (ob.step < 3) {
       const a = $('.ob-art', el); if (a) { a.classList.add('c'); a.dataset.raw = ''; a.innerHTML = ART[ob.step](); }
+      // the way back to the language, there from the very first paint
+      const logo = ob.step === 0 && $('.ob-top .logo', el); if (logo) logo.outerHTML = `<button class="ibtn ob-back" data-action="ob-lang-back" aria-label="رجوع">${icon('back', 'sm')}</button>`;
     }
+    obNum();
     if (typeof navLater === 'function') navLater(); // the phone's back button walks these screens one by one
     return r;
   };
