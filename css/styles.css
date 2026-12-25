@@ -1910,6 +1910,7 @@ form[data-form="field"][data-f="desc"] textarea { min-height: 200px; resize: ver
 /* v4.5 */
 .ob-search { margin: 4px 0 10px; }
 #obLocRes .loc-res { max-height: 260px; overflow-y: auto; margin-bottom: 8px; }
+html:not(.desk) #obLocRes .loc-pick { flex: none; } /* a long name takes two lines and pushes the next one down */
 
 /* ── v4.6 سهولة الوصول: تباين أقوى في النهاري + أصغر نص 11px ── */
 html[data-theme="light"] { --muted: #5c5c64; --lime-t: #455c00; }

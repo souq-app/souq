@@ -5232,7 +5232,7 @@ document.addEventListener('DOMContentLoaded', () => {
      Chats, comments, titles and descriptions belong to people and stay as written. ── */
   if (!ICONS.sun) ICONS.sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
   const TO = {};
-  Object.entries({ bell: '🔔🔕📢', pin: '📍📌🏪', target: '🎯', check: '✅👍👌', chat: '💬🗨📨', shield: '🔒🛡🔑🪪🛟', tag: '🏷📦🛍🛒', trash: '🗑🧹', camera: '📷📸', mic: '🎙🎤', search: '🔎🔍👀', edit: '✏📝✍📥', flag: '🚩⛔🚫⚠', link: '🔗📎', image: '🖼', phone: '📞☎', mobile: '📱', mail: '✉📩', spark: '✨💡', money: '💰💸', clock: '⏳⌛⏰🗓⚡⏸', hand: '🤝', reply: '↩', gear: '⚙', sun: '☀', moon: '🌙', globe: '🌐', map: '🗺🏙', repost: '↺', house: '🏘🏠🏡', copy: '📋', refresh: '🔄', send: '🚀', plus: '🆕', wrench: '🛠🔧', play: '🎬', info: 'ℹ❓❔', user: '👤👥🙋👷', heart: '🤍❤💚', up: '⬆', car: '🚗🚙', sofa: '🛋', watch: '⌚', laptop: '💻', all: '📊' })
+  Object.entries({ bell: '🔔🔕📢', pin: '📍📌🏪', target: '🎯', check: '✅👍👌', chat: '💬🗨📨', shield: '🔒🛡🔑🪪🛟', tag: '🏷📦🛍🛒', trash: '🗑🧹', camera: '📷📸', mic: '🎙🎤', search: '🔎🔍👀', edit: '✏📝✍📥', flag: '🚩🚫⚠🎣', ban: '⛔', eyeOff: '🤬🙈', link: '🔗📎', image: '🖼', phone: '📞☎', mobile: '📱', mail: '✉📩', spark: '✨💡', money: '💰💸', clock: '⏳⌛⏰🗓⚡⏸', hand: '🤝', reply: '↩', gear: '⚙', sun: '☀', moon: '🌙', globe: '🌐', map: '🗺🏙', repost: '↺', house: '🏘🏠🏡', copy: '📋📑', refresh: '🔄', send: '🚀', plus: '🆕', wrench: '🛠🔧', play: '🎬', info: 'ℹ❓❔', user: '👤👥🙋👷', heart: '🤍❤💚', up: '⬆', car: '🚗🚙', sofa: '🛋', watch: '⌚', laptop: '💻', all: '📊' })
     .forEach(([k, v]) => { if (ICONS[k]) for (const c of v) TO[c] = k; });
   const EMO = /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*\uFE0F?|ⓘ|↺)/gu;
   const KEEP = /[©®™♥♡▪☰-☿]/u;
