@@ -2117,12 +2117,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   SORTS.cheap = ['الأقل سعراً', (a, b) => a.price - b.price];
   SORTS.exp = ['الأعلى سعراً', (a, b) => b.price - a.price];
   if (S.settings.homeConfirmed) { S.settings.homeConfirmed = false; save(); }
-  if (['auto', 'fresh'].includes(S.settings.homeSort)) S.settings.homeSort = 'new';
+  if (['auto', 'fresh', 'deal'].includes(S.settings.homeSort)) S.settings.homeSort = 'new';
 
   const SORT_UI = () => [
     ['new', icon('clock', 'sm'), 'آخر الإعلانات المنشورة والمحدّثة'],
     ['near', icon('pin', 'sm'), `من موقعك (${hoodLabel(S.hood)})`],
-    ['deal', '🔥', 'اللي سعرها أقل من المعتاد في سوق'],
+    // «سعر لقطة» is not here: the «سعر لقطة فقط» switch in the filter already answers it
     ['cheap', '↓', 'من الأرخص للأغلى'],
     ['exp', '↑', 'من الأغلى للأرخص'],
   ];
@@ -2946,11 +2946,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* «مطلوب فقط» in the home's «الترتيب والفلترة» sheet: same switch as «سعر لقطة فقط», applies at once like the sort */
   const _hs = window.homeSortHTML;
   // one question, three answers: everything / for sale only (requests hidden) / requests only
-  if (typeof _hs === 'function') window.homeSortHTML = () => _hs() + `<div class="f-grp h2-kinds"><h4>نوع الإعلانات</h4>${segHTML('homeKind', [['all', 'الكل'], ['sale', 'البيع فقط'], ['want', 'مطلوب فقط']], hKind(), 'h2-kind').replace(/<button /g, '<button type="button" ')}</div>`;
+  if (typeof _hs === 'function') window.homeSortHTML = () => _hs() + `<div class="f-grp h2-kinds"><h4>نوع الإعلانات</h4><div class="wrap-opts">${[['all', 'الكل'], ['sale', 'البيع فقط'], ['want', 'مطلوب فقط']].map(([v, t]) => `<button type="button" class="chip sm ${hKind() === v ? 'on' : ''}" data-action="h2-kind" data-v="${v}" aria-pressed="${hKind() === v}">${t}</button>`).join('')}</div></div>`;
   ACTIONS['h2-kind'] = (d, el) => {
     S.settings.homeKind = d.v === 'want' || d.v === 'sale' ? d.v : 'all'; save(); haptic(5);
-    $$('#sheet-root .h2-kinds .seg button').forEach(b => b.classList.toggle('on', b.dataset.v === hKind()));
-    const sh = $('#sheet-root'); if (sh) layoutSegs(sh);
+    $$('#sheet-root .h2-kinds button').forEach(b => { const on = b.dataset.v === hKind(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     refreshHomeList(); window.markFilter?.();
   };
   ACTIONS['h2-wantonly'] = () => ACTIONS['h2-kind']({ v: hKind() === 'want' ? 'all' : 'want' });
@@ -4520,8 +4519,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
    to delete several sold ads at once.
    Souq's 1% is on the item's FULL price: a deposit (عربون) is never the base, and never charged twice.
    ========================================================= */
-// the price is typed with thousands separators («3,900»); this reads the number back, Arabic digits included
-const commNum = v => +String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 9) || 0;
 function commBoxHTML(v) {
   const p = Math.max(0, Math.round(+v || 0));
   return `<div class="comm-box" data-comm>
@@ -4537,17 +4534,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* 1) the calculator: live result; on a sold ad the price is remembered */
   document.addEventListener('input', e => {
     if (e.target.id !== 'commP' || !e.target.closest('[data-comm]')) return;
-    const i = e.target, p = commNum(i.value), out = $('#commV'), left = i.value.slice(0, i.selectionStart).replace(/[^\d٠-٩]/g, '').length;
-    i.value = p ? fmt(p) : '';
-    let at = 0, n = 0; while (n < left && at < i.value.length) if (/\d/.test(i.value[at++])) n++; // the caret stays after the same digit
-    i.setSelectionRange(at, at);
+    const i = e.target, p = typeNum(i), out = $('#commV');
     if (out) out.textContent = fmt(Math.ceil(p * 0.01));
     const lid = +i.closest('[data-comm]').dataset.lid, l = lid && findL(lid); if (l) { l.soldPrice = p || null; save(); }
   });
   /* «ادفع العمولة»: a payment simulation like the order's — buttons only, no card data is typed */
   let CP = null;
   ACTIONS['comm-pay'] = () => {
-    const box = $('[data-comm]'), p = commNum($('#commP')?.value), c = Math.ceil(p * 0.01);
+    const box = $('[data-comm]'), p = numOf($('#commP')?.value), c = Math.ceil(p * 0.01);
     if (!c) return toast('اكتب سعر البيع أول');
     CP = { c, p, lid: +box?.dataset.lid || null, m: CP?.m || 'mada' };
     const m = [['mada', 'مدى', 'money'], ['apple', 'Apple Pay', 'mobile'], ['card', 'بطاقة ائتمانية', 'money']];
@@ -4768,8 +4762,12 @@ const bigText = () => document.documentElement.matches('[data-fs="lg"], [data-fs
 const calmOn = () => !document.documentElement.classList.contains('desk');
 const calmStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const calmT = (ar, en) => (typeof LANG !== 'undefined' && LANG === 'en' ? en : ar);
-// first visit on a phone opens on the photo grid; whoever picked a view keeps it
-if (typeof S === 'object' && calmOn() && !S.settings.homeView) S.settings.homeView = 'grid';
+// the phone opens on the list, home and «مطلوب» alike. An earlier version stored the grid by itself on every phone,
+// so those move to the list once (viewList marks it); whatever is picked after that stays.
+if (typeof S === 'object' && calmOn() && !S.settings.viewList) {
+  if (S.settings.homeView !== 'big') S.settings.homeView = 'list';
+  S.settings.wView = 'list'; S.settings.viewList = 1;
+}
 
 // two round arrows (still available) and the up/down pair (compare)
 if (!ICONS.sync) ICONS.sync = '<path d="M3 12a9 9 0 0 1 9-9 9.750 9.750 0 0 1 6.740 2.740L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.750 9.750 0 0 1-6.740-2.740L3 16"/><path d="M8 16H3v5"/>';

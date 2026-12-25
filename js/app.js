@@ -1912,6 +1912,16 @@ const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.repla
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
 const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
 const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
+// a price typed with thousands separators («3,900»): numOf reads the number back (Arabic digits included),
+// typeNum puts the commas in while typing and keeps the caret after the same digit
+const numOf = v => +String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 9) || 0;
+function typeNum(i) {
+  const p = numOf(i.value), left = i.value.slice(0, i.selectionStart).replace(/[^\d٠-٩]/g, '').length;
+  i.value = p ? fmt(p) : '';
+  let at = 0, n = 0; while (n < left && at < i.value.length) if (/\d/.test(i.value[at++])) n++;
+  i.setSelectionRange(at, at);
+  return p;
+}
 function openFilterSheet(base, opts = {}) {
   const f = { ...emptyFilters(), ...(base || {}), kws: (base?.kws || []).slice() };
   const grp = (title, key, opts) => `<div class="f-grp"><h4>${title}</h4><div class="wrap-opts">${opts.map(([v, t]) => `<button type="button" class="chip sm ${String(f[key] ?? '') === String(v ?? '') ? 'on' : ''}" data-fk="${key}" data-fv="${v ?? ''}">${t}</button>`).join('')}</div></div>`;
@@ -1926,9 +1936,9 @@ function openFilterSheet(base, opts = {}) {
       </div>
       <div id="fTaxo">${taxoFilterHTML(f)}</div>
       <div class="f-grp"><h4>السعر (ر.س)</h4><div class="f-price">
-        <input class="input num" name="minPrice" type="number" inputmode="numeric" placeholder="من" value="${f.minPrice || ''}">
+        <input class="input num" name="minPrice" type="text" dir="ltr" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="السعر من" placeholder="من" value="${f.minPrice ? fmt(f.minPrice) : ''}">
         <span>—</span>
-        <input class="input num" name="maxPrice" type="number" inputmode="numeric" placeholder="إلى" value="${f.maxPrice || ''}">
+        <input class="input num" name="maxPrice" type="text" dir="ltr" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="السعر إلى" placeholder="إلى" value="${f.maxPrice ? fmt(f.maxPrice) : ''}">
       </div></div>
       ${grp('المسافة منك (من ' + hoodLabel(S.hood) + ')', 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
       <div class="f-grp" id="fLocGrp" ${f.radius ? 'hidden' : ''}><h4>المدينة والحي</h4>
@@ -1952,7 +1962,7 @@ function openFilterSheet(base, opts = {}) {
       const read = () => {
         const fd = new FormData(form);
         f.q = fd.get('q').trim();
-        f.minPrice = +fd.get('minPrice') || null; f.maxPrice = +fd.get('maxPrice') || null;
+        f.minPrice = numOf(fd.get('minPrice')) || null; f.maxPrice = numOf(fd.get('maxPrice')) || null;
         f.city = fd.get('city') || null; f.hood = fd.get('hood') || null; if (f.hood && f.city && cityOf(f.hood) !== f.city) f.hood = null;
         f.yearMin = +fd.get('yearMin') || null; f.yearMax = +fd.get('yearMax') || null;
         const p = filtersFromQuery(f.q); f.kws = f.q ? p.kws : [];
@@ -1978,7 +1988,7 @@ function openFilterSheet(base, opts = {}) {
         const s = e.target.closest('[data-fsw]');
         if (s) { f[s.dataset.fsw] = !f[s.dataset.fsw]; s.classList.toggle('on', f[s.dataset.fsw]); haptic(6); count(); }
       });
-      form.addEventListener('input', e => { if (e.target.id === 'fCatQ' || e.target.id === 'fLocQ') return; count(); });
+      form.addEventListener('input', e => { if (e.target.id === 'fCatQ' || e.target.id === 'fLocQ') return; if (/^(min|max)Price$/.test(e.target.name)) typeNum(e.target); count(); });
       // بحث يدوي عن القسم
       const catQ = $('#fCatQ', sh);
       catQ.addEventListener('input', () => {
@@ -1993,10 +2003,10 @@ function openFilterSheet(base, opts = {}) {
           : `${form.city.value ? `<button type="button" class="chip sm on" data-loc-x="city">📍 ${esc(form.city.value)} ✕</button>` : ''}${form.hood.value ? `<button type="button" class="chip sm on" data-loc-x="hood">حي ${esc(form.hood.value)} ✕</button>` : ''}`;
       };
       const drawRes = () => {
-        const q = norm(locQ.value.trim());
-        if (!q) { locRes.innerHTML = ''; return; }
-        const cities = CITIES.filter(c => norm(c.id).includes(q) || norm(T(c.id)).toLowerCase().includes(q.toLowerCase())).slice(0, 4);
-        const hoods = Object.keys(HOODS).filter(h => norm(h).includes(q) || norm(T(h)).toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+        const ws = placeWords(locQ.value);
+        if (!ws.length) { locRes.innerHTML = ''; return; }
+        const cities = CITIES.filter(c => cityHit(c.id, ws)).slice(0, 4);
+        const hoods = Object.keys(HOODS).filter(h => hoodHit(h, ws)).slice(0, 8);
         locRes.innerHTML = cities.map(c => `<button type="button" class="opt" data-loc-city="${esc(c.id)}"><span class="e">🏙️</span><span><b>${esc(c.id)}</b><span>كل أحياء ${esc(c.id)}</span></span></button>`).join('')
           + hoods.map(h => `<button type="button" class="opt" data-loc-hood="${esc(h)}"><span class="e">📍</span><span><b>حي ${esc(h)}</b><span>${esc(cityOf(h))}</span></span></button>`).join('')
           || `<p class="hint">ما لقينا مدينة أو حي بهالاسم</p>`;
@@ -2313,13 +2323,25 @@ function linkVerify(f) {
 }
 
 /* ───────── Sheets: الحي + الإشعارات ───────── */
+// a place typed any way: «الرياض المونسية», «المونسية، الرياض», «حي المونسية بالرياض» — each word counts on its own.
+// Every word must be in the district or its city; onlyCity also accepts a city name alone.
+function placeWords(q) {
+  const w = norm(q).replace(/[,\-–—·./]/g, ' ').split(/\s+/).filter(x => x && x !== 'حي' && x !== 'في' && x !== 'al');
+  return (w.length > 1 ? w.filter(x => !/^(?:مدينه|المنوره|المكرمه)$/.test(x)) : w).map(x => x.replace(/^ب?ال/, '')).filter(Boolean);
+}
+const placeText = s => norm(s) + (IS_EN ? ' ' + norm(T(s)) : '');
+const cityHit = (c, ws) => { const t = placeText(c); return ws.length > 0 && ws.every(w => t.includes(w)); };
+function hoodHit(h, ws, onlyCity) {
+  const n = placeText(h), c = placeText(cityOf(h));
+  return ws.length > 0 && ws.every(w => n.includes(w) || c.includes(w)) && (!!onlyCity || ws.some(w => n.includes(w)));
+}
 function hoodOptsHTML(q = '', act = 'set-hood', cur = S.hood) {
-  const nq = norm(q.trim()).replace(/^(حي\s*)/, '').replace(/^ال/, '');
+  const ws = placeWords(q), nq = ws.length > 0;
   if (!ui.hoodCity) ui.hoodCity = cityOf(cur);
   const lock = ui.hoodLock || null; // your own neighbourhood: manual fallback stays inside your current city
   const city = lock || (nq ? null : ui.hoodCity);
   const hoods = Object.keys(HOODS)
-    .filter(h => (lock ? cityOf(h) === lock : true) && (nq ? (norm(h).includes(nq) || norm(cityOf(h)).includes(nq)) : cityOf(h) === city))
+    .filter(h => (lock ? cityOf(h) === lock : true) && (nq ? hoodHit(h, ws, true) : cityOf(h) === city))
     .map(h => [h, active().filter(l => haversine(HOODS[h], l) <= 5).length])
     .sort((a, b) => (b[0] === cur) - (a[0] === cur) || b[1] - a[1]);
   const cities = (nq || lock) ? '' : `<div class="chips hood-cities">${CITIES.map(c => `<button class="chip sm ${c.id === city ? 'on' : ''}" data-action="hood-city" data-c="${c.id}">${c.id}</button>`).join('')}</div>`;

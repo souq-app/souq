@@ -899,11 +899,10 @@ window.addEventListener('DOMContentLoaded', () => {
    v4.5 — شاشة البداية: مؤشر المظهر يتحرك + بحث يدوي للمدينة والحي
    ========================================================= */
 function obLocResHTML(q) {
-  const nq = norm(q.trim()).replace(/^حي\s*/, '').replace(/^ال/, '');
-  if (!nq) return '';
-  const has = s => norm(s).replace(/^ال/, '').includes(nq);
-  const cities = CITIES.filter(c => has(c.id)).slice(0, 4);
-  const hoods = Object.keys(HOODS).filter(h => has(h)).slice(0, 14);
+  const ws = placeWords(q);
+  if (!ws.length) return '';
+  const cities = CITIES.filter(c => cityHit(c.id, ws)).slice(0, 4);
+  const hoods = Object.keys(HOODS).filter(h => hoodHit(h, ws)).slice(0, 14);
   if (!cities.length && !hoods.length) return '<p class="hint" style="margin:6px 0">ما لقينا مدينة أو حي بهالاسم — جرّب كلمة ثانية</p>';
   return `<div class="loc-res">${cities.map(c => `<button type="button" class="loc-pick" data-action="ob-city" data-c="${esc(c.id)}">🏙️ <b>${esc(c.id)}</b><span>مدينة</span></button>`).join('')}
     ${hoods.map(h => `<button type="button" class="loc-pick" data-action="ob-hood" data-v="${esc(h)}">📍 <b>حي ${esc(h)}</b><span>${esc(cityOf(h))}</span></button>`).join('')}</div>`;

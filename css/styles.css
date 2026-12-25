@@ -3349,7 +3349,6 @@ html:not([data-theme="light"]) .h2-ascard .h2-astx span { color: var(--text2); o
 #fForm .f-acc.open .f-acc-h .i { transform: rotate(180deg); }
 #fForm .f-acc-b { display: none; padding: 0 14px 14px; }
 #fForm .f-acc.open .f-acc-b { display: block; }
-#fForm .h2-kinds .seg { margin-top: 4px; }
 /* ===== «المنطقة والمدينة»: districts beside the city; clear search boxes and «حدّث موقعي» in dark mode ===== */
 .rg-it.rg-back { justify-content: flex-start; gap: 6px; color: var(--muted); font-weight: 700; }
 html:not([data-theme="light"]) .rg-q, html:not([data-theme="light"]) .rg-me { background: var(--card2); color: var(--text); border: 1px solid var(--line2); }
@@ -4752,3 +4751,27 @@ html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .arch-tools button > svg { di
 /* every button has round ends: the desktop bar, the square icon buttons and the small view switch */
 .dk-add, .dk-ib, .dk-link, button.ibtn.bar-ic, .p-complete .pc-items button, button[data-action="w-view"] { border-radius: 999px !important; }
 *:has(> button[data-action="w-view"]) { border-radius: 999px; }
+
+/* the filter: every choice is a round-ended button on an even grid, the typing boxes have a clear frame */
+#fForm .wrap-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#fForm #fTaxo .wrap-opts, #fForm .f-cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+#fForm .wrap-opts .chip { width: 100%; height: auto; min-height: 42px; padding: 6px 8px; justify-content: center; text-align: center; white-space: normal; line-height: 1.3; }
+#fForm .wrap-opts .chip[hidden] { display: none; }
+#fForm .h2-kinds { margin: 14px 0 16px; }
+#fForm .h2-kinds .chip { min-height: 46px; border: 1.5px solid var(--line2); background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; }
+#fForm .h2-kinds .chip.on { background: var(--lime) !important; border-color: var(--lime) !important; color: var(--lime-ink) !important; }
+#fForm .wrap-opts .chip[data-fk="ptype"] { gap: 5px; padding-inline: 5px; }
+#fForm .wrap-opts .chip[data-fk="ptype"] .c-e { flex: none; }
+#fForm .f-cat-tiles .chip, #fForm .f-brand-tiles .chip { flex-direction: row; justify-content: flex-start; gap: 9px; min-height: 50px; padding: 6px 14px; border-radius: 999px; text-align: start; }
+#fForm .f-brand-tiles .chip { padding-inline-start: 9px; }
+#fForm .f-brand-tiles .chip > .i { margin-inline: 6px 2px; }
+#fForm .f-logo { width: 34px; height: 34px; }
+#fForm .f-logo img { width: 20px; height: 20px; }
+#fForm .f-price .input, #fForm .f-search .input { height: 50px; border: 1.5px solid rgba(30, 35, 20, .26); background: var(--card); }
+[data-theme="dark"] #fForm :is(.f-price, .f-search) .input { border-color: rgba(255, 255, 255, .28); }
+#fForm .f-price .input:not(select) { font-size: 17px; font-weight: 600; }
+html #fForm .f-price .input:focus, html #fForm .f-search .input:focus { border-color: var(--lime-t); }
+/* the small box behind an icon is a circle everywhere */
+#fForm .f-acc-i, .frow .fi, .near .near-ico, .notif > .e, .set-row > .si, .wanted .w-ico, .w-row .w-ico { border-radius: 50% !important; }
+.sort-list .opt { border-radius: 999px; padding-inline: 20px; }
+html:is([data-fs="lg"], [data-fs="xl"]) #fForm .f-acc .wrap-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
