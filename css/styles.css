@@ -114,10 +114,10 @@ svg.i.lg { width: 28px; height: 28px; }
   backdrop-filter: saturate(160%) blur(20px); -webkit-backdrop-filter: saturate(160%) blur(20px);
   border-bottom-color: var(--line);
 }
-/* the Souq logo (souqLogo / souqMark in app.js): always lime, with a soft deep-lime shadow by day */
-.logo, .lg-logo { display: inline-flex; color: #d4f53c; }
-.souq-logo { display: block; height: 35px; width: auto; aspect-ratio: 128 / 35; flex: none; overflow: visible; filter: drop-shadow(0 .8px 1.1px rgba(92, 112, 0, .75)) drop-shadow(0 3px 4px rgba(92, 112, 0, .34)); }
-html[data-theme="dark"] .souq-logo { filter: none; }
+/* the Souq logo (souqLogo / souqMark in app.js): black by day, lime by night */
+.logo, .lg-logo { display: inline-flex; color: #0a0a0b; }
+.souq-logo { display: block; height: 35px; width: auto; aspect-ratio: 128 / 35; flex: none; overflow: visible; }
+html[data-theme="dark"] :is(.logo, .lg-logo) { color: #d4f53c; }
 .souq-mark { display: block; flex: none; }
 /* the opening (js/opening.js): the header logo waits until the moving one lands on it */
 #opening { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100001; touch-action: none; }

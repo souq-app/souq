@@ -37,7 +37,8 @@ html.desk #dkBar {
   border-bottom: 1px solid var(--line);
 }
 .dk-in { height: 100%; max-width: calc(var(--dk-w) + 56px); margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 18px; }
-.dk-logo { display: flex; align-items: center; color: #d4f53c; flex: none; }
+.dk-logo { display: flex; align-items: center; color: #0a0a0b; flex: none; }
+html[data-theme="dark"] .dk-logo { color: #d4f53c; }
 .dk-logo .souq-logo { height: 30px; }
 .dk-nav { display: flex; gap: 4px; flex: none; }
 .dk-link { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 12px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
