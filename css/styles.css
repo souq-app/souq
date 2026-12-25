@@ -2503,6 +2503,9 @@ html:not([data-theme="light"]) .fdock .hd-in { border-bottom-color: rgba(255, 25
 .w-count { display: none !important; }
 .input.must { border-color: #e5484d; }
 .input.must::placeholder { color: #e5484d; opacity: .8; }
+/* writing boxes in the sheets (reports and the like): one thin quiet line, no glow; red only when the reason is missing */
+html:not(.desk) #sheet-root textarea.input:focus { outline: 0; box-shadow: none; border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+html:not(.desk) #sheet-root textarea.input.must { border-color: #e5484d; }
 .rep-row { align-items: center; }
 .rep-row .sb { flex: 1; min-width: 0; cursor: pointer; }
 .rep-x { flex: none; border: 1px solid var(--line2); background: transparent; color: #e5484d; font: inherit; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
@@ -4335,9 +4338,9 @@ html:not(.desk) .ov-details .d-sec.first.boxed > .desc { padding: 0 14px 14px; b
 html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body .seller.slim { margin: 2px 0 6px; background: color-mix(in srgb, var(--lime) 20%, var(--card)); border: 1px solid color-mix(in srgb, var(--lime) 58%, var(--card)); }
 html:not(.desk)[data-theme="dark"] :is(.ov-details, .ov-wanted) .d-head-body .seller.slim { background: color-mix(in srgb, var(--lime) 10%, var(--card)); border-color: color-mix(in srgb, var(--lime) 28%, var(--card)); }
 
-/* التعليقات: الكلام في إطار داخل الإطار، والخيارات موزعة بعرضه */
-html:not(.desk) :is(#cmtSec .cmt2 .cmt-b > p, #rqC .rc-b > p) { margin: 9px 0 0; padding: 9px 13px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-html:not(.desk) :is(#cmtSec .cmt2, #rqC .rc) { padding: 12px 12px 6px; }
+/* التعليقات: إطار واحد ناعم والكلام داخله على طول، والخيارات موزعة بعرضه */
+html:not(.desk) :is(#cmtSec .cmt2 .cmt-b > p, #rqC .rc-b > p) { margin: 9px 0 0; padding: 0 2px; }
+html:not(.desk) :is(#cmtSec .cmt2, #rqC .rc) { padding: 14px 14px 7px; border: 0; border-radius: 22px; }
 html:not(.desk) :is(#cmtSec .cmt-acts, #rqC .rc-acts) { display: flex; justify-content: space-between; align-items: center; margin: 5px 0 0; gap: 0; }
 html:not(.desk) :is(#cmtSec .cmt-acts, #rqC .rc-acts) button { margin: 0; padding: 0 8px; }
 html:not(.desk) :is(#cmtSec .cmt-acts, #rqC .rc-acts) .cmt-more { display: grid; place-items: center; width: 38px; height: 26px; min-height: 26px; padding: 0 0 1px; border-radius: 999px; background: var(--card); border: 1px solid var(--line2); color: var(--text); font-size: 15px; font-weight: 700; letter-spacing: .5px; line-height: 1; }
@@ -4511,7 +4514,7 @@ html:not(.desk)[data-fs="xl"] :is(#screen, .c-home) .h2-grid:not(.big) .h2-pr > 
 /* النقاط و«تحرير»: رمادي مزرق هادي */
 html:not(.desk) { --quiet: #e7ebee; --quiet-t: #4c5863; }
 html:not(.desk)[data-theme="dark"] { --quiet: #2b3036; --quiet-t: #bcc6cf; }
-html:not(.desk) :is(#cmtSec .cmt-acts, #rqC .rc-acts) .cmt-more { width: 36px; height: 26px; min-height: 26px; color: var(--quiet-t) !important; background: var(--quiet) !important; border: 0 !important; }
+html:not(.desk) :is(#cmtSec .cmt-acts, #rqC .rc-acts) .cmt-more { width: 36px; height: 26px; min-height: 26px; color: var(--muted) !important; background: color-mix(in srgb, var(--text) 7%, transparent) !important; border: 0 !important; }
 html:not(.desk) :is(#cmtSec .cmt-acts, #rqC .rc-acts) .cmt-more:active { filter: brightness(.94); }
 html:not(.desk) .edit-btn, html:not(.desk) .edit-btn.on, html:not(.desk)[data-theme="dark"] .edit-btn:not(.on) { height: 36px; padding: 0 14px; font-weight: 500; color: var(--quiet-t); background: var(--quiet); box-shadow: none; }
 html:not(.desk) .edit-btn.on { font-weight: 600; }
@@ -4630,10 +4633,11 @@ html:not(.desk) .au-new > .au-btn > svg { flex: 0 0 22px; width: 22px; height: 2
 html:not(.desk) .au-new .au-t { flex: 0 0 auto; width: 7.6em; text-align: start; white-space: nowrap; }
 html:not(.desk)[dir="ltr"] .au-new .au-t { width: 11.2em; }
 html:not(.desk)[dir="ltr"]:is([data-fs="lg"], [data-fs="xl"]) .au-new > .au-btn { font-size: 13.5px; gap: 8px; }
-html:not(.desk)[dir="ltr"] .au-new > .au-btn { justify-content: flex-start; padding-inline: 24px 16px; font-size: 14.5px; }
+html:not(.desk) .au-new > .au-btn { justify-content: flex-start; padding-inline: 24px 16px; }
+html:not(.desk)[dir="ltr"] .au-new > .au-btn { font-size: 14.5px; }
 /* «Soon» takes its own place in the row, so a long name wraps instead of running under it */
-html:not(.desk)[dir="ltr"] .au-new .au-btn .au-t { flex: 1 1 0; width: auto; min-width: 0; white-space: normal; line-height: 1.25; }
-html:not(.desk)[dir="ltr"] .au-new .au-btn .au-tag { position: static; transform: none; flex: none; }
+html:not(.desk) .au-new .au-btn .au-t { flex: 1 1 0; width: auto; min-width: 0; white-space: normal; line-height: 1.25; }
+html:not(.desk) .au-new .au-btn .au-tag { position: static; transform: none; flex: none; }
 html:not(.desk)[dir="ltr"]:is([data-fs="lg"], [data-fs="xl"]) .au-new > .au-btn { padding-inline-start: 18px; }
 
 /* ── Round 11 ── */
@@ -4676,6 +4680,13 @@ html:not(.desk) .ob-box .ob-hoods { display: grid; grid-template-columns: repeat
 html:not(.desk) .ob-box .ob-hoods .chip { width: 100%; min-height: 44px; padding: 4px 6px; justify-content: center; text-align: center; white-space: normal; line-height: 1.3; font-size: 13.5px; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ob-box .ob-hoods, html:not(.desk)[dir="ltr"] .ob-box .ob-hoods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html:not(.desk) .ob-find .ob-box, html:not(.desk) .ob-find .ob-gps { display: none; }
+/* the districts scroll inside their box, and a thin bar shows there is more (cities sideways, districts down) */
+html:not(.desk) .ob-b2 { position: relative; }
+html:not(.desk) .ob-box .ob-hoods { max-height: 232px; overflow-y: auto; align-content: start; padding-inline-end: 12px; scrollbar-width: none; }
+html:not(.desk) .ob-box .ob-hoods::-webkit-scrollbar { display: none; }
+html:not(.desk) .ob-sb { display: block; height: 4px; margin: 12px 0 0; border-radius: 99px; background: var(--card2); overflow: hidden; }
+html:not(.desk) .ob-sb u { display: block; height: 100%; border-radius: 99px; background: color-mix(in srgb, var(--text) 38%, var(--card)); }
+html:not(.desk) .ob-sb.y { position: absolute; inset-inline-end: 10px; bottom: 14px; width: 4px; height: 232px; margin: 0; }
 
 /* cancel and delete: red words in a light red frame */
 html:not(.desk) :is([data-action="draft-cancel"], [data-action="edit-cancel"], [data-action="l-delete"], [data-action="req-del"], [data-action="buy-cancel"], [data-action="sup-cancel"], [data-action="arch-del"], [data-action="archive-del-all"]).btn { background: transparent; color: #c62828; border: 1.5px solid rgba(214, 60, 60, .42); }

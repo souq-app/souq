@@ -468,7 +468,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     el.parentElement.querySelectorAll('.opt').forEach(b => b.classList.toggle('on', b === el));
     const g = document.querySelector(btnSel); if (g) { g.disabled = false; g.dataset.r = r; }
     const n = document.querySelector(noteSel);
-    if (n) { const must = isOther(r); n.placeholder = must ? 'اكتب السبب (مطلوب)' : 'تفاصيل إضافية (اختياري)'; n.classList.toggle('must', must); if (must) setTimeout(() => n.focus(), 50); }
+    if (n) { const must = isOther(r); n.placeholder = must ? 'اكتب السبب (مطلوب)' : 'تفاصيل إضافية (اختياري)'; n.classList.remove('must'); if (must) setTimeout(() => n.focus(), 50); }
     haptic?.(5);
   };
 
@@ -486,8 +486,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     };
     document.addEventListener('change', e => {
       const f = e.target.closest?.('form[data-form="report"]'); if (!f || e.target.name !== 'r') return;
-      const must = isOther(e.target.value); f.note.placeholder = must ? 'اكتب السبب (مطلوب)' : 'تفاصيل إضافية (اختياري)'; f.note.classList.toggle('must', must); if (must) f.note.focus();
+      const must = isOther(e.target.value); f.note.placeholder = must ? 'اكتب السبب (مطلوب)' : 'تفاصيل إضافية (اختياري)'; f.note.classList.remove('must'); if (must) f.note.focus();
     });
+    // red only after sending without a reason; it goes away with the first letter
+    document.addEventListener('input', e => { if (e.target.matches?.('textarea.must') && e.target.value.trim()) e.target.classList.remove('must'); });
     // tapping the report icon again: status + cancel
     const _ors = openReportSheet;
     openReportSheet = function ({ id, seller }) {
@@ -504,7 +506,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     ACTIONS['rep-go'] = d => {
       const sh = document.querySelector('#sheet-root .sheet'); if (!d.r) return toast('اختر سبب البلاغ');
       const note = sh?.querySelector('.rep-note')?.value.trim() || '';
-      if (isOther(d.r) && !note) { sh.querySelector('.rep-note')?.focus(); return toast('اكتب سبب البلاغ'); }
+      if (isOther(d.r) && !note) { const n = sh.querySelector('.rep-note'); n?.classList.add('must'); n?.focus(); return toast('اكتب سبب البلاغ'); }
       const who = (sh?.querySelector('h3')?.innerText || '').replace(/^🚩\s*بلاغ عن تعليق\s*/, '');
       const text = (sh?.querySelector('.rep-q')?.innerText || '').replace(/^«|»$/g, '');
       (S.cReports = S.cReports || []).unshift({ cid: d.c, who, text, reason: d.r, note, t: Date.now(), lid: d.k === 'l' ? +d.p : null });
@@ -518,7 +520,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     ACTIONS['can-go'] = d => {
       const note = document.querySelector('#sheet-root .can-note')?.value.trim() || '';
       if (!d.r) return toast('اختر سبب الإلغاء');
-      if (isOther(d.r) && !note) { document.querySelector('#sheet-root .can-note')?.focus(); return toast('اكتب سبب الإلغاء'); }
+      if (isOther(d.r) && !note) { const n = document.querySelector('#sheet-root .can-note'); n?.classList.add('must'); n?.focus(); return toast('اكتب سبب الإلغاء'); }
       cancelReport(d.kind, d.key, note ? `${d.r} — ${note}` : d.r);
     };
     ACTIONS['my-reports'] = () => { closeSheet(true); push('myreports'); };
@@ -4367,7 +4369,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <button class="btn danger block" style="margin-top:12px">${icon('flag', 'sm')} إرسال البلاغ</button>
       </form>`, {
       onMount: sh => {
-        $('form', sh).addEventListener('change', e => { if (e.target.name !== 'r') return; const n = $('form', sh).note, must = e.target.value === 'other'; n.placeholder = must ? 'اكتب السبب (مطلوب)' : 'اكتب وش صار (اختياري)'; n.classList.toggle('must', must); });
+        $('form', sh).addEventListener('change', e => { if (e.target.name !== 'r') return; const n = $('form', sh).note, must = e.target.value === 'other'; n.placeholder = must ? 'اكتب السبب (مطلوب)' : 'اكتب وش صار (اختياري)'; n.classList.remove('must'); });
         const inp = $('.prob-add input', sh);
         inp?.addEventListener('change', async () => {
           const files = [...(inp.files || [])].filter(f => f.type.startsWith('image/')); inp.value = '';
@@ -5384,8 +5386,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* 1) «وين ساكن؟»: search first, then the automatic location, then the city and its districts in two separate boxes */
+  // a thin bar that shows there is more to scroll (drawn here: phones hide their own)
+  const moreBar = (el, y) => {
+    const bar = document.createElement('i'), t = document.createElement('u'); bar.className = 'ob-sb' + (y ? ' y' : ''); bar.setAttribute('aria-hidden', 'true'); bar.append(t); el.after(bar);
+    const draw = () => {
+      const all = y ? el.scrollHeight : el.scrollWidth, see = y ? el.clientHeight : el.clientWidth, len = y ? bar.clientHeight : bar.clientWidth;
+      bar.style.visibility = all > see + 2 ? '' : 'hidden'; if (!len || all <= see + 2) return;
+      const size = Math.max(24, len * see / all), at = Math.min(1, Math.abs(y ? el.scrollTop : el.scrollLeft) / (all - see)) * (len - size);
+      t.style[y ? 'height' : 'width'] = size + 'px'; t.style.transform = y ? `translateY(${at}px)` : `translateX(${document.documentElement.dir === 'ltr' ? at : -at}px)`;
+    };
+    el.addEventListener('scroll', draw, { passive: true }); new ResizeObserver(draw).observe(el); draw();
+  };
   const _ob = obRender;
   obRender = function () {
+    const old = $('#onboard .ob-box .ob-hoods'), was = old && { y: old.scrollTop, city: old.dataset.city };
     const x = _ob.apply(this, arguments);
     const mid = calmOn() && ob.step === 4 && $('#onboard .ob-mid'); if (!mid || $('.ob-box', mid)) return x;
     const q = $('.ob-search', mid), res = $('#obLocRes', mid), gps = $('[data-action="ob-gps"]', mid), sub = $('.ob-sub', mid), cs = $('.ob-cities', mid), hs = $('.ob-hoods', mid);
@@ -5397,6 +5411,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     gps.after(box('ob-b1', calmT('المدينة', 'City'), cs), box('ob-b2', calmT(`أحياء ${esc(city)}`, `Districts in ${esc(typeof T === 'function' ? T(city) : city)}`), hs));
     cs.scrollLeft = left;
     const on = $('.chip.on', cs); if (on && !left) { const a = cs.getBoundingClientRect(), b = on.getBoundingClientRect(); cs.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2; }
+    // the districts scroll inside their box: same place after a tap, otherwise at the chosen one
+    hs.dataset.city = city; const pick = $('.chip.on', hs);
+    if (was && was.city === city) hs.scrollTop = was.y; else if (pick) hs.scrollTop = pick.offsetTop - hs.offsetTop - (hs.clientHeight - pick.offsetHeight) / 2;
+    moreBar(cs); moreBar(hs, true);
     const inp = $('#obLocQ', mid), hide = () => mid.classList.toggle('ob-find', !!inp.value.trim());
     inp.addEventListener('input', hide); hide(); if (had) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     return x;
