@@ -55,12 +55,28 @@ const lCity = l => cityOf(l.hood);
 const NEAR_KM = 30;
 // t = 'h2' للرئيسية ، 'w2' لـ«مطلوب» — كل شاشة لها اختيارها
 const locOf = t => {
+  if (t === 'rs') return ui.rsLoc;
   const st = S.settings;
   if (!st[t + 'loc']) st[t + 'loc'] = { mode: 'region', region: null, city: null }; // batch 1: a new account starts on «كل المناطق», not «القريب»
   return st[t + 'loc'];
 };
 const h2Loc = () => locOf('h2');
-const locRepaint = t => (t === 'w2' ? w2Repaint() : refreshHomeList());
+// the results page keeps its own area inside its filters; these two translate between them and the area sheet
+const resLoc = f => { const city = f.city || (f.hood ? cityOf(f.hood) : null); return { mode: f.radius ? 'near' : 'region', region: city ? regionOfCity(city) : f.region || null, city, hood: f.hood || null }; };
+const resArea = (f, L) => { Object.assign(f, { radius: 0, region: L.city ? null : L.region || null, city: L.city || null, hood: L.city ? L.hood || null : null }); if (f.sort === 'near') f.sort = 'auto'; return f; };
+// a search on the phone starts in the area picked on the home page, unless the words name a place themselves
+function homeArea(f) {
+  if (!h2Phone() || !f || f.city || f.hood || f.region || f.radius) return f;
+  const L = h2Loc();
+  if (L.mode === 'near') { f.radius = NEAR_KM; if (f.sort === 'auto') f.sort = 'near'; return f; }
+  return L.region || L.city ? resArea(f, { ...L, hood: window.__souqHoodOk?.(L) ? L.hood : null }) : f;
+}
+const locRepaint = t => (t === 'rs' ? resLocApply() : t === 'w2' ? w2Repaint() : refreshHomeList());
+function resLocApply() {
+  delete S.settings.rslast; delete S.settings.rslasthood; // the area sheet notes a «last pick» for pages that keep one
+  const o = curOv('results'); if (!o) return;
+  resArea(o.data.f, ui.rsLoc); o.data.saved = false; OVR.results.refresh(o, true);
+}
 const h2SortKey = () => { const st = S.settings, L = h2Loc(); return SORTS[st.homeSort] ? st.homeSort : (L.mode === 'near' ? 'near' : 'new'); };
 const h2View = () => (['list', 'grid', 'big'].includes(S.settings.homeView) ? S.settings.homeView : 'list');
 
@@ -74,14 +90,17 @@ function h2List() {
 }
 
 /* ── بطاقة الإعلان الجديدة (صف أفقي + شبكة) ── */
-const h2Hot = l => { const b = priceBadge(l); return b.cls === 'hot' ? '<span class="h2-hot h2-inl" title="سعر أقل من السوق">🔥 لقطة</span>' : ''; };
-const h2Loc$ = l => h2Loc().mode === 'near' ? `<span class="num">${kmTxt(l)} كم</span>` : esc(lCity(l));
+const h2Hot = l => { if (l.status === 'sold') return '<span class="sold-tag">تم البيع</span>'; const b = priceBadge(l); return b.cls === 'hot' ? '<span class="h2-hot h2-inl" title="سعر أقل من السوق">🔥 لقطة</span>' : ''; };
+let h2Km = null; // true / false while another page draws these cards (kilometres or the city); null = as the home page is set
+const h2Loc$ = l => (h2Km ?? h2Loc().mode === 'near') ? `<span class="num">${kmTxt(l)} كم</span>` : esc(lCity(l));
 const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? `<div class="h2-seller"><span class="h2-ava">${esc(n.trim().charAt(0))}</span><span>${esc(n)}</span></div>` : ''; };
 // one line under the price in fixed columns: account (flexible, … when long) · time · place — so every row lines up
 const h2OneLine = (where, t, who) => `<div class="h2-meta h2-one"><span class="h2-who">${who || ''}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(t)}</span><span class="h2-where">${icon('pin', 'xs')} ${where}</span></div>`;
+// confirmed today: the two round arrows on the photo, no words (tapping them inside the ad explains)
+const h2Ok = l => (h2Phone() && isConfirmed(l) ? `<span class="check" role="img" aria-label="موجود للحين">${icon('sync')}</span>` : '');
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
-    <div class="h2-ph">${mediaHTML(l)}</div>${h2Phone() ? favBtn(l) : ''}
+    <div class="h2-ph">${mediaHTML(l, h2Ok(l))}</div>${h2Phone() ? favBtn(l) : ''}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr h2-pr2"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
@@ -91,7 +110,7 @@ function h2RowHTML(l, i = 0) {
 }
 function h2CardHTML(l, i = 0) {
   return `<article class="h2-card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, h2Phone() ? favBtn(l) : "", i > 5)}
+    ${mediaMultiHTML(l, h2Phone() ? h2Ok(l) + favBtn(l) : "", i > 5)}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
@@ -107,28 +126,38 @@ const h2ItemsHTML = list => {
   return `<div class="h2-grid ${v === 'big' ? 'big' : ''}">${list.map(h2CardHTML).join('')}</div>`;
 };
 
+// the home cards on any other page of the phone (results, seller, favourites, image search); the desktop keeps its own cards
+const h2Wrap = (html, v) => (v === 'list' ? `<div class="h2-rows">${html}</div>` : `<div class="h2-grid ${v === 'big' ? 'big' : ''}">${html}</div>`);
+function adsHTML(list, { view = 'grid', km = false, item = x => x } = {}) {
+  if (!h2Phone()) return list.map((l, i) => item(view === 'list' ? rowHTML(l, i) : cardHTML(l, i), i)).join('');
+  h2Km = km;
+  try { return h2Wrap(list.map((l, i) => item(view === 'list' ? h2RowHTML(l, i) : h2CardHTML(l, i), i)).join(''), view); } finally { h2Km = null; }
+}
+// the view buttons: one set for the home page and the results
+const h2ViewsHTML = (v, act, mapAct) => `<div class="h2-views" role="group" aria-label="طريقة العرض">
+      ${[['list', 'قائمة', 'list'], ['grid', 'شبكة', 'grid'], ['big', 'صور كبيرة', 'image']].map(([k, n, ic]) => `<button class="${v === k ? 'on' : ''}" data-action="${act}" data-v="${k}" aria-label="${n}">${icon(ic, 'sm')}</button>`).join('')}
+      <button data-action="${mapAct}" data-v="map" aria-label="خريطة">${icon('map', 'sm')}</button>
+    </div>`;
+
 /* ── أجزاء الشاشة ── */
 const h2CatsOrder = () => { const c = CATS.slice(), i = c.findIndex(x => x.id === 'furniture'); if (i > 0) c.unshift(c.splice(i, 1)[0]); return c; };
-function h2LocLabel() {
-  const L = h2Loc();
+function h2LocLabel(L = h2Loc()) {
   if (L.mode === 'region' && L.city) return [L.city, true];
   if (L.mode === 'region' && L.region) return [L.region, true];
   return ['المنطقة', false];
 }
 // phone: the bell lives in the bottom bar only
 const h2Phone = () => typeof calmOn === 'function' && calmOn();
+// «المنطقة» and «القريب»: one pair for the home page and the results
+function h2PillsHTML(L, nearAct) {
+  const [lbl, on] = h2LocLabel(L), allIco = L.mode === 'region' && !L.region && !L.city;
+  return `<button class="h2-pill ${on ? 'on' : ''}" data-action="h2-region">${icon(allIco ? 'globe' : 'pin', 'xs')} <b>${esc(lbl)}</b> ${icon('chev', 'xs')}</button>
+    <button class="h2-pill ${L.mode === 'near' ? 'on' : ''}" data-action="${nearAct}">${icon('target', 'xs')} <b>القريب</b></button>`;
+}
 function h2LocRowHTML() {
-  const L = h2Loc(), [lbl, on] = h2LocLabel(), v = h2View();
-  const allIco = L.mode === 'region' && !L.region && !L.city;
   return `<div class="h2-locrow">
-    <button class="h2-pill ${on ? 'on' : ''}" data-action="h2-region">${icon(allIco ? 'globe' : 'pin', 'xs')} <b>${esc(lbl)}</b> ${icon('chev', 'xs')}</button>
-    <button class="h2-pill ${L.mode === 'near' ? 'on' : ''}" data-action="h2-near">${icon('target', 'xs')} <b>القريب</b></button>${h2Phone() && typeof homeRadarHTML === 'function' ? homeRadarHTML() : ''}
-    <div class="h2-views" role="group" aria-label="طريقة العرض">
-      <button class="${v === 'list' ? 'on' : ''}" data-action="home-view" data-v="list" aria-label="قائمة">${icon('list', 'sm')}</button>
-      <button class="${v === 'grid' ? 'on' : ''}" data-action="home-view" data-v="grid" aria-label="شبكة">${icon('grid', 'sm')}</button>
-      <button class="${v === 'big' ? 'on' : ''}" data-action="home-view" data-v="big" aria-label="صور كبيرة">${icon('image', 'sm')}</button>
-      <button data-action="nearby" aria-label="خريطة">${icon('map', 'sm')}</button>
-    </div>
+    ${h2PillsHTML(h2Loc(), 'h2-near')}${h2Phone() && typeof homeRadarHTML === 'function' ? homeRadarHTML() : ''}
+    ${h2ViewsHTML(h2View(), 'home-view', 'nearby')}
   </div>`;
 }
 function h2DockHTML() {
@@ -206,7 +235,8 @@ function renderHomeV2() {
 
 /* ── نافذة «المنطقة والمدينة»: عمودين، بحث في كل عمود ── */
 function h2RegionSheet() {
-  const t = ui.tab === 'wanted' && !stack.length ? 'w2' : 'h2', L = locOf(t), last = S.settings[t + 'last'];
+  const ro = curOv('results'); if (ro) ui.rsLoc = resLoc(ro.data.f);
+  const t = ro ? 'rs' : ui.tab === 'wanted' && !stack.length ? 'w2' : 'h2', L = locOf(t), last = S.settings[t + 'last'];
   ui.rg = { t, region: L.mode === 'region' ? L.region : (last?.region ?? cityRegionOfMe()), city: L.mode === 'region' ? L.city : (last?.city ?? null), rq: '', cq: '' };
   openSheet(`<div class="rg-head"><h3>المنطقة والمدينة</h3><button class="link" data-action="rg-clear">مسح</button></div>
     <div class="rg-cols">

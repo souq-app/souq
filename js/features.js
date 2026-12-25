@@ -158,9 +158,9 @@ const OVR_SELLER = {
           <div class="d-sec">
             <h3>إعلانات البائع <span class="c num">${s.listings.filter(x => x.status !== 'sold').length}</span></h3>
           </div>
-          <div class="grid" style="margin:0 -18px">${s.listings.filter(x => x.status !== 'sold').map((l, i) => cardHTML(l, i)).join('') || '<p class="hint">ما عنده إعلانات حالياً</p>'}</div>
+          <div class="${h2Phone() ? 'c-home' : 'grid'}" style="margin:0 -18px">${(s.listings.some(x => x.status !== 'sold') && adsHTML(s.listings.filter(x => x.status !== 'sold'))) || '<p class="hint">ما عنده إعلانات حالياً</p>'}</div>
           ${s.listings.some(x => x.status === 'sold') ? `<div class="d-sec"><h3>الأرشيف (تم البيع) <span class="c num">${s.listings.filter(x => x.status === 'sold').length}</span></h3></div>
-          <div class="grid" style="margin:0 -18px">${s.listings.filter(x => x.status === 'sold').map((l, i) => cardHTML(l, i)).join('')}</div>` : ''}
+          <div class="${h2Phone() ? 'c-home' : 'grid'}" style="margin:0 -18px">${adsHTML(s.listings.filter(x => x.status === 'sold'))}</div>` : ''}
           ${reviewsSecHTML(o, s)}
           <div style="height:40px"></div>
         </div>
@@ -959,7 +959,7 @@ const OVR_IMGSEARCH = {
           </div>
         </div>
         ${!res ? `<div class="grid">${'<div class="card sk"><div class="media shimmer"></div></div>'.repeat(4)}</div>`
-        : list.length ? `<div class="grid is-grid">${list.map((r, i) => `<div class="is-card"><span class="is-pct num">${Math.round(r.s * 100)}%</span>${cardHTML(r.l, i)}</div>`).join('')}</div>`
+        : list.length ? `<div class="${h2Phone() ? 'c-home' : 'grid is-grid'}">${adsHTML(list.map(r => r.l), { item: (x, i) => `<div class="is-card"><span class="is-pct num">${Math.round(list[i].s * 100)}%</span>${x}</div>` })}</div>`
         : `<div class="empty"><div class="e">🖼️</div>ما لقينا إعلانات مشابهة.</div>`}
         <p class="hint is-note">${icon('info', 'xs')} الصورة تبقى على جهازك — المقارنة تتم داخل التطبيق.</p>
         <div style="height:40px"></div>
@@ -1207,7 +1207,7 @@ const OVR_SETTINGS = {
 
 const FAQ = [
   ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
-  ['وش يعني «لسّا موجود؟ أكّد»؟', 'يطلع على إعلانك علامة ✓ «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».'],
+  ['وش يعني «لسّا موجود؟ أكّد»؟', 'يطلع على إعلانك علامة «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».'],
   ['وش هو «نبّهني إذا نزل»؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
   ['كيف أخفي رقمي؟', 'رقمك ما يظهر إلا إذا اخترت «محادثة + اتصال» في الإعلان، وتقدر تخفيه من صفحة إعلانك.'],
   ['كيف أبلّغ عن إعلان أو شخص؟', 'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.'],

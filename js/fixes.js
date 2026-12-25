@@ -159,7 +159,7 @@
             <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
             <h2>المفضلة</h2><span style="width:40px"></span>
           </div>
-          ${favs.length ? `<div class="h2-rows">${favs.map((l, i) => h2RowHTML(l, i)).join('')}</div>`
+          ${favs.length ? (h2Phone() ? `<div class="c-home">${adsHTML(favs, { view: 'list' })}</div>` : `<div class="h2-rows">${favs.map((l, i) => h2RowHTML(l, i)).join('')}</div>`)
             : '<div class="empty"><div class="e">🤍</div>ما عندك مفضلة للحين.<br>اضغط القلب على أي إعلان.</div>'}`;
       },
       refresh(o) { const y = o.el.scrollTop; this.render(o); o.el.scrollTop = y; },
@@ -3031,7 +3031,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const reqs = (S.buyerRadars || []).filter(r => !r.done && (!f.cat || reqPass(r, f.cat)) && terms.every(t => norm(`${r.item} ${r.note || ''} ${reqCatName(r)}`).includes(t)))
       .sort((a, b) => b.createdAt - a.createdAt);
     if (!reqs.length) return x;
-    o.el.querySelector('#rList')?.insertAdjacentHTML('afterend', `<div class="r-want"><div class="sec"><h2>مطلوب يطابق بحثك <span class="c num">${reqs.length}</span></h2></div>
+    o.el.querySelector('#rList')?.insertAdjacentHTML('afterend', `<div class="r-want ${calmOn() ? 'c-home' : ''}"><div class="sec"><h2>مطلوب يطابق بحثك <span class="c num">${reqs.length}</span></h2></div>
       <p class="r-want-sub">ناس يدوّرون على نفس الشي — إذا عندك، رد عليهم.</p>
       <div class="h2-rows">${reqs.slice(0, 4).map((r, i) => badge(w2RowHTML(r, i))).join('')}</div>
       ${reqs.length > 4 ? `<button class="btn block outline" data-action="r-want-all">اعرض كل الطلبات <span class="num">(${reqs.length})</span></button>` : ''}</div>`);
@@ -3153,6 +3153,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (o.data.cat !== undefined && o.data.cat !== (f.cat || null)) { f.cat = o.data.cat; f.brand = f.model = f.yearMin = f.yearMax = null; }
     if (o.data.area.city) f.city = o.data.area.city;
     if (o.data.area.hood) f.hood = o.data.area.hood;
+    if (o.data.area.region && !f.city) f.region = o.data.area.region;
     push('results', { f, view: 'list' });
   };
 }, 560));
@@ -3628,7 +3629,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _hll = h2LocLabel;
   const hoodName = h => String(h || '').replace(/\s*-\s*[^-]+$/, ''); // «الإزدهار - الرياض» → «الإزدهار»: the city is already picked
   window.__souqHoodName = hoodName;
-  h2LocLabel = function () { const L = h2Loc(); return hoodOk(L) ? [`حي ${hoodName(L.hood)}`, true] : _hll.apply(this, arguments); };
+  h2LocLabel = function (L = h2Loc()) { return hoodOk(L) ? [`حي ${hoodName(L.hood)}`, true] : _hll.call(this, L); };
 
   /* the sheet */
   const _rp = rgPaint;
@@ -5027,12 +5028,12 @@ document.addEventListener('DOMContentLoaded', () => {
       $('.d-top', head)?.insertAdjacentHTML('beforeend', CALM_TAGS[b.cls]()); ov.classList.add('c-tagd');
       Object.assign($('.d-top > .c-tag', head).dataset, { action: 'explain', k: b.cls });
     }
-    // one line under the price: city · time · views, and «موجود للحين» at its end (district and distance are in «المعلومات»)
+    // one line under the price: city · time · views, and the two round arrows of «موجود للحين» at its end (district and distance are in «المعلومات»)
     if (l && sub) {
       const loc = $('[data-k^="loc"]', sub), when = [...sub.children].filter(e => e.matches('span') && /نُشر|حُدّث|منذ|ago|Posted/.test(e.textContent)), ok = $('.top-ok, .ok-dot', head);
       if (loc) loc.textContent = lCity(l);
       if (when.length) { when[0].textContent = wasBumped(l) ? `حُدّث ${timeAgo(l.postedAt)}` : timeAgo(l.createdAt || l.postedAt); when.slice(1).forEach(e => e.remove()); whenIcon(when[0]); }
-      if (ok) { sub.append(ok); ok.dataset.raw = ''; ok.innerHTML = `${icon('sync', 'xs')}<span>${document.documentElement.dataset.fs === 'xl' ? calmT('موجود', 'Available') : calmT('موجود للحين', 'Still available')}</span>`; }
+      if (ok) { sub.append(ok); ok.dataset.raw = ''; ok.innerHTML = icon('sync', 'xs'); ok.setAttribute('aria-label', calmT('موجود للحين', 'Still available')); }
     }
     // the seller's preference is said where it matters: in the «تواصل» sheet
     $$('.d-note', head).forEach(n => { if (/يفضّل التواصل|prefers in-app/.test(n.textContent)) n.remove(); });

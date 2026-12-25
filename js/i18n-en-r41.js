@@ -148,7 +148,7 @@
   });
   // long help answers (prefix match keeps them maintainable)
   R(/^إذا تم البيع، 1% من السعر الإجمالي للسلعة/, () => 'Once the item is sold, 1% of its full price.');
-  R(/^يطلع على إعلانك علامة ✓ «موجود للحين»/, () => 'Your listing shows a ✓ “Still available” mark so buyers know the item is still there. The confirmation ends at the end of the day, so confirm it daily — confirmed listings rank higher.');
+  R(/^يطلع على إعلانك علامة «موجود للحين»/, () => 'Your listing shows a “Still available” mark so buyers know the item is still there. The confirmation ends at the end of the day, so confirm it daily — confirmed listings rank higher.');
 
   /* ── dynamic strings ── */
   R(/^يوم ميلادك اليوم يا ([^🤍]+)$/u, m => `It’s your birthday today, ${noun(m[1].trim())}`);

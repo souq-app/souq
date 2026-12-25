@@ -1221,7 +1221,7 @@ function openVoice(mode) {
     if (!text.trim()) return;
     if (vmode === 'publish') { if (ui.tab !== 'add') { ui.draft = ui.draft || newDraft(); setTab('add'); } ui.draft.raw = text; renderAdd(); runExtraction(text); }
     else if (vmode === 'assistant') { if (ui.tab !== 'assistant') setTab('assistant'); if (ui.asAtt) assistantPhotoSend(ui.asAtt, text); else assistantSend(text); }
-    else { addRecent(text); push('results', { f: filtersFromQuery(text) }); }
+    else { addRecent(text); push('results', { f: homeArea(filtersFromQuery(text)) }); }
   };
   openSheet(`<div class="voice">
       <h3 id="vTitle">${title()}</h3>
@@ -1503,7 +1503,7 @@ function renderProfile() {
   } else if (t === 'following') {
     body = followingHTML();
   } else {
-    body = favs.length ? `<div class="grid">${favs.map((l, i) => cardHTML(l, i)).join('')}</div>` : '<div class="empty"><div class="e">🤍</div>ما عندك مفضلة للحين.<br>اضغط القلب على أي إعلان.</div>';
+    body = favs.length ? `<div class="${h2Phone() ? 'c-home' : 'grid'}">${adsHTML(favs)}</div>` : '<div class="empty"><div class="e">🤍</div>ما عندك مفضلة للحين.<br>اضغط القلب على أي إعلان.</div>';
   }
   baseEl().innerHTML = `
     ${appbarHTML('حسابي')}
@@ -1890,6 +1890,7 @@ function applyFilters(f) {
     if (f.yearMax && !(l.year <= f.yearMax)) return false;
     if (f.city && cityOf(l.hood) !== f.city) return false;
     if (f.hood && l.hood !== f.hood) return false;
+    if (f.region && regionOfCity(cityOf(l.hood)) !== f.region) return false;
     if (f.maxPrice && l.price > f.maxPrice * 1.03) return false;
     if (f.minPrice && l.price < f.minPrice) return false;
     if (f.radius && dist(l) > f.radius) return false;
@@ -1911,7 +1912,7 @@ const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.repla
 
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
 const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
-const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
+const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.region, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
 // a price typed with thousands separators («3,900»): numOf reads the number back (Arabic digits included),
 // typeNum puts the commas in while typing and keeps the caret after the same digit
 const numOf = v => +String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 9) || 0;
@@ -1964,12 +1965,13 @@ function openFilterSheet(base, opts = {}) {
         f.q = fd.get('q').trim();
         f.minPrice = numOf(fd.get('minPrice')) || null; f.maxPrice = numOf(fd.get('maxPrice')) || null;
         f.city = fd.get('city') || null; f.hood = fd.get('hood') || null; if (f.hood && f.city && cityOf(f.hood) !== f.city) f.hood = null;
+        if (f.city || f.hood || f.radius) f.region = null;
         f.yearMin = +fd.get('yearMin') || null; f.yearMax = +fd.get('yearMax') || null;
         const p = filtersFromQuery(f.q); f.kws = f.q ? p.kws : [];
         if (f.q && !f.cat && p.cat && !form.dataset.catTouched) { f.cat = p.cat; f.brand = p.brand; f.model = p.model; $('#fTaxo', sh).innerHTML = taxoFilterHTML(f); }
         return f;
       };
-      const count = () => { if (opts.home && !filterCount(read()) && !f.q) { apply.textContent = 'تم'; return; } const n = applyFilters(read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
+      const count = () => { if (opts.home && !filterCount(read()) && !f.q) { apply.textContent = 'تم'; return; } const n = applyFilters(opts.home ? homeArea({ ...read() }) : read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
       sh.addEventListener('click', e => {
         const c = e.target.closest('[data-fk]');
         if (c) {
@@ -1999,7 +2001,7 @@ function openFilterSheet(base, opts = {}) {
       // بحث يدوي عن المدينة والحي
       const locQ = $('#fLocQ', sh), locRes = $('#fLocRes', sh), locSel = $('#fLocSel', sh);
       const drawSel = () => {
-        locSel.innerHTML = !form.city.value && !form.hood.value ? `<span class="hint">كل المدن والأحياء</span>`
+        locSel.innerHTML = !form.city.value && !form.hood.value ? f.region ? `<button type="button" class="chip sm on" data-loc-x="region">📍 ${esc(f.region)} ✕</button>` : `<span class="hint">كل المدن والأحياء</span>`
           : `${form.city.value ? `<button type="button" class="chip sm on" data-loc-x="city">📍 ${esc(form.city.value)} ✕</button>` : ''}${form.hood.value ? `<button type="button" class="chip sm on" data-loc-x="hood">حي ${esc(form.hood.value)} ✕</button>` : ''}`;
       };
       const drawRes = () => {
@@ -2016,6 +2018,7 @@ function openFilterSheet(base, opts = {}) {
         const c = e.target.closest('[data-loc-city]'), h = e.target.closest('[data-loc-hood]'), x = e.target.closest('[data-loc-x]');
         if (c) { form.city.value = c.dataset.locCity; if (form.hood.value && cityOf(form.hood.value) !== form.city.value) form.hood.value = ''; }
         else if (h) { form.hood.value = h.dataset.locHood; form.city.value = cityOf(h.dataset.locHood); }
+        else if (x?.dataset.locX === 'region') f.region = null;
         else if (x) { form[x.dataset.locX].value = ''; if (x.dataset.locX === 'city') form.hood.value = ''; }
         else return;
         locQ.value = ''; drawRes(); drawSel(); haptic(5); count();
@@ -2034,20 +2037,21 @@ function applyFilterForm(form) {
   if (f.q) addRecent(f.q);
   const o = curOv('results');
   if (o) { o.data.f = f; o.data.saved = false; OVR.results.refresh(o, true); }
-  else push('results', { f });
+  else push('results', { f: homeArea(f) });
 }
 
+const resCls = o => (h2Phone() ? 'c-home' : o.data.view === 'list' ? 'rows' : 'grid');
 OVR.results = {
   render(o) {
-    o.data.view = o.data.view || 'grid';
+    o.data.view = o.data.view || 'grid'; // the phone follows the view picked on the home page (see refresh)
     o.el.innerHTML = `
       <div class="ohead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         <h2>النتائج</h2>
-        <button class="ibtn fbadge" data-action="filters" aria-label="فلترة" id="rFilt">${icon("sliders", "sm")}</button>
+        ${h2Phone() ? `<button class="ibtn save-s" id="rSave" data-action="save-search" data-raw></button>` : ''}<button class="ibtn fbadge" data-action="filters" aria-label="فلترة" id="rFilt">${icon("sliders", "sm")}</button>
       </div>
       <div class="chips" id="rChips"></div>
-      <div class="res-bar">
+      ${h2Phone() ? '<div class="c-home" id="rLoc"></div>' : `<div class="res-bar">
         <span class="cnt num" id="rCount"></span>
         <div style="display:flex;gap:8px;align-items:center">
           <button class="save-s" id="rSave" data-action="save-search">${icon('bell', 'xs')} حفظ البحث</button>
@@ -2057,19 +2061,20 @@ OVR.results = {
             <button data-action="r-view" data-v="map" aria-label="خريطة">${icon('map', 'xs')}</button>
           </div>
         </div>
-      </div>
+      </div>`}
       <div class="scroll"><div id="rList" style="padding-bottom:30px"></div></div>`;
     this.refresh(o, true);
   },
   refresh(o, animate = false) {
     const f = o.data.f;
+    if (h2Phone()) o.data.view = h2View();
     const res = applyFilters(f);
     const chips = [];
     if (f.cat) chips.push(['cat', `${icon(CAT_ICON[f.cat])} ${catById(f.cat).name}`]);
     chips.push(...taxoChips(f));
     f.kws.forEach((k, i) => chips.push(['kw:' + i, esc(kwLabel(k))]));
     if (f.maxPrice) chips.push(['max', `<span class="num">≤ ${fmt(f.maxPrice)}</span>`]);
-    if (f.hood) chips.push(['hood', `حي ${f.hood}`]);
+    if (f.hood && !h2Phone()) chips.push(['hood', `حي ${f.hood}`]); // the phone names it on the «المنطقة» button
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
     if (f.cond) chips.push(['cond', esc(f.cond)]);
     if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 قابل للسوم' : '🔒 سعر نهائي']);
@@ -2080,20 +2085,22 @@ OVR.results = {
       chips.map(([k, t]) => `<button class="chip sm on" data-action="r-rm" data-k="${k}">${t}<span class="x">✕</span></button>`).join('') +
       // quick filters: one «القريب» (same 30 km as the home page) and a city picker, then the order.
       // Selected = solid lime with ✓ (same «on» look as the chips above); «القريب» and the city also get ✕ to clear.
-      qChip(!!f.radius, 'data-action="r-near"', 'target', 'القريب', 'r-near') +
-      qChip(!!f.city, 'data-action="r-city"', 'pin', f.city ? esc(cityLbl(f.city)) : 'المدينة', 'r-city-clear') +
+      // The phone has both beside the view buttons, as on the home page.
+      (h2Phone() ? '' : qChip(!!f.radius, 'data-action="r-near"', 'target', 'القريب', 'r-near') +
+      qChip(!!f.city, 'data-action="r-city"', 'pin', f.city ? esc(cityLbl(f.city)) : 'المدينة', 'r-city-clear')) +
       // the default order is already the newest, so «الأحدث» is on by default; «ترتيب» names only the other orders
       qChip(['auto', 'new', 'fresh'].includes(f.sort), 'data-action="r-qsort" data-v="auto"', '', 'الأحدث') +
       qChip(f.sort === 'cheap', 'data-action="r-qsort" data-v="cheap"', '', 'الأقل سعراً') +
       `<button class="chip sm" data-action="r-sort">${icon('sliders')} ${['auto', 'new', 'fresh', 'cheap'].includes(f.sort) ? 'ترتيب' : SORTS[f.sort]?.[0] || 'ترتيب'}</button>`;
-    $('#rCount', o.el).innerHTML = `${res.length} <span>نتيجة</span>`;
+    if (h2Phone()) $('#rLoc', o.el).innerHTML = `<div class="h2-locrow">${h2PillsHTML(resLoc(f), 'r-near')}${h2ViewsHTML(o.data.view, 'r-view', 'r-view')}</div>`;
+    else $('#rCount', o.el).innerHTML = `${res.length} <span>نتيجة</span>`;
     { const n = filterCount(f), fb = $('#rFilt', o.el); if (fb) fb.dataset.n = n || ''; }
     $$('.views button', o.el).forEach(b => b.classList.toggle('on', b.dataset.v === o.data.view));
     $('#rSave', o.el).classList.toggle('on', !!o.data.saved);
-    $('#rSave', o.el).innerHTML = `${icon('bell', 'xs')} ${o.data.saved ? 'محفوظ' : 'حفظ البحث'}`;
+    $('#rSave', o.el).innerHTML = h2Phone() ? `${icon(o.data.saved ? 'check' : 'bell', 'xs')}<b>${o.data.saved ? calmT('بننبّهك', 'Alert on') : calmT('نبّهني', 'Alert me')}</b>` : `${icon('bell', 'xs')} ${o.data.saved ? 'محفوظ' : 'حفظ البحث'}`;
     const list = $('#rList', o.el);
-    list.className = (animate ? 'stagger ' : '') + (o.data.view === 'list' ? 'rows' : 'grid');
-    list.innerHTML = res.map((l, i) => o.data.view === 'list' ? rowHTML(l, i) : cardHTML(l, i)).join('')
+    list.className = (animate ? 'stagger ' : '') + resCls(o);
+    list.innerHTML = (res.length ? adsHTML(res, { view: o.data.view, km: !!f.radius }) : '')
       || `<div class="empty" style="grid-column:1/-1"><div class="e">🔍</div>ما لقينا نتائج.<br><button class="link" data-action="save-search">احفظ البحث وفعّل التنبيه 🎯</button></div>`;
   },
 };
@@ -2425,7 +2432,7 @@ const ACTIONS = {
   notif: d => { closeSheet(true); if (d.id) push('details', { id: +d.id }); },
   voice: d => openVoice(d.mode),
   'open-search': () => push('search'),
-  results: d => { addRecent(d.q); push('results', { f: filtersFromQuery(d.q) }); },
+  results: d => { const f = filtersFromQuery(d.q); addRecent(d.q); push('results', { f: ui.tab === 'assistant' ? f : homeArea(f) }); },
   'clear-recent': () => { S.recent = []; save(); const o = curOv('search'); o && OVR.search.body(o, ''); },
   nearby: d => {
     const focus = d.focus ? +d.focus : null;
@@ -2448,8 +2455,14 @@ const ACTIONS = {
   pin: d => { const o = curOv('map'); if (o) OVR.map.select(o, +d.id, true); },
   'r-view': d => {
     const o = curOv('results'); if (!o) return;
+    if (d.v === 'map' && h2Phone() && !o.data.f.radius) {
+      const f = o.data.f, L = resLoc(f); // same hand-off as the home page: the map opens on the picked area
+      if (L.city || L.region) return push('map', { f: { ...f, city: null, hood: null, region: null }, area: { city: L.city, hood: L.hood, region: L.city ? null : L.region, label: h2LocLabel(L)[0] }, radius: RMAX });
+    }
     if (d.v === 'map') return push('map', { f: o.data.f, radius: o.data.f.radius || 10 });
-    o.data.view = d.v; OVR.results.refresh(o, true); haptic(5);
+    o.data.view = d.v;
+    if (h2Phone()) { S.settings.homeView = d.v; save(); if (ui.tab === 'home') refreshHomeList(); } // one choice for home and results
+    OVR.results.refresh(o, true); haptic(5);
   },
   'r-rm': d => {
     const o = curOv('results'), f = o.data.f;
@@ -2461,7 +2474,7 @@ const ACTIONS = {
   // «القريب» and «المدينة» exclude each other (like the filter sheet): near = around you, closest first
   'r-near': () => {
     const o = curOv('results'), f = o.data.f;
-    if (f.radius) { f.radius = 0; if (f.sort === 'near') f.sort = 'auto'; } else { f.radius = NEAR_KM; f.city = f.hood = null; if (f.sort === 'auto') f.sort = 'near'; }
+    if (f.radius) { f.radius = 0; if (f.sort === 'near') f.sort = 'auto'; } else { f.radius = NEAR_KM; f.city = f.hood = f.region = null; if (f.sort === 'auto') f.sort = 'near'; }
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
   // «المدينة» opens the full, fixed list of supported cities («كل المدن» first, yours next) with a search box;
@@ -2493,7 +2506,7 @@ const ACTIONS = {
     if (f.city) { f.radius = 0; f.hood = null; if (f.sort === 'near') f.sort = 'auto'; }
     o.data.saved = false; closeSheet(); haptic(5); OVR.results.refresh(o, true);
   },
-  'r-city-clear': () => { const o = curOv('results'); if (!o) return; o.data.f.city = null; o.data.saved = false; OVR.results.refresh(o, true); haptic(5); },
+  'r-city-clear': () => { const o = curOv('results'); if (!o) return; o.data.f.city = null; if (h2Phone()) o.data.f.hood = o.data.f.region = null; o.data.saved = false; OVR.results.refresh(o, true); haptic(5); },
   // «الأحدث» / «الأقل سعراً» pick the order; tapping «الأقل سعراً» again goes back to the newest
   'r-qsort': d => {
     const o = curOv('results'), f = o.data.f;
@@ -2606,7 +2619,7 @@ document.addEventListener('submit', e => {
   const fd = new FormData(f);
   if (EXTRA_FORMS[f.dataset.form]) return EXTRA_FORMS[f.dataset.form](f);
   switch (f.dataset.form) {
-    case 'search': { const q = fd.get('q').trim(); if (q) { addRecent(q); push('results', { f: filtersFromQuery(q) }); } break; }
+    case 'search': { const q = fd.get('q').trim(); if (q) { addRecent(q); push('results', { f: homeArea(filtersFromQuery(q)) }); } break; }
     case 'assistant': { const inp = f.querySelector('input'); if (ui.asAtt) assistantPhotoSend(ui.asAtt, inp.value); else assistantSend(inp.value); inp.value = ''; break; }
     case 'quick': runExtraction(fd.get('t')); break;
     case 'chat': { if (rec.mr) { stopRec(true); break; } const o = curOv('chat'); const inp = f.querySelector('input'); OVR.chat.send(o, inp.value); inp.value = ''; f.querySelector('.send').classList.remove('ready'); f.classList.remove('typing'); break; }

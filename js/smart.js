@@ -196,9 +196,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!list || !$('.empty', list)) return;
     const f = o.data.f;
     // a chosen city with nothing matching: say so, and one tap shows every city
-    if (f.city) {
-      list.className = o.data.view === 'list' ? 'rows' : 'grid';
-      list.innerHTML = `<div style="grid-column:1/-1"><div class="sm-ask"><b>لا توجد إعلانات مطابقة في ${esc(typeof cityLbl === 'function' ? cityLbl(f.city) : f.city)} حالياً</b><span>جرّب كل المدن، أو فعّل التنبيه وأبلغك أول ما ينزل.</span>
+    const at = h2Phone() ? (f.hood ? h2LocLabel(resLoc(f))[0] : f.city ? cityLbl(f.city) : f.region) : f.city && cityLbl(f.city);
+    if (at) {
+      list.className = resCls(o);
+      list.innerHTML = `<div class="c-pad" style="grid-column:1/-1"><div class="sm-ask"><b>لا توجد إعلانات مطابقة في ${esc(at)} حالياً</b><span>جرّب كل المدن، أو فعّل التنبيه وأبلغك أول ما ينزل.</span>
         <div class="sm-ask-b"><button class="btn lime sm" data-action="r-city-clear">${icon('pin', 'sm')} عرض النتائج في كل المدن</button>
         <button class="btn sm" data-action="save-search">${icon('bell', 'sm')} نبّهني</button></div></div></div>`;
       return;
@@ -207,9 +208,9 @@ window.addEventListener('DOMContentLoaded', () => {
     const ask = `<div class="sm-ask"><b>ما لقيت «${esc(name)}» حالياً</b><span>اطلبه في «مطلوب» والبائعين يجونك، أو فعّل التنبيه وأبلغك أول ما ينزل.</span>
       <div class="sm-ask-b"><button class="btn lime sm" data-action="sm-want" data-q="${esc(f.q || name)}">${icon('wanted', 'sm')} اطلبه في مطلوب</button>
       <button class="btn sm" data-action="save-search">${icon('bell', 'sm')} نبّهني</button></div></div>`;
-    list.className = o.data.view === 'list' ? 'rows' : 'grid';
-    list.innerHTML = `<div style="grid-column:1/-1">${ask}</div>` + (near.res.length
-      ? `<div class="sm-near-h" style="grid-column:1/-1">أقرب الخيارات لطلبك 👇</div>` + near.res.slice(0, 12).map((l, i) => o.data.view === 'list' ? rowHTML(l, i) : cardHTML(l, i)).join('')
+    list.className = resCls(o);
+    list.innerHTML = `<div class="c-pad" style="grid-column:1/-1">${ask}</div>` + (near.res.length
+      ? `<div class="sm-near-h c-pad" style="grid-column:1/-1">أقرب الخيارات لطلبك 👇</div>` + adsHTML(near.res.slice(0, 12), { view: o.data.view, km: !!f.radius })
       : '');
   };
   ACTIONS['sm-want'] = d => smartGoWantNew(d.q || '');

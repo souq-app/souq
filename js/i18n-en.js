@@ -474,7 +474,7 @@ Object.entries({
   'كيف أنشر إعلان؟': 'How do I post a listing?',
   'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».': 'In “Post”, tap the mic and say what you\'re selling, or type one sentence — the assistant fills in the listing. Review the fields and tap “Publish”.',
   'وش يعني «لسّا موجود؟ أكّد»؟': 'What does “Still available? Confirm” mean?',
-  'يطلع على إعلانك علامة ✓ «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «موجود للحين».': 'Your listing gets a ✓ “Still available” mark so buyers know it\'s still there. It expires at the end of the day, so confirm it daily — confirmed listings show before others in the “Best match” sort and appear for buyers filtering by “Still available”.',
+  'يطلع على إعلانك علامة «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «موجود للحين».': 'Your listing gets a “Still available” mark so buyers know it\'s still there. It expires at the end of the day, so confirm it daily — confirmed listings show before others in the “Best match” sort and appear for buyers filtering by “Still available”.',
   'وش هو «نبّهني إذا نزل»؟': 'What is Radar?',
   'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.': 'Save a request (e.g. iPhone 15 under 3,500) and we\'ll alert you as soon as a matching listing appears.',
   'كيف أخفي رقمي؟': 'How do I hide my number?',
