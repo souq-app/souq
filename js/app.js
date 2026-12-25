@@ -118,6 +118,36 @@ const ICONS = {
   eyeOff: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.5 9.5 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
 };
 Object.assign(ICONS, ICONS_EXTRA);
+// The Souq logo, drawn in one place only: souqMark() is the S alone, souqLogo() is the S with SOUQ beside it. Its colour is the text colour.
+const SOUQ_MARK = '<path fill="currentColor" fill-rule="evenodd" d="M-49.267 -153.712L100.145 -153.715A26 26 0 0 1 118.127 -108.937L49.820 -43.528A15 15 0 0 0 58.567 -17.780A86 86 0 0 1 49.267 153.712L-100.145 153.715A26 26 0 0 1 -118.127 108.937L-49.820 43.528A15 15 0 0 0 -58.567 17.780A86 86 0 0 1 -49.267 -153.712ZM-21.331 -69.697A130.08 130.08 0 0 0 59.747 41.752A28 28 0 1 1 21.331 69.697A130.08 130.08 0 0 0 -59.747 -41.752A28 28 0 1 1 -21.331 -69.697Z"/>';
+const SOUQ_WORD = '<path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M79 17C71 6 57 0 41 0C18 0 3 11 3 27C3 44 20 48 42 51C65 54 82 59 82 75C82 91 65 100 42 100C22 100 7 93 0 81M175 0A50 50 0 1 0 175 100A50 50 0 1 0 175 0M267 0V57A43 43 0 0 0 353 57V0M445 0A50 50 0 1 0 445 100A50 50 0 1 0 445 0M457 64L497 104"/>';
+const souqMark = () => `<svg class="souq-mark" viewBox="-190 -190 380 380" role="img" aria-label="سوق">${SOUQ_MARK}</svg>`;
+const souqLogo = () => `<svg class="souq-logo" viewBox="0 0 128 35" role="img" aria-label="سوق SOUQ"><g transform="translate(15 17.5) scale(.1)">${SOUQ_MARK}</g><g transform="translate(40 8.9) scale(.172)">${SOUQ_WORD}</g></svg>`;
+// The pulse in the header logo: every few seconds two beats cross between the two dots inside the S. Rests while the app is hidden, and is off for people who asked for less motion.
+(() => {
+  const BODY = SOUQ_MARK.match(/ d="([^Z]+Z)/)[1], FULL = SOUQ_MARK.match(/ d="([^"]+)"/)[1], REST = 4000, BEAT = 1100, SETTLE = 500, AX = 83.738, DOT = 28, COS = Math.cos(.94184), SIN = Math.sin(.94184);
+  const ease = x => x < .5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2, ball = (x, c, r) => Math.sqrt(Math.max(0, r * r - (x - c) ** 2));
+  // the cut-out (two dots, their line and the beats) is one outline: its half-width at every point along the axis
+  const cut = (beat, dot) => {
+    const end = AX + dot, up = [], down = [], p = beat < 1 ? AX * Math.cos(Math.PI * (beat * .65 + ease(beat) * .35)) : AX;
+    for (let i = 0; i <= 120; i++) {
+      const x = -end * Math.cos(Math.PI * i / 120), w = Math.max(Math.abs(x) < 68.906 ? 134.083 - Math.sqrt(130.083 ** 2 - x * x) : 0, ball(Math.abs(x), AX, dot), ball(Math.abs(x), Math.abs(p), 24));
+      up.push((x * COS - w * SIN).toFixed(1) + ' ' + (x * SIN + w * COS).toFixed(1)); down.unshift((x * COS + w * SIN).toFixed(1) + ' ' + (x * SIN - w * COS).toFixed(1));
+    }
+    return BODY + 'M' + up.concat(down).join('L') + 'Z';
+  };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), paint = d => document.querySelectorAll('.appbar .souq-logo path[fill], .dk-logo .souq-logo path[fill]').forEach(p => { if (p.getAttribute('fill') !== 'none') p.setAttribute('d', d); });
+  const beat = () => {
+    if (document.hidden || calm.matches || document.documentElement.classList.contains('opening')) return setTimeout(beat, REST);
+    const t0 = performance.now(), step = now => {
+      const t = Math.max(0, now - t0), late = (t - BEAT + 120) / 1000;
+      if (t >= BEAT + SETTLE) { paint(FULL); return setTimeout(beat, REST); }
+      paint(cut(t / BEAT, DOT * (1 + (late > 0 ? .3 * Math.exp(-7 * late) * Math.sin(16 * late) : 0)))); requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  setTimeout(beat, REST);
+})();
 const icon = (n, cls = '') => { if (IS_EN && (n === 'back' || n === 'chevL')) n = n === 'back' ? 'chevL' : 'back'; return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`; };
 const CAT_ICON = { phones: 'mobile', cars: 'car', furniture: 'sofa', watches: 'watch', ...CAT_ICON_EXTRA };
 
@@ -699,7 +729,7 @@ function appbarHTML(title, dock = '') {
   return `<header class="appbar">
     <div class="acts"><button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button></div>
     <span class="mini-title">${title}</span>
-    <span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span>${dock}
+    <span class="logo" data-raw>${souqLogo()}</span>${dock}
   </header>`;
 }
 

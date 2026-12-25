@@ -175,7 +175,7 @@ function h2DockHTML() {
 function h2TopHTML() {
   const unread = S.notifications.filter(n => !n.read).length;
   return `<header class="appbar h2-top">
-    <span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span>
+    <span class="logo" data-raw>${souqLogo()}</span>
     <span class="mini-title">الرئيسية</span>
     <div class="acts">
       ${h2Phone() ? '' : `<button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button>`}
@@ -433,7 +433,7 @@ function renderWantedV2() {
   const unread = S.notifications.filter(n => !n.read).length;
   baseEl().innerHTML = `
     <header class="appbar h2-top">
-      <span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span>
+      <span class="logo" data-raw>${souqLogo()}</span>
       <span class="mini-title">مطلوب</span>
       <div class="acts">
         <button class="ibtn" data-action="notifs" aria-label="الإشعارات">${icon('bell', 'sm')}${unread ? '<i class="dot"></i>' : ''}</button>

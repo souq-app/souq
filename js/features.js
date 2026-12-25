@@ -1355,7 +1355,7 @@ Object.assign(EXTRA_ACTIONS, {
 const isLoggedOut = () => !!S.account?.loggedOut;
 function loginPromptHTML(title, sub) {
   return `<div class="login-card">
-    <div class="lg-logo">Souq</div>
+    <div class="lg-logo" data-raw>${souqLogo()}</div>
     <h2>${title}</h2>
     <p>${sub}</p>
     <button class="btn lime block" data-action="login" data-k="phone">${icon('phone', 'sm')} الدخول برقم الجوال</button>
@@ -1597,7 +1597,7 @@ function obHTML() {
   const s = ob.step, dots = n => `<div class="ob-dots">${[0, 1, 2].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
   if (s < 3) {
     const [e, t, p] = OB_SLIDES[s];
-    return `<div class="ob-top"><span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span><button class="link" data-action="ob-go" data-s="3">تخطي</button></div>
+    return `<div class="ob-top"><span class="logo" data-raw>${souqLogo()}</span><button class="link" data-action="ob-go" data-s="3">تخطي</button></div>
       <div class="ob-mid"><div class="ob-art">${e}</div><h1>${t}</h1><p>${p}</p></div>
       <div class="ob-bot">${dots(s)}<button class="btn lime block big" data-action="ob-go" data-s="${s + 1}">${s < 2 ? 'التالي' : 'يلا نبدأ'}</button></div>`;
   }

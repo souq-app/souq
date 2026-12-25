@@ -26,7 +26,7 @@
     const hasWanted = !!document.querySelector('.tabbar .tab[data-tab="wanted"]');
     const items = NAV.filter(([t]) => t !== 'wanted' || hasWanted);
     return `<div class="dk-in">
-      <button class="dk-logo" data-action="tab" data-tab="home" aria-label="سوق"><b>سوق</b><small>SOUQ</small></button>
+      <button class="dk-logo" data-action="tab" data-tab="home" aria-label="سوق">${souqLogo()}</button>
       <nav class="dk-nav">${items.map(([t, n, ic]) => `<button class="dk-link" data-action="${t === 'assistant' ? 'open-assistant' : 'tab'}" data-tab="${t}">${icon(ic, 'sm')}<span>${n}</span>${t === 'messages' ? '<i class="dk-dot" hidden></i>' : ''}</button>`).join('')}</nav>
       <form class="dk-search" data-form="dk-search" role="search">
         ${icon('search', 'sm')}<input name="q" placeholder="ابحث في سوق… مثلاً «كامري 2018 تحت 60 ألف»" autocomplete="off" enterkeyhint="search">

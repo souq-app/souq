@@ -37,10 +37,8 @@ html.desk #dkBar {
   border-bottom: 1px solid var(--line);
 }
 .dk-in { height: 100%; max-width: calc(var(--dk-w) + 56px); margin: 0 auto; padding: 0 28px; display: flex; align-items: center; gap: 18px; }
-.dk-logo { display: flex; flex-direction: column; align-items: center; line-height: 1; color: var(--text); flex: none; }
-.dk-logo b { font-family: 'Lalezar', var(--font); font-size: 30px; font-weight: 400; color: var(--lime-ink, var(--text)); }
-html[data-theme="dark"] .dk-logo b { color: var(--lime); }
-.dk-logo small { font-family: 'Inter', sans-serif; font-size: 9px; font-weight: 800; letter-spacing: 2.4px; opacity: .7; }
+.dk-logo { display: flex; align-items: center; color: #d4f53c; flex: none; }
+.dk-logo .souq-logo { height: 30px; }
 .dk-nav { display: flex; gap: 4px; flex: none; }
 .dk-link { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border-radius: 12px; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
 .dk-link:hover { background: var(--card2, var(--card)); color: var(--text); }

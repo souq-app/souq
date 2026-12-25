@@ -11,7 +11,9 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.85 'IBM Plex Sans Arabic', sans-serif; }
   header { max-width: 760px; margin: 0 auto; padding: 22px 20px 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .logo { font-family: 'Lalezar', sans-serif; font-size: 34px; color: var(--lime); text-decoration: none; line-height: 1; }
+  .logo { color: #d4f53c; }
+  .logo svg { display: block; height: 38px; overflow: visible; filter: drop-shadow(0 .8px 1.1px rgba(92, 112, 0, .75)) drop-shadow(0 3px 4px rgba(92, 112, 0, .34)); }
+  @media (prefers-color-scheme: dark) { .logo svg { filter: none; } }
   nav { max-width: 760px; margin: 0 auto; padding: 8px 20px; display: flex; gap: 8px; flex-wrap: wrap; }
   nav a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); text-decoration: none; font-size: 14px; }
   nav a.on { background: var(--lime); color: #0b0d02; border-color: transparent; font-weight: 700; }
@@ -26,7 +28,7 @@
 </style>
 </head>
 <body>
-<header><a class="logo" href="./">سوق</a><a href="./" style="color:var(--lime);font-size:14px">افتح التطبيق ←</a></header>
+<header><a class="logo" href="./"><svg viewBox="0 0 128 35" role="img" aria-label="سوق SOUQ"><g transform="translate(15 17.5) scale(.1)"><path fill="currentColor" fill-rule="evenodd" d="M-49.267 -153.712L100.145 -153.715A26 26 0 0 1 118.127 -108.937L49.820 -43.528A15 15 0 0 0 58.567 -17.780A86 86 0 0 1 49.267 153.712L-100.145 153.715A26 26 0 0 1 -118.127 108.937L-49.820 43.528A15 15 0 0 0 -58.567 17.780A86 86 0 0 1 -49.267 -153.712ZM-21.331 -69.697A130.08 130.08 0 0 0 59.747 41.752A28 28 0 1 1 21.331 69.697A130.08 130.08 0 0 0 -59.747 -41.752A28 28 0 1 1 -21.331 -69.697Z"/></g><g transform="translate(40 8.9) scale(.172)"><path fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M79 17C71 6 57 0 41 0C18 0 3 11 3 27C3 44 20 48 42 51C65 54 82 59 82 75C82 91 65 100 42 100C22 100 7 93 0 81M175 0A50 50 0 1 0 175 100A50 50 0 1 0 175 0M267 0V57A43 43 0 0 0 353 57V0M445 0A50 50 0 1 0 445 100A50 50 0 1 0 445 0M457 64L497 104"/></g></svg></a><a href="./" style="color:var(--lime);font-size:14px">افتح التطبيق ←</a></header>
 <nav id="nav"></nav>
 <main id="doc"></main>
 <footer>سوق — منصة إعلانات مبوّبة · <a href="./">souq-app.github.io/souq</a></footer>

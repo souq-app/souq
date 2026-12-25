@@ -2880,7 +2880,7 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
     let el = $('#onboard');
     if (!el) { el = document.createElement('div'); el.id = 'onboard'; $('#app').appendChild(el); }
     const cur = ob.lang || S.settings.lang || 'ar';
-    el.innerHTML = `<div class="ob-top"><span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span></div>
+    el.innerHTML = `<div class="ob-top"><span class="logo" data-raw>${souqLogo()}</span></div>
       <div class="ob-mid left"><h1 data-raw>اختر لغتك</h1><p data-raw dir="ltr" class="ob-lang-en">Choose your language</p>
         <div class="add-pick ob-langs">${LANGS.filter(x => x[3]).map(([k, name]) => `<button class="opt radio ${cur === k ? 'on' : ''}" data-action="ob-lang-pick" data-v="${k}" aria-pressed="${cur === k}" data-raw><span class="e ob-lang-k">${k === 'ar' ? 'ع' : 'EN'}</span><span><b>${name}</b><span>${k === 'ar' ? 'الواجهة بالعربي' : 'Interface in English'}</span></span><span class="dot-r"></span></button>`).join('')}</div>
       </div>
@@ -4860,7 +4860,7 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
   ];
   // the sections of the app, floating around the logo: [icon, size, x, y, delay, speed]
   const BUBBLES = [['car', 54, 9, 16, .15, 2.6], ['mobile', 46, 70, 4, .25, 3.1], ['sofa', 58, 80, 42, .35, 2.8], ['watch', 44, 4, 56, .3, 3.3], ['gamepad', 48, 20, 80, .42, 2.5], ['laptop', 46, 70, 80, .5, 3]];
-  const stage = () => `<div class="ob-stage" aria-hidden="true">${BUBBLES.map(([ic, s, x, y, d, t]) => `<span class="bb" style="--s:${s}px;--x:${x}%;--y:${y}%;--d:${d}s;--t:${t}s"><i>${icon(ic)}</i></span>`).join('')}<span class="logo" data-raw><b>سوق</b><small>SOUQ</small></span></div>`;
+  const stage = () => `<div class="ob-stage" aria-hidden="true">${BUBBLES.map(([ic, s, x, y, d, t]) => `<span class="bb" style="--s:${s}px;--x:${x}%;--y:${y}%;--d:${d}s;--t:${t}s"><i>${icon(ic)}</i></span>`).join('')}<span class="logo" data-raw>${souqMark()}</span></div>`;
   obRender = function () {
     const r = _obC.apply(this, arguments), el = $('#onboard');
     if (!el || !calmOn()) return r;

@@ -332,7 +332,7 @@ function authMount(root) {
 }
 function openAuthSheet(title = 'سجّل دخولك', sub = 'بدون كلمة مرور — نتحقق إن الإيميل أو الحساب لك.') {
   if (!CLOUD.on()) return toast('ما قدرنا نوصل للسيرفر — تأكد من الإنترنت');
-  openSheet(`<div class="auth-sh"><div class="lg-logo">Souq</div><h3>${title}</h3><p class="sub">${sub}</p><div id="authSlot">${authBoxHTML('sheet')}</div>
+  openSheet(`<div class="auth-sh"><div class="lg-logo" data-raw>${souqLogo()}</div><h3>${title}</h3><p class="sub">${sub}</p><div id="authSlot">${authBoxHTML('sheet')}</div>
     <p class="au-legal">بدخولك توافق على <button type="button" class="link" data-action="legal" data-v="terms">شروط الاستخدام</button> و<button type="button" class="link" data-action="legal" data-v="privacy">سياسة الخصوصية</button></p></div>`,
     { onMount: sh => authMount(sh) });
 }
@@ -462,7 +462,7 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   // نافذة «سجّل دخولك» في أي مكان
-  loginPromptHTML = (title, sub) => `<div class="login-card"><div class="lg-logo">Souq</div><h2>${title}</h2><p>${sub}</p>
+  loginPromptHTML = (title, sub) => `<div class="login-card"><div class="lg-logo" data-raw>${souqLogo()}</div><h2>${title}</h2><p>${sub}</p>
     <div id="authSlot">${authBoxHTML('sheet')}</div></div>`;
   const _rl = requireLogin;
   requireLogin = function (why) { const r = _rl(why); if (r) setTimeout(() => authMount($('.sheet') || document), 50); return r; };
