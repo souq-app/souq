@@ -73,6 +73,7 @@ const LEGAL = {
   <li><b>ملفك:</b> الاسم اللي تختاره، وصورتك إذا أضفتها.</li>
   <li><b>المحتوى:</b> إعلاناتك وصورها، تعليقاتك، رسائلك، طلباتك، وتقييماتك.</li>
   <li><b>الموقع:</b> الحي اللي تختاره. وإذا سمحت بتحديد الموقع، نستخدمه لحظياً عشان نعرض القريب منك ونقترح حيّك، وما نعرض مكانك الدقيق لأحد.</li>
+  <li><b>بيانات اختيارية:</b> تاريخ ميلادك إذا أضفته، وما يشوفه غيرك. والإعلانات اللي تحفظها في المفضلة، ويظهر للناس عددها بس بدون اسمك.</li>
   <li><b>الإعدادات:</b> مثل حجم الخط والمظهر واللغة.</li>
 </ul>
 <h4>2. ليش نستخدمها</h4>
@@ -193,6 +194,7 @@ const LEGAL_EN = {
   <li><b>Your profile:</b> the name you choose, and your photo if you add one.</li>
   <li><b>Content:</b> your listings and their photos, your comments, messages, requests and reviews.</li>
   <li><b>Location:</b> the district you choose. If you allow location access, we use it only at that moment to show what is near you and suggest your district, and we don’t show your exact location to anyone.</li>
+  <li><b>Optional data:</b> your birthday if you add it, which only you can see. And the listings you save to your favorites: people see only how many times a listing was saved, never your name.</li>
   <li><b>Settings:</b> such as text size, appearance and language.</li>
 </ul>
 <h4>2. Why we use it</h4>
