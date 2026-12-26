@@ -4684,7 +4684,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     S.convos.forEach(c => (c.messages || []).forEach(m => { if (m.from === 'me' && m.req && String(m.req.id) === String(r.id) && !m.req.withdrawn && (!best || m.t > best.m.t)) best = { c, m }; }));
     return best;
   };
-  const repaintReq = () => stack.filter(o => o.type === 'wanted').forEach(o => OVR.wanted.render(o));
+  const repaintMap = () => stack.filter(o => o.type === 'wmap').forEach(o => OVR_WMAP.update(o)); // the cards under the requests map
+  const repaintReq = () => { stack.filter(o => o.type === 'wanted').forEach(o => OVR.wanted.render(o)); repaintMap(); };
   const W = OVR.wanted;
   if (W?.render) {
     const _wr = W.render;
@@ -4730,7 +4731,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   });
   const _ro = EXTRA_FORMS['req-offer'];
   EXTRA_FORMS['req-offer'] = f => {
-    if (!f.dataset.edit) return _ro(f);
+    if (!f.dataset.edit) { const x = _ro(f); repaintMap(); return x; }
     const r = reqById(f.dataset.id); if (!r) return;
     let mo = null; S.convos.some(c => { const m = (c.messages || []).find(x => x.id === f.dataset.edit); if (m) mo = { c, m }; return !!m; }); if (!mo) return _ro(f);
     const price = +f.price.value || 0, note = f.note.value.trim(), lid = +(f.lid?.value || 0) || null;

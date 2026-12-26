@@ -69,7 +69,7 @@ function wantedCardHTML(r) {
       <span class="w-tt"><b class="w-item">${esc(r.item)}</b><span class="w-max num">${reqBudget(r)}</span></span></div>
     <span class="w-by">${icon('pin', 'xs')} ${esc(r.hoodName)} · <span class="num">${kmOf(reqDist(r))}</span> كم · ${when}</span>
     ${m && !sent ? '<span class="w-match">🎯 يطابق إعلانك</span>' : ''}
-    ${reqMine(r) ? `<span class="btn sm">طلبك · ${r.responses.length} عروض</span>` : `<button class="btn ${sent ? '' : 'lime'} sm" data-action="req-offer" data-id="${r.id}">${sent ? '✓ أرسلت عرض' : r.type === 'service' ? 'أقدر أخدمه' : 'عندي واحد'}</button>`}
+    ${reqMine(r) ? `<span class="btn sm">طلبك · ${r.responses.length} عروض</span>` : `<button class="btn ${sent ? '' : 'lime'} sm" data-action="${sent ? 'req-my-offer' : 'req-offer'}" data-id="${r.id}">${sent ? '✓ أرسلت عرض' : 'قدّم عرضك'}</button>`}
   </div>`;
 }
 function wantedHTML() {
@@ -151,7 +151,7 @@ const OVR_WANTED = {
         : `<button class="ibtn big" data-action="req-chat" data-id="${r.id}" aria-label="محادثة">${icon('chat', 'sm')}</button>
            ${r.call ? `<a class="ibtn big" href="tel:${reqPhone(r)}" aria-label="اتصال">${icon('phone', 'sm')}</a>` : ''}
            ${r.wa ? `<a class="ibtn big wa" href="https://wa.me/${NO_WA}?text=${encodeURIComponent('السلام عليكم، شفت طلبك «' + r.item + '» في سوق')}" target="_blank" rel="noopener" aria-label="واتساب">${icon('wa', 'sm')}</a>` : ''}
-           <button class="btn lime grow" data-action="req-offer" data-id="${r.id}">${sent ? '✓ أرسلت عرض — أرسل ثاني' : r.type === 'service' ? '🛠️ قدّم عرضك' : '🛍️ عندي — قدّم عرض'}</button>`}</div>`;
+           <button class="btn lime grow" data-action="req-offer" data-id="${r.id}">${sent ? '✓ أرسلت عرض — أرسل ثاني' : 'قدّم عرضك'}</button>`}</div>`;
     $('.scroll', o.el).scrollTop = y;
     this.mapInit(o, r);
   },
