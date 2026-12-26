@@ -5471,9 +5471,16 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (ws.length) Object.keys(HOODS).filter(h => HOODS[h].city !== city && hoodHit(h, ws)).slice(0, 12).forEach(h => { k++; const c = HOODS[h].city, full = name(h.replace(` - ${c}`, '')) , p = / \((.+)\)$/.exec(name(h)); hs.insertAdjacentHTML('beforeend', `<button class="chip far" data-action="ob-hood" data-v="${esc(h)}" data-raw><span>${esc(p ? name(h).slice(0, p.index) : full)}</span><small>${esc(p ? p[1] : name(c))}</small></button>`); });
       none(hs, !k, calmT('ما لقينا حي بهالاسم', 'No district with this name')); hs.scrollTop = 0; d2();
     });
+    // another city is open but its district is not picked yet: «التالي» waits for it, so the old city's district is never kept by mistake
+    const next = $('#onboard .ob-bot .btn.lime');
+    if (next && cityOf(S.hood) !== city && hoodsOf(city).length) { next.dataset.action = 'ob-need'; next.classList.add('wait'); next.dataset.raw = ''; next.textContent = calmT(`اختر حيّك في ${city}`, `Pick your district in ${name(city)}`); }
     // the keyboard covers half the screen: the box being searched moves to the top
     [[c1, b1], [c2, b2]].forEach(([i, b]) => i.addEventListener('focus', () => setTimeout(() => b.isConnected && b.scrollIntoView({ block: 'start', behavior: 'smooth' }), 260)));
     return x;
+  };
+  ACTIONS['ob-need'] = () => {
+    const b = $('#onboard .ob-b2'); if (!b) return; haptic(8);
+    b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); b.classList.remove('ask'); void b.offsetWidth; b.classList.add('ask'); // the districts box lights up: this is what is missing
   };
   if ($('#onboard') && ob.step === 4) obRender();
 

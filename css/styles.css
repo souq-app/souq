@@ -4700,6 +4700,10 @@ html:not(.desk) #onboard .ob-box .ob-search > svg { width: 18px; height: 18px; i
 html:not(.desk) .ob-box .chip[hidden] { display: none; }
 html:not(.desk) .ob-box .ob-hoods .chip.far { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; gap: 10px; padding: 4px 16px; text-align: start; }
 html:not(.desk) .ob-box .chip.far small { font-size: 12.5px; flex: none; color: var(--muted); }
+html:not(.desk) #onboard .ob-bot .btn.lime.wait { background: var(--card); border: 1.5px solid var(--text2); color: var(--text); box-shadow: none; }
+html:not(.desk) .ob-b2 { scroll-margin-bottom: 108px; } /* never under the button at the bottom */
+html:not(.desk) #onboard .ob-mid.left > .ob-b2.ask { animation: obAsk 1.2s ease both; }
+@keyframes obAsk { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25%, 70% { box-shadow: 0 0 0 3px var(--pick); } }
 html:not(.desk) .ob-none { grid-column: 1 / -1; margin: 8px 2px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
 
 /* cancel and delete: red words in a light red frame */
