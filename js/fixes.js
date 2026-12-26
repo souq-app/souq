@@ -2970,17 +2970,18 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   /* ── «التنبيهات» tab in place of «مطلوب» ── */
   const unreadN = () => (S.notifications || []).filter(n => !n.read).length;
+  const ALERTS = IS_EN ? '<span data-raw>Alerts</span>' : '<span>التنبيهات</span>'; // «Notifications» is wider than its place in the bottom bar
   const tb = $('.tabbar .tab[data-tab="wanted"]') || $('.tabbar .tab[data-tab="assistant"]');
   if (tb) {
     tb.dataset.tab = 'alerts';
-    tb.innerHTML = `<span class="ti">${icon('bell')}</span><span>التنبيهات</span><i class="tab-cnt num" hidden></i>`;
+    tb.innerHTML = `<span class="ti">${icon('bell')}</span>${ALERTS}<i class="tab-cnt num" hidden></i>`;
     TABS[1] = 'alerts';
   }
   const paintCnt = () => {
     const c = $('.tabbar .tab[data-tab="alerts"] .tab-cnt'); if (!c) return;
     const n = ui.tab === 'alerts' ? 0 : unreadN();
     c.hidden = !n; c.textContent = n > 9 ? '9+' : String(n);
-    c.closest('.tab')?.setAttribute('aria-label', IS_EN ? (n ? `Notifications, ${n} new` : 'Notifications') : (n ? `التنبيهات، ${n} جديدة` : 'التنبيهات'));
+    c.closest('.tab')?.setAttribute('aria-label', IS_EN ? (n ? `Alerts, ${n} new` : 'Alerts') : (n ? `التنبيهات، ${n} جديدة` : 'التنبيهات'));
   };
   const markRead = () => {
     if (!unreadN()) return;
@@ -2993,8 +2994,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const all = (S.notifications || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0));
     const fresh = all.filter(n => !n.read), old = all.filter(n => n.read), mine = (S.myRadars || []).length;
     baseEl().innerHTML = `
-      ${appbarHTML('التنبيهات')}
-      <div class="big-title"><h1>التنبيهات</h1><p>الردود والتقييمات وتنبيهات الإعلانات اللي تدوّر عليها</p></div>
+      ${appbarHTML(ALERTS)}
+      <div class="big-title"><h1>${ALERTS}</h1><p>الردود والتقييمات وتنبيهات الإعلانات اللي تدوّر عليها</p></div>
       <button class="near al-mine" data-action="al-mine"><span class="near-ico">${icon('target', 'sm')}</span><span><b>تنبيهات البحث</b><span>${mine ? `<span class="num">${mine}</span> تنبيه نشط — نبلغك أول ما ينزل اللي تبيه` : 'سوّ تنبيه ونبلغك أول ما ينزل اللي تدوّر عليه'}</span></span><span class="go">${icon('chevL', 'sm')}</span></button>
       <div class="al-list">
         ${!all.length ? `<div class="empty"><div class="e">🔔</div>ما عندك تنبيهات للحين.<br>بنبلغك هنا بالردود والتقييمات والأسعار.</div>` : ''}
@@ -5788,3 +5789,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return x;
   };
 }, 1550));
+
+
+/* appearance: three small screens (light, dark, half and half) instead of three icons; same place, same action */
+{
+  const _sh = segHTML, scr = c => `<i class="${c}"><u></u><u></u><u></u></i>`;
+  segHTML = function (key, opts, value, action) {
+    if (key !== 'theme' || !calmOn()) return _sh.apply(this, arguments);
+    const all = [['light', scr('L') + '</span>نهاري'], ['dark', scr('D') + '</span>ليلي'], ['auto', scr('L') + scr('D half') + '</span>تلقائي']].map(([v, h]) => [v, `<span class="th-p" aria-hidden="true">${h}`]);
+    return _sh.call(this, key, all, value, action).replace('class="seg"', 'class="seg th-seg"');
+  };
+}
