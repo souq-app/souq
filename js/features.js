@@ -1656,7 +1656,7 @@ function obRender() {
     });
     inp.addEventListener('keydown', e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
   });
-  setTimeout(() => $('input', el)?.focus(), 300);
+  if (ob.step !== 4 || !calmOn()) setTimeout(() => $('input', el)?.focus(), 300); // picking a place starts from the boxes, the keyboard waits for a tap
 }
 function obFinish(msg) {
   S.onboarded = true; save();

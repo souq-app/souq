@@ -5405,17 +5405,30 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  /* 1) «وين ساكن؟»: search first, then the automatic location, then the city and its districts in two separate boxes */
-  // a thin bar that shows there is more to scroll (drawn here: phones hide their own)
+  /* 1) where you are: the automatic location, then the city and its districts in two boxes, each with its own search */
+  // a thin bar that shows there is more to scroll (drawn here: phones hide their own); press it or drag it to move the list
   const moreBar = (el, y) => {
     const bar = document.createElement('i'), t = document.createElement('u'); bar.className = 'ob-sb' + (y ? ' y' : ''); bar.setAttribute('aria-hidden', 'true'); bar.append(t); el.after(bar);
+    const dir = y || document.documentElement.dir === 'ltr' ? 1 : -1;
+    const size = () => { const all = y ? el.scrollHeight : el.scrollWidth, see = y ? el.clientHeight : el.clientWidth, len = y ? bar.clientHeight : bar.clientWidth; return { all, see, len, th: Math.max(24, len * see / all) }; };
     const draw = () => {
-      const all = y ? el.scrollHeight : el.scrollWidth, see = y ? el.clientHeight : el.clientWidth, len = y ? bar.clientHeight : bar.clientWidth;
+      if (y) bar.style.height = el.clientHeight + 'px';
+      const { all, see, len, th } = size();
       bar.style.visibility = all > see + 2 ? '' : 'hidden'; if (!len || all <= see + 2) return;
-      const size = Math.max(24, len * see / all), at = Math.min(1, Math.abs(y ? el.scrollTop : el.scrollLeft) / (all - see)) * (len - size);
-      t.style[y ? 'height' : 'width'] = size + 'px'; t.style.transform = y ? `translateY(${at}px)` : `translateX(${document.documentElement.dir === 'ltr' ? at : -at}px)`;
+      const at = Math.min(1, Math.abs(y ? el.scrollTop : el.scrollLeft) / (all - see)) * (len - th);
+      t.style[y ? 'height' : 'width'] = th + 'px'; t.style.transform = y ? `translateY(${at}px)` : `translateX(${dir * at}px)`;
     };
     el.addEventListener('scroll', draw, { passive: true }); new ResizeObserver(draw).observe(el); draw();
+    let grab = null; // where on the thumb the finger holds it
+    const pos = e => { const r = bar.getBoundingClientRect(), k = y ? bar.offsetHeight / r.height : bar.offsetWidth / r.width; return (y ? e.clientY - r.top : dir > 0 ? e.clientX - r.left : r.right - e.clientX) * k; };
+    const go = e => { const { all, see, len, th } = size(), f = Math.max(0, Math.min(1, (pos(e) - grab) / (len - th))) * (all - see); if (y) el.scrollTop = f; else el.scrollLeft = dir * f; };
+    bar.addEventListener('pointerdown', e => {
+      const { all, see, len, th } = size(), at = Math.abs(y ? el.scrollTop : el.scrollLeft) / (all - see) * (len - th), p = pos(e);
+      grab = p >= at && p <= at + th ? p - at : th / 2; bar.setPointerCapture(e.pointerId); bar.classList.add('on'); go(e);
+    });
+    bar.addEventListener('pointermove', e => { if (grab != null) go(e); });
+    ['pointerup', 'pointercancel'].forEach(n => bar.addEventListener(n, () => { grab = null; bar.classList.remove('on'); }));
+    return draw;
   };
   const _ob = obRender;
   obRender = function () {
@@ -5424,19 +5437,42 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const mid = calmOn() && ob.step === 4 && $('#onboard .ob-mid'); if (!mid || $('.ob-box', mid)) return x;
     const q = $('.ob-search', mid), res = $('#obLocRes', mid), gps = $('[data-action="ob-gps"]', mid), sub = $('.ob-sub', mid), cs = $('.ob-cities', mid), hs = $('.ob-hoods', mid);
     if (!q || !gps || !cs || !hs) return x;
-    const left = cs.scrollLeft, had = document.activeElement?.id === 'obLocQ', city = ui.obCity || cityOf(S.hood);
-    const box = (cls, h, el) => { const b = document.createElement('div'); b.className = 'ob-box ' + cls; b.innerHTML = `<div class="ob-box-h" data-raw>${h}</div>`; b.append(el); return b; };
-    sub?.remove(); gps.classList.add('ob-gps');
-    gps.before(q, res);
-    gps.after(box('ob-b1', calmT('المدينة', 'City'), cs), box('ob-b2', calmT(`أحياء ${esc(city)}`, `Districts in ${esc(typeof T === 'function' ? T(city) : city)}`), hs));
+    const left = cs.scrollLeft, city = ui.obCity || cityOf(S.hood), name = v => (typeof LANG !== 'undefined' && LANG === 'en' ? T(v) : v);
+    const find = (id, ph) => { const f = document.createElement('div'); f.className = 'f-search ob-search'; f.innerHTML = `${icon('search', 'xs')}<input id="${id}" class="input" placeholder="${ph}" aria-label="${ph}" autocomplete="off" enterkeyhint="search" data-raw>`; return f; };
+    const box = (cls, h, f, el) => { const b = document.createElement('div'); b.className = 'ob-box ' + cls; b.innerHTML = `<div class="ob-box-h" data-raw>${h}</div>`; b.append(f, el); return b; };
+    sub?.remove(); q.remove(); res?.remove(); gps.classList.add('ob-gps');
+    const h1 = $('h1', mid), p = $('h1 + p', mid);
+    h1.textContent = calmT('خلّنا نقرّب لك', 'What’s near you?');
+    if (p) p.textContent = calmT('اختر مدينتك وحيّك، ونوريك الإعلانات القريبة منك. موقعك ما يظهر لأحد.', 'Pick your city and district and we’ll show you listings nearby. Your location is never shown to anyone.');
+    const b1 = box('ob-b1', calmT('المدينة', 'City'), find('obCityQ', calmT('ابحث عن مدينتك', 'Search your city')), cs);
+    const b2 = box('ob-b2', calmT(`أحياء ${esc(city)}`, `Districts in ${esc(name(city))}`), find('obHoodQ', calmT('ابحث عن حيّك', 'Search your district')), hs);
+    gps.after(b1, b2);
     cs.scrollLeft = left;
     const on = $('.chip.on', cs); if (on && !left) { const a = cs.getBoundingClientRect(), b = on.getBoundingClientRect(); cs.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2; }
+    // the districts fill what is left of the screen above «التالي»
+    const bot = $('#onboard .ob-bot'), z = hs.getBoundingClientRect().width / hs.offsetWidth || 1, room = bot ? (bot.getBoundingClientRect().top - hs.getBoundingClientRect().top) / z - 32 : 232;
+    hs.style.maxHeight = Math.max(148, Math.min(330, Math.round(room))) + 'px';
     // the districts scroll inside their box: same place after a tap, otherwise at the chosen one
     hs.dataset.city = city; const pick = $('.chip.on', hs);
     if (was && was.city === city) hs.scrollTop = was.y; else if (pick) hs.scrollTop = pick.offsetTop - hs.offsetTop - (hs.clientHeight - pick.offsetHeight) / 2;
-    moreBar(cs); moreBar(hs, true);
-    const inp = $('#obLocQ', mid), hide = () => mid.classList.toggle('ob-find', !!inp.value.trim());
-    inp.addEventListener('input', hide); hide(); if (had) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    const d1 = moreBar(cs), d2 = moreBar(hs, true);
+    // each search filters its own box; a district of another city shows with its city's name, and choosing it moves the city too
+    const none = (el, show, t) => { let n = $('.ob-none', el); if (!show) return n?.remove(); if (!n) { n = document.createElement('p'); n.className = 'ob-none'; n.dataset.raw = ''; el.append(n); } n.textContent = t; };
+    const c1 = $('#obCityQ', mid), c2 = $('#obHoodQ', mid);
+    c1.addEventListener('input', () => {
+      const ws = placeWords(c1.value); let k = 0;
+      $$('.chip', cs).forEach(b => { b.hidden = ws.length > 0 && !cityHit(b.dataset.c, ws); k += !b.hidden; });
+      none(cs, !k, calmT('ما لقينا مدينة بهالاسم', 'No city with this name')); cs.scrollLeft = 0; d1();
+    });
+    c2.addEventListener('input', () => {
+      const ws = placeWords(c2.value); let k = 0;
+      $$('.chip.far', hs).forEach(b => b.remove());
+      $$('.chip', hs).forEach(b => { b.hidden = ws.length > 0 && !hoodHit(b.dataset.v, ws, true); k += !b.hidden; });
+      if (ws.length) Object.keys(HOODS).filter(h => HOODS[h].city !== city && hoodHit(h, ws)).slice(0, 12).forEach(h => { k++; const c = HOODS[h].city, full = name(h.replace(` - ${c}`, '')) , p = / \((.+)\)$/.exec(name(h)); hs.insertAdjacentHTML('beforeend', `<button class="chip far" data-action="ob-hood" data-v="${esc(h)}" data-raw><span>${esc(p ? name(h).slice(0, p.index) : full)}</span><small>${esc(p ? p[1] : name(c))}</small></button>`); });
+      none(hs, !k, calmT('ما لقينا حي بهالاسم', 'No district with this name')); hs.scrollTop = 0; d2();
+    });
+    // the keyboard covers half the screen: the box being searched moves to the top
+    [[c1, b1], [c2, b2]].forEach(([i, b]) => i.addEventListener('focus', () => setTimeout(() => b.isConnected && b.scrollIntoView({ block: 'start', behavior: 'smooth' }), 260)));
     return x;
   };
   if ($('#onboard') && ob.step === 4) obRender();
