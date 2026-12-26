@@ -16,7 +16,7 @@ const LEGAL = {
 <h4>وش دور سوق بالضبط؟</h4>
 <ul>
   <li>نعرض الإعلانات ونسهّل التواصل <b>المباشر</b> بين البائع والمشتري.</li>
-  <li><b>إذا دفعت داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، المبلغ ينحجز عند بوابة دفع مرخّصة، وما يوصل البائع إلا بعد ما تعاين السلعة وتعطيه كود التسليم.</li>
+  <li><b>إذا دفعت داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، المبلغ ينحجز عند بوابة دفع مرخّصة، وما يوصل البائع إلا بعد ما تعاين السلعة وتعطيه كود التسليم. وإذا صار بلاغ، فريق سوق يراجعه ويقرر.</li>
   <li><b>إذا اتفقتوا برا التطبيق:</b> الدفع بينك وبين الطرف الثاني مباشرة، وسوق ما يستلم المبلغ ولا يقدر يرجّعه.</li>
   <li><b>ما نضمن السلعة نفسها:</b> عاينها زين قبل ما تعطي الكود أو تدفع.</li>
 </ul>
@@ -31,7 +31,7 @@ const LEGAL = {
     title: 'شروط الاستخدام',
     get html() { return `
 <p class="lg-upd">آخر تحديث: ${TERMS_UPDATED}</p>
-<p>باستخدامك تطبيق «سوق» توافق على هذه الشروط. إذا ما توافق عليها، لا تستخدم التطبيق.</p>
+<p>باستخدامك تطبيق «سوق» توافق على هذه الشروط. خذ دقيقة واقرأها، وإذا عندك أي سؤال تواصل معنا.</p>
 <h4>1. طبيعة الخدمة</h4>
 <p>سوق منصة لعرض الإعلانات المبوّبة وتسهيل التواصل المباشر بين البائع والمشتري. المنصة <b>ليست طرفاً</b> في أي صفقة، ولا تملك السلع المعروضة، ولا تبيعها ولا تشتريها. وفي الدفع داخل التطبيق، دورنا تنظيم خطوات الطلب، والمبلغ يكون عند بوابة الدفع.</p>
 <h4>2. عمولة سوق</h4>
@@ -39,6 +39,7 @@ const LEGAL = {
 <h4>3. الدفع والضمان</h4>
 <ul>
   <li><b>الدفع داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، ينحجز المبلغ عند بوابة دفع مرخّصة، وما يتحوّل للبائع إلا بعد ما يعاين المشتري السلعة ويعطيه كود التسليم.</li>
+  <li><b>الإلغاء والبلاغات:</b> إذا انلغى الطلب أو انتهت مهلة التسليم، يرجع المبلغ للمشتري ما عدا رسوم بوابة الدفع، لأنها غير مستردة. وإذا صار بلاغ، يبقى المبلغ محجوز لين يراجعه فريق سوق ويقرر: يرجع للمشتري أو يتحوّل للبائع.</li>
   <li><b>الاتفاق برا التطبيق:</b> سوق لا يستلم المبلغ ولا يحوّله ولا يقدر يرجّعه، والاتفاق والدفع والتسليم بين المستخدمين مباشرة وعلى مسؤوليتهم.</li>
   <li>سوق <b>لا يضمن</b> صحة الإعلانات، ولا جودة السلع، ولا جدية الأطراف، ولا إتمام أي تعامل.</li>
 </ul>
@@ -46,7 +47,7 @@ const LEGAL = {
 <ul>
   <li>تكون عمرك 18 سنة أو أكثر، أو تستخدم التطبيق بإشراف ولي أمرك.</li>
   <li>تكتب معلومات صحيحة عن نفسك وعن السلعة وسعرها وحالتها، وتنشر صوراً حقيقية لها.</li>
-  <li>ما تنشر إعلانات ممنوعة (شوف قسم «الإعلانات الممنوعة»)، ولا إعلانات مضلّلة، ولا تتعمّد تكرار نفس الإعلان للإزعاج.</li>
+  <li>ما تنشر إعلانات ممنوعة (شوف قسم «الإعلانات الممنوعة»)، ولا إعلانات مضلّلة، ولا تنزّل نفس الإعلان مرات كثيرة لدرجة يغطي على إعلانات غيرك.</li>
   <li>ما تسيء لأحد، ولا تنصب، ولا تزعج المستخدمين، ولا تنتحل شخصية أحد أو شخصية فريق الدعم.</li>
   <li>تلتزم بالأنظمة المعمول بها في المملكة العربية السعودية.</li>
 </ul>
@@ -70,11 +71,11 @@ const LEGAL = {
 <p>خصوصيتك مهمة لنا. هنا نوضح وش البيانات اللي نستخدمها وليش، وكيف تتحكم فيها.</p>
 <h4>1. البيانات اللي نجمعها</h4>
 <ul>
-  <li><b>بيانات الدخول:</b> رقم الجوال أو الإيميل اللي تسجّل فيه.</li>
+  <li><b>بيانات الدخول:</b> الإيميل اللي تسجّل فيه، ورقم جوالك إذا أضفته.</li>
   <li><b>ملفك:</b> الاسم اللي تختاره، وصورتك إذا أضفتها.</li>
   <li><b>المحتوى:</b> إعلاناتك وصورها، تعليقاتك، رسائلك، طلباتك، وتقييماتك.</li>
-  <li><b>الموقع:</b> الحي اللي تختاره. وإذا سمحت بتحديد الموقع، نستخدمه لحظياً عشان نعرض القريب منك ونقترح حيّك، وما نعرض مكانك الدقيق لأحد.</li>
-  <li><b>بيانات اختيارية:</b> تاريخ ميلادك إذا أضفته، وما يشوفه غيرك. والإعلانات اللي تحفظها في المفضلة، ويظهر للناس عددها بس بدون اسمك.</li>
+  <li><b>الموقع:</b> الحي اللي تختاره. وإذا سمحت بتحديد الموقع، نستخدمه عشان نعرض القريب منك ونقترح حيّك. وما يظهر مكانك الدقيق للناس إلا إذا اخترت أنت «الموقع الدقيق» في إعلانك.</li>
+  <li><b>بيانات اختيارية:</b> تاريخ ميلادك إذا أضفته، وما يشوفه غيرك. والإعلانات اللي تحفظها في المفضلة: الناس يشوفون كم مرة انحفظ الإعلان بس، وصاحب الإعلان يوصله تنبيه باسمك.</li>
   <li><b>الإعدادات:</b> مثل حجم الخط والمظهر واللغة.</li>
 </ul>
 <h4>2. ليش نستخدمها</h4>
@@ -85,19 +86,27 @@ const LEGAL = {
 </ul>
 <h4>3. وش يشوف الناس منك</h4>
 <ul>
-  <li>اسمك وصورتك وإعلاناتك وتعليقاتك وتقييماتك.</li>
-  <li><b>رقم جوالك ما يظهر</b> إلا إذا فعّلت «إظهار رقمي» في الإعلان.</li>
-  <li>موقع الإعلان يظهر على مستوى الحي، إلا إذا اختار البائع يعرض موقعه الدقيق.</li>
+  <li>اسمك وإعلاناتك وطلباتك وتعليقاتك وتقييماتك.</li>
+  <li><b>رقم جوالك ما يظهر</b> إلا إذا أضفته واخترت أنت إظهاره، مثل «محادثة + اتصال» في الإعلان، وتقدر تخفيه متى ما تبي.</li>
+  <li>موقع الإعلان يظهر على مستوى الحي، إلا إذا اختار صاحبه «الموقع الدقيق»، وهذا الخيار للمعارض والمحلات.</li>
 </ul>
 <h4>4. المشاركة مع جهات ثانية</h4>
-<p><b>ما نبيع بياناتك</b> ولا نشاركها لأغراض إعلانية. تنحفظ عند مزوّد الخدمة المذكور في البند 5 عشان يشتغل التطبيق، وغير كذا ما نفصح عنها إلا إذا طلبتها جهة رسمية مختصة حسب الأنظمة.</p>
+<p><b>ما نبيع بياناتك</b> ولا نشاركها لأغراض إعلانية. بس فيه خدمات يحتاجها التطبيق عشان يشتغل:</p>
+<ul>
+  <li><b>التخزين والدخول:</b> مزوّد التخزين المذكور في البند 5، وخدمة ترسل رمز الدخول لإيميلك.</li>
+  <li><b>الخرائط:</b> نستخدم OpenStreetMap. وإذا طلبت تحديد موقعك وما قدرنا نعرف اسم الحي من عندنا، نرسل لها إحداثيات موقعك عشان ترد باسم الحي، بدون اسمك ولا حسابك.</li>
+  <li><b>الترجمة:</b> إذا طلبت ترجمة تعليق أو تقييم، يروح نصه لخدمة ترجمة Google.</li>
+  <li><b>الصوت:</b> إذا تكلمت بدل ما تكتب، ممكن يتحوّل كلامك لنص عن طريق خدمة الصوت في جهازك.</li>
+</ul>
+<p>وغير كذا ما نفصح عن بياناتك إلا إذا طلبتها جهة رسمية مختصة حسب الأنظمة.</p>
 <h4>5. التخزين</h4>
-<p>حسابك وإعلاناتك وصورك وتعليقاتك ورسائلك تنحفظ في تخزين سحابي عند مزوّد خدمة نستخدمه لتشغيل التطبيق. وبعض الأشياء، مثل إعدادات المظهر وحجم الخط، تبقى على جهازك.</p>
+<p>حسابك وإعلاناتك وصورها وتعليقاتك ورسائلك تنحفظ في تخزين سحابي عند مزوّد خدمة نستخدمه لتشغيل التطبيق. وصورتك الشخصية ونبذتك وإعدادات المظهر وحجم الخط تبقى على جهازك.</p>
+<p>ونحتفظ بنسخة من الرسائل اللي تتعدّل أو تنحذف عشان نراجع البلاغات ونحمي المستخدمين، وما يطّلع عليها إلا إدارة سوق.</p>
 <h4>6. حقوقك</h4>
 <ul>
   <li>تعدّل اسمك وصورتك وإعلاناتك في أي وقت.</li>
   <li>تحذف أي إعلان أو تعليق لك.</li>
-  <li><b>تحذف حسابك وكل بياناته</b> من: حسابي ← الإعدادات ← حذف الحساب.</li>
+  <li><b>تحذف حسابك</b> وإعلاناتك وتعليقاتك ومحادثاتك من: حسابي ← الإعدادات ← حذف الحساب. وتبقى بس نسخة الرسائل المذكورة في البند 5.</li>
 </ul>
 <h4>7. الأطفال</h4>
 <p>التطبيق موجّه لمن عمره 18 سنة أو أكثر، وما نجمع بيانات الأطفال عن قصد.</p>
@@ -120,7 +129,7 @@ const LEGAL = {
   <li>المنتجات الجنسية والمحتوى الإباحي.</li>
   <li>المسروقات، وأي شي يمنعه النظام في المملكة.</li>
 </ul>
-<p>خل إعلانك واضح وصادق، وعن سلعة أو خدمة أو طلب. لو تكرر بالغلط احذف الزايد. اللي نوقفه هو التضليل والتكرار المتعمّد للإزعاج.</p>
+<p>خل إعلانك واضح وصادق، وعن سلعة أو خدمة أو طلب. لو تكرر بالغلط احذف الزايد. اللي نوقفه هو التضليل، وتنزيل نفس الإعلان مرات كثيرة لدرجة يغطي على إعلانات غيرك.</p>
 <p>شفت إعلان مخالف؟ افتحه واضغط «🚩 الإبلاغ عن الإعلان»، ونراجعه بأسرع وقت.</p>`,
   },
 };
@@ -136,7 +145,7 @@ const LEGAL_EN = {
 <h4>What exactly does Souq do?</h4>
 <ul>
   <li>We show listings and make it easy for buyers and sellers to talk <b>directly</b> with each other.</li>
-  <li><b>If you pay inside the app (“Pay safely”):</b> once in-app payment is available, a licensed payment gateway holds the money, and the seller gets it only after you inspect the item and give them the handover code.</li>
+  <li><b>If you pay inside the app (“Pay safely”):</b> once in-app payment is available, a licensed payment gateway holds the money, and the seller gets it only after you inspect the item and give them the handover code. If a problem is reported, the Souq team reviews it and decides.</li>
   <li><b>If you agree outside the app:</b> payment is directly between you and the other person. Souq does not receive the money and cannot refund it.</li>
   <li><b>We don’t guarantee the item itself:</b> inspect it carefully before you give the code or pay.</li>
 </ul>
@@ -151,7 +160,7 @@ const LEGAL_EN = {
     title: 'Terms of use',
     get html() { return `
 <p class="lg-upd">Last updated: 26 December 2026</p>
-<p>By using the Souq app you agree to these terms. If you don’t agree to them, don’t use the app.</p>
+<p>By using the Souq app you agree to these terms. Please take a minute to read them, and contact us if you have any question.</p>
 <h4>1. What the service is</h4>
 <p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them. For payments inside the app, our role is to organize the steps of the order, and the money is with the payment gateway.</p>
 <h4>2. Souq’s commission</h4>
@@ -159,6 +168,7 @@ const LEGAL_EN = {
 <h4>3. Payment and guarantee</h4>
 <ul>
   <li><b>Payment inside the app (“Pay safely”):</b> once it is available, a licensed payment gateway holds the money, and it is transferred to the seller only after the buyer inspects the item and gives the seller the handover code.</li>
+  <li><b>Cancellations and reports:</b> if the order is canceled or the handover deadline passes, the money goes back to the buyer, except the payment gateway fee, which is non-refundable. If a problem is reported, the money stays on hold until the Souq team reviews it and decides whether it goes back to the buyer or to the seller.</li>
   <li><b>Deals agreed outside the app:</b> Souq does not receive or transfer the money and cannot refund it. The agreement, payment and handover are directly between users and at their own responsibility.</li>
   <li>Souq <b>does not guarantee</b> that listings are accurate, the quality of items, that the parties are serious, or that any deal will be completed.</li>
 </ul>
@@ -166,7 +176,7 @@ const LEGAL_EN = {
 <ul>
   <li>You are 18 or older, or you use the app under the supervision of your guardian.</li>
   <li>You give correct information about yourself and about the item, its price and its condition, and you post real photos of it.</li>
-  <li>You don’t post prohibited listings (see “Prohibited listings”) or misleading listings, and you don’t deliberately repeat the same listing to spam.</li>
+  <li>You don’t post prohibited listings (see “Prohibited listings”) or misleading listings, and you don’t post the same listing so many times that it buries other people’s listings.</li>
   <li>You don’t insult, scam or harass anyone, and you don’t impersonate another person or the support team.</li>
   <li>You follow the laws and regulations in force in the Kingdom of Saudi Arabia.</li>
 </ul>
@@ -190,11 +200,11 @@ const LEGAL_EN = {
 <p>Your privacy matters to us. Here we explain what data we use and why, and how you control it.</p>
 <h4>1. The data we collect</h4>
 <ul>
-  <li><b>Login details:</b> the mobile number or email you sign in with.</li>
+  <li><b>Login details:</b> the email you sign in with, and your mobile number if you add it.</li>
   <li><b>Your profile:</b> the name you choose, and your photo if you add one.</li>
   <li><b>Content:</b> your listings and their photos, your comments, messages, requests and reviews.</li>
-  <li><b>Location:</b> the district you choose. If you allow location access, we use it only at that moment to show what is near you and suggest your district, and we don’t show your exact location to anyone.</li>
-  <li><b>Optional data:</b> your birthday if you add it, which only you can see. And the listings you save to your favorites: people see only how many times a listing was saved, never your name.</li>
+  <li><b>Location:</b> the district you choose. If you allow location access, we use it to show what is near you and suggest your district. People see your exact location only if you choose “Exact location” in your listing.</li>
+  <li><b>Optional data:</b> your birthday if you add it, which only you can see. And the listings you save to your favorites: people see only how many times a listing was saved, and its owner gets a notification with your name.</li>
   <li><b>Settings:</b> such as text size, appearance and language.</li>
 </ul>
 <h4>2. Why we use it</h4>
@@ -205,19 +215,27 @@ const LEGAL_EN = {
 </ul>
 <h4>3. What people see about you</h4>
 <ul>
-  <li>Your name, photo, listings, comments and reviews.</li>
-  <li><b>Your mobile number is not shown</b> unless you turn on “Show my number” in the listing.</li>
-  <li>A listing’s location is shown at district level, unless the seller chooses to show their exact location.</li>
+  <li>Your name, listings, requests, comments and reviews.</li>
+  <li><b>Your mobile number is not shown</b> unless you add it and choose to show it yourself, such as “Chat + calls” in the listing, and you can hide it at any time.</li>
+  <li>A listing’s location is shown at district level, unless its owner chooses “Exact location”, an option meant for showrooms and shops.</li>
 </ul>
 <h4>4. Sharing with others</h4>
-<p><b>We don’t sell your data</b> or share it for advertising. It is stored with the service provider mentioned in section 5 so the app can work. Other than that, we disclose it only if a competent official authority requests it under the law.</p>
+<p><b>We don’t sell your data</b> or share it for advertising. The app does need a few services to work:</p>
+<ul>
+  <li><b>Storage and login:</b> the storage provider mentioned in section 5, and a service that sends the login code to your email.</li>
+  <li><b>Maps:</b> we use OpenStreetMap. If you ask us to find your location and we can’t tell the district name ourselves, we send it your coordinates to get the name, without your name or account.</li>
+  <li><b>Translation:</b> if you ask to translate a comment or review, its text goes to Google’s translation service.</li>
+  <li><b>Voice:</b> if you speak instead of typing, your speech may be turned into text by your device’s speech service.</li>
+</ul>
+<p>Other than that, we disclose your data only if a competent official authority requests it under the law.</p>
 <h4>5. Storage</h4>
-<p>Your account, listings, photos, comments and messages are kept in cloud storage with a service provider we use to run the app. Some things, such as appearance and text size settings, stay on your device.</p>
+<p>Your account, listings and their photos, comments and messages are kept in cloud storage with a service provider we use to run the app. Your profile photo, your bio, and your appearance and text size settings stay on your device.</p>
+<p>We keep a copy of messages that are edited or deleted, so we can review reports and protect users. Only Souq’s administration can see it.</p>
 <h4>6. Your rights</h4>
 <ul>
   <li>Edit your name, photo and listings at any time.</li>
   <li>Delete any listing or comment of yours.</li>
-  <li><b>Delete your account and all its data</b> from: Profile → Settings → Delete account.</li>
+  <li><b>Delete your account</b>, listings, comments and chats from: Profile → Settings → Delete account. Only the copy of messages mentioned in section 5 is kept.</li>
 </ul>
 <h4>7. Children</h4>
 <p>The app is meant for people aged 18 or older, and we don’t knowingly collect children’s data.</p>
@@ -240,7 +258,7 @@ const LEGAL_EN = {
   <li>Sexual products and pornographic content.</li>
   <li>Stolen goods, and anything prohibited by law in the Kingdom.</li>
 </ul>
-<p>Keep your listing clear and honest, and about an item, a service or a request. If it was repeated by mistake, delete the extra one. What we stop is misleading listings and deliberate repetition to spam.</p>
+<p>Keep your listing clear and honest, and about an item, a service or a request. If it was repeated by mistake, delete the extra one. What we stop is misleading listings, and posting the same listing so many times that it buries other people’s listings.</p>
 <p>Seen a listing that breaks the rules? Open it and tap “🚩 Report this listing”, and we will review it as soon as possible.</p>`,
   },
 };

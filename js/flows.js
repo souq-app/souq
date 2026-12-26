@@ -1246,7 +1246,7 @@ function openLegalMenu() {
     ${row('privacy', '🔒', 'وش نجمع من بيانات وكيف نحميها')}
     ${row('banned', '🚫', 'وش ما ينفع ينشر في سوق')}
     <button class="act" data-action="support-chat"><span class="e" style="font-size:20px">💬</span><span>الدعم<small style="display:block;color:var(--muted)">كلّم فريق سوق</small></span>${icon('chevL', 'xs')}</button>
-    <button class="act danger" data-action="del-account"><span class="e" style="font-size:20px">🗑️</span><span>حذف الحساب<small style="display:block;color:var(--muted)">يحذف حسابك وكل بياناته</small></span>${icon('chevL', 'xs')}</button>
+    <button class="act danger" data-action="del-account"><span class="e" style="font-size:20px">🗑️</span><span>حذف الحساب<small style="display:block;color:var(--muted)">يحذف حسابك وإعلاناتك ومحادثاتك</small></span>${icon('chevL', 'xs')}</button>
   </div>`);
 }
 

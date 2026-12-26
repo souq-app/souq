@@ -122,7 +122,7 @@
     'ما عندك بلاغات.': 'No reports.', 'تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.': 'You can report a listing, seller or comment from its page.',
     'بلاغاتك سرية، وفريقنا يراجعها.': 'Your reports are confidential, and our team reviews them.',
     'يحذف حسابك وإعلاناتك ومحادثاتك نهائياً': 'Permanently deletes your account, listings and chats',
-    'بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها.': 'Your account, profile, listings, requests, comments and chats will be permanently deleted from Souq’s servers and can’t be recovered.',
+    'بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها. نحتفظ بس بنسخة من الرسائل عشان نراجع البلاغات.': 'Your account, profile, listings, requests, comments and chats will be permanently deleted from Souq’s servers and can’t be recovered. We keep only a copy of messages to review reports.',
     // location note (phone app)
     'الموقع مقفل لسوق': 'Location is off for Souq', 'نحتاج إذنك للموقع': 'We need location permission', 'ما قدرنا نحدد موقعك': 'We couldn’t find your location',
     'عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من إعدادات جوالك:': 'To update your district, allow Souq to use your location in your phone settings:',
@@ -143,7 +143,7 @@
     'كم عمولة سوق؟': 'How much is Souq’s commission?',
     'وش نقدّم، والعمولة 1% بعد البيع': 'What we do, and the 1% commission after a sale', 'حقوقك والتزاماتك': 'Your rights and obligations',
     'وش نجمع من بيانات وكيف نحميها': 'What data we collect and how we protect it', 'وش ما ينفع ينشر في سوق': 'What can’t be posted on Souq', 'كلّم فريق سوق': 'Talk to the Souq team',
-    'يحذف حسابك وكل بياناته': 'Deletes your account and all its data', 'العربية': 'Arabic', 'لغات جاية قريباً': 'Languages coming soon', 'اردو': 'Urdu', 'پښتو': 'Pashto', 'فارسی': 'Persian',
+    'يحذف حسابك وإعلاناتك ومحادثاتك': 'Deletes your account, listings and chats', 'العربية': 'Arabic', 'لغات جاية قريباً': 'Languages coming soon', 'اردو': 'Urdu', 'پښتو': 'Pashto', 'فارسی': 'Persian',
     'ابحث عن لغتك… (عربي أو English)': 'Search your language… (Arabic or English)', 'ما لقينا هاللغة — اقترحها علينا من «تواصل مع الدعم» 💚': 'Language not found — suggest it via “Contact support” 💚',
   });
   // long help answers (prefix match keeps them maintainable)
@@ -790,6 +790,23 @@
     ['اقبل § ر.س', 'Accept § SAR'],
     ['بانتظار رد البائع', 'Waiting for the seller’s reply'],
     ['أرسلت § §. لما يقبله البائع تقدر تدفع بأمان.', 'You sent § §. Once the seller accepts, you can pay safely.'],
+    ['أرسلت طلب الشراء', 'You sent a purchase request for'],
+    ['أرسلت السوم', 'You sent an offer of'],
+    ['. لما يقبله البائع تقدر تدفع بأمان.', '. Once the seller accepts, you can pay safely.'],
+    ['البائع قبل طلب الشراء — ادفع بأمان', 'The seller accepted the purchase request — pay safely'],
+    ['البائع قبل السوم — ادفع بأمان', 'The seller accepted the offer — pay safely'],
+    ['البائع رفض طلب الشراء', 'The seller declined the purchase request'],
+    ['رفضت طلب الشراء', 'You declined the purchase request'],
+    ['رفضت السوم', 'You declined the offer'],
+    ['تقدر تجدّد سومك بسعر أعلى من', 'You can make a new offer higher than'],
+    ['بدل سومك', 'instead of your offer of'],
+    ['تحوّل', 'Transferred'],
+    ['للبائع. مبروك عليك!', 'to the seller. Congratulations!'],
+    ['(محاكاة).', '(demo).'],
+    ['فريق سوق راجع البلاغ ورجّع', 'The Souq team reviewed the report and returned'],
+    ['للمشتري.', 'to the buyer.'],
+    ['المبلغ', 'The amount'],
+    ['محجوز عند بوابة الدفع لين يطلع القرار. فريق سوق يراجع خلال 24 ساعة ويتواصل مع الطرفين.', 'is held by the payment gateway until a decision is made. The Souq team reviews within 24 hours and contacts both sides.'],
     ['البائع قبل § — ادفع بأمان', 'The seller accepted § — pay safely'],
     ['فلوسك تنحجز عند بوابة الدفع، وما توصل البائع إلا لما تعطيه كود التسليم.', 'The payment gateway holds your money, and the seller gets it only when you give them the handover code.'],
     ['ادفع بأمان § ر.س', 'Pay § SAR safely'],
@@ -1169,6 +1186,8 @@
       return to.map((t, i) => t + (got[i] ?? '')).join('').replace(/\s+/g, ' ').trim();
     }]);
   };
+  // order page: the buyer's name stays as written
+  EN_RULES.unshift([/^(.+?) يبي يشتري بـ$/, m => `${m[1]} wants to buy for`], [/^(.+?) يسوم بـ$/, m => `${m[1]} is offering`], [/^(.+?) · ما عاد فيه خطوات$/, m => `${T(m[1])} · No more steps`]);
   EN_RULES.push([/^(\d+) يوم$/, m => m[1] + (m[1] === '1' ? ' day' : ' days')]);
   PAIRS.forEach(([ar, en, first]) => {
     add(ar, en, first);
