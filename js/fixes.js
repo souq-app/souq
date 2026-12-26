@@ -4150,7 +4150,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const l = findL(d.id); if (!l) return;
     if (requireLogin?.('عشان تطلب الشراء')) return;
     if (!S.buyReqs?.[l.id]) return openSheet(`<div class="cf-sh"><div class="cf-ico">🛒</div><h3>تشتري «${esc(l.title)}»؟</h3>
-      <p class="sub">بالسعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س (سعر نهائي). نرسل طلب الشراء للبائع في المحادثة، ولما يقبله تدفع بأمان: فلوسك تنحجز عند سوق ولا توصل البائع لين تستلم.</p>
+      <p class="sub">بالسعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س (سعر نهائي). نرسل طلب الشراء للبائع في المحادثة، ولما يقبله تدفع بأمان: فلوسك تنحجز عند بوابة الدفع ولا توصل البائع لين تستلم.</p>
       <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn lime grow" data-action="buy-go" data-id="${l.id}">أرسل طلب الشراء</button></div></div>`);
     openSheet(`<h3>طلب الشراء</h3><p class="sub">طلبت تشتري «${esc(l.title)}» بـ <b class="num">${fmt(S.buyReqs[l.id].v)}</b> ر.س. تقدر تلغيه لين ما تدفع.</p>
       <div class="act-list as-pick">
@@ -4239,15 +4239,15 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ? ['🚫', `البائع رفض ${od.kind === 'bid' ? 'سومك' : what}`, od.kind === 'bid' ? `تقدر تجدّد سومك بسعر أعلى من ${v}.` : 'تقدر تدوّر على إعلان ثاني.', od.kind === 'bid' ? [['od-act', 'rebid', 'جدّد سومك بسعر أعلى', 'lime']] : []]
       : ['🚫', `رفضت ${what}`, 'بلّغنا المشتري، ويقدر يجدّد سومه بسعر أعلى.', []];
     if (od.status === 'refunded') return ['↩️', 'رجع المبلغ للمشتري', `فريق سوق راجع البلاغ ورجّع ${v} للمشتري.`, []];
-    if (od.status === 'dispute') return ['🛟', 'فيه بلاغ على الطلب', `المبلغ ${v} محجوز عند سوق لين يطلع القرار. فريق سوق يراجع خلال 24 ساعة ويتواصل مع الطرفين.`,
+    if (od.status === 'dispute') return ['🛟', 'فيه بلاغ على الطلب', `المبلغ ${v} محجوز عند بوابة الدفع لين يطلع القرار. فريق سوق يراجع خلال 24 ساعة ويتواصل مع الطرفين.`,
       od.demo ? [['od-act', 'refund', 'قرار سوق: رجّع المبلغ', ''], ['od-act', 'release', 'قرار سوق: حوّل للبائع', 'lime']] : []];
     const S0 = {
       buyer: [
         od.counter
           ? ['💬', 'البائع رد بعرض مضاد', `البائع يبيعها لك بـ <b class="num">${fmt(od.counter)}</b> ر.س بدل سومك ${v}.`, [['od-act', 'counter-no', 'رفض', 'od-no'], ['od-act', 'counter-ok', `اقبل ${fmt(od.counter)} ر.س`, 'lime']]]
           : ['⏳', 'بانتظار رد البائع', `أرسلت ${what} ${v}. لما يقبله البائع تقدر تدفع بأمان.`, [['od-act', 'cancel', 'إلغاء الطلب', '']]],
-        ['✅', `البائع قبل ${od.kind === 'bid' ? 'سومك' : what} — ادفع بأمان`, 'فلوسك تنحجز عند سوق، وما توصل البائع إلا لما تعطيه كود التسليم.', [['od-act', 'cancel', 'إلغاء', ''], ['od-pay', '', `ادفع بأمان ${fmt2(od.v + feeOf(od))} ر.س`, 'lime']]],
-        ['🔒', 'دفعت ✓ — المبلغ محجوز عند سوق', 'عاين السلعة، وإذا كانت مناسبة لك أعطِ البائع كود التسليم.', [], 'إذا ما تم التسليم خلال المهلة، ينلغي الطلب ويرجع لك المبلغ تلقائياً.'],
+        ['✅', `البائع قبل ${od.kind === 'bid' ? 'سومك' : what} — ادفع بأمان`, 'فلوسك تنحجز عند بوابة الدفع، وما توصل البائع إلا لما تعطيه كود التسليم.', [['od-act', 'cancel', 'إلغاء', ''], ['od-pay', '', `ادفع بأمان ${fmt2(od.v + feeOf(od))} ر.س`, 'lime']]],
+        ['🔒', 'دفعت ✓ — المبلغ محجوز عند بوابة الدفع', 'عاين السلعة، وإذا كانت مناسبة لك أعطِ البائع كود التسليم.', [], 'إذا ما تم التسليم خلال المهلة، ينلغي الطلب ويرجع لك المبلغ تلقائياً.'],
         ['📦', 'البائع يقول إنه سلّمك', 'عاين السلعة زين. إذا كل شي تمام أكّد الاستلام ويتحول المبلغ للبائع.', [['od-act', 'confirm', 'استلمت وكل شي تمام', 'lime']]],
         ['🎉', 'تمت الصفقة ✓', `تحوّل ${v} للبائع. مبروك عليك!`, []],
       ],
@@ -4275,7 +4275,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (!od) { o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>الطلب</h2></div><div class="empty">الطلب مو موجود</div>`; return; }
       const [ico, title, text, acts, note] = stateOf(od), m = { mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة ائتمانية' };
       const live2 = !od.status && od.step === 2; // paid, waiting for the delivery code
-      const safety = `<div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>كيف يحميك الدفع الآمن؟</b></div><ul><li>المبلغ ينحجز عند سوق، وما يوصل البائع إلا بكود التسليم</li><li>لا تعطي كود التسليم إلا بعد ما تعاين السلعة وتتأكد منها</li><li>لا تحوّل أي مبلغ ولا تشارك بيانات بطاقتك برا التطبيق</li></ul></div>`;
+      const safety = `<div class="safety"><div class="sf-h">${icon('shield', 'sm')} <b>كيف يحميك الدفع الآمن؟</b></div><ul><li>المبلغ ينحجز عند بوابة الدفع، وما يوصل البائع إلا بكود التسليم</li><li>لا تعطي كود التسليم إلا بعد ما تعاين السلعة وتتأكد منها</li><li>لا تحوّل أي مبلغ ولا تشارك بيانات بطاقتك برا التطبيق</li></ul></div>`;
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2>${od.kind === 'bid' ? (od.step >= 1 || od.status === 'done' ? 'سوم مقبول' : 'صفقة سوم') : 'شراء مباشر'}</h2><button class="ibtn od-flag ${od.reports?.length ? 'on' : ''}" data-action="od-report" aria-label="بلاغ عن ${role(od) === 'buyer' ? 'البائع' : 'المشتري'}">${icon('flag', 'sm')}</button></div>
         <div class="scroll"><div class="d-body od">
           <div class="od-demo">🧪 محاكاة — ما فيه دفع حقيقي ولا ينخصم أي مبلغ</div>
@@ -4354,7 +4354,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (k === 'cancel') return confirmSheet('تلغي الطلب؟', 'ما انخصم منك شي، ونبلّغ البائع.', 'إلغاء الطلب', () => go({ status: 'cancelled' }, 'المشتري ألغى الطلب', 'انلغى الطلب'));
     if (k === 'deliver') return go({ step: 3 }, 'البائع سلّم السلعة', od.demo ? '📦 سلّمت — بدّل لـ «أنا المشتري» وأكّد الاستلام' : '📦 بلّغنا المشتري');
     if (k === 'confirm') return confirmSheet('استلمت السلعة وكل شي تمام؟', `بعد التأكيد يتحول ${fmt(od.v)} ر.س للبائع، وما تقدر تتراجع.`, 'أكّد الاستلام', () => go({ step: 4, status: 'done' }, 'المشتري أكّد الاستلام وتحوّل المبلغ للبائع', '🎉 تمت الصفقة'), false);
-    if (k === 'problem') return confirmSheet('عندك مشكلة في الطلب؟', 'المبلغ يبقى محجوز عند سوق، وفريق سوق يراجع البلاغ خلال 24 ساعة ويتواصل مع الطرفين.', 'بلّغ عن مشكلة', () => go({ status: 'dispute' }, 'المشتري بلّغ عن مشكلة — المبلغ محجوز', '🛟 وصلنا بلاغك'));
+    if (k === 'problem') return confirmSheet('عندك مشكلة في الطلب؟', 'المبلغ يبقى محجوز عند بوابة الدفع، وفريق سوق يراجع البلاغ خلال 24 ساعة ويتواصل مع الطرفين.', 'بلّغ عن مشكلة', () => go({ status: 'dispute' }, 'المشتري بلّغ عن مشكلة — المبلغ محجوز', '🛟 وصلنا بلاغك'));
     if (k === 'refund') return go({ status: 'refunded' }, 'قرار سوق: رجع المبلغ للمشتري', '↩️ رجع المبلغ للمشتري');
     if (k === 'release') return go({ status: 'done', step: 4 }, 'قرار سوق: تحوّل المبلغ للبائع', '💰 تحوّل المبلغ للبائع');
   };
@@ -4407,9 +4407,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       closeSheet(true);
       od.method = ui.odPay; od.fee = feeOf(od); od.deadlineH = ui.odDl || 24; od.deadline = Date.now() + od.deadlineH * HRS; od.warned = false;
       od.code = String(1000 + Math.floor(Math.random() * 9000)); od.step = 2;
-      addLog(od, `دفع المشتري ${fmt2(od.v + od.fee)} ر.س (${{ mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة' }[od.method]}) — المبلغ محجوز عند سوق، ومهلة التسليم ${dlName(od.deadlineH)}`); save(); haptic(14);
+      addLog(od, `دفع المشتري ${fmt2(od.v + od.fee)} ر.س (${{ mada: 'مدى', apple: 'Apple Pay', card: 'بطاقة' }[od.method]}) — المبلغ محجوز عند بوابة الدفع، ومهلة التسليم ${dlName(od.deadlineH)}`); save(); haptic(14);
       ui.odPay = null; ui.odDl = null;
-      rerender(); toast(od.demo ? '🔒 تم الدفع — عندك كود التسليم، بدّل لـ «أنا البائع» واكتبه' : '🔒 تم الدفع والمبلغ محجوز عند سوق');
+      rerender(); toast(od.demo ? '🔒 تم الدفع — عندك كود التسليم، بدّل لـ «أنا البائع» واكتبه' : '🔒 تم الدفع والمبلغ محجوز عند بوابة الدفع');
     }, 1300);
   };
 

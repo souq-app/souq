@@ -5,7 +5,7 @@
 // on the phone the help options sit behind «المساعدة والدعم»; the desktop page lists them directly
 const supportPath = () => `حسابي ← ${document.documentElement.classList.contains('desk') ? '' : 'المساعدة والدعم ← '}تواصل مع الدعم`;
 const LEGAL_UPDATED = '26 ديسمبر 2026';
-const TERMS_UPDATED = '24 ديسمبر 2026';
+const TERMS_UPDATED = '26 ديسمبر 2026';
 const LEGAL = {
   about: {
     title: 'عن سوق',
@@ -16,8 +16,9 @@ const LEGAL = {
 <h4>وش دور سوق بالضبط؟</h4>
 <ul>
   <li>نعرض الإعلانات ونسهّل التواصل <b>المباشر</b> بين البائع والمشتري.</li>
-  <li><b>ما نتدخل في البيع ولا الدفع</b>: ما نستلم سعر السلعة، ولا نحوّل مبالغ بين البائع والمشتري.</li>
-  <li><b>ما نضمن التعاملات</b> ولا السلع: الاتفاق والمعاينة والدفع بينك وبين الطرف الثاني مباشرة.</li>
+  <li><b>إذا دفعت داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، المبلغ ينحجز عند بوابة دفع مرخّصة، وما يوصل البائع إلا بعد ما تعاين السلعة وتعطيه كود التسليم.</li>
+  <li><b>إذا اتفقتوا برا التطبيق:</b> الدفع بينك وبين الطرف الثاني مباشرة، وسوق ما يستلم المبلغ ولا يقدر يرجّعه.</li>
+  <li><b>ما نضمن السلعة نفسها:</b> عاينها زين قبل ما تعطي الكود أو تدفع.</li>
 </ul>
 <h4>تعامل بأمان</h4>
 <ul>
@@ -32,20 +33,20 @@ const LEGAL = {
 <p class="lg-upd">آخر تحديث: ${TERMS_UPDATED}</p>
 <p>باستخدامك تطبيق «سوق» توافق على هذه الشروط. إذا ما توافق عليها، لا تستخدم التطبيق.</p>
 <h4>1. طبيعة الخدمة</h4>
-<p>سوق منصة لعرض الإعلانات المبوّبة وتسهيل التواصل المباشر بين البائع والمشتري. المنصة <b>ليست طرفاً</b> في أي صفقة، ولا تملك السلع المعروضة، ولا تبيعها ولا تشتريها.</p>
+<p>سوق منصة لعرض الإعلانات المبوّبة وتسهيل التواصل المباشر بين البائع والمشتري. المنصة <b>ليست طرفاً</b> في أي صفقة، ولا تملك السلع المعروضة، ولا تبيعها ولا تشتريها. وفي الدفع داخل التطبيق، دورنا تنظيم خطوات الطلب، والمبلغ يكون عند بوابة الدفع.</p>
 <h4>2. عمولة سوق</h4>
 <p>إذا تم البيع، تكون عمولة سوق <b>1%</b> من السعر الإجمالي للسلعة، وهي على البائع وأمانة في ذمّته، وتُحسب مرة وحدة. إذا تغيّر هذا مستقبلاً، بنبلغك قبلها بوقت كافٍ، ولك حرية الاستمرار أو حذف حسابك.</p>
-<h4>3. لا وساطة مالية ولا ضمان</h4>
+<h4>3. الدفع والضمان</h4>
 <ul>
-  <li>سوق <b>لا يستلم ثمن السلع ولا يحوّله</b> بين المستخدمين، ولا يقدّم وساطة مالية أو خدمة دفع.</li>
+  <li><b>الدفع داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، ينحجز المبلغ عند بوابة دفع مرخّصة، وما يتحوّل للبائع إلا بعد ما يعاين المشتري السلعة ويعطيه كود التسليم.</li>
+  <li><b>الاتفاق برا التطبيق:</b> سوق لا يستلم المبلغ ولا يحوّله ولا يقدر يرجّعه، والاتفاق والدفع والتسليم بين المستخدمين مباشرة وعلى مسؤوليتهم.</li>
   <li>سوق <b>لا يضمن</b> صحة الإعلانات، ولا جودة السلع، ولا جدية الأطراف، ولا إتمام أي تعامل.</li>
-  <li>أي اتفاق أو دفع أو تسليم يتم بين المستخدمين مباشرة وعلى مسؤوليتهم.</li>
 </ul>
 <h4>4. التزاماتك كمستخدم</h4>
 <ul>
   <li>تكون عمرك 18 سنة أو أكثر، أو تستخدم التطبيق بإشراف ولي أمرك.</li>
   <li>تكتب معلومات صحيحة عن نفسك وعن السلعة وسعرها وحالتها، وتنشر صوراً حقيقية لها.</li>
-  <li>ما تنشر إعلانات ممنوعة (شوف قسم «الإعلانات الممنوعة»)، ولا تكرّر نفس الإعلان، ولا تنشر إعلانات مضلّلة.</li>
+  <li>ما تنشر إعلانات ممنوعة (شوف قسم «الإعلانات الممنوعة»)، ولا إعلانات مضلّلة، ولا تتعمّد تكرار نفس الإعلان للإزعاج.</li>
   <li>ما تسيء لأحد، ولا تنصب، ولا تزعج المستخدمين، ولا تنتحل شخصية أحد أو شخصية فريق الدعم.</li>
   <li>تلتزم بالأنظمة المعمول بها في المملكة العربية السعودية.</li>
 </ul>
@@ -108,20 +109,18 @@ const LEGAL = {
     html: `
 <p>عشان يبقى سوق آمن ونظامي، <b>يمنع</b> نشر أي إعلان من هذي الأنواع، والإعلان المخالف ينحذف وممكن يتوقف الحساب:</p>
 <ul>
-  <li>🔫 الأسلحة والذخيرة وأجزاؤها، والصواعق الكهربائية.</li>
-  <li>💊 المخدرات والمؤثرات العقلية وأي مادة ممنوعة.</li>
-  <li>🍷 المشروبات الكحولية.</li>
-  <li>💉 الأدوية اللي تحتاج وصفة، والإبر والمنشطات والهرمونات.</li>
-  <li>👜 السلع المقلّدة (كوبي/تقليد) ومنتهكة العلامات التجارية.</li>
-  <li>🪪 الوثائق الرسمية، والحسابات والمتابعين، والشرائح المسجّلة باسم غيرك.</li>
-  <li>📡 أجهزة التجسس والتنصت والتشويش.</li>
-  <li>🎆 الألعاب النارية والمفرقعات.</li>
-  <li>🐆 الحيوانات البرية المحمية ومنتجاتها مثل العاج.</li>
-  <li>💸 القروض والاستثمار و«الأرباح المضمونة» والعملات الرقمية.</li>
-  <li>🔞 أي محتوى أو سلع للبالغين.</li>
-  <li>🚫 المسروقات، وأي سلعة أو خدمة يمنعها النظام في المملكة.</li>
-  <li>📋 الإعلانات المضلّلة أو المكرّرة، أو اللي ما لها علاقة بالبيع.</li>
+  <li>الأسلحة النارية والذخيرة والصواعق. الألعاب والعدّة مثل المسدس الحراري مسموحة.</li>
+  <li>المخدرات والمشروبات الكحولية.</li>
+  <li>الأدوية بكل أنواعها، حتى لو معك وصفة، والمنشطات والهرمونات.</li>
+  <li>السلع المقلّدة اللي عليها اسم أو شعار ماركة.</li>
+  <li>الوثائق الرسمية، والشرائح المسجّلة باسم غيرك، وبيع الحسابات والمتابعين.</li>
+  <li>أجهزة التجسس والتنصت والتشويش، والألعاب النارية.</li>
+  <li>الحيوانات المهددة بالانقراض ومنتجاتها، مثل العاج.</li>
+  <li>القروض وجمع الأموال للاستثمار، وبيع العملات الرقمية.</li>
+  <li>المنتجات الجنسية والمحتوى الإباحي.</li>
+  <li>المسروقات، وأي شي يمنعه النظام في المملكة.</li>
 </ul>
+<p>خل إعلانك واضح وصادق، وعن سلعة أو خدمة أو طلب. لو تكرر بالغلط احذف الزايد. اللي نوقفه هو التضليل والتكرار المتعمّد للإزعاج.</p>
 <p>شفت إعلان مخالف؟ افتحه واضغط «🚩 الإبلاغ عن الإعلان»، ونراجعه بأسرع وقت.</p>`,
   },
 };
@@ -137,8 +136,9 @@ const LEGAL_EN = {
 <h4>What exactly does Souq do?</h4>
 <ul>
   <li>We show listings and make it easy for buyers and sellers to talk <b>directly</b> with each other.</li>
-  <li><b>We take no part in the sale or the payment</b>: we don’t receive the item’s price or transfer money between buyer and seller.</li>
-  <li><b>We don’t guarantee deals</b> or items: agreeing, inspecting and paying are directly between you and the other person.</li>
+  <li><b>If you pay inside the app (“Pay safely”):</b> once in-app payment is available, a licensed payment gateway holds the money, and the seller gets it only after you inspect the item and give them the handover code.</li>
+  <li><b>If you agree outside the app:</b> payment is directly between you and the other person. Souq does not receive the money and cannot refund it.</li>
+  <li><b>We don’t guarantee the item itself:</b> inspect it carefully before you give the code or pay.</li>
 </ul>
 <h4>Deal safely</h4>
 <ul>
@@ -150,23 +150,23 @@ const LEGAL_EN = {
   terms: {
     title: 'Terms of use',
     get html() { return `
-<p class="lg-upd">Last updated: 24 December 2026</p>
+<p class="lg-upd">Last updated: 26 December 2026</p>
 <p>By using the Souq app you agree to these terms. If you don’t agree to them, don’t use the app.</p>
 <h4>1. What the service is</h4>
-<p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them.</p>
+<p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them. For payments inside the app, our role is to organize the steps of the order, and the money is with the payment gateway.</p>
 <h4>2. Souq’s commission</h4>
 <p>When the item is sold, Souq’s commission is <b>1%</b> of the item’s total price. The seller owes it and is trusted to pay it, and it is charged once. If this changes in the future, we will tell you well in advance, and you are free to continue or to delete your account.</p>
-<h4>3. No financial intermediation and no guarantee</h4>
+<h4>3. Payment and guarantee</h4>
 <ul>
-  <li>Souq <b>does not receive or transfer the price of items</b> between users, and does not provide financial intermediation or a payment service.</li>
+  <li><b>Payment inside the app (“Pay safely”):</b> once it is available, a licensed payment gateway holds the money, and it is transferred to the seller only after the buyer inspects the item and gives the seller the handover code.</li>
+  <li><b>Deals agreed outside the app:</b> Souq does not receive or transfer the money and cannot refund it. The agreement, payment and handover are directly between users and at their own responsibility.</li>
   <li>Souq <b>does not guarantee</b> that listings are accurate, the quality of items, that the parties are serious, or that any deal will be completed.</li>
-  <li>Any agreement, payment or handover is made directly between users and at their own responsibility.</li>
 </ul>
 <h4>4. Your obligations as a user</h4>
 <ul>
   <li>You are 18 or older, or you use the app under the supervision of your guardian.</li>
   <li>You give correct information about yourself and about the item, its price and its condition, and you post real photos of it.</li>
-  <li>You don’t post prohibited listings (see “Prohibited listings”), post the same listing more than once, or post misleading listings.</li>
+  <li>You don’t post prohibited listings (see “Prohibited listings”) or misleading listings, and you don’t deliberately repeat the same listing to spam.</li>
   <li>You don’t insult, scam or harass anyone, and you don’t impersonate another person or the support team.</li>
   <li>You follow the laws and regulations in force in the Kingdom of Saudi Arabia.</li>
 </ul>
@@ -229,20 +229,18 @@ const LEGAL_EN = {
     html: `
 <p>To keep Souq safe and lawful, posting any listing of these kinds is <b>not allowed</b>. A listing that breaks this rule is deleted, and the account may be suspended:</p>
 <ul>
-  <li>🔫 Weapons, ammunition and their parts, and electric stun devices.</li>
-  <li>💊 Narcotics, psychotropic substances and any banned substance.</li>
-  <li>🍷 Alcoholic drinks.</li>
-  <li>💉 Prescription medicines, injections, steroids and other performance enhancers, and hormones.</li>
-  <li>👜 Counterfeit goods (copies and imitations) and goods that infringe trademarks.</li>
-  <li>🪪 Official documents, accounts and followers, and SIM cards registered in someone else’s name.</li>
-  <li>📡 Spying, eavesdropping and jamming devices.</li>
-  <li>🎆 Fireworks and firecrackers.</li>
-  <li>🐆 Protected wild animals and products made from them, such as ivory.</li>
-  <li>💸 Loans, investments, “guaranteed profits” and cryptocurrencies.</li>
-  <li>🔞 Any adult content or goods.</li>
-  <li>🚫 Stolen goods, and any item or service prohibited by law in the Kingdom.</li>
-  <li>📋 Misleading or repeated listings, or listings that have nothing to do with selling.</li>
+  <li>Firearms, ammunition and electric stun devices. Toys and tools, such as a heat gun, are allowed.</li>
+  <li>Narcotics and alcoholic drinks.</li>
+  <li>Medicines of all kinds, even if you have a prescription, and performance enhancers and hormones.</li>
+  <li>Counterfeit goods that carry a brand’s name or logo.</li>
+  <li>Official documents, SIM cards registered in someone else’s name, and the sale of accounts and followers.</li>
+  <li>Spying, eavesdropping and jamming devices, and fireworks.</li>
+  <li>Endangered animals and products made from them, such as ivory.</li>
+  <li>Loans, raising money for investment, and the sale of cryptocurrencies.</li>
+  <li>Sexual products and pornographic content.</li>
+  <li>Stolen goods, and anything prohibited by law in the Kingdom.</li>
 </ul>
+<p>Keep your listing clear and honest, and about an item, a service or a request. If it was repeated by mistake, delete the extra one. What we stop is misleading listings and deliberate repetition to spam.</p>
 <p>Seen a listing that breaks the rules? Open it and tap “🚩 Report this listing”, and we will review it as soon as possible.</p>`,
   },
 };
