@@ -3352,13 +3352,15 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         ['#0a84ff', '<svg class="br" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.800" y="4.500" width="20.400" height="15" rx="3.200" fill="currentColor"/><path d="M3.400 6.800l7.300 6a2 2 0 0 0 2.600 0l7.300-6" fill="none" stroke="#2a93fb" stroke-width="1.600" stroke-linecap="round"/></svg>'],
       ];
       apps.forEach((a, i) => { a[1] = `${LOGO[i][0]};color:#fff`; a[2] = LOGO[i][1]; });
+      // the link's own row below already copies it: its place here goes to one more app
+      apps.push([calmT('فيسبوك', 'Facebook'), '#0866ff;color:#fff', logo('M13.7 23.6V14h3.3l.7-4h-4V8.400c0-1.200.6-2 2.200-2h1.900V2.800c-.5-.1-1.700-.2-2.900-.2-3 0-5 1.800-5 5.100V10H6.500v4h3.400v9.600z', '1 1 22 22'), `https://www.facebook.com/sharer/sharer.php?u=${u}`]);
     }
     openSheet(`<div class="sh-head"><h3>${head}</h3><button type="button" class="sh-x" data-action="close-sheet" aria-label="إغلاق">${icon('x', 'sm')}</button></div>
       ${prev}
       <div class="share-grid">
         ${apps.map(([n, bg, ic, href]) => `<a href="${href}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${ic}</span>${n}</a>`).join('')}
         ${navigator.share ? `<button type="button" data-action="shr-native"><span class="si" style="background:var(--card2);color:var(--text)">${icon('share')}</span>المزيد</button>` : ''}
-        <button type="button" data-action="shr-copy"><span class="si" style="background:var(--lime);color:var(--lime-ink)">${icon('link')}</span>نسخ الرابط</button>
+        ${calmOn() ? '' : `<button type="button" data-action="shr-copy"><span class="si" style="background:var(--lime);color:var(--lime-ink)">${icon('link')}</span>نسخ الرابط</button>`}
       </div>
       <div class="copy-row"><input value="${esc(url)}" readonly aria-label="${label}"><button type="button" class="btn sm lime" data-action="shr-copy">نسخ</button></div>`);
   }
@@ -4925,6 +4927,22 @@ if (typeof EN_DICT !== 'undefined') {
     'اتفقوا على السعر والتفاصيل بوضوح من البداية': 'Agree on the price and details clearly from the start', 'تأكد من الطرف الثاني ومن تفاصيل الاتفاق قبل أي تعامل مالي': 'Check who you are dealing with and the details of the deal before any payment', 'عاين السلعة وتأكد من حالتها قبل ما تتفق': 'Inspect the item and check its condition before you agree', 'الإبلاغ عن الطلب': 'Report this request',
     'وش يشوف الناس من موقعك؟': 'What do people see of your location?', '🏘️ الحي بس': '🏘️ District only', 'موقع تقريبي، الأنسب لأغلب الناس': 'Approximate, best for most people', '🏪 الموقع الدقيق': '🏪 Exact location', 'للمعارض والمحلات': 'For showrooms and shops',
     'يظهر للناس اسم الحي وموقع تقريبي بس، مو موقعك بالضبط': 'People see the district and an approximate spot, never your exact location',
+    // «عن سوق»
+    'منصة إعلانات مبوّبة للمستعمل والجديد، تساعدك تبيع وتشتري من الناس القريبين منك بسهولة: تكتب إعلانك بجملة أو بصوتك، تشوف الإعلانات القريبة على الخريطة، وتعرف السعر العادل قبل ما تشتري.': 'is a classifieds marketplace for used and new items that makes it easy to buy and sell with people near you: write your ad in one sentence or with your voice, see nearby listings on the map, and know the fair price before you buy.',
+    'عمولة سوق 1% بعد البيع': 'Souq’s 1% commission after the sale',
+    'إذا تم البيع، عمولة سوق': 'When the item is sold, Souq’s commission is',
+    'من السعر الإجمالي للسلعة، على البائع.': 'of the item’s total price, paid by the seller.',
+    'وش دور سوق بالضبط؟': 'What exactly does Souq do?',
+    'نعرض الإعلانات ونسهّل التواصل': 'We show listings and make it easy for buyers and sellers to talk',
+    'المباشر': 'directly',
+    'بين البائع والمشتري.': 'with each other.',
+    'ما نتدخل في البيع ولا الدفع': 'We take no part in the sale or the payment',
+    ': ما نستلم سعر السلعة، ولا نحوّل مبالغ بين البائع والمشتري.': ': we don’t receive the item’s price or transfer money between buyer and seller.',
+    'ما نضمن التعاملات': 'We don’t guarantee deals',
+    'ولا السلع: الاتفاق والمعاينة والدفع بينك وبين الطرف الثاني مباشرة.': 'or items: agreeing, inspecting and paying are directly between you and the other person.',
+    'تعامل بأمان': 'Deal safely',
+    'بلّغ عن أي إعلان أو شخص مريب من زر «': 'Report any suspicious listing or person with the “',
+    'الإبلاغ».': 'Report” button.',
   }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
   EN_RULES.push([/^نبّهني إذا نزل (?:جديد في|مثله) [«(]+(.+?)[»)]+$/, m => `Notify me about new “${T(m[1])}”`]);
   EN_RULES.push([/^(عادي|كبير جداً|كبير) — كبّره عشان تقرأ براحة$/, m => `${T(m[1])} — make it bigger for easy reading`]);

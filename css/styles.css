@@ -3845,7 +3845,7 @@ html:not(.desk) .ov-details .c-photo .d-ref-h { order: 3; margin: 0; margin-inli
 html:not(.desk) .ov-details .c-photo .d-ref-h h3 { display: none; }
 html:not(.desk)[dir="ltr"] .d-bar .btn.grow { font-size: 13px; padding-inline: 6px; }
 html:not(.desk)[dir="ltr"] .d-bar .btn.ic { flex-basis: 44px; width: 44px; }
-html:not(.desk) .ov-details .d-map { isolation: isolate; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-map { isolation: isolate; }
 html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad, html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad > .d-head-body { background: var(--card); }
 
 /* صورة البطاقة تكبر لين تصير صورة الإعلان */

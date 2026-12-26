@@ -1,0 +1,147 @@
+/* The new look, page by page (phone only): only what was chosen from the trial.
+   Loaded after styles.css. To go back: remove the «look» line from index.html. */
+html.look:not(.desk)  { --lk-edge: rgba(30, 35, 20, .1); --lk-edge2: rgba(30, 35, 20, .17); }
+html.look:not(.desk)[data-theme="dark"] { --lk-edge: rgba(255, 255, 255, .1); --lk-edge2: rgba(255, 255, 255, .17); }
+
+/* ───────── 1) start pages: what can be tapped or typed in has a clear edge ───────── */
+html.look:not(.desk) #onboard :is(.opt.radio, .ob-fs):not(.on) { border-color: var(--lk-edge2); }
+html.look:not(.desk) #onboard :not(.on) > .th-p { border-color: var(--lk-edge2); }
+html.look:not(.desk) #onboard .ob-search .input { border-color: var(--lk-edge2) !important; }
+html.look:not(.desk) .c-tag.hot { background: var(--lime) !important; color: #14180a !important; font-weight: 700; }
+
+/* ───────── 2) home ───────── */
+html.look:not(.desk) #app :is(.h2-row, .h2-grid:not(.big) .h2-card) { border: 1px solid var(--lk-edge) !important; }
+html.look:not(.desk) #app :is(.h2-search .search, .h2-search .h2-filter, .h2-pill, .home-chips .chip:not(.on), .sub-lvl .chip:not(.on), .appbar .acts .ibtn) { border: 1px solid var(--lk-edge2); }
+html.look:not(.desk) #app :is(.h2-row h3, .h2-card h3, .card h3) { font-weight: 700; }
+html.look:not(.desk) #app .check { background: rgba(255, 255, 255, .92) !important; color: #0a0a0b !important; box-shadow: 0 1px 5px rgba(0, 0, 0, .18); }
+/* home: the row under the sections */
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow { gap: 7px; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .h2-views { display: none; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .h2-pill { flex: none; height: 38px; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > [data-action="h2-region"] { flex: 0 1 auto !important; min-width: 0 !important; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .lk-map { margin-inline-start: auto; color: var(--text); }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .al-pill { flex: none; width: 38px; height: 38px; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .al-pill + .lk-map, html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) > .lk-map { width: 38px; padding: 0; justify-content: center; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) > .lk-map b { display: none; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .lk-vbtn { gap: 3px; padding: 0 10px; color: var(--text); }
+html.look:not(.desk) #app .lk-menu { position: absolute; z-index: 60; min-width: 176px; padding: 6px; border-radius: 20px; background: var(--card); border: 1px solid var(--lk-edge2); box-shadow: 0 14px 40px rgba(20, 24, 10, .2); transform-origin: top; animation: lkDrop .18s var(--ease); }
+html.look:not(.desk) #app .lk-menu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 0 12px; border: 0; border-radius: 14px; background: none; color: var(--text); font-size: 15px; font-weight: 600; text-align: start; }
+html.look:not(.desk) #app .lk-menu button.on { background: var(--card2); }
+html.look:not(.desk) #app .lk-menu button > :last-child:not(span) { margin-inline-start: auto; }
+@keyframes lkDrop { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) {
+html.look:not(.desk) #app .lk-menu { animation: none; }
+}/* the row stays on one line on small phones and with large text: the map shows its icon only */
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow { flex-wrap: nowrap; gap: 6px; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > .lk-map { width: 40px; padding: 0; justify-content: center; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > .lk-map b { display: none; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) > [data-action="h2-near"] svg { display: none; }
+@media (max-width: 374px) {
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .lk-map { width: 38px; padding: 0; justify-content: center; }
+html.look:not(.desk) #app :is(#screen, #rLoc) .h2-locrow > .lk-map b { display: none; }
+}
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > [data-action="h2-region"] svg:first-child { display: none; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > :is([data-action="h2-region"], [data-action="h2-near"], .lk-vbtn) { padding: 0 10px; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) > .lk-vbtn svg:last-child { display: none; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > [data-action="h2-near"] svg { display: none; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) { gap: 4px; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) > :is([data-action="h2-region"], [data-action="h2-near"]) { padding: 0 8px; font-size: 13px; }
+html.look:not(.desk) #app .h2-grid.big .h2-card .c-tag.hot { background: var(--lime) !important; color: #14180a !important; }
+/* an updated ad: the two round arrows stand where the clock was, so the photo and the corner stay clean */
+html.look:not(.desk) #app .lk-upd { display: inline-flex; }
+html.look:not(.desk) #app .c-when .lk-upd svg, html.look:not(.desk) #app #screen .h2-grid:not(.big) .c-line > .h2-when .lk-upd svg { display: block !important; }
+html.look:not(.desk) #app #screen .h2-grid:not(.big) .c-line > .h2-when:has(.lk-upd) { gap: 3px; }
+/* the heart on a wanted row: the photo's lower corner, clear of the «مطلوب» tag above it */
+html.look:not(.desk) #app .h2-row .h2-ph:has(> .fav) { position: relative; }
+html.look:not(.desk) #app .h2-row .h2-ph > .fav { position: absolute; z-index: 4; inset: auto !important; bottom: 5px !important; inset-inline-end: 5px !important; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(60, 66, 60, .3); color: #fff; }
+html.look:not(.desk) #app .h2-row .h2-ph > .fav svg { width: 17px; height: 17px; stroke-width: 1.9; }
+html.look:not(.desk) #app .h2-row .h2-ph > .fav.on { background: rgba(255, 255, 255, .86); }
+/* the home's filter: no second word field, the search bar is right above it (the results page keeps its own: it has no search bar) */
+html.look:not(.desk) #fForm[data-home] > .field:has(> [name="q"]) { display: none; }
+
+/* ───────── the map: the header bar is gone, its title and back button float over the map ───────── */
+html.look:not(.desk)[data-theme="light"] { --lk-glass: rgba(255, 255, 255, .88); }
+html.look:not(.desk)[data-theme="dark"] { --lk-glass: rgba(20, 21, 18, .84); }
+html.look:not(.desk) #app .layer:is(.ov-map, .ov-wmap) .ohead.float { background: none !important; border: 0; box-shadow: none; pointer-events: none; }
+html.look:not(.desk) #app :is(.ov-map, .ov-wmap) .ohead.float .ibtn { pointer-events: auto; background: var(--lk-glass); box-shadow: 0 2px 12px rgba(0, 0, 0, .14); }
+html.look:not(.desk) #app :is(.ov-map, .ov-wmap) .ohead.float h2 { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; flex: none; padding: 6px 18px; border-radius: 99px; background: var(--lk-glass); box-shadow: 0 2px 12px rgba(0, 0, 0, .12); }
+
+/* ───────── the ad and wanted pages: photo to the edges, heart and share up beside compare, two big buttons below,
+   the report written under the safety tips, bold headings, calm seller card and offer button ───────── */
+html.look:not(.desk) #app .ov-details .ohead { position: absolute; top: 0; inset-inline: 0; z-index: 20; background: none !important; border: 0; box-shadow: none; gap: 0; padding-inline: 14px; transition: background .25s; }
+html.look:not(.desk) #app .ov-details .ohead.solid { background: var(--lk-glass) !important; -webkit-backdrop-filter: blur(20px) saturate(1.6) !important; backdrop-filter: blur(20px) saturate(1.6) !important; box-shadow: 0 1px 0 var(--line); }
+html.look:not(.desk) #app .ov-details .ohead h2 { opacity: 0; transition: opacity .2s; text-align: start; padding-inline: 10px; font-size: 16px; font-weight: 700; }
+html.look:not(.desk) #app .ov-details .ohead.solid h2 { opacity: 1; }
+html.look:not(.desk) #app .ov-details .ohead .ibtn { flex: none; width: 44px !important; height: 44px !important; margin: 0; border: 0 !important; border-radius: 50% !important; background: var(--lk-glass) !important; color: var(--text) !important; box-shadow: 0 2px 12px rgba(0, 0, 0, .1); }
+html.look:not(.desk) #app .ov-details .ohead h2 ~ .ibtn { margin-inline-start: 7px; }
+html.look:not(.desk) #app .ov-details .ohead.solid .ibtn { background: var(--card2) !important; box-shadow: none; }
+html.look:not(.desk) #app .ov-details .ohead.solid h2 ~ .ibtn { margin-inline-start: 6px; }
+html.look:not(.desk) #app :is(.ov-details, .ov-wanted) .ohead .ibtn.fav { position: relative !important; inset: auto !important; }
+html.look:not(.desk) #app :is(.ov-details, .ov-wanted) .ohead .ibtn.fav.on { color: #e5484d !important; }
+html.look:not(.desk) #app .ohead .fav-badge { position: absolute; top: 4px; inset-inline-end: 4px; min-width: 14px; height: 14px; padding: 0 3px; border: 0; border-radius: 99px; background: var(--text); color: var(--bg); font-size: 9.5px; line-height: 14px; text-align: center; }
+html.look:not(.desk) #app .ov-wanted .ohead .ibtn { width: 40px; height: 40px; }
+html.look:not(.desk) #app .ov-details #dScroll { padding-top: 0; }
+html.look:not(.desk) #app .ov-details .d-ad { margin: 0 calc(var(--d-gut) * -1); border: 0; border-radius: 0 0 26px 26px; }
+html.look:not(.desk) #app .ov-details .d-ad:not(:has(.c-photo)) { padding-top: 60px; }
+html.look:not(.desk) #app .ov-details .c-photo { padding: 0 !important; row-gap: 10px; }
+html.look:not(.desk) #app .ov-details .c-photo .d-photos { gap: 0; }
+html.look:not(.desk) #app .ov-details .c-photo .d-photos .d-ph { height: 372px; aspect-ratio: auto; border: 0; border-radius: 0; }
+html.look:not(.desk) #app .ov-details .c-photo .d-photos .d-ph::after { display: none; }
+html.look:not(.desk) #app .ov-details .c-photo .d-photos .d-ph img { object-fit: cover; }
+html.look:not(.desk) #app .ov-details .c-photo .d-ph-nav { justify-content: center; padding: 0 18px; }
+html.look:not(.desk) #app .ov-details .d-ad > .d-head-body { padding: 14px 18px 4px !important; }
+html.look:not(.desk) #app :is(.ov-details, .ov-wanted) .d-head-body > .d-title { font-size: 21px; font-weight: 700; line-height: 1.5; }
+html.look:not(.desk) #app :is(.ov-details, .ov-wanted) .seller.slim { background: var(--card2); border-color: transparent; }
+html.look:not(.desk) #app :is(.ov-details, .ov-wanted) .d-sec h3 { font-weight: 700; }
+html.look:not(.desk) #app .ov-details #dBids { margin-top: 18px; padding: 16px 14px 14px !important; border: 1px solid var(--line) !important; border-radius: 22px; background: var(--card) !important; }
+html.look:not(.desk) #app .ov-details #dBids h3 { margin-top: 0; }
+html.look:not(.desk) #app .ov-details #dBids .bid-new { background: var(--card2) !important; border-color: var(--line2) !important; }
+html.look:not(.desk) #app :is(.ov-details .d-bar, .rq-bar.rq-bar2) .btn.grow { height: 52px !important; font-size: 16px !important; font-weight: 700; }
+html.look:not(.desk) #app .ov-wanted .ohead .ibtn.fav { background: var(--card) !important; color: var(--text) !important; border: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.look:not(.desk) #app .ov-wanted .ohead .ibtn.fav.on { color: #e5484d !important; }
+html.look:not(.desk) #app .ov-details .ohead [data-action="cmp-add"] { width: auto !important; padding: 0 14px !important; border-radius: 22px !important; font-weight: 700; }
+html.look:not(.desk) #app .ov-details .ohead [data-action="cmp-add"].on { background: var(--lime) !important; color: #14180a !important; }
+html.look:not(.desk) #app .lk-rep { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 12px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line2); background: none; color: var(--text2); font-size: 14px; font-weight: 600; text-align: start; }
+html.look:not(.desk) #app .lk-rep svg:first-child { color: #d64545; }
+html.look:not(.desk)[data-theme="dark"] #app .lk-rep svg:first-child { color: #ff7a7a; }
+html.look:not(.desk) #app .lk-rep svg:last-child { margin-inline-start: auto; color: var(--muted); }
+html.look:not(.desk) #app .lk-rep.on { color: var(--muted); }
+html.look:not(.desk) #app .ov-details .d-ad .d-sec.first.boxed { padding-inline: 18px !important; }
+html.look:not(.desk) #app .ov-details #dScroll > .d-body:first-child { padding-top: 0; }
+html.look:not(.desk) #app :is(.d-bar, .rq-bar) .btn.dark.grow { border: 1px solid var(--line2) !important; }
+/* the framed offers are narrower: my offer's three buttons share the room by their words; tight screens drop the small icons */
+html.look:not(.desk) #app .ov-details #dBids .bid { padding: 12px 10px; }
+html.look:not(.desk) #app .ov-details #dBids .bid-acts { display: flex; flex-wrap: nowrap; gap: 6px; }
+html.look:not(.desk) #app .ov-details #dBids .bid-acts .btn { flex: 1 1 auto; min-width: 0; }
+html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app .ov-details #dBids .bid-acts .btn svg { display: none; }
+@media (max-width: 374px) {
+html.look:not(.desk) #app .ov-details #dBids .bid-acts .btn svg { display: none; }
+html.look:not(.desk)[dir="ltr"] #app .ov-details .ohead [data-action="cmp-add"] { width: 44px !important; padding: 0 !important; gap: 0; justify-content: center; }
+html.look:not(.desk)[dir="ltr"] #app .ov-details .ohead [data-action="cmp-add"]::after { content: none !important; }
+}
+
+/* ───────── messages, chat and alerts: bold page title, a light edge around what is tapped or typed in ───────── */
+html.look:not(.desk) #app #screen:is([data-t="messages"], [data-t="alerts"], [data-t="add"], [data-t="profile"], [data-t="assistant"]) .big-title h1 { font-weight: 700; }
+html.look:not(.desk) #app .msg-tools .search, html.look:not(.desk) #app .msg-tools .chip:not(.on), html.look:not(.desk) #app .ov-chat .chip:not(.on) { border-color: var(--lk-edge2); }
+html.look:not(.desk) #app .ov-chat .composer { border: 1px solid var(--lk-edge2); }
+html.look:not(.desk) #app .ov-chat .thread-item, html.look:not(.desk) #app #screen[data-t="alerts"] :is(.al-mine, .notif) { border-color: var(--lk-edge); }
+
+/* ───────── posting: every section is its own card, fields as wide as the card, bigger photo boxes, clear edges (the request form already has its cards) ───────── */
+html.look:not(.desk) #app #screen[data-t="add"] #draftPanel { padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+html.look:not(.desk) #app #draftPanel .panel-h { margin: 0; padding: 4px 4px 10px; border: 0; }
+html.look:not(.desk) #app #draftPanel .add-box { margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--lk-edge); border-radius: 20px; background: var(--card); }
+html.look:not(.desk) #app #draftPanel .add-box:last-child { margin-bottom: 0; }
+html.look:not(.desk) #app #draftPanel .f-inline { padding: 4px 0 2px; border-bottom: 0; }
+html.look:not(.desk) #app #draftPanel .photos > :is(.ph-add, .ph) { width: 88px; height: 88px; }
+html.look:not(.desk) #app #draftPanel .f-inline textarea:not(:focus), html.look:not(.desk) #app #screen[data-t="add"] .quick-in { border: 1px solid var(--lk-edge2); }
+html.look:not(.desk) #app .ov-reqnew :is(input, textarea, .hood-btn).input:not(:focus), html.look:not(.desk) #app .ov-reqnew .chip:not(.on) { border: 1px solid var(--lk-edge2); }
+html.look:not(.desk) #app .ov-reqnew .chips.wrap { -webkit-mask: none; mask: none; }
+
+/* ───────── my account: a light edge around each card, the empty state's button sits in the middle ───────── */
+html.look:not(.desk) #app #screen[data-t="profile"] :is(.set-card, .pcard, .me-box, .me-out) { border: 1px solid var(--lk-edge); }
+html.look:not(.desk) #app #screen[data-t="profile"] .empty > .btn.block { width: 100%; margin-inline: 0; }
+
+/* ───────── small pages: settings, help, seller, assistant get the same light edge; the red log-out / delete buttons follow the night colours ───────── */
+html.look:not(.desk) #app :is(.ov-settings, .ov-helphub) :is(.set-card, .me-out), html.look:not(.desk) #app .ov-seller .sp-card { border: 1px solid var(--lk-edge); }
+html.look:not(.desk) #app #screen[data-t="assistant"] :is(.composer, .bub.bot, .chip) { border: 1px solid var(--lk-edge2); }
+html.look:not(.desk)[data-theme="dark"] #app .me-out { background: var(--card); color: #ff7a70; }
