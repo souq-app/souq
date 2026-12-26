@@ -32,14 +32,17 @@
 <nav id="nav"></nav>
 <main id="doc"></main>
 <footer>سوق — منصة إعلانات مبوّبة · <a href="./">souq-app.github.io/souq</a></footer>
-<script src="js/legal.js"></script>
+<script src="js/legal.js?v=2"></script>
 <script>
   const keys = ['terms', 'privacy', 'banned', 'about'];
   const p = new URLSearchParams(location.search).get('p');
   const k = keys.includes(p) ? p : 'terms';
-  document.getElementById('nav').innerHTML = keys.map(x => `<a href="?p=${x}" class="${x === k ? 'on' : ''}">${LEGAL[x].title}</a>`).join('');
-  document.getElementById('doc').innerHTML = `<h1>${LEGAL[k].title}</h1>${LEGAL[k].html}`;
-  document.title = `سوق — ${LEGAL[k].title}`;
+  // &l=en: the English wording, where a page has one
+  const en = new URLSearchParams(location.search).get('l') === 'en', doc = x => (en && LEGAL_EN[x]) || LEGAL[x];
+  if (en && LEGAL_EN[k]) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.querySelector('header a:not(.logo)').textContent = 'Open the app →'; document.querySelector('footer').firstChild.nodeValue = 'Souq — a classifieds marketplace · '; }
+  document.getElementById('nav').innerHTML = keys.map(x => `<a href="?p=${x}${en ? '&l=en' : ''}" class="${x === k ? 'on' : ''}">${doc(x).title}</a>`).join('');
+  document.getElementById('doc').innerHTML = `<h1>${doc(k).title}</h1>${doc(k).html}`;
+  document.title = `${en && LEGAL_EN[k] ? 'Souq' : 'سوق'} — ${doc(k).title}`;
 </script>
 </body>
 </html>

@@ -124,6 +124,86 @@ const LEGAL = {
 <p>شفت إعلان مخالف؟ افتحه واضغط «🚩 الإبلاغ عن الإعلان»، ونراجعه بأسرع وقت.</p>`,
   },
 };
+// English wording of the same pages, section for section. A page that isn't here is shown in Arabic.
+const supportPathEn = () => `Profile → ${document.documentElement.classList.contains('desk') ? '' : 'Help & support → '}Contact support`;
+const LEGAL_EN = {
+  about: {
+    title: 'About Souq',
+    html: `
+<p><b>Souq</b> is a classifieds marketplace for used and new items that makes it easy to buy and sell with people near you: write your ad in one sentence or with your voice, see nearby listings on the map, and know the fair price before you buy.</p>
+<h4>Souq’s 1% commission after the sale</h4>
+<p>When the item is sold, Souq’s commission is <b>1%</b> of the item’s total price, paid by the seller.</p>
+<h4>What exactly does Souq do?</h4>
+<ul>
+  <li>We show listings and make it easy for buyers and sellers to talk <b>directly</b> with each other.</li>
+  <li><b>We take no part in the sale or the payment</b>: we don’t receive the item’s price or transfer money between buyer and seller.</li>
+  <li><b>We don’t guarantee deals</b> or items: agreeing, inspecting and paying are directly between you and the other person.</li>
+</ul>
+<h4>Deal safely</h4>
+<ul>
+  <li>Inspect the item and check its condition before you agree.</li>
+  <li>Check who you are dealing with and the details of the deal before any payment.</li>
+  <li>Report any suspicious listing or person with the “🚩 Report” button.</li>
+</ul>`,
+  },
+  terms: {
+    title: 'Terms of use',
+    get html() { return `
+<p class="lg-upd">Last updated: 24 December 2026</p>
+<p>By using the Souq app you agree to these terms. If you don’t agree to them, don’t use the app.</p>
+<h4>1. What the service is</h4>
+<p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them.</p>
+<h4>2. Souq’s commission</h4>
+<p>When the item is sold, Souq’s commission is <b>1%</b> of the item’s total price. The seller owes it and is trusted to pay it, and it is charged once. If this changes in the future, we will tell you well in advance, and you are free to continue or to delete your account.</p>
+<h4>3. No financial intermediation and no guarantee</h4>
+<ul>
+  <li>Souq <b>does not receive or transfer the price of items</b> between users, and does not provide financial intermediation or a payment service.</li>
+  <li>Souq <b>does not guarantee</b> that listings are accurate, the quality of items, that the parties are serious, or that any deal will be completed.</li>
+  <li>Any agreement, payment or handover is made directly between users and at their own responsibility.</li>
+</ul>
+<h4>4. Your obligations as a user</h4>
+<ul>
+  <li>You are 18 or older, or you use the app under the supervision of your guardian.</li>
+  <li>You give correct information about yourself and about the item, its price and its condition, and you post real photos of it.</li>
+  <li>You don’t post prohibited listings (see “Prohibited listings”), post the same listing more than once, or post misleading listings.</li>
+  <li>You don’t insult, scam or harass anyone, and you don’t impersonate another person or the support team.</li>
+  <li>You follow the laws and regulations in force in the Kingdom of Saudi Arabia.</li>
+</ul>
+<h4>5. Reports and removing content</h4>
+<p>We have the right to review reports, to hide or delete any listing or comment that breaks the rules, and to suspend any account that breaks these terms, without prior notice when needed.</p>
+<h4>6. Your account</h4>
+<p>You are responsible for your account and for what is posted from it. You can <b>delete your account at any time</b> from: Profile → Settings → Delete account.</p>
+<h4>7. Limits of liability</h4>
+<p>The platform is provided “as is”. Souq is not responsible for any loss or damage that results from dealings between users or from relying on content posted by a user.</p>
+<h4>8. Changes to these terms</h4>
+<p>We may update these terms from time to time, and we will show the new date at the top of the page. If you keep using the app after an update, you agree to it.</p>
+<h4>9. Governing law</h4>
+<p>These terms are governed by the laws of the Kingdom of Saudi Arabia.</p>
+<h4>10. Contact</h4>
+<p>Inside the app: ${supportPathEn()}.</p>`; },
+  },
+  banned: {
+    title: 'Prohibited listings',
+    html: `
+<p>To keep Souq safe and lawful, posting any listing of these kinds is <b>not allowed</b>. A listing that breaks this rule is deleted, and the account may be suspended:</p>
+<ul>
+  <li>🔫 Weapons, ammunition and their parts, and electric stun devices.</li>
+  <li>💊 Narcotics, psychotropic substances and any banned substance.</li>
+  <li>🍷 Alcoholic drinks.</li>
+  <li>💉 Prescription medicines, injections, steroids and other performance enhancers, and hormones.</li>
+  <li>👜 Counterfeit goods (copies and imitations) and goods that infringe trademarks.</li>
+  <li>🪪 Official documents, accounts and followers, and SIM cards registered in someone else’s name.</li>
+  <li>📡 Spying, eavesdropping and jamming devices.</li>
+  <li>🎆 Fireworks and firecrackers.</li>
+  <li>🐆 Protected wild animals and products made from them, such as ivory.</li>
+  <li>💸 Loans, investments, “guaranteed profits” and cryptocurrencies.</li>
+  <li>🔞 Any adult content or goods.</li>
+  <li>🚫 Stolen goods, and any item or service prohibited by law in the Kingdom.</li>
+  <li>📋 Misleading or repeated listings, or listings that have nothing to do with selling.</li>
+</ul>
+<p>Seen a listing that breaks the rules? Open it and tap “🚩 Report this listing”, and we will review it as soon as possible.</p>`,
+  },
+};
 // كلمات واضحة تدل على إعلان ممنوع (تُفحص على النص بعد التطبيع)
 const BANNED_RULES = [
   ['الأسلحة والذخيرة', ['سلاح', 'اسلحه', 'مسدس', 'رشاش', 'كلاشن', 'كلاشنكوف', 'ذخيره', 'طلقات', 'بندقيه', 'شوزن', 'صاعق كهربائي']],

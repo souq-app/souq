@@ -1234,9 +1234,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
 /* ── شيت المستندات القانونية ── */
 function openLegal(k) {
-  const d = LEGAL[k]; if (!d) return;
+  const en = IS_EN && LEGAL_EN[k], d = en || LEGAL[k]; if (!d) return;
   openSheet(`<div class="legal-doc"><h3>${d.title}</h3>${d.html}
-    <a class="btn block outline" style="margin-top:16px" href="legal.html?p=${k}" target="_blank" rel="noopener">${icon('share', 'sm')} افتحها كصفحة (رابط عام)</a></div>`);
+    <a class="btn block outline" style="margin-top:16px" href="legal.html?p=${k}${en ? '&l=en' : ''}" target="_blank" rel="noopener">${icon('share', 'sm')} افتحها كصفحة (رابط عام)</a></div>`);
 }
 function openLegalMenu() {
   const row = (k, e, sub) => `<button class="act" data-action="legal" data-v="${k}"><span class="e" style="font-size:20px">${e}</span><span>${LEGAL[k].title}<small style="display:block;color:var(--muted)">${sub}</small></span>${icon('chevL', 'xs')}</button>`;

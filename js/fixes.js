@@ -4927,22 +4927,6 @@ if (typeof EN_DICT !== 'undefined') {
     'اتفقوا على السعر والتفاصيل بوضوح من البداية': 'Agree on the price and details clearly from the start', 'تأكد من الطرف الثاني ومن تفاصيل الاتفاق قبل أي تعامل مالي': 'Check who you are dealing with and the details of the deal before any payment', 'عاين السلعة وتأكد من حالتها قبل ما تتفق': 'Inspect the item and check its condition before you agree', 'الإبلاغ عن الطلب': 'Report this request',
     'وش يشوف الناس من موقعك؟': 'What do people see of your location?', '🏘️ الحي بس': '🏘️ District only', 'موقع تقريبي، الأنسب لأغلب الناس': 'Approximate, best for most people', '🏪 الموقع الدقيق': '🏪 Exact location', 'للمعارض والمحلات': 'For showrooms and shops',
     'يظهر للناس اسم الحي وموقع تقريبي بس، مو موقعك بالضبط': 'People see the district and an approximate spot, never your exact location',
-    // «عن سوق»
-    'منصة إعلانات مبوّبة للمستعمل والجديد، تساعدك تبيع وتشتري من الناس القريبين منك بسهولة: تكتب إعلانك بجملة أو بصوتك، تشوف الإعلانات القريبة على الخريطة، وتعرف السعر العادل قبل ما تشتري.': 'is a classifieds marketplace for used and new items that makes it easy to buy and sell with people near you: write your ad in one sentence or with your voice, see nearby listings on the map, and know the fair price before you buy.',
-    'عمولة سوق 1% بعد البيع': 'Souq’s 1% commission after the sale',
-    'إذا تم البيع، عمولة سوق': 'When the item is sold, Souq’s commission is',
-    'من السعر الإجمالي للسلعة، على البائع.': 'of the item’s total price, paid by the seller.',
-    'وش دور سوق بالضبط؟': 'What exactly does Souq do?',
-    'نعرض الإعلانات ونسهّل التواصل': 'We show listings and make it easy for buyers and sellers to talk',
-    'المباشر': 'directly',
-    'بين البائع والمشتري.': 'with each other.',
-    'ما نتدخل في البيع ولا الدفع': 'We take no part in the sale or the payment',
-    ': ما نستلم سعر السلعة، ولا نحوّل مبالغ بين البائع والمشتري.': ': we don’t receive the item’s price or transfer money between buyer and seller.',
-    'ما نضمن التعاملات': 'We don’t guarantee deals',
-    'ولا السلع: الاتفاق والمعاينة والدفع بينك وبين الطرف الثاني مباشرة.': 'or items: agreeing, inspecting and paying are directly between you and the other person.',
-    'تعامل بأمان': 'Deal safely',
-    'بلّغ عن أي إعلان أو شخص مريب من زر «': 'Report any suspicious listing or person with the “',
-    'الإبلاغ».': 'Report” button.',
   }).forEach(([k, v]) => { if (!EN_DICT.has(k)) EN_DICT.set(k, v); });
   EN_RULES.push([/^نبّهني إذا نزل (?:جديد في|مثله) [«(]+(.+?)[»)]+$/, m => `Notify me about new “${T(m[1])}”`]);
   EN_RULES.push([/^(عادي|كبير جداً|كبير) — كبّره عشان تقرأ براحة$/, m => `${T(m[1])} — make it bigger for easy reading`]);
