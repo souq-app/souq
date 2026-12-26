@@ -74,6 +74,7 @@ const _detectCatBase = detectCat;
 detectCat = function (text) {
   const t = norm(text || ''), head = t.split(' ').slice(0, 2).join(' ');
   if (CAT_KEYWORDS.watches.some(k => head.includes(k)) || hasCatWord(head, 'games')) return _detectCatBase(text);
+  if (/(^|\s)غرف(ه)? نوم(\s|$)/.test(t.split(' ').slice(0, 3).join(' '))) return 'furniture'; // «غرفة نوم أطفال» is a bedroom (furniture has «غرف نوم › أطفال»)
   for (const c of ['appliances', 'fashion', 'equipment', 'animals', 'kids']) if (catEnabled(c) && hasCatWord(head, c)) return c;
   return _detectCatBase(text);
 };

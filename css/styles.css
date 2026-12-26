@@ -3256,6 +3256,10 @@ html[dir="rtl"] .sup-tk { padding: 8px 12px 8px 8px; }
 .r-want { padding: 8px 18px 24px; }
 .r-want .sec { padding: 0; margin: 0 0 2px; }
 .r-want-sub { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+/* a mistyped search: what was searched instead, and the way back to the typed word */
+.r-typo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 4px 16px 12px; font-size: 14px; color: var(--muted); }
+.r-typo b { color: var(--text); }
+.r-typo .btn { flex: none; }
 .r-want .h2-rows { margin-bottom: 10px; }
 #app:has(.tabbar .tab.active[data-tab="alerts"]):not(:has(#stack > .layer:not(.base))) #cmpBar { display: none; }
 .ob-langs .opt.radio.on { border-color: var(--lime); }

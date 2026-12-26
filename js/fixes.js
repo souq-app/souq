@@ -3028,13 +3028,41 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   paintCnt();
 
   /* ── search results: requests that match the search, under the listings ── */
+  // words with no known section («شاشة»، «نقل عفش»): listings named so come alone; a word that only passes by in a
+  // description counts when no title has it, and two words must both be there (one of them alone is another item)
+  const _af = applyFilters;
+  applyFilters = function (f) {
+    const res = _af.apply(this, arguments), ks = f?.kws || [];
+    if (!ks.length || f.cat) return res;
+    const has = (l, body) => { const t = norm(`${l.title} ${body ? l.desc || '' : ''}${IS_EN ? ` ${T(l.title)} ${body ? T(l.desc || '') : ''}` : ''}`); return ks.every(k => t.includes(k)); };
+    const named = res.filter(l => has(l)); if (named.length) return named;
+    const told = res.filter(l => has(l, true)); return told.length || ks.length < 3 ? told : res;
+  };
+  // a request answers the same questions a listing does: section, maker, model, year, words and place
+  const reqHits = (r, f) => {
+    const said = norm(f.q || '').trim(), whole = !f.brand && r.type !== 'service' && said.includes(' ') && norm(r.item).includes(said); // the very phrase, whatever section it was read as
+    if (f.cat && !whole && !reqPass(r, f.cat)) return false;
+    if (f.brand || f.model || f.yearMin || f.yearMax) {
+      const s = r.specs || {}, t = detectTaxo(f.cat, r.item || ''), models = s.models?.length ? s.models : t.model ? [t.model] : [];
+      if (f.brand && (s.brand || t.brand) !== f.brand) return false;
+      if (f.model && !models.includes(f.model)) return false;
+      if (t.year && ((f.yearMin && t.year < f.yearMin) || (f.yearMax && t.year > f.yearMax))) return false;
+    }
+    const text = norm(`${r.item} ${f.cat ? r.note || '' : ''} ${reqCatName(r)}`), words = f.kws || []; // with no known section the note does not count («الشاشة سليمة» is not a screen)
+    // words the search understood as a section or a maker are already checked above; what is left must be in the request
+    if (words.length ? !words.every(k => text.includes(norm(String(k)))) : !f.cat && !text.includes(said)) return false;
+    if (f.radius) return reqDist(r) <= f.radius;
+    if (f.hood) return r.hoodName === f.hood;
+    if (f.city) return reqCity(r) === f.city;
+    return !f.region || regionOfCity(reqCity(r)) === f.region;
+  };
   const rr4 = OVR.results.refresh;
   OVR.results.refresh = function (o) {
     const x = rr4.apply(this, arguments);
     o.el.querySelector('.r-want')?.remove();
-    const f = o.data.f || {}, terms = [f.q, ...(f.kws || []).map(k => (typeof kwLabel === 'function' ? kwLabel(k) : k))].filter(Boolean).map(t => norm(String(t)).trim()).filter(Boolean);
-    if (!terms.length && !f.cat) return x;
-    const reqs = (S.buyerRadars || []).filter(r => !r.done && (!f.cat || reqPass(r, f.cat)) && terms.every(t => norm(`${r.item} ${r.note || ''} ${reqCatName(r)}`).includes(t)))
+    const f = o.data.f || {};
+    if (!f.q && !f.cat && !(f.kws || []).length) return x;
+    const reqs = (S.buyerRadars || []).filter(r => !r.done && reqHits(r, f))
       .sort((a, b) => reqT(b) - reqT(a));
     if (!reqs.length) return x;
     o.el.querySelector('#rList')?.insertAdjacentHTML('afterend', `<div class="r-want ${calmOn() ? 'c-home' : ''}"><div class="sec"><h2>مطلوب يطابق بحثك <span class="c num">${reqs.length}</span></h2></div>
@@ -3043,6 +3071,75 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ${reqs.length > 4 ? `<button class="btn block outline" data-action="r-want-all">اعرض كل الطلبات <span class="num">(${reqs.length})</span></button>` : ''}</div>`);
     return x;
   };
+
+  /* ── a mistyped word («كمري»): when nothing at all matches, the nearest word Souq knows is searched instead,
+        the page says so, and one tap searches the word exactly as it was typed ── */
+  const anyHit = f => applyFilters(f).length > 0 || (S.buyerRadars || []).some(r => !r.done && reqHits(r, f));
+  const knownWords = () => {
+    const m = new Map(), add = (s, n) => norm(s).split(/[^\p{L}\p{N}]+/u).forEach(w => { if (w.length > 2 && !/\d/.test(w)) m.set(w, (m.get(w) || 0) + n); });
+    active().forEach(l => add(l.title, 1)); (S.buyerRadars || []).forEach(r => add(r.item, 1));
+    CATS.forEach(c => { add(c.name, 0); (taxoOf(c.id)?.brands || []).forEach(b => { [...b.n, ...(b.alias || [])].forEach(x => add(x, 0)); b.models.forEach(x => x.slice(1).forEach(y => add(y, 0))); }); });
+    [...Object.values(CAT_KEYWORDS), ...Object.values(CAT_WORDS)].flat().forEach(w => add(w, 0));
+    [...Object.keys(HOODS), ...CITIES.map(c => c.id)].forEach(w => add(w, 0));
+    return m;
+  };
+  // letters to change, add, drop or swap to get from one word to the other
+  const farBy = (a, b) => {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]); for (let k = 1; k <= b.length; k++) d[0][k] = k;
+    for (let i = 1; i <= a.length; i++) for (let k = 1; k <= b.length; k++) {
+      d[i][k] = Math.min(d[i - 1][k] + 1, d[i][k - 1] + 1, d[i - 1][k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1));
+      if (i > 1 && k > 1 && a[i - 1] === b[k - 2] && a[i - 2] === b[k - 1]) d[i][k] = Math.min(d[i][k], d[i - 2][k - 2] + 1);
+    }
+    return d[a.length][b.length];
+  };
+  const nearWord = (w, known) => {
+    const all = [...known.keys()], bare = w.replace(/^ال/, '');
+    if (w.length < 3 || /\d/.test(w) || STOPWORDS.has(w) || known.has(w) || known.has(bare)) return w;
+    const last = all.find(k => k.length === w.length + 1 && k.startsWith(w) && !k.endsWith('ه')); if (last && w.length > 3) return last; // «iphon»
+    if (all.some(k => k.startsWith(w) || k.startsWith(bare))) return w; // the start of a real word
+    if (w.length === 3) return all.find(k => k.length === 4 && known.get(k) && farBy(w, k) === 1) || w; // «برو مكس»: one letter was skipped
+    const one = w.replace(/(.)\1+/g, '$1'); if (known.has(one)) return one; // «كاااامري»
+    const max = w.length > 6 ? 2 : 1; let best = null;
+    for (const k of all) {
+      if (k.length < 4 || Math.abs(k.length - one.length) > max || (k[0] !== one[0] && one.length < 5)) continue;
+      const far = farBy(one, k); if (far > max) continue;
+      const rank = far * 1000 + (k[0] === one[0] ? 0 : 500) - Math.min(known.get(k), 400);
+      if (!best || rank < best.rank) best = { k, rank };
+    }
+    return best ? best.k : w;
+  };
+  // the corrected words, or null when the search already finds something, or no better words do
+  const typoFix = q => {
+    const raw = String(q || '').trim(); if (!raw || raw.length > 60 || anyHit(filtersFromQuery(raw))) return null;
+    const known = knownWords(), out = norm(raw).split(' ').map(w => nearWord(w, known)).join(' ');
+    return out !== norm(raw) && anyHit(filtersFromQuery(out)) ? kwLabel(out) : null;
+  };
+  const _pushT = push;
+  push = function (type, data = {}) {
+    if (type === 'results' && data?.f?.q && !data.saved && !data.typed && smartIntent(data.f.q) === 'search') {
+      const fix = typoFix(data.f.q);
+      if (fix) data = { ...data, typed: data.f.q, fixed: fix, f: homeArea(filtersFromQuery(fix)) };
+    }
+    return _pushT.call(this, type, data);
+  };
+  const rrT = OVR.results.refresh;
+  OVR.results.refresh = function (o) {
+    const x = rrT.apply(this, arguments), d = o.data;
+    o.el.querySelector('.r-typo')?.remove();
+    if (d.typed && d.f.q === filtersFromQuery(d.fixed).q) o.el.querySelector('#rList')?.insertAdjacentHTML('beforebegin', `<div class="r-typo" data-raw><span>${calmT('هذي نتايج', 'Showing results for')} <b>«${esc(d.fixed)}»</b></span>
+      <button class="btn sm outline" data-action="r-typed">${calmT('ابحث عن', 'Search')} «${esc(d.typed)}»</button></div>`);
+    return x;
+  };
+  ACTIONS['r-typed'] = () => { const o = curOv('results'); if (!o?.data.typed) return; o.data.f = homeArea(filtersFromQuery(o.data.typed)); o.data.typed = null; o.data.saved = false; haptic(5); OVR.results.refresh(o, true); };
+  // the suggestions under the search box follow the corrected word too
+  if (OVR.search?.body) {
+    const _sb = OVR.search.body;
+    OVR.search.body = function (o, q) {
+      const fix = q.trim() ? typoFix(q) : null, x = _sb.call(this, o, fix || q);
+      const h = fix && $('#sBody .sec h2', o.el); if (h) h.textContent = calmT(`تقصد «${fix}»؟`, `Did you mean “${fix}”?`);
+      return x;
+    };
+  }
   ACTIONS['r-want-all'] = () => { const f = curOv('results')?.data.f || {}; if (f.cat && CATS.some(c => c.id === f.cat)) { ui.cat = f.cat; ui.brand = ui.model = ui.year = null; } setTab('wanted'); };
 }, 520));
 
