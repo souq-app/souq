@@ -122,7 +122,7 @@
     'ما عندك بلاغات.': 'No reports.', 'تقدر تبلّغ عن إعلان أو بائع أو تعليق من صفحته.': 'You can report a listing, seller or comment from its page.',
     'بلاغاتك سرية، وفريقنا يراجعها.': 'Your reports are confidential, and our team reviews them.',
     'يحذف حسابك وإعلاناتك ومحادثاتك نهائياً': 'Permanently deletes your account, listings and chats',
-    'بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها. نحتفظ بس بنسخة من الرسائل عشان نراجع البلاغات.': 'Your account, profile, listings, requests, comments and chats will be permanently deleted from Souq’s servers and can’t be recovered. We keep only a copy of messages to review reports.',
+    'بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها. نحتفظ بس بنسخة من الرسائل 90 يوم عشان نراجع البلاغات.': 'Your account, profile, listings, requests, comments and chats will be permanently deleted from Souq’s servers and can’t be recovered. We keep only a copy of messages for 90 days to review reports.',
     // location note (phone app)
     'الموقع مقفل لسوق': 'Location is off for Souq', 'نحتاج إذنك للموقع': 'We need location permission', 'ما قدرنا نحدد موقعك': 'We couldn’t find your location',
     'عشان نحدّث حيّك، اسمح لسوق بالوصول للموقع من إعدادات جوالك:': 'To update your district, allow Souq to use your location in your phone settings:',

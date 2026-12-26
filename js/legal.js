@@ -101,7 +101,7 @@ const LEGAL = {
 <p>وغير كذا ما نفصح عن بياناتك إلا إذا طلبتها جهة رسمية مختصة حسب الأنظمة.</p>
 <h4>5. التخزين</h4>
 <p>حسابك وإعلاناتك وصورها وتعليقاتك ورسائلك تنحفظ في تخزين سحابي عند مزوّد خدمة نستخدمه لتشغيل التطبيق. وصورتك الشخصية ونبذتك وإعدادات المظهر وحجم الخط تبقى على جهازك.</p>
-<p>ونحتفظ بنسخة من الرسائل اللي تتعدّل أو تنحذف عشان نراجع البلاغات ونحمي المستخدمين، وما يطّلع عليها إلا إدارة سوق.</p>
+<p>ونحتفظ بنسخة من الرسائل اللي تتعدّل أو تنحذف عشان نراجع البلاغات ونحمي المستخدمين، وما يطّلع عليها إلا إدارة سوق. وتنحذف تلقائياً بعد 90 يوم، إلا إذا فيه بلاغ ما انتهى (بحد أقصى سنة) أو طلب من جهة رسمية مختصة. ونفس الشي ملفات الصور والمقاطع الصوتية: إذا انحذفت من إعلان أو رسالة، تنحذف من التخزين بعد 90 يوم.</p>
 <h4>6. حقوقك</h4>
 <ul>
   <li>تعدّل اسمك وصورتك وإعلاناتك في أي وقت.</li>
@@ -230,7 +230,7 @@ const LEGAL_EN = {
 <p>Other than that, we disclose your data only if a competent official authority requests it under the law.</p>
 <h4>5. Storage</h4>
 <p>Your account, listings and their photos, comments and messages are kept in cloud storage with a service provider we use to run the app. Your profile photo, your bio, and your appearance and text size settings stay on your device.</p>
-<p>We keep a copy of messages that are edited or deleted, so we can review reports and protect users. Only Souq’s administration can see it.</p>
+<p>We keep a copy of messages that are edited or deleted, so we can review reports and protect users. Only Souq’s administration can see it. It is deleted automatically after 90 days, unless there is an open report (for up to one year) or a request from a competent official authority. The same goes for photo and voice files: once removed from a listing or message, they are deleted from storage after 90 days.</p>
 <h4>6. Your rights</h4>
 <ul>
   <li>Edit your name, photo and listings at any time.</li>

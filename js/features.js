@@ -1240,7 +1240,7 @@ Object.assign(EXTRA_ACTIONS, {
   logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.</p>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="logout-yes">تسجيل الخروج</button></div>`),
   'logout-yes': () => { S.account.loggedOut = true; save(); closeSheet(true); clearStack(); ui.msgEdit = false; ui.tab = ''; setTab('profile'); toast('سجّلت خروجك 👋'); },
-  'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها. نحتفظ بس بنسخة من الرسائل عشان نراجع البلاغات.</p>
+  'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها. نحتفظ بس بنسخة من الرسائل 90 يوم عشان نراجع البلاغات.</p>
     <div class="field"><input class="input" id="delConfirm" placeholder="اكتب «حذف» للتأكيد" autocomplete="off"></div>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="del-account-yes">حذف الحساب</button></div>`),
   'del-account-yes': () => {
