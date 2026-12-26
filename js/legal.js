@@ -4,7 +4,7 @@
    ========================================================= */
 // on the phone the help options sit behind «المساعدة والدعم»; the desktop page lists them directly
 const supportPath = () => `حسابي ← ${document.documentElement.classList.contains('desk') ? '' : 'المساعدة والدعم ← '}تواصل مع الدعم`;
-const LEGAL_UPDATED = '13 ديسمبر 2026';
+const LEGAL_UPDATED = '26 ديسمبر 2026';
 const TERMS_UPDATED = '24 ديسمبر 2026';
 const LEGAL = {
   about: {
@@ -88,9 +88,9 @@ const LEGAL = {
   <li>موقع الإعلان يظهر على مستوى الحي، إلا إذا اختار البائع يعرض موقعه الدقيق.</li>
 </ul>
 <h4>4. المشاركة مع جهات ثانية</h4>
-<p><b>ما نبيع بياناتك</b> ولا نشاركها لأغراض إعلانية. ممكن نفصح عنها فقط إذا طلبتها جهة رسمية مختصة حسب الأنظمة.</p>
+<p><b>ما نبيع بياناتك</b> ولا نشاركها لأغراض إعلانية. تنحفظ عند مزوّد الخدمة المذكور في البند 5 عشان يشتغل التطبيق، وغير كذا ما نفصح عنها إلا إذا طلبتها جهة رسمية مختصة حسب الأنظمة.</p>
 <h4>5. التخزين</h4>
-<p>في نسخة الإطلاق الحالية، بياناتك محفوظة على جهازك. وإذا انتقلنا لتخزين سحابي، بنحدّث هذه السياسة ونبلغك.</p>
+<p>حسابك وإعلاناتك وصورك وتعليقاتك ورسائلك تنحفظ في تخزين سحابي عند مزوّد خدمة نستخدمه لتشغيل التطبيق. وبعض الأشياء، مثل إعدادات المظهر وحجم الخط، تبقى على جهازك.</p>
 <h4>6. حقوقك</h4>
 <ul>
   <li>تعدّل اسمك وصورتك وإعلاناتك في أي وقت.</li>
@@ -124,7 +124,7 @@ const LEGAL = {
 <p>شفت إعلان مخالف؟ افتحه واضغط «🚩 الإبلاغ عن الإعلان»، ونراجعه بأسرع وقت.</p>`,
   },
 };
-// English wording of the same pages, section for section. A page that isn't here is shown in Arabic.
+// English wording of the same pages, section for section: change both together.
 const supportPathEn = () => `Profile → ${document.documentElement.classList.contains('desk') ? '' : 'Help & support → '}Contact support`;
 const LEGAL_EN = {
   about: {
@@ -181,6 +181,46 @@ const LEGAL_EN = {
 <p>These terms are governed by the laws of the Kingdom of Saudi Arabia.</p>
 <h4>10. Contact</h4>
 <p>Inside the app: ${supportPathEn()}.</p>`; },
+  },
+  privacy: {
+    title: 'Privacy policy',
+    get html() { return `
+<p class="lg-upd">Last updated: 26 December 2026</p>
+<p>Your privacy matters to us. Here we explain what data we use and why, and how you control it.</p>
+<h4>1. The data we collect</h4>
+<ul>
+  <li><b>Login details:</b> the mobile number or email you sign in with.</li>
+  <li><b>Your profile:</b> the name you choose, and your photo if you add one.</li>
+  <li><b>Content:</b> your listings and their photos, your comments, messages, requests and reviews.</li>
+  <li><b>Location:</b> the district you choose. If you allow location access, we use it only at that moment to show what is near you and suggest your district, and we don’t show your exact location to anyone.</li>
+  <li><b>Settings:</b> such as text size, appearance and language.</li>
+</ul>
+<h4>2. Why we use it</h4>
+<ul>
+  <li>So you can sign in, post, and contact sellers and buyers.</li>
+  <li>To show you nearby listings and estimate the fair price.</li>
+  <li>To protect users from fraud and fake accounts, and to review reports.</li>
+</ul>
+<h4>3. What people see about you</h4>
+<ul>
+  <li>Your name, photo, listings, comments and reviews.</li>
+  <li><b>Your mobile number is not shown</b> unless you turn on “Show my number” in the listing.</li>
+  <li>A listing’s location is shown at district level, unless the seller chooses to show their exact location.</li>
+</ul>
+<h4>4. Sharing with others</h4>
+<p><b>We don’t sell your data</b> or share it for advertising. It is stored with the service provider mentioned in section 5 so the app can work. Other than that, we disclose it only if a competent official authority requests it under the law.</p>
+<h4>5. Storage</h4>
+<p>Your account, listings, photos, comments and messages are kept in cloud storage with a service provider we use to run the app. Some things, such as appearance and text size settings, stay on your device.</p>
+<h4>6. Your rights</h4>
+<ul>
+  <li>Edit your name, photo and listings at any time.</li>
+  <li>Delete any listing or comment of yours.</li>
+  <li><b>Delete your account and all its data</b> from: Profile → Settings → Delete account.</li>
+</ul>
+<h4>7. Children</h4>
+<p>The app is meant for people aged 18 or older, and we don’t knowingly collect children’s data.</p>
+<h4>8. Contact</h4>
+<p>For any question about your privacy: ${supportPathEn()}.</p>`; },
   },
   banned: {
     title: 'Prohibited listings',
