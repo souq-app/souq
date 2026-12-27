@@ -87,11 +87,11 @@ jobs:
           const note = t => { if (!report.notes.includes(t)) report.notes.push(t); };
           // a member's round: `done` is the calm sentence shown when nothing was found
           async function member(name, job, fn) {
-            const before = report.risks.length + report.notes.length;
+            const r0 = report.risks.length, n0 = report.notes.length;
             let done, failed = false;
             try { done = await fn(); } catch { failed = true; }
-            if (failed) { note(`فحص ${name} ما اكتمل اليوم، وبيعيده بكرة.`); done = 'الفحص ما اكتمل اليوم.'; }
-            report.team.push({ name, job, text: done, clean: !failed && ['الأمان', 'الجودة'].includes(job) && report.risks.length + report.notes.length === before });
+            const text = failed ? 'الفحص ما اكتمل اليوم، وبيعيده بكرة.' : report.risks.length > r0 ? 'لقى مشكلة، وتفاصيلها في هذا التقرير.' : done;
+            report.team.push({ name, job, failed, text: text + (!failed && report.risks.length === r0 && report.notes.length > n0 ? ' وفيه ملاحظة للعلم.' : '') });
           }
 
           /* ── فيصل: الأمان ── */
@@ -109,12 +109,12 @@ jobs:
               });
               s.on('error', no); s.on('timeout', () => { s.destroy(); no(new Error('timeout')); });
             });
-            if (days < 7) risk(`قفل الأمان حق الموقع ينتهي بعد ${days} يوم.`, 'لازم يتجدد، وإلا بيطلع للناس تحذير لما يفتحون الموقع.');
+            if (days < 7) risk(`شهادة أمان الموقع تنتهي بعد ${days} يوم.`, 'لازم يتجدد، وإلا بيطلع للناس تحذير لما يفتحون الموقع.');
 
             // a secret key must never be in the public files
             const files = [...html.matchAll(/src="(js\/[^"]+)"/g)].map(m => m[1]);
             const texts = await Promise.all(files.map(async f => { const r = await get(`${SITE}/${f}`); return r.ok ? r.text() : ''; }));
-            if (!files.length || texts.some(t => !t)) note('فيه ملف من ملفات الموقع ما انقرأ اليوم، فالفحص ناقص شوي.');
+            if (!files.length || texts.some(t => !t)) note('جزء من الموقع ما قدرنا نفحصه اليوم.');
             const all = html + texts.join('\n');
             const jwtAdmin = [...all.matchAll(/eyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g)].some(m => /service_role/.test(Buffer.from(m[1], 'base64url').toString()));
             if (jwtAdmin || /sb_secret_[\w-]{10}|sk_live_\w{10}|\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY/.test(all))
@@ -144,8 +144,8 @@ jobs:
               { headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' } });
             const list = c.ok ? await c.json() : null;
             if (!list) note('ما قدرنا نعرف إذا فيه تحديث انتشر أمس.');
-            else if (list.length) note(`انتشر تحديث على الموقع خلال آخر 24 ساعة (العدد: ${list.length}). إذا ما كان منك، بلّغ Claude.`);
-            return 'راجع الأبواب المقفلة: رسائل الناس وبياناتهم، والمفاتيح السرية، وقفل الموقع.';
+            else if (list.length) note('انرفع تعديل على ملفات سوق خلال آخر 24 ساعة. إذا ما تدري عنه، بلّغ Claude.');
+            return unknown ? 'ما قدر يتأكد من كل شيء اليوم.' : 'رسائل الناس وبياناتهم مقفلة عن الزوار.';
           });
 
           /* ── خالد: الجودة ── */
@@ -182,10 +182,10 @@ jobs:
                 if (((await page.locator('#app').innerText()) || '').trim().length < 30) note('فيه صفحة طلعت فاضية لما فتحناها من الشريط السفلي.');
               }
               if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) note('فيه شيء طالع برا حدود الشاشة على الجوال.');
-              if (crashes.length) note('ظهر خلل داخلي أثناء التصفح. ما وقّف الموقع، بس يحتاج نظرة.');
-              if (broken.size) note(`فيه ملفات ناقصة في الموقع (العدد: ${broken.size}).`);
+              if (crashes.length) note('صار خطأ بسيط أثناء تصفح الموقع. الموقع يشتغل، بس يحتاج مراجعة.');
+              if (broken.size) note('فيه صور أو أجزاء من الموقع ما فتحت.');
             } finally { await b.close(); }
-            return 'فتح الموقع على مقاس جوال، وتأكد من ظهور الإعلانات والتنقل بين الصفحات.';
+            return 'الموقع يفتح على الجوال، والإعلانات ظاهرة.';
           });
 
           /* ── فهد: المنافسين (خدمات أخبار عامة مخصصة للقراءة الآلية) ── */
@@ -202,11 +202,11 @@ jobs:
                 const title = tag('title'), when = Date.parse(tag('pubDate') || tag('published') || tag('updated'));
                 if (!title || !(when > NOW - 2 * DAY_MS) || seen.has(title)) continue;
                 const hit = names.find(([, rx]) => rx.test(title)); if (!hit) continue;
-                seen.add(title); if (seen.size <= 3) note(`خبر عن ${hit[0]}: «${title.slice(0, 140)}»`);
+                seen.add(title); if (seen.size <= 3) note(`خبر عن ${hit[0]}: «${title.replace(/\p{Extended_Pictographic}/gu, "").slice(0, 140).trim()}»`);
               }
             }
             if (!read) throw new Error('no feed');
-            return seen.size ? 'لقى أخبار عن المنافسين، وهي مكتوبة في الملاحظات.' : 'ما لقى أخبار جديدة عن المنافسين في المواقع اللي يتابعها.';
+            return seen.size ? 'لقى أخبار جديدة عن المنافسين.' : 'ما لقى أخبار جديدة عن المنافسين.';
           });
 
           /* ── نورة: المحتوى ── */
@@ -224,32 +224,52 @@ jobs:
             report.approve.push({ title: `فكرة فيديو: ${ideas[i][0]}`, text: ideas[i][1], how: `إذا عجبتك، قل لـ Claude: «اعتمد فكرة نورة رقم ${i + 1}».` });
             const html = await (await get(SITE + '/')).text(), img = (html.match(/property="og:image" content="([^"]+)"/) || [])[1];
             if (!img || !(await get(img)).ok) note('صورة سوق ما تظهر لما أحد يشارك رابط الموقع.');
-            return 'جهّزت فكرة فيديو لليوم، وتأكدت من شكل رابط سوق لما ينرسل.';
+            return 'جهّزت لك فكرة فيديو.';
           });
 
           /* ── أبو محمد: يجمع التقرير ── */
           const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
           const date = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long' }).format(NOW);
-          const { risks, notes, team, approve } = report, n = risks.length;
+          const { risks, notes, team, approve } = report, n = risks.length, partial = team.some(m => m.failed);
           const when = DAY ? `اليوم ${DAY} من 7` : 'تقرير تجربة';
-          const head = n ? `فيه ${n === 1 ? 'شيء واحد يحتاج' : n === 2 ? 'شيئين تحتاج' : n + ' أشياء تحتاج'} قرارك اليوم.` : notes.length ? 'ما فيه خطر. فيه ملاحظات للعلم بس.' : 'كل شيء تمام اليوم.';
-          const last = DAY === 7 ? 'هذا آخر تقرير في الأسبوع. إذا تبي نكمل، قل لـ Claude: «مدّد فحص المكتب».' : '';
+          const status = n ? 'يوجد مشكلة' : partial ? 'الفحص ما اكتمل' : 'ناجح';
+          // this check never repairs anything, so the report must not claim a repair
+          const top = [
+            ['الحالة', status],
+            ['وش تم إصلاحه', n ? 'لا شيء إلى الآن. الفحص ينبّهك بس، والإصلاح ينتظر موافقتك.' : partial ? 'لا شيء. جزء من الفحص ما اشتغل اليوم.' : 'ما لقينا مشكلة تحتاج إصلاح.'],
+            ['المطلوب منك', n ? `نعم، ${n === 1 ? 'شيء واحد' : n === 2 ? 'شيئين' : n + ' أشياء'}. التفاصيل تحت.` : 'لا شيء.'],
+          ];
+          const last = DAY === 7 ? 'هذا آخر تقرير في الأسبوع. إذا تبي نكمل، قل لـ Claude: مدّد فحص المكتب.' : '';
+          const foot = ['أبو محمد، مكتب سوق', 'هذا فحص آلي ينبّهك فقط. ما عدّل شيء ولا نشر شيء.', ...(last ? [last] : [])];
 
-          const L = [`تقرير مكتب سوق: ${date} (${when})`, '', head, '', '1) وش صار اليوم', ...team.map(m => `- ${m.name} (${m.job}): ${m.text}${m.clean ? ' النتيجة: سليم.' : ''}`), ...notes.map(t => `- للعلم: ${t}`),
-            '', '2) هل فيه خطر يحتاج قراري؟', ...(n ? risks.map(r => `- ${r.what} المطلوب: ${r.need}`) : ['- لا، ما فيه شيء يحتاج قرارك.']),
-            '', '3) وش جاهز للموافقة', ...approve.map(a => `- ${a.title}. ${a.text} ${a.how}`), '', 'أبو محمد', 'هذا فحص آلي يقرأ وينبّه فقط. ما عدّلنا ولا نشرنا شيء.', ...(last ? [last] : [])];
+          const text = [`تقرير مكتب سوق`, `${date}، ${when}`, '', ...top.map(([k, v]) => `${k}: ${v}`),
+            '', 'هل فيه خطر يحتاج قراري؟', ...(n ? risks.flatMap((r, i) => [`${i + 1}. ${r.what}`, `المطلوب: ${r.need}`]) : ['لا.']),
+            '', 'وش صار اليوم', ...team.map(m => `${m.name} (${m.job}): ${m.text}`),
+            ...(notes.length ? ['', 'ملاحظات للعلم، ما تحتاج منك شيء الآن', ...notes.map((t, i) => `${i + 1}. ${t}`)] : []),
+            '', 'وش جاهز للموافقة', ...approve.flatMap(a => [a.title, a.text, a.how]), '', ...foot].join('\n');
 
-          const sec = (t, body) => `<h2 style="font-size:17px;margin:26px 0 8px">${t}</h2>${body}`;
-          const li = a => `<ul style="margin:0;padding:0 18px 0 0">${a.map(x => `<li style="margin:0 0 8px">${x}</li>`).join('')}</ul>`;
-          const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#f3f3ef;padding:20px 12px"><div dir="rtl" style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:24px;font:16px/1.8 Tahoma,Arial,sans-serif;color:#1a1a1a;text-align:right">
-          <div style="color:#666;font-size:14px">${esc(date)} · ${when}</div><h1 style="font-size:21px;margin:4px 0 14px">تقرير مكتب سوق</h1>
-          <p style="margin:0;padding:12px 16px;border-radius:10px;font-weight:bold;background:${n ? '#fde4e1' : '#eef8c9'}">${esc(head)}</p>
-          ${sec('وش صار اليوم', li([...team.map(m => `<b>${m.name}</b> (${m.job}): ${esc(m.text)}${m.clean ? ' <b>النتيجة: سليم.</b>' : ''}`), ...notes.map(t => `<b>للعلم:</b> ${esc(t)}`)]))}
-          ${sec('هل فيه خطر يحتاج قراري؟', n ? li(risks.map(r => `<b>${esc(r.what)}</b><br>المطلوب: ${esc(r.need)}`)) : '<p style="margin:0">لا، ما فيه شيء يحتاج قرارك.</p>')}
-          ${sec('وش جاهز للموافقة', li(approve.map(a => `<b>${esc(a.title)}</b><br>${esc(a.text)}<br>${esc(a.how)}`)))}
-          <p style="margin:26px 0 0;padding-top:14px;border-top:1px solid #e5e5e0;color:#666;font-size:14px">أبو محمد<br>هذا فحص آلي يقرأ وينبّه فقط. ما عدّلنا ولا نشرنا شيء.${last ? '<br>' + last : ''}</p></div></body></html>`;
+          // mail apps drop inherited fonts, so every piece of text carries its own; no emoji or bullets, some phones draw them as boxes
+          const FONT = "font-family:Tahoma,'Segoe UI','Geeza Pro','Noto Sans Arabic',Arial,sans-serif;";
+          const p = (t, css = '') => `<p dir="rtl" style="${FONT}font-size:16px;line-height:1.8;color:#1a1a1a;text-align:right;margin:0 0 8px;${css}">${t}</p>`;
+          const h = t => `<h2 dir="rtl" style="${FONT}font-size:18px;line-height:1.6;color:#1a1a1a;text-align:right;margin:26px 0 8px">${t}</h2>`;
+          const [bg, ink] = n ? ['#fde4e1', '#a11212'] : partial ? ['#fff0d1', '#7a4b00'] : ['#eef8c9', '#2f5200'];
+          const page = `<!DOCTYPE html>
+          <html lang="ar" dir="rtl"><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><meta name="viewport" content="width=device-width"><title>تقرير مكتب سوق</title></head>
+          <body dir="rtl" style="margin:0;padding:0;background:#f3f3ef"><div dir="rtl" lang="ar" style="${FONT}background:#f3f3ef;padding:20px 12px">
+          <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;padding:24px">
+          ${p(`${esc(date)}، ${when}`, 'font-size:14px;color:#5c5c5c;margin:0')}
+          <h1 dir="rtl" style="${FONT}font-size:22px;line-height:1.5;color:#1a1a1a;text-align:right;margin:4px 0 14px">تقرير مكتب سوق</h1>
+          <div style="background:${bg};border-radius:10px;padding:14px 16px 6px">${top.map(([k, v], i) => p(`<b>${k}:</b> ${esc(v)}`, i ? '' : `font-size:19px;color:${ink};`)).join('')}</div>
+          ${h('هل فيه خطر يحتاج قراري؟')}${n ? risks.map((r, i) => p(`<b>${i + 1}. ${esc(r.what)}</b><br>المطلوب: ${esc(r.need)}`)).join('') : p('لا.')}
+          ${h('وش صار اليوم')}${team.map(m => p(`<b>${m.name}</b> (${m.job}): ${esc(m.text)}`)).join('')}
+          ${notes.length ? h('ملاحظات للعلم، ما تحتاج منك شيء الآن') + notes.map((t, i) => p(`${i + 1}. ${esc(t)}`)).join('') : ''}
+          ${h('وش جاهز للموافقة')}${approve.map(a => p(`<b>${esc(a.title)}</b><br>${esc(a.text)}<br>${esc(a.how)}`)).join('')}
+          <div style="border-top:1px solid #e5e5e0;margin-top:22px;padding-top:12px">${foot.map(t => p(t, 'font-size:14px;color:#5c5c5c;margin:0')).join('')}</div>
+          </div></div></body></html>`;
+          // Arabic letters as plain-ASCII codes: they read the same whatever encoding the mail app assumes
+          const html = page.replace(/[^\x00-\x7f]/gu, c => `&#${c.codePointAt(0)};`);
 
-          fs.writeFileSync('mail.json', JSON.stringify({ subject: `${n ? '🔴 يحتاج قرارك' : '🟢 ما فيه خطر'}: تقرير مكتب سوق، ${date}`, html, text: L.join('\n') }));
+          fs.writeFileSync('mail.json', JSON.stringify({ subject: `${status}: تقرير مكتب سوق، ${date}`, html, text }));
           console.log('report ready'); // this repository is public: the findings stay out of the log
           SCRIPT
           node check.mjs
@@ -269,9 +289,9 @@ jobs:
           const fail = why => { console.log(`::error::${why}`); process.exit(1); };
           if (!key) fail('KEY: the secret RESEND_API_KEY is missing or empty');
           if (!to) fail('TO: the secret REPORT_TO is missing or empty');
-          const lost = 'الفحص اليومي ما اكتمل اليوم، فما نقدر نقول إن كل شيء سليم. قل لـ Claude: «شوف ليش فحص المكتب ما اكتمل».';
+          const lost = 'الفحص اليومي ما اكتمل اليوم، فما نقدر نقول إن كل شيء سليم. المطلوب منك: قل لـ Claude: شوف ليش فحص المكتب ما اكتمل.';
           const mail = fs.existsSync('mail.json') ? JSON.parse(fs.readFileSync('mail.json', 'utf8'))
-            : { subject: '🟠 تقرير مكتب سوق ما اكتمل اليوم', text: lost, html: `<p dir="rtl" style="font:16px/1.8 Tahoma,Arial,sans-serif">${lost}</p>` };
+            : { subject: 'الفحص ما اكتمل: تقرير مكتب سوق', text: lost, html: `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body><p dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:16px;line-height:1.8;text-align:right">${lost}</p></body></html>`.replace(/[^\x00-\x7f]/gu, c => `&#${c.codePointAt(0)};`) };
           // the log is public: addresses are hidden (name only, the domain stays), the rest of the answer is printed as it came
           const hide = t => t.replace(/[^\s"'`<>(),:@\\]+@(?=[\w-]+\.)/g, '***@');
           const r = await fetch('https://api.resend.com/emails', {
