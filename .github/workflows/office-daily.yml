@@ -1,24 +1,296 @@
-name: office-daily
+# فحص المكتب اليومي — رصد وتنبيه فقط، لمدة 7 أيام
+#
+# يقرأ الموقع المنشور كزائر عادي ويرسل تقرير بسيط بالإيميل. ما يعدّل ولا ينشر ولا يكتب شيء:
+#   - صلاحية المستودع قراءة بس، ومتصفح الفحص يمنع أي طلب يكتب في السيرفر.
+#   - المستودع عام، فالإيميل محفوظ كـ secret، والتقرير ما ينطبع في السجل ولا ينحفظ كملف.
+#
+# الإعداد في GitHub: Settings → Secrets and variables → Actions
+#   Secrets:   RESEND_API_KEY     مفتاح إرسال من Resend (صلاحية Sending access فقط)
+#              REPORT_TO          الإيميل اللي يستقبل التقرير
+#   Variables: OFFICE_START_DATE  أول يوم، مثل 2026-12-28 (بدونه ما يشتغل الجدول، وبعد 7 أيام يوقف لحاله)
+#              REPORT_FROM        اختياري: المرسل، والافتراضي office@mail.souq-app.com (الدومين الموثّق في Resend هو mail.souq-app.com)
+name: Office daily check
 
 on:
-  workflow_dispatch:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: '17 5 * * *' # 8:17 الصباح بتوقيت السعودية (GitHub ممكن يتأخر شوي)
+  workflow_dispatch: # تشغيل يدوي للتجربة، يرسل تقرير واحد
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-daily
+  cancel-in-progress: false
 
 jobs:
-  send-report:
+  report:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Send daily report via Resend
+      - name: Is today one of the 7 days?
+        id: day
+        env:
+          START: ${{ vars.OFFICE_START_DATE }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          today=$(TZ=Asia/Riyadh date +%F)
+          n=0
+          if [[ "$START" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            n=$(( ( $(date -ud "$today" +%s) - $(date -ud "$START" +%s) ) / 86400 + 1 ))
+          fi
+          if (( n >= 1 && n <= 7 )); then go=yes
+          elif [[ "$EVENT" == workflow_dispatch ]]; then go=yes; n=0
+          else go=no; fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "run: $go"
+
+      - name: Prepare the browser
+        if: steps.day.outputs.go == 'yes'
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/office" && cd "$RUNNER_TEMP/office"
+          npm init -y > /dev/null
+          npm install playwright-core@1.66.1 --ignore-scripts --no-audit --no-fund --silent
+
+      - name: Check and write the report
+        if: steps.day.outputs.go == 'yes'
+        env:
+          DAY: ${{ steps.day.outputs.n }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/office" && cd "$RUNNER_TEMP/office"
+          cat > check.mjs <<'SCRIPT'
+          import fs from 'node:fs';
+          import tls from 'node:tls';
+          import { createRequire } from 'node:module';
+
+          const SITE = 'https://www.souq-app.com', HOST = 'www.souq-app.com';
+          const DAY = +process.env.DAY || 0;
+          const NOW = Date.now(), DAY_MS = 864e5;
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          // three tries, so a short network hiccup is not reported as a fault
+          async function get(url, opt = {}) {
+            for (let i = 0; ; i++) {
+              try {
+                const r = await fetch(url, { ...opt, signal: AbortSignal.timeout(20000) });
+                if (r.status < 500 || i === 2) return r;
+              } catch (e) { if (i === 2) throw e; }
+              await sleep(4000);
+            }
+          }
+
+          const report = { risks: [], notes: [], team: [], approve: [] };
+          const risk = (what, need) => report.risks.push({ what, need });
+          const note = t => { if (!report.notes.includes(t)) report.notes.push(t); };
+          // a member's round: `done` is the calm sentence shown when nothing was found
+          async function member(name, job, fn) {
+            const before = report.risks.length + report.notes.length;
+            let done, failed = false;
+            try { done = await fn(); } catch { failed = true; }
+            if (failed) { note(`فحص ${name} ما اكتمل اليوم، وبيعيده بكرة.`); done = 'الفحص ما اكتمل اليوم.'; }
+            report.team.push({ name, job, text: done, clean: !failed && ['الأمان', 'الجودة'].includes(job) && report.risks.length + report.notes.length === before });
+          }
+
+          /* ── فيصل: الأمان ── */
+          await member('فيصل', 'الأمان', async () => {
+            const home = await get(SITE + '/');
+            const html = home.ok ? await home.text() : '';
+            if (!html.includes('id="screen"')) {
+              risk('موقع سوق ما يفتح بشكل طبيعي.', 'كلّم Claude اليوم وقل له: «الموقع ما يفتح».');
+              return 'الموقع ما فتح، فما قدر يكمل الفحص.';
+            }
+
+            const days = await new Promise((ok, no) => {
+              const s = tls.connect({ host: HOST, port: 443, servername: HOST, timeout: 15000 }, () => {
+                ok(Math.floor((Date.parse(s.getPeerCertificate().valid_to) - NOW) / DAY_MS)); s.end();
+              });
+              s.on('error', no); s.on('timeout', () => { s.destroy(); no(new Error('timeout')); });
+            });
+            if (days < 7) risk(`قفل الأمان حق الموقع ينتهي بعد ${days} يوم.`, 'لازم يتجدد، وإلا بيطلع للناس تحذير لما يفتحون الموقع.');
+
+            // a secret key must never be in the public files
+            const files = [...html.matchAll(/src="(js\/[^"]+)"/g)].map(m => m[1]);
+            const texts = await Promise.all(files.map(async f => { const r = await get(`${SITE}/${f}`); return r.ok ? r.text() : ''; }));
+            if (!files.length || texts.some(t => !t)) note('فيه ملف من ملفات الموقع ما انقرأ اليوم، فالفحص ناقص شوي.');
+            const all = html + texts.join('\n');
+            const jwtAdmin = [...all.matchAll(/eyJ[\w-]+\.(eyJ[\w-]+)\.[\w-]+/g)].some(m => /service_role/.test(Buffer.from(m[1], 'base64url').toString()));
+            if (jwtAdmin || /sb_secret_[\w-]{10}|sk_live_\w{10}|\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY/.test(all))
+              risk('فيه مفتاح سري ظاهر للناس في ملفات الموقع.', 'لازم يتغيّر المفتاح اليوم. كلّم Claude فوراً.');
+
+            // private data must stay closed to a visitor. HEAD returns a count only: no one's data is read
+            const url = (all.match(/https:\/\/[a-z0-9]+\.supabase\.co/) || [])[0], key = (all.match(/sb_publishable_[\w-]+/) || [])[0];
+            let open = 0, unknown = !url || !key;
+            if (!unknown) for (const t of ['messages', 'user_private', 'message_archive', 'reports', 'notifications', 'admin_alerts', 'moderation_log', 'import_log']) {
+              const r = await get(`${url}/rest/v1/${t}?select=*`, { method: 'HEAD', headers: { apikey: key, Prefer: 'count=exact' } });
+              const n = (r.headers.get('content-range') || '').split('/')[1];
+              if (r.ok && +n > 0) open++;
+              else if (!(r.ok && n === '0') && ![401, 403, 404].includes(r.status)) unknown = true;
+            }
+            if (open) risk('فيه معلومات خاصة بالمستخدمين ممكن يشوفها أي زائر.', 'هذا أهم شيء اليوم. كلّم Claude فوراً عشان تنقفل.');
+            else if (unknown) note('ما قدرنا نتأكد اليوم إن كل المعلومات الخاصة مقفلة، ونعيد الفحص بكرة.');
+
+            const leaked = [];
+            for (const f of ['promo/login-demo.html', 'CLAUDE.md', 'deploy.ps1']) {
+              const r = await get(`${SITE}/${f}`, { method: 'HEAD' });
+              if (r.ok) leaked.push(f);
+            }
+            if (leaked.length) risk('فيه ملفات داخلية انتشرت على الموقع بالغلط.', `قل لـ Claude: «شيل هذي من الموقع: ${leaked.join(' و ')}».`);
+
+            // was anything published since yesterday? the owner should recognise it
+            const c = await get(`https://api.github.com/repos/${process.env.REPO}/commits?sha=gh-pages&per_page=30&since=${new Date(NOW - DAY_MS).toISOString()}`,
+              { headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' } });
+            const list = c.ok ? await c.json() : null;
+            if (!list) note('ما قدرنا نعرف إذا فيه تحديث انتشر أمس.');
+            else if (list.length) note(`انتشر تحديث على الموقع خلال آخر 24 ساعة (العدد: ${list.length}). إذا ما كان منك، بلّغ Claude.`);
+            return 'راجع الأبواب المقفلة: رسائل الناس وبياناتهم، والمفاتيح السرية، وقفل الموقع.';
+          });
+
+          /* ── خالد: الجودة ── */
+          await member('خالد', 'الجودة', async () => {
+            const { chromium } = createRequire(process.cwd() + '/x.js')('playwright-core');
+            const b = await chromium.launch({ channel: 'chrome' });
+            try {
+              const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-SA' })).newPage();
+              // read only: nothing may be written, only the two public reads the home page needs
+              await page.route(u => u.hostname.endsWith('.supabase.co'), r => {
+                const q = r.request();
+                return ['GET', 'HEAD', 'OPTIONS'].includes(q.method()) || /\/rpc\/fav_counts$/.test(new URL(q.url()).pathname) ? r.continue() : r.abort();
+              });
+              const crashes = [], broken = new Set(); let ads = null;
+              page.on('pageerror', e => crashes.push(e));
+              page.on('response', r => {
+                const u = new URL(r.url());
+                if (u.hostname === HOST && r.status() >= 400) broken.add(u.pathname);
+                if (u.pathname.endsWith('/rest/v1/listings')) ads = r.status();
+              });
+              const t0 = Date.now();
+              await page.goto(SITE + '/', { waitUntil: 'load', timeout: 45000 });
+              await page.waitForSelector('#screen article', { timeout: 20000 }).catch(() => {});
+              const secs = Math.round((Date.now() - t0) / 1000);
+              await page.waitForTimeout(4000);
+              const shown = await page.locator('#screen article').count();
+              if (!shown) risk('الصفحة الرئيسية ما تعرض أي إعلان.', 'كلّم Claude اليوم وقل له: «الرئيسية فاضية».');
+              if (ads !== null && ads >= 400) risk('الإعلانات الحقيقية ما توصل من السيرفر.', 'كلّم Claude اليوم وقل له: «الإعلانات ما تتحمّل».');
+              if (shown && secs > 12) note(`الموقع فتح ببطء اليوم (${secs} ثانية).`);
+              for (const t of ['messages', 'profile', 'home']) {
+                const tab = page.locator(`.tabbar [data-tab="${t}"]`).first();
+                if (!await tab.count()) { note('فيه زر ناقص في الشريط السفلي.'); continue; }
+                await tab.evaluate(el => el.click()); await page.waitForTimeout(1200);
+                if (((await page.locator('#app').innerText()) || '').trim().length < 30) note('فيه صفحة طلعت فاضية لما فتحناها من الشريط السفلي.');
+              }
+              if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) note('فيه شيء طالع برا حدود الشاشة على الجوال.');
+              if (crashes.length) note('ظهر خلل داخلي أثناء التصفح. ما وقّف الموقع، بس يحتاج نظرة.');
+              if (broken.size) note(`فيه ملفات ناقصة في الموقع (العدد: ${broken.size}).`);
+            } finally { await b.close(); }
+            return 'فتح الموقع على مقاس جوال، وتأكد من ظهور الإعلانات والتنقل بين الصفحات.';
+          });
+
+          /* ── فهد: المنافسين (خدمات أخبار عامة مخصصة للقراءة الآلية) ── */
+          await member('فهد', 'أخبار المنافسين', async () => {
+            const names = [['حراج', /موقع حراج|تطبيق حراج|منصة حراج|\bharaj\b/i], ['سوم', /منصة سوم|تطبيق سوم|\bsoum\b/i], ['سيارة', /منصة سيارة|\bsyarah\b/i], ['دوبيزل وبيوت', /دوبيزل|\bdubizzle\b|\bbayut\b/i], ['السوق المفتوح', /السوق المفتوح|\bopensooq\b/i]];
+            const clean = s => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]+>/g, '').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim();
+            let read = 0; const seen = new Set();
+            for (const feed of ['https://www.argaam.com/ar/rss/ho-main-news?sectionid=1524', 'https://www.wamda.com/feed', 'https://www.menabytes.com/feed/']) {
+              let xml = ''; try { const r = await get(feed); if (r.ok) xml = await r.text(); } catch {}
+              if (!/<(item|entry)[\s>]/.test(xml)) continue;
+              read++;
+              for (const [item] of xml.matchAll(/<(?:item|entry)[\s>][\s\S]*?<\/(?:item|entry)>/g)) {
+                const tag = t => clean((item.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || '');
+                const title = tag('title'), when = Date.parse(tag('pubDate') || tag('published') || tag('updated'));
+                if (!title || !(when > NOW - 2 * DAY_MS) || seen.has(title)) continue;
+                const hit = names.find(([, rx]) => rx.test(title)); if (!hit) continue;
+                seen.add(title); if (seen.size <= 3) note(`خبر عن ${hit[0]}: «${title.slice(0, 140)}»`);
+              }
+            }
+            if (!read) throw new Error('no feed');
+            return seen.size ? 'لقى أخبار عن المنافسين، وهي مكتوبة في الملاحظات.' : 'ما لقى أخبار جديدة عن المنافسين في المواقع اللي يتابعها.';
+          });
+
+          /* ── نورة: المحتوى ── */
+          await member('نورة', 'المحتوى', async () => {
+            const ideas = [
+              ['انشر إعلانك بصوتك', 'شخص يتكلم عن كنبته، والإعلان يتعبّى لحاله، وبعدها يراجعه وينشره.'],
+              ['دوّر بالصورة', 'تصوّر سلعة عجبتك، وسوق يعرض لك إعلانات تشبهها.'],
+              ['وش قريب منك؟', 'واحد يفتح الخريطة ويلقى إعلانات في حيّه بدل ما يقطع المدينة.'],
+              ['لا تعطي أحد الرمز', 'مشهد قصير: شخص يطلب رمز التحقق، والرد: «الرمز لك وحدك».'],
+              ['اطلبها وخلهم يجونك', 'بدل ما تدوّر، تكتب طلبك في «مطلوب» وأصحاب السلعة يراسلونك.'],
+              ['عمولة واضحة', 'نقولها بصراحة: 1% على البائع بعد البيع، بدون مفاجآت.'],
+              ['صوّر صح وبِع أسرع', 'ثلاث نصائح للتصوير: نور النهار، خلفية نظيفة، وصورة للعيوب.'],
+            ];
+            const i = DAY ? DAY - 1 : 0;
+            report.approve.push({ title: `فكرة فيديو: ${ideas[i][0]}`, text: ideas[i][1], how: `إذا عجبتك، قل لـ Claude: «اعتمد فكرة نورة رقم ${i + 1}».` });
+            const html = await (await get(SITE + '/')).text(), img = (html.match(/property="og:image" content="([^"]+)"/) || [])[1];
+            if (!img || !(await get(img)).ok) note('صورة سوق ما تظهر لما أحد يشارك رابط الموقع.');
+            return 'جهّزت فكرة فيديو لليوم، وتأكدت من شكل رابط سوق لما ينرسل.';
+          });
+
+          /* ── أبو محمد: يجمع التقرير ── */
+          const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+          const date = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long' }).format(NOW);
+          const { risks, notes, team, approve } = report, n = risks.length;
+          const when = DAY ? `اليوم ${DAY} من 7` : 'تقرير تجربة';
+          const head = n ? `فيه ${n === 1 ? 'شيء واحد يحتاج' : n === 2 ? 'شيئين تحتاج' : n + ' أشياء تحتاج'} قرارك اليوم.` : notes.length ? 'ما فيه خطر. فيه ملاحظات للعلم بس.' : 'كل شيء تمام اليوم.';
+          const last = DAY === 7 ? 'هذا آخر تقرير في الأسبوع. إذا تبي نكمل، قل لـ Claude: «مدّد فحص المكتب».' : '';
+
+          const L = [`تقرير مكتب سوق: ${date} (${when})`, '', head, '', '1) وش صار اليوم', ...team.map(m => `- ${m.name} (${m.job}): ${m.text}${m.clean ? ' النتيجة: سليم.' : ''}`), ...notes.map(t => `- للعلم: ${t}`),
+            '', '2) هل فيه خطر يحتاج قراري؟', ...(n ? risks.map(r => `- ${r.what} المطلوب: ${r.need}`) : ['- لا، ما فيه شيء يحتاج قرارك.']),
+            '', '3) وش جاهز للموافقة', ...approve.map(a => `- ${a.title}. ${a.text} ${a.how}`), '', 'أبو محمد', 'هذا فحص آلي يقرأ وينبّه فقط. ما عدّلنا ولا نشرنا شيء.', ...(last ? [last] : [])];
+
+          const sec = (t, body) => `<h2 style="font-size:17px;margin:26px 0 8px">${t}</h2>${body}`;
+          const li = a => `<ul style="margin:0;padding:0 18px 0 0">${a.map(x => `<li style="margin:0 0 8px">${x}</li>`).join('')}</ul>`;
+          const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#f3f3ef;padding:20px 12px"><div dir="rtl" style="max-width:560px;margin:auto;background:#fff;border-radius:14px;padding:24px;font:16px/1.8 Tahoma,Arial,sans-serif;color:#1a1a1a;text-align:right">
+          <div style="color:#666;font-size:14px">${esc(date)} · ${when}</div><h1 style="font-size:21px;margin:4px 0 14px">تقرير مكتب سوق</h1>
+          <p style="margin:0;padding:12px 16px;border-radius:10px;font-weight:bold;background:${n ? '#fde4e1' : '#eef8c9'}">${esc(head)}</p>
+          ${sec('وش صار اليوم', li([...team.map(m => `<b>${m.name}</b> (${m.job}): ${esc(m.text)}${m.clean ? ' <b>النتيجة: سليم.</b>' : ''}`), ...notes.map(t => `<b>للعلم:</b> ${esc(t)}`)]))}
+          ${sec('هل فيه خطر يحتاج قراري؟', n ? li(risks.map(r => `<b>${esc(r.what)}</b><br>المطلوب: ${esc(r.need)}`)) : '<p style="margin:0">لا، ما فيه شيء يحتاج قرارك.</p>')}
+          ${sec('وش جاهز للموافقة', li(approve.map(a => `<b>${esc(a.title)}</b><br>${esc(a.text)}<br>${esc(a.how)}`)))}
+          <p style="margin:26px 0 0;padding-top:14px;border-top:1px solid #e5e5e0;color:#666;font-size:14px">أبو محمد<br>هذا فحص آلي يقرأ وينبّه فقط. ما عدّلنا ولا نشرنا شيء.${last ? '<br>' + last : ''}</p></div></body></html>`;
+
+          fs.writeFileSync('mail.json', JSON.stringify({ subject: `${n ? '🔴 يحتاج قرارك' : '🟢 ما فيه خطر'}: تقرير مكتب سوق، ${date}`, html, text: L.join('\n') }));
+          console.log('report ready'); // this repository is public: the findings stay out of the log
+          SCRIPT
+          node check.mjs
+
+      - name: Send the email
+        if: always() && steps.day.outputs.go == 'yes'
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          REPORT_TO: ${{ secrets.REPORT_TO }}
+          REPORT_FROM: ${{ vars.REPORT_FROM || 'office@mail.souq-app.com' }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
         run: |
-          curl -s -X POST https://api.resend.com/emails \
-            -H "Authorization: Bearer $RESEND_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d '{
-              "from": "reports@souq-app.com",
-              "to": ["d7me.a.m@hotmail.com"],
-              "subject": "Office Daily Report - souq-app.com",
-              "html": "<p>Daily report from GitHub Actions is working.</p>"
-            }'
+          mkdir -p "$RUNNER_TEMP/office" && cd "$RUNNER_TEMP/office"
+          cat > send.mjs <<'SCRIPT'
+          import fs from 'node:fs';
+          const { RUN } = process.env, [key, to, from] = ['RESEND_API_KEY', 'REPORT_TO', 'REPORT_FROM'].map(k => (process.env[k] || '').trim());
+          const fail = why => { console.log(`::error::${why}`); process.exit(1); };
+          if (!key) fail('KEY: the secret RESEND_API_KEY is missing or empty');
+          if (!to) fail('TO: the secret REPORT_TO is missing or empty');
+          const lost = 'الفحص اليومي ما اكتمل اليوم، فما نقدر نقول إن كل شيء سليم. قل لـ Claude: «شوف ليش فحص المكتب ما اكتمل».';
+          const mail = fs.existsSync('mail.json') ? JSON.parse(fs.readFileSync('mail.json', 'utf8'))
+            : { subject: '🟠 تقرير مكتب سوق ما اكتمل اليوم', text: lost, html: `<p dir="rtl" style="font:16px/1.8 Tahoma,Arial,sans-serif">${lost}</p>` };
+          // the log is public: addresses are hidden (name only, the domain stays), the rest of the answer is printed as it came
+          const hide = t => t.replace(/[^\s"'`<>(),:@\\]+@(?=[\w-]+\.)/g, '***@');
+          const r = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `office-${RUN}` },
+            body: JSON.stringify({ from: `مكتب سوق <${from}>`, to: [to], ...mail }),
+            signal: AbortSignal.timeout(30000),
+          }).catch(e => fail(`NETWORK: no answer from Resend (${e.name})`));
+          const body = await r.text(), says = rx => rx.test(body);
+          console.log(`from domain: ${from.split('@').pop()}\nResend status: ${r.status}\nResend body: ${hide(body)}`);
+          let id; try { id = JSON.parse(body).id; } catch {}
+          if (r.ok && id) { console.log('Accepted by Resend. If it does not arrive, look at this id in Resend > Emails, and at the junk folder.'); process.exit(0); }
+          const why = says(/domain is not verified/i) ? 'FROM / DOMAIN: the sender must use the domain verified in Resend (variable REPORT_FROM)'
+            : says(/only send testing emails/i) ? 'FROM / DOMAIN: test sender, it reaches only the Resend account owner'
+            : says(/api key|api_key|access token/i) || r.status === 401 ? 'KEY: the key is wrong, deleted, inactive or not allowed to send (secret RESEND_API_KEY)'
+            : says(/`to`|recipient/i) ? 'TO: the recipient address was refused (secret REPORT_TO)'
+            : says(/`from`/i) ? 'FROM: the sender address is not written correctly (variable REPORT_FROM)'
+            : r.status === 429 ? 'LIMIT: too many emails or the plan limit is reached'
+            : 'OTHER: read the answer above';
+          fail(`Email not sent (${r.status}). ${why}`);
+          SCRIPT
+          node send.mjs
