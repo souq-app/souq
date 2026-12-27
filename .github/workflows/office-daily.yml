@@ -1,0 +1,24 @@
+name: office-daily
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send daily report via Resend
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          curl -s -X POST https://api.resend.com/emails \
+            -H "Authorization: Bearer $RESEND_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "from": "reports@souq-app.com",
+              "to": ["d7me.a.m@hotmail.com"],
+              "subject": "Office Daily Report - souq-app.com",
+              "html": "<p>Daily report from GitHub Actions is working.</p>"
+            }'
