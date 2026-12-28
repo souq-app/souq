@@ -15,9 +15,11 @@
     if (desk) document.documentElement.style.setProperty('--safe-t', '0px'); else document.documentElement.style.removeProperty('--safe-t');
   };
   apply(); // قبل أول رسم عشان ما يرمش
-  window.addEventListener('resize', () => { const was = html.classList.contains('desk'); apply(); if (was !== html.classList.contains('desk') && typeof renderTab === 'function') { deskSync(); renderTab(); } });
+  window.addEventListener('resize', () => { const was = html.classList.contains('desk'); apply(); fitText(); if (was !== html.classList.contains('desk') && typeof renderTab === 'function') { deskSync(); renderTab(); } });
 
-  const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
+  /* one comfortable text size here; for more, people zoom the page itself. The phone keeps its own choice */
+  const fitText = () => { if (typeof applyFontScale !== 'function') return; applyFontScale(); };
+  const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); fitText(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
 
   const NAV = [
     ['home', 'الرئيسية', 'home'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
@@ -39,7 +41,7 @@
         <button class="btn lime dk-add" data-action="tab" data-tab="add">${icon('plus', 'sm')}<span>أضف إعلان</span></button>
       </div></div>
       <div class="dk-r2"><nav class="dk-nav">${items.map(([t, n, ic]) => `<button class="dk-link" data-action="${t === 'assistant' ? 'open-assistant' : 'tab'}" data-tab="${t}" aria-label="${n}" title="${n}">${icon(ic, 'sm')}<span>${n}</span>${t === 'messages' ? '<i class="dk-dot" hidden></i>' : ''}</button>`).join('')}</nav>
-        <span class="dk-r2e"><button class="dk-ib dk-phone dk-aa" data-action="dk-looks" aria-haspopup="dialog" aria-expanded="false" title="المظهر والخط واللغة">${icon('fontsize', 'sm')}<span>المظهر والخط</span></button>
+        <span class="dk-r2e"><button class="dk-ib dk-phone dk-aa" data-action="dk-looks" aria-haspopup="dialog" aria-expanded="false" title="المظهر">${icon('moon', 'sm')}<span>المظهر</span></button>
         <button class="dk-ib dk-phone" data-action="dk-tongue" data-raw>${icon('globe', 'sm')}<span>${IS_EN ? 'العربية' : 'English'}</span></button>
         <button class="dk-ib dk-phone" data-action="dk-view" data-v="phone" aria-label="عرض الجوال" title="معاينة التطبيق داخل إطار الجوال">${icon('mobile', 'sm')}<span>عرض الجوال</span></button></span>
       </div>
@@ -107,28 +109,14 @@
       else if (!desk && bar.parentElement === head) ov.append(bar);
     });
   }
-  /* the photo travels from its card to the ad page */
-  function flyFrom(card) {
-    const im = card?.querySelector('img'); if (!im || !im.complete || still()) return;
-    const a = im.getBoundingClientRect(), g = im.cloneNode(); if (a.width < 40) return;
-    g.className = 'dk-fly'; g.removeAttribute('style');
-    Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
-    document.body.append(g);
-    setTimeout(() => {
-      const t = document.querySelector('#stack .ov-details:last-child .d-photos .d-ph'); if (!t) return g.remove();
-      const b = t.getBoundingClientRect();
-      g.animate([{}, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', borderRadius: '20px', offset: .8 }, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' }).onfinish = () => g.remove();
-    }, 60);
-    setTimeout(() => g.remove(), 900);
-  }
-  /* theme, letter size and language, one click away on every page: the same switches the settings use */
+  /* the theme, one click away on every page: the same switch the settings use */
   let looks = null;
   const shutLooks = () => { looks?.remove(); looks = null; document.querySelector('.dk-aa')?.setAttribute('aria-expanded', 'false'); };
   function openLooks() {
     if (looks) return shutLooks();
     const b = document.querySelector('.dk-aa'), r = b.getBoundingClientRect(), st = S.settings;
-    looks = document.createElement('div'); looks.className = 'dk-looks'; looks.setAttribute('role', 'dialog'); looks.setAttribute('aria-label', 'المظهر والخط');
-    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}<b>حجم الخط</b>${segHTML('fs', [['1', 'عادي'], ['1.15', 'كبير'], ['1.3', 'كبير جداً']], String(st.fontScale || 1), 'font-size')}`;
+    looks = document.createElement('div'); looks.className = 'dk-looks'; looks.setAttribute('role', 'dialog'); looks.setAttribute('aria-label', 'المظهر');
+    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}`;
     looks.style.top = r.bottom + 8 + 'px'; looks.style[r.left < innerWidth / 2 ? 'left' : 'right'] = (r.left < innerWidth / 2 ? r.left : innerWidth - r.right) + 'px';
     document.getElementById('app').append(looks); b.setAttribute('aria-expanded', 'true'); layoutSegs(looks);
     looks.addEventListener('click', e => { const x = e.target.closest('.seg button'); if (x) { x.parentElement.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); setTimeout(() => looks && layoutSegs(looks), 0); } });
@@ -159,6 +147,7 @@
   window.isDesk = () => html.classList.contains('desk');
 
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    const _fs = applyFontScale; applyFontScale = function () { _fs(); if (html.classList.contains('desk')) html.dataset.fs = innerWidth >= 1240 ? 'lg' : ''; }; applyFontScale();
     // الأزرار في الشريط العلوي تمر على نفس نظام الأوامر حق التطبيق
     document.addEventListener('click', e => {
       const b = e.target.closest('#dkBar [data-action], #dkBack');
@@ -209,14 +198,25 @@
       if (h2View() === d.v) return;
       setH2View(d.v); save(); refreshHomeList();
     };
-    // the second photo shows while the pointer rests on the card
-    const slide = (e, on) => {
-      if (e.pointerType !== 'mouse' || !html.classList.contains('desk')) return;
-      const card = e.target.closest?.('.h2-card, .card'), tr = card && !card.contains(e.relatedTarget) && card.querySelector('.m-track');
-      if (tr) tr.scrollTo({ left: on ? (getComputedStyle(tr).direction === 'rtl' ? -1 : 1) * tr.clientWidth : 0, behavior: still() ? 'auto' : 'smooth' });
+    // all the photos of a card, without opening it: the pointer's place along the photo picks which one, at once and with no sliding
+    let over = null;
+    const pick = (m, i) => {
+      const tr = m.querySelector('.m-track'), im = tr?.children[i]?.querySelector('img'); if (!tr) return;
+      m.want = i; const go = () => { if (m.want === i) tr.scrollTo({ left: (getComputedStyle(tr).direction === 'rtl' ? -1 : 1) * i * tr.clientWidth, behavior: 'instant' }); };
+      if (im && !im.complete) { im.loading = 'eager'; im.addEventListener('load', go, { once: true }); } else go();
     };
-    document.addEventListener('pointerover', e => slide(e, true)); document.addEventListener('pointerout', e => slide(e, false));
-    document.addEventListener('click', e => { const c = html.classList.contains('desk') && !e.target.closest('.fav') && e.target.closest('[data-action="open"]'); if (c) flyFrom(c); }, true);
+    document.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || e.buttons || !html.classList.contains('desk')) return;
+      const m = e.target.closest?.('.media.multi');
+      if (m !== over) { if (over) pick(over, 0); over = m; m?.querySelectorAll('img').forEach(im => { im.loading = 'eager'; }); }
+      if (!m) return;
+      const r = m.getBoundingClientRect(), n = m.querySelectorAll('.m-slide').length, x = (e.clientX - r.left) / r.width;
+      const i = Math.max(0, Math.min(n - 1, Math.floor((html.dir === 'ltr' ? x : 1 - x) * n)));
+      if (i !== (m.want || 0)) pick(m, i);
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { if (over) pick(over, 0); over = null; });
+    // the list is one wide row for each ad, with a line of its description
+    const _row = h2RowHTML; h2RowHTML = function (l) { const h = _row.apply(this, arguments), d = String(l.desc || '').replace(/\s+/g, ' ').trim(); return html.classList.contains('desk') && d ? h.replace('</h3>', `</h3><p class="dk-desc">${esc(d.slice(0, 170))}</p>`) : h; };
     // نحدّث الشريط مع كل تبديل تبويب
     const _st = setTab;
     setTab = function () { const r = _st.apply(this, arguments); deskSync(); return r; };
