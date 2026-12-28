@@ -2070,7 +2070,7 @@ function applyFilterForm(form) {
   else push('results', { f: homeArea(f) });
 }
 
-const resCls = o => (h2Phone() ? 'c-home' : o.data.view === 'list' ? 'rows' : 'grid');
+const resCls = o => (h2Phone() ? 'c-home' : { list: 'rows', big: 'grid big' }[o.data.view] || 'grid');
 OVR.results = {
   render(o) {
     o.data.view = o.data.view || 'grid'; // the phone follows the view picked on the home page (see refresh)
@@ -2086,8 +2086,9 @@ OVR.results = {
         <div style="display:flex;gap:8px;align-items:center">
           <button class="save-s" id="rSave" data-action="save-search">${icon('bell', 'xs')} حفظ البحث</button>
           <div class="views">
-            <button data-action="r-view" data-v="grid" aria-label="شبكة">${icon('grid', 'xs')}</button>
             <button data-action="r-view" data-v="list" aria-label="قائمة">${icon('list', 'xs')}</button>
+            <button data-action="r-view" data-v="grid" aria-label="شبكة">${icon('grid', 'xs')}</button>
+            <button data-action="r-view" data-v="big" aria-label="صور كبيرة">${icon('image', 'xs')}</button>
             <button data-action="r-view" data-v="map" aria-label="خريطة">${icon('map', 'xs')}</button>
           </div>
         </div>
@@ -2097,7 +2098,7 @@ OVR.results = {
   },
   refresh(o, animate = false) {
     const f = o.data.f;
-    if (h2Phone()) o.data.view = h2View();
+    o.data.view = h2View(); // one choice for home and results
     const res = applyFilters(f);
     const chips = [];
     if (f.cat) chips.push(['cat', `${icon(CAT_ICON[f.cat])} ${catById(f.cat).name}`]);
@@ -2491,7 +2492,7 @@ const ACTIONS = {
     }
     if (d.v === 'map') return push('map', { f: o.data.f, radius: o.data.f.radius || 10 });
     o.data.view = d.v;
-    if (h2Phone()) { S.settings.homeView = d.v; save(); if (ui.tab === 'home') refreshHomeList(); } // one choice for home and results
+    setH2View(d.v); save(); if (ui.tab === 'home') refreshHomeList(); // one choice for home and results
     OVR.results.refresh(o, true); haptic(5);
   },
   'r-rm': d => {

@@ -78,7 +78,9 @@ function resLocApply() {
   resArea(o.data.f, ui.rsLoc); o.data.saved = false; OVR.results.refresh(o, true);
 }
 const h2SortKey = () => { const st = S.settings, L = h2Loc(); return SORTS[st.homeSort] ? st.homeSort : (L.mode === 'near' ? 'near' : 'new'); };
-const h2View = () => (['list', 'grid', 'big'].includes(S.settings.homeView) ? S.settings.homeView : 'list');
+// the computer keeps its own choice (dkView) and starts on the grid; the phone's choice stays as it was
+const setH2View = v => { S.settings[window.isDesk?.() ? 'dkView' : 'homeView'] = v; };
+const h2View = () => window.isDesk?.() ? S.settings.dkView || 'grid' : (['list', 'grid', 'big'].includes(S.settings.homeView) ? S.settings.homeView : 'list');
 
 function h2List() {
   const st = S.settings, L = h2Loc();
@@ -97,10 +99,10 @@ const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? 
 // one line under the price in fixed columns: account (flexible, … when long) · time · place — so every row lines up
 const h2OneLine = (where, t, who) => `<div class="h2-meta h2-one"><span class="h2-who">${who || ''}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(t)}</span><span class="h2-where">${icon('pin', 'xs')} ${where}</span></div>`;
 // confirmed today: the two round arrows on the photo, no words (tapping them inside the ad explains)
-const h2Ok = l => (h2Phone() && isConfirmed(l) ? `<span class="check" role="img" aria-label="موجود للحين">${icon('sync')}</span>` : '');
+const h2Ok = l => (isConfirmed(l) ? `<span class="check" role="img" aria-label="موجود للحين">${icon('sync')}</span>` : '');
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
-    <div class="h2-ph">${mediaHTML(l, h2Ok(l))}</div>${h2Phone() ? favBtn(l) : ''}
+    <div class="h2-ph">${mediaHTML(l, h2Ok(l))}</div>${favBtn(l)}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr h2-pr2"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
@@ -110,7 +112,7 @@ function h2RowHTML(l, i = 0) {
 }
 function h2CardHTML(l, i = 0) {
   return `<article class="h2-card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, h2Phone() ? h2Ok(l) + favBtn(l) : "", i > 5)}
+    ${mediaMultiHTML(l, h2Ok(l) + favBtn(l), i > 5)}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>

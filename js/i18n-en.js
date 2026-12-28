@@ -61,7 +61,7 @@
     'عرض الكل': 'See all', 'آخر الإعلانات المنشورة': 'Latest listings', 'الإعلانات': 'Listings', 'الأكثر بحثاً الآن': 'Trending searches',
     'الترتيب': 'Sort', 'ترتيب الإعلانات': 'Sort listings', 'الأحدث': 'Newest', 'الأرخص': 'Cheapest', 'الأقرب': 'Nearest', 'أفضل صفقة': 'Best deal',
     'الأرخص مقارنة بسعر السوق أولاً': 'Cheapest vs. market price first', 'من الأقل سعراً للأعلى': 'Lowest price first',
-    'شبكة': 'Grid', 'قائمة': 'List', 'صور كبيرة': 'Large photos', 'اختر كيف تبي تشوف الإعلانات في الرئيسية': 'Choose how listings appear on Home',
+    'شبكة': 'Grid', 'قائمة': 'List', 'المظهر والخط': 'Look & text size', 'المظهر والخط واللغة': 'Look, text size and language', 'نوع الإعلانات': 'Listing type', 'البيع فقط': 'For sale only', 'مطلوب فقط': 'Wanted only', 'سوق SOUQ': 'SOUQ', 'صور كبيرة': 'Large photos', 'اختر كيف تبي تشوف الإعلانات في الرئيسية': 'Choose how listings appear on Home',
     'متوفر اليوم': 'Available today', 'متوفر اليوم فقط': 'Available today only', 'متوفر ومؤكد اليوم': 'Confirmed available today',
     'متوفر ومؤكد اليوم فقط': 'Confirmed today only', 'مؤكد اليوم ✓': 'Confirmed today ✓', 'متوفر ومؤكد اليوم ✓': 'Confirmed available today ✓',
     '● متوفر اليوم': '● Available today',
@@ -758,8 +758,8 @@ Object.entries({
 Object.entries({
   '📞 تعليقك فيه رقم جوال': '📞 Your comment has a phone number', 'مين تبي يشوفه؟': 'Who should see it?',
   'صاحب الإعلان بس': 'Listing owner only', 'صاحب الطلب بس': 'Requester only', 'الباقين يشوفون «تعليق خاص»': 'Others see “private comment”',
-  'نجهّز الصورة…': 'Preparing the photo…', 'ما قدرنا نقرأ الصورة — جرّب صورة ثانية': "Couldn't read the photo — try another one",
-  'الكل': 'Everyone', 'أي أحد يفتح الصفحة يشوف رقمك': 'Anyone who opens the page sees your number', '🔒 خاص': '🔒 Private',
+  'قلها بصوتك، وينزل إعلانك': 'Say it, and your ad is ready', 'تكلّم عن اللي تبي تبيعه، وسوق يكتب الإعلان لك. راجعه وانشره.': 'Talk about what you want to sell and Souq writes the ad for you. Check it, then post it.', 'أعلن بالصوت': 'Post by voice', 'أفضل الصفقات': 'Best deals',
+  'نجهّز الصورة…': 'Preparing the photo…', 'انقطع النت — ما فيه تحديث لين يرجع': "You're offline — nothing updates until you're back", 'رجع النت': 'Back online', 'ما قدرنا نقرأ الصورة — جرّب صورة ثانية': "Couldn't read the photo — try another one", 'أي أحد يفتح الصفحة يشوف رقمك': 'Anyone who opens the page sees your number', '🔒 خاص': '🔒 Private',
   '🔒 تعليقك خاص — ما يشوفه غير صاحبها': '🔒 Your comment is private — only the owner can see it',
 }).forEach(([k, v]) => EN_DICT.set(k, v));
 EN_RULES.push([/^🔒 تعليق خاص من (.+) — يظهر لصاحب (الإعلان|الطلب) بس$/, m => `🔒 Private comment from ${T(m[1])} — visible to the ${m[2] === 'الإعلان' ? 'listing owner' : 'requester'} only`]);

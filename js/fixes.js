@@ -116,7 +116,7 @@
       // tap the selected sort again → back to the default
       'h2-sort': d => { S.settings.homeSort = (h2SortKey() === d.v && d.v !== 'auto') ? 'auto' : d.v; after(); },
       'h2-confirmed': () => { S.settings.homeConfirmed = !S.settings.homeConfirmed; after(); },
-      'h2-view': d => { S.settings.homeView = d.v; after(); },
+      'h2-view': d => { setH2View(d.v); after(); },
       'h2-reset': () => { S.settings.homeSort = 'auto'; S.settings.homeConfirmed = false; after(); toast('رجعت الرئيسية للوضع العام'); },
     });
     if (typeof refreshHomeList === 'function') { const _r = refreshHomeList; refreshHomeList = function () { const x = _r.apply(this, arguments); markFilter(); return x; }; }
@@ -2142,7 +2142,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     'h2-adv': () => h2FilterSheet(),
     // a radio: picking one moves the dot; there is always exactly one
     'h2-sort': d => { S.settings.homeSort = d.v; save(); haptic(5); refreshHomeList(); paintRadios(document.querySelector('#sheet-root .sheet'), d.v); window.markFilter?.(); },
-    'h2-view': d => { S.settings.homeView = d.v; save(); haptic(5); refreshHomeList(); document.querySelectorAll('#sheet-root [data-action="h2-view"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
+    'h2-view': d => { setH2View(d.v); save(); haptic(5); refreshHomeList(); document.querySelectorAll('#sheet-root [data-action="h2-view"]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
   });
   // results page: a sheet with the same five choices instead of cycling blindly on each tap
   ACTIONS['r-sort'] = () => {
@@ -3210,8 +3210,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const f = { ...emptyFilters(), kws: [] };
     if (ui.cat !== 'all') Object.assign(f, { cat: ui.cat, brand: ui.brand || null, model: ui.model || null, yearMin: ui.year || null, yearMax: ui.year || null });
     if (S.settings.homeConfirmed) f.confirmed = true;
-    const kind = !calmOn() ? undefined : ['want', 'sale'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all'; // the same ads as the home, requests too
-    if (!calmOn() && S.settings.homeKind === 'want') toast('الخريطة تعرض الإعلانات المعروضة');
+    const kind = ['want', 'sale'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all'; // the same ads as the home, requests too
     const L = h2Loc();
     const hood = window.__souqHoodOk?.(L) ? L.hood : null; // a picked district: the map shows that district's ads
     if (L.mode === 'region' && (L.city || L.region)) return push('map', { f, kind, area: { city: L.city || null, hood, region: L.city ? null : L.region, label: hood ? `حي ${window.__souqHoodName ? __souqHoodName(hood) : hood}` : L.city || L.region }, radius: RMAX });
@@ -5581,6 +5580,17 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   setTab = function () { if (ui.afterLink?.pick && isLoggedOut()) ui.afterLink = null; return _st.apply(this, arguments); };
 
   /* 3) both maps: the ads at the bottom glide with the finger, and hide to leave the whole screen to the map */
+  const hider = (sh, carSel, cardSel) => {
+    const car = $(carSel, sh), n = () => $$(cardSel, car).length, head = $('.sec', sh), more = $('.more', head);
+    $('.grip', sh)?.remove();
+    sh.insertAdjacentHTML('afterbegin', `<button type="button" class="m-grip" data-action="m-sheet" aria-label="${calmT('إخفاء الإعلانات', 'Hide listings')}">${icon('chev')}</button>`);
+    more.innerHTML = `<span data-raw>${carSel === '#mCar' ? calmT('عرض الكل', 'View all') : calmT('اطلب شي', 'Request something')}</span>${icon('chevL', 'xs')}`; // the arrow points to the page it opens
+    sh.insertAdjacentHTML('beforeend', '<button type="button" class="m-up" data-action="m-sheet" data-raw></button>');
+    const up = $('.m-up', sh), req = carSel === '#wmCar';
+    const lbl = () => { const k = n(); up.innerHTML = `${icon('chev', 'xs up')}<span>${k ? (req ? calmT(`اعرض الطلبات (${k})`, `Show requests (${k})`) : calmT(`اعرض الإعلانات (${k})`, `Show listings (${k})`)) : req ? calmT('اعرض الطلبات', 'Show requests') : calmT('اعرض الإعلانات', 'Show listings')}</span>`; };
+    new MutationObserver(lbl).observe(car, { childList: true }); lbl();
+    return head;
+  };
   const glide = (o, sh, carSel, cardSel, pin, go) => {
     const car = $(carSel, o.el); if (!car || car.dataset.glide) return; car.dataset.glide = '1';
     let raf = 0, end = 0;
@@ -5608,15 +5618,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       e.preventDefault(); e.stopImmediatePropagation(); go(c.dataset.id); haptic(5);
       $$(cardSel, car).forEach(m => m.classList.toggle('sel', m === c)); pin(c.dataset.id);
     }, true);
-    const n = () => $$(cardSel, car).length;
-    const head = $('.sec', sh), more = $('.more', head);
-    $('.grip', sh)?.remove();
-    sh.insertAdjacentHTML('afterbegin', `<button type="button" class="m-grip" data-action="m-sheet" aria-label="${calmT('إخفاء الإعلانات', 'Hide listings')}">${icon('chev')}</button>`);
-    more.innerHTML = `<span data-raw>${carSel === '#mCar' ? calmT('عرض الكل', 'View all') : calmT('اطلب شي', 'Request something')}</span>${icon('chevL', 'xs')}`; // the arrow points to the page it opens
-    sh.insertAdjacentHTML('beforeend', '<button type="button" class="m-up" data-action="m-sheet" data-raw></button>');
-    const up = $('.m-up', sh), req = carSel === '#wmCar';
-    const lbl = () => { const k = n(); up.innerHTML = `${icon('chev', 'xs up')}<span>${k ? (req ? calmT(`اعرض الطلبات (${k})`, `Show requests (${k})`) : calmT(`اعرض الإعلانات (${k})`, `Show listings (${k})`)) : req ? calmT('اعرض الطلبات', 'Show requests') : calmT('اعرض الإعلانات', 'Show listings')}</span>`; };
-    new MutationObserver(lbl).observe(car, { childList: true }); lbl();
+    const head = hider(sh, carSel, cardSel);
     // the handle and the title follow the finger down
     let y0 = null, dy = 0;
     const down = e => { if (e.target.closest('.more')) return; y0 = e.touches[0].clientY; dy = 0; };
@@ -5631,13 +5633,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const reqNo = r => -(hashStr(r.id) % 1e9) - 1, reqOf = n => (S.buyerRadars || []).find(r => reqNo(r) === +n);
   const standIn = r => ({ id: reqNo(r), req: r, title: r.item, price: r.maxPrice || 0, cat: r.cat, hood: r.hoodName, ...reqSpot(r) });
   const mapReqs = o => {
-    const d = o.data; if (!calmOn() || !d.kind || d.kind === 'sale' || d.f?.brand) return [];
+    const d = o.data; if (!d.kind || d.kind === 'sale' || d.f?.brand) return [];
     const a = !d.center && !d.view && d.area, c = d.center || here();
     return (S.buyerRadars || []).filter(r => !r.done).filter(r => { const p = reqSpot(r);
       return d.view ? d.view.contains([p.lat, p.lng]) : !a ? haversine(c, p) <= d.radius : a.hood ? r.hoodName === a.hood : a.city ? reqCity(r) === a.city : regionOfCity(reqCity(r)) === a.region; }).map(standIn);
   };
   const _mb = M.base;
-  M.base = function (o) { const rs = mapReqs(o); return calmOn() && o.data.kind === 'want' ? rs : _mb.apply(this, arguments).concat(rs); };
+  M.base = function (o) { const rs = mapReqs(o); return o.data.kind === 'want' ? rs : _mb.apply(this, arguments).concat(rs); };
   const _pbw = priceBadge; priceBadge = function (l) { return l?.req ? { cls: 'want' } : _pbw.apply(this, arguments); };
   const _mh = miniHTML; miniHTML = function (l) { return l?.req ? '<button class="card mini"></button>' : _mh.apply(this, arguments); }; // redrawn by mapCardHTML right after
   const _mch = mapCardHTML;
@@ -5653,7 +5655,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['map-req'] = (d, el) => { const r = reqOf(d.id); if (r) ACTIONS['req-open']({ id: r.id }, el); };
   // the sheet holds ads and requests now, so its title is not «عروض»
   const mapTitle = o => {
-    const h = calmOn() && $('#mSheet .sec h2', o.el); if (!h) return;
+    const h = $('#mSheet .sec h2', o.el); if (!h) return;
     const w = o.data.kind === 'want', t = h.textContent, n = calmT(w ? 'طلبات' : 'إعلانات', w ? 'Requests' : 'Listings');
     if (t === 'عروض قريبة') h.textContent = calmT(w ? 'الطلبات القريبة' : 'الإعلانات القريبة', w ? 'Nearby requests' : 'Nearby listings');
     else if (t === 'عروض في هالمنطقة') h.textContent = calmT(n + ' هالمنطقة', n + ' in this area');
@@ -5662,7 +5664,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   const _mu = M.update;
   M.update = function (o) {
-    const x = _mu.apply(this, arguments); if (!calmOn()) return x;
+    const x = _mu.apply(this, arguments);
     $$('.mpin.want:not([data-w])', o.el).forEach(p => { p.dataset.w = '1'; const r = reqOf(p.dataset.id); p.innerHTML = icon('wanted', 'xs') + (r?.maxPrice ? shortPrice(r.maxPrice) : ''); });
     const em = o.data.kind === 'want' && $('#mCar .empty', o.el); if (em) em.textContent = calmT('ما فيه طلبات هنا. حرّك الخريطة أو صغّرها', 'No requests here. Move the map or zoom out');
     mapTitle(o); if (o.map && !o.ttl) { o.ttl = 1; o.map.on('moveend', () => mapTitle(o)); }
@@ -5677,9 +5679,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // «عرض كقائمة» from the home's map is the home itself, on the section picked on the map
   const _mall = ACTIONS['map-all'];
   ACTIONS['map-all'] = (d, el) => {
-    const o = curOv('map'); if (!calmOn() || !o?.data.kind || ui.tab !== 'home') return _mall(d, el);
+    const o = curOv('map'); if (!o?.data.kind || ui.tab !== 'home') return _mall(d, el);
     const cat = o.data.cat !== undefined ? o.data.cat || 'all' : ui.cat;
-    S.settings.homeView = 'list'; save(); pop();
+    if (calmOn()) S.settings.homeView = 'list'; save(); pop();
     if (cat !== ui.cat) ACTIONS.cat({ cat }); else refreshHomeList();
   };
 
@@ -5693,13 +5695,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       return x;
     };
     ov.render = function (o) {
-      const x = _r.apply(this, arguments), s = calmOn() && $(sh, o.el);
-      if (s) glide(o, s, car, card, id => $$(pinSel, o.el).forEach(p => p.classList.toggle('sel', String(p.dataset[key]) === String(id))), id => ov.select(o, id, true));
+      const x = _r.apply(this, arguments), s = $(sh, o.el);
+      if (s && !calmOn()) hider(s, car, card); // the computer: the same two buttons, a click opens the ad at once
+      else if (s) glide(o, s, car, card, id => $$(pinSel, o.el).forEach(p => p.classList.toggle('sel', String(p.dataset[key]) === String(id))), id => ov.select(o, id, true));
       return x;
     };
     ov.select = function (o, id, scroll) {
-      if (!scroll && calmOn() && $(sh, o.el)?.classList.contains('collapsed')) return; // hidden stays hidden, and the map stays where the finger left it
-      if (scroll && calmOn()) { o.byTap = true; $(sh, o.el)?.classList.remove('collapsed'); clearTimeout(o.byT); o.byT = setTimeout(() => { o.byTap = false; }, 900); }
+      if (!scroll && $(sh, o.el)?.classList.contains('collapsed')) return; // hidden stays hidden, and the map stays where the finger left it
+      if (scroll) { o.byTap = true; $(sh, o.el)?.classList.remove('collapsed'); clearTimeout(o.byT); o.byT = setTimeout(() => { o.byTap = false; }, 900); }
       return _s.apply(this, arguments);
     };
   };
@@ -5883,3 +5886,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return _sh.call(this, key, all, value, action).replace('class="seg"', 'class="seg th-seg"');
   };
 }
+
+/* the internet drops or comes back: say so, so a page that stops updating is not a mystery */
+window.addEventListener('offline', () => toast('انقطع النت — ما فيه تحديث لين يرجع'));
+window.addEventListener('online', () => toast('رجع النت'));

@@ -3858,8 +3858,8 @@ html:not(.desk) :is(.ov-details, .ov-wanted) .d-ad, html:not(.desk) :is(.ov-deta
 /* =========================================================
    الشكل الهادي ٢ — للجوال بس: خط واحد للحروف والأرقام، أقسام مستطيلة، الصورة هي البطل، وصفحة إعلان مرتبة
    ========================================================= */
-html:not(.desk) { --font: 'Cairo', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
-html:not(.desk) :is(.num, .money .input, .stat b, .copy-row input, .ob-m i, .tab-cnt, .badge) { font-family: var(--font); letter-spacing: 0; }
+html:is(.desk, :not(.desk)) { --font: 'Cairo', 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+html:is(.desk, :not(.desk)) :is(.num, .money .input, .stat b, .copy-row input, .ob-m i, .tab-cnt, .badge) { font-family: var(--font); letter-spacing: 0; }
 html:not(.desk) :is(h1, h2, h3, .btn, .d-title) { letter-spacing: 0; }
 html:not(.desk) #screen .appbar [data-action="notifs"] { display: none !important; }
 
@@ -4021,8 +4021,8 @@ html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #screen .pc-items { display: 
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #screen .pc-items .chip { flex: 1 1 auto !important; width: auto !important; max-width: none !important; overflow: visible !important; }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .ov-details .ohead [data-action="cmp-add"] { gap: 0 !important; justify-content: center; }
 html:not(.desk)[data-theme="light"] #toast .t-act { color: var(--lime-t); }
-html:not(.desk)[lang="en"] { --font: 'Inter Text', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; }
-html:not(.desk)[lang="en"] body { font-family: var(--font); }
+html:is(.desk, :not(.desk))[lang="en"] { --font: 'Inter Text', 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html:is(.desk, :not(.desk))[lang="en"] body { font-family: var(--font); }
 /* الجوالات الصغيرة جداً */
 @media (max-width: 350px) {
   html:not(.desk) .h2-grid:not(.big) .h2-card > .c-tag, html:not(.desk) .card .media > .tag { height: 22px; padding: 0 8px; font-size: 11px; }
@@ -4728,31 +4728,31 @@ html:not(.desk) #locMode:not(:has([data-v="exact"].on)) > .f-note { display: non
 html:not(.desk) #locMode > .f-note { margin: 8px 2px 0; }
 
 /* maps: the ads at the bottom */
-html:not(.desk) .near-sheet { transition: transform .42s cubic-bezier(.32, .72, 0, 1); padding-top: 0; }
-html:not(.desk) .near-sheet.drag { transition: none; }
-html:not(.desk) .near-sheet.collapsed { transform: translateY(100%); }
-html:not(.desk) .m-grip { display: grid; place-items: center; width: 100%; height: 38px; padding: 0; border: 0; background: none; color: var(--text); touch-action: none; cursor: grab; }
-html:not(.desk) .m-grip .i { width: 24px; height: 24px; }
-html:not(.desk) .near-sheet .sec { touch-action: none; padding-top: 0; }
-html:not(.desk) .near-sheet .sec .more { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+html:is(.desk, :not(.desk)) .near-sheet { transition: transform .42s cubic-bezier(.32, .72, 0, 1); padding-top: 0; }
+html:is(.desk, :not(.desk)) .near-sheet.drag { transition: none; }
+html:is(.desk, :not(.desk)) .near-sheet.collapsed { transform: translateY(100%); }
+html:is(.desk, :not(.desk)) .m-grip { display: grid; place-items: center; width: 100%; height: 38px; padding: 0; border: 0; background: none; color: var(--text); touch-action: none; cursor: grab; }
+html:is(.desk, :not(.desk)) .m-grip .i { width: 24px; height: 24px; }
+html:is(.desk, :not(.desk)) .near-sheet .sec { touch-action: none; padding-top: 0; }
+html:is(.desk, :not(.desk)) .near-sheet .sec .more { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 /* requests among the ads on the map: an outlined tag with the «مطلوب» icon, and the home's corner tag on the card */
-html:not(.desk) .mpin.want { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--lime-t), 0 4px 12px rgba(0, 0, 0, .22); padding: 5px 9px; }
-html:not(.desk) .mpin.want .i { width: 14px; height: 14px; color: var(--lime-t); }
-html:not(.desk) .mpin.want.sel .i { color: inherit; }
-html:not(.desk) .mcard.c-want { position: relative; }
-html:not(.desk) .mcard.c-want > .c-tag { position: absolute; z-index: 3; top: -1px; inset-inline-start: -1px; display: inline-flex; align-items: center; gap: 4px; height: 26px; margin: 0; padding: 0 10px; border-radius: 0; border-start-start-radius: 20px; border-end-end-radius: 14px; background: var(--lime); color: #14180a; font-size: 12px; font-weight: 700; animation: none; }
-html:not(.desk) .mcard.c-want .mc-img { background: color-mix(in srgb, var(--lime) 20%, var(--card2)); }
-html:not(.desk) .mcard .mc-ico { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; color: var(--muted); }
-html:not(.desk) .mcard .mc-ico .i { width: 32px; height: 32px; }
-html:not(.desk) .m-up { position: absolute; bottom: calc(100% + 18px + var(--safe-b)); left: 50%; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink-d); color: var(--ink-t); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 26px rgba(0, 0, 0, .25); opacity: 0; visibility: hidden; transform: translate(-50%, 14px); transition: opacity .25s, transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s .25s; }
-html:not(.desk)[data-fs="xl"] .m-up { left: calc(50% + 28px); }
-html:not(.desk) .near-sheet.collapsed .m-up { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: .12s, .12s, 0s; }
-html:not(.desk) .near-sheet.collapsed .locate { bottom: auto !important; top: calc(-66px - var(--safe-b)); }
+html:is(.desk, :not(.desk)) .mpin.want { background: var(--card); color: var(--text); box-shadow: inset 0 0 0 2px var(--lime-t), 0 4px 12px rgba(0, 0, 0, .22); padding: 5px 9px; }
+html:is(.desk, :not(.desk)) .mpin.want .i { width: 14px; height: 14px; color: var(--lime-t); }
+html:is(.desk, :not(.desk)) .mpin.want.sel .i { color: inherit; }
+html:is(.desk, :not(.desk)) .mcard.c-want { position: relative; }
+html:is(.desk, :not(.desk)) .mcard.c-want > .c-tag { position: absolute; z-index: 3; top: -1px; inset-inline-start: -1px; display: inline-flex; align-items: center; gap: 4px; height: 26px; margin: 0; padding: 0 10px; border-radius: 0; border-start-start-radius: 20px; border-end-end-radius: 14px; background: var(--lime); color: #14180a; font-size: 12px; font-weight: 700; animation: none; }
+html:is(.desk, :not(.desk)) .mcard.c-want .mc-img { background: color-mix(in srgb, var(--lime) 20%, var(--card2)); }
+html:is(.desk, :not(.desk)) .mcard .mc-ico { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; color: var(--muted); }
+html:is(.desk, :not(.desk)) .mcard .mc-ico .i { width: 32px; height: 32px; }
+html:is(.desk, :not(.desk)) .m-up { position: absolute; bottom: calc(100% + 18px + var(--safe-b)); left: 50%; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink-d); color: var(--ink-t); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 26px rgba(0, 0, 0, .25); opacity: 0; visibility: hidden; transform: translate(-50%, 14px); transition: opacity .25s, transform .35s cubic-bezier(.32, .72, 0, 1), visibility 0s .25s; }
+html:is(.desk, :not(.desk))[data-fs="xl"] .m-up { left: calc(50% + 28px); }
+html:is(.desk, :not(.desk)) .near-sheet.collapsed .m-up { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: .12s, .12s, 0s; }
+html:is(.desk, :not(.desk)) .near-sheet.collapsed .locate { bottom: auto !important; top: calc(-66px - var(--safe-b)); }
 html:not(.desk) :is(#mCar, #wmCar) { overscroll-behavior-x: contain; }
 html:not(.desk) #mCar .mcard, html:not(.desk) #wmCar.mc-snap .wanted[data-id] { transition: transform .45s cubic-bezier(.32, .72, 0, 1), opacity .45s ease, border-color .35s, box-shadow .45s; }
 html:not(.desk) #mCar.has-sel .mcard, html:not(.desk) #wmCar.has-sel .wanted[data-id] { opacity: .72; transform: scale(.95); }
 html:not(.desk) #mCar.has-sel .mcard.sel, html:not(.desk) #wmCar.has-sel .wanted.sel { opacity: 1; transform: none; box-shadow: 0 8px 20px rgba(0, 0, 0, .14); }
-@media (prefers-reduced-motion: reduce) { html:not(.desk) :is(.near-sheet, .m-up, #mCar .mcard, #wmCar .wanted) { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html:is(.desk, :not(.desk)) :is(.near-sheet, .m-up, #mCar .mcard, #wmCar .wanted) { transition: none !important; } }
 
 /* «حسابي»: one frame for the four sections, their content in frames inside it */
 html:not(.desk) .me-box { margin: 18px 18px 0; padding: 12px; border-radius: 26px; background: var(--card); }
@@ -4923,6 +4923,9 @@ html:is([data-fs="lg"], [data-fs="xl"]) .th-p u:nth-child(2) { height: 16px; }
 /* large text: the page name in the header sits at the start of the line, away from the logo */
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .appbar .mini-title { left: auto; inset-inline-start: 18px; transform: translateY(6px); }
 html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .scrolled .appbar .mini-title { transform: none; }
-html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .appbar:has(.add-back) .mini-title { inset-inline-start: 70px; }
+html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .appbar:has(.add-back, .as-topback) .mini-title { inset-inline-start: 70px; }
+@media (max-width: 359px) { /* small phones with big text: the page name takes the logo's place while scrolling */
+  html:not(.desk):is([data-fs="lg"], [data-fs="xl"]) .scrolled .appbar:has(.add-back, .as-topback) .logo { opacity: 0; }
+}
 /* English words in the bottom bar keep clear of the edge of their pill */
 html:not(.desk)[dir="ltr"]:is([data-fs="lg"], [data-fs="xl"]) .tab { font-size: 11px; }

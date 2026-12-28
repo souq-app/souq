@@ -63,7 +63,7 @@
 
   /* ── one pass over whatever was just drawn (before it is painted) ── */
   const dress = () => {
-    if (!onPhone()) return;
+    if (!onPhone()) return document.documentElement.classList.contains('desk') ? wantHeart() : undefined; // the computer has the same heart on a wanted card
     updated(); wantHeart();
     const scr = q('#screen'); if (scr) scr.dataset.t = ui.tab; // lets a style speak to one tab only
     if (scr && ui.tab === 'home') views(scr);
@@ -75,7 +75,7 @@
     // the report opened from a wanted page speaks about the request, not a seller
     const report = ACTIONS.report;
     ACTIONS.report = function (d) {
-      const onReq = onPhone() && stack.at(-1)?.type === 'wanted', r = report.apply(this, arguments);
+      const onReq = stack.at(-1)?.type === 'wanted', r = report.apply(this, arguments);
       const h = onReq && d.seller && q('#sheet-root .sheet h3'), sub = h && h.nextElementSibling; if (!h) return r;
       if (q('#sheet-root form[data-form="report"]')) { h.textContent = calmT('الإبلاغ عن الطلب', 'Report this request'); if (sub?.matches('.sub')) sub.textContent = calmT('بلاغك سري، وصاحب الطلب ما يعرف مين بلّغ', 'Your report is private; the person who posted it won’t know'); }
       else h.textContent = calmT('بلّغت عن هالطلب', 'You reported this request');

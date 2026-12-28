@@ -46,6 +46,11 @@ html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc)
 html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > [data-action="h2-near"] svg { display: none; }
 html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) { gap: 4px; }
 html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow:has(.al-pill) > :is([data-action="h2-region"], [data-action="h2-near"]) { padding: 0 8px; font-size: 13px; }
+@media (max-width: 359px) { /* small phones with big text: the word «المنطقة» stays whole */
+  html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow { gap: 4px; }
+  html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > :is([data-action="h2-region"], [data-action="h2-near"]) { padding: 0 8px; font-size: 13px; }
+  html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > .lk-vbtn svg:last-child { display: none; }
+}
 html.look:not(.desk) #app .h2-grid.big .h2-card .c-tag.hot { background: var(--lime) !important; color: #14180a !important; }
 /* an updated ad: the two round arrows stand where the clock was, so the photo and the corner stay clean */
 html.look:not(.desk) #app .lk-upd { display: inline-flex; }
@@ -56,6 +61,7 @@ html.look:not(.desk) #app .h2-row .h2-ph:has(> .fav) { position: relative; }
 html.look:not(.desk) #app .h2-row .h2-ph > .fav { position: absolute; z-index: 4; inset: auto !important; bottom: 5px !important; inset-inline-end: 5px !important; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(60, 66, 60, .3); color: #fff; }
 html.look:not(.desk) #app .h2-row .h2-ph > .fav svg { width: 17px; height: 17px; stroke-width: 1.9; }
 html.look:not(.desk) #app .h2-row .h2-ph > .fav.on { background: rgba(255, 255, 255, .86); }
+html.look:not(.desk) #app .h2-row .h2-ph > .fav::after { content: ''; position: absolute; inset: -8px; } /* a full finger's room around the small heart */
 /* the home's filter: no second word field, the search bar is right above it (the results page keeps its own: it has no search bar) */
 html.look:not(.desk) #fForm[data-home] > .field:has(> [name="q"]) { display: none; }
 
@@ -145,3 +151,5 @@ html.look:not(.desk) #app #screen[data-t="profile"] .empty > .btn.block { width:
 html.look:not(.desk) #app :is(.ov-settings, .ov-helphub) :is(.set-card, .me-out), html.look:not(.desk) #app .ov-seller .sp-card { border: 1px solid var(--lk-edge); }
 html.look:not(.desk) #app #screen[data-t="assistant"] :is(.composer, .bub.bot, .chip) { border: 1px solid var(--lk-edge2); }
 html.look:not(.desk)[data-theme="dark"] #app .me-out { background: var(--card); color: #ff7a70; }
+/* the city line on the ad page: small text, a full finger's room around it */
+html.look:not(.desk) #app .ov-details .d-sub > .exp-plain { padding: 10px 8px !important; margin: -10px -8px !important; }

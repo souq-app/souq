@@ -20,14 +20,12 @@
   const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
 
   const NAV = [
-    ['home', 'الرئيسية', 'home'], ['wanted', 'مطلوب', 'wanted'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
+    ['home', 'الرئيسية', 'home'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
   ];
   function barHTML() {
-    const hasWanted = !!document.querySelector('.tabbar .tab[data-tab="wanted"]');
-    const items = NAV.filter(([t]) => t !== 'wanted' || hasWanted);
-    return `<div class="dk-in">
+    const items = NAV; // «مطلوب» is part of the home page, picked from the switch above the ads
+    return `<div class="dk-in"><div class="dk-r1">
       <button class="dk-logo" data-action="tab" data-tab="home" aria-label="سوق">${souqLogo()}</button>
-      <nav class="dk-nav">${items.map(([t, n, ic]) => `<button class="dk-link" data-action="${t === 'assistant' ? 'open-assistant' : 'tab'}" data-tab="${t}">${icon(ic, 'sm')}<span>${n}</span>${t === 'messages' ? '<i class="dk-dot" hidden></i>' : ''}</button>`).join('')}</nav>
       <form class="dk-search" data-form="dk-search" role="search">
         ${icon('search', 'sm')}<input name="q" placeholder="ابحث في سوق… مثلاً «كامري 2018 تحت 60 ألف»" autocomplete="off" enterkeyhint="search">
         <button type="button" class="dk-mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت" title="بحث بالصوت">${icon('mic', 'sm')}</button>
@@ -35,11 +33,15 @@
         <button type="button" class="dk-mic dk-filt" data-action="home-filter" aria-label="الترتيب والفلترة" title="الترتيب والفلترة">${icon('sliders', 'sm')}</button>
       </form>
       <div class="dk-side">
-        <button class="dk-ib" data-action="open-favs" aria-label="المفضلة" title="المفضلة">${icon('heart', 'sm')}</button>
+        <button class="dk-ib" data-action="open-favs" data-tab="favs" aria-label="المفضلة" title="المفضلة">${icon('heart', 'sm')}</button>
         <button class="dk-ib" data-action="notifs" data-tab="alerts" aria-label="التنبيهات" title="التنبيهات">${icon('bell', 'sm')}</button>
         <button class="dk-ib" data-action="tab" data-tab="profile" aria-label="حسابي" title="حسابي">${icon('user', 'sm')}</button>
         <button class="btn lime dk-add" data-action="tab" data-tab="add">${icon('plus', 'sm')}<span>أضف إعلان</span></button>
-        <button class="dk-ib dk-phone" data-action="dk-view" data-v="phone" title="معاينة التطبيق داخل إطار الجوال">${icon('mobile', 'sm')}<span>عرض الجوال</span></button>
+      </div></div>
+      <div class="dk-r2"><nav class="dk-nav">${items.map(([t, n, ic]) => `<button class="dk-link" data-action="${t === 'assistant' ? 'open-assistant' : 'tab'}" data-tab="${t}" aria-label="${n}" title="${n}">${icon(ic, 'sm')}<span>${n}</span>${t === 'messages' ? '<i class="dk-dot" hidden></i>' : ''}</button>`).join('')}</nav>
+        <span class="dk-r2e"><button class="dk-ib dk-phone dk-aa" data-action="dk-looks" aria-haspopup="dialog" aria-expanded="false" title="المظهر والخط واللغة">${icon('fontsize', 'sm')}<span>المظهر والخط</span></button>
+        <button class="dk-ib dk-phone" data-action="dk-tongue" data-raw>${icon('globe', 'sm')}<span>${IS_EN ? 'العربية' : 'English'}</span></button>
+        <button class="dk-ib dk-phone" data-action="dk-view" data-v="phone" aria-label="عرض الجوال" title="معاينة التطبيق داخل إطار الجوال">${icon('mobile', 'sm')}<span>عرض الجوال</span></button></span>
       </div>
     </div>`;
   }
@@ -52,14 +54,108 @@
     if (!bar.dataset.ready) { bar.innerHTML = barHTML(); bar.dataset.ready = 1; }
     back.innerHTML = `${icon('all', 'sm')}<span>عرض الكمبيوتر</span>`;
     const tab = typeof ui !== 'undefined' ? ui.tab : 'home';
-    // «مطلوب» ما هو تبويب مستقل: هو الرئيسية وهي تعرض الطلبات بس، فيضيء هو بدال «الرئيسية»
-    const want = tab === 'home' && typeof S !== 'undefined' && S.settings?.homeKind === 'want';
-    const cur = want ? 'wanted' : tab;
+    // a page that belongs to no section (map, settings…) lights nothing; favourites light their heart
+    const top = typeof stack !== 'undefined' ? stack.at(-1)?.type : null;
+    const cur = top === 'favs' ? 'favs' : top && !['details', 'results', 'seller', 'imgsearch'].includes(top) ? '' : tab;
     bar.querySelectorAll('.dk-link, .dk-ib[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
     const dot = document.querySelector('.tabbar .tab-dot'), dd = bar.querySelector('.dk-dot');
     if (dot && dd) dd.hidden = dot.hidden;
   }
   window.deskSync = deskSync;
+
+  /* ── the home page of the computer: a welcome band with real deals, and sections with their icons ── */
+  let hero = null;
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function heroCards() {
+    const seen = new Set();
+    return h2List().filter(l => l.photos?.[0] && l.status !== 'sold' && !seen.has(l.photos[0]) && seen.add(l.photos[0])).sort((a, b) => (priceBadge(b).cls === 'hot') - (priceBadge(a).cls === 'hot')).slice(0, 5);
+  }
+  function heroEl() {
+    if (hero) return hero;
+    const ls = heroCards(); if (ls.length < 5) return null;
+    hero = document.createElement('section'); hero.className = 'dk-hero';
+    hero.innerHTML = `<div class="dk-h-t"><h1>قلها بصوتك، وينزل إعلانك</h1><p>تكلّم عن اللي تبي تبيعه، وسوق يكتب الإعلان لك. راجعه وانشره.</p>
+      <div class="dk-h-b"><button class="btn dk-h-go" data-action="voice" data-mode="publish">${icon('mic', 'sm')} أعلن بالصوت</button><button class="btn dk-h-2" data-action="dk-deals">أفضل الصفقات</button></div></div>
+      <div class="dk-h-c">${ls.map((l, i) => `<button class="dk-hc" style="--n:${i}" data-action="open" data-id="${l.id}" aria-label="${esc(l.title)}"><img src="${esc(cardSrc(l.photos[0]))}" alt="" draggable="false"><b class="num">${fmt(l.price)} ${SAR}</b></button>`).join('')}</div>`;
+    hero.querySelectorAll('img').forEach(im => { im.onerror = () => { im.parentElement.remove(); }; });
+    setTimeout(() => hero.classList.add('dealt'), 1400); // the opening of the cards plays once, not with every redraw
+    // the cards lean a little towards the pointer
+    let raf = 0, x = 0, y = 0;
+    hero.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || still()) return;
+      const r = hero.getBoundingClientRect(); x = (e.clientX - r.left) / r.width - .5; y = (e.clientY - r.top) / r.height - .5;
+      raf ||= requestAnimationFrame(() => { raf = 0; hero.style.setProperty('--mx', x.toFixed(3)); hero.style.setProperty('--my', y.toFixed(3)); });
+    });
+    hero.addEventListener('pointerleave', () => { hero.style.setProperty('--mx', 0); hero.style.setProperty('--my', 0); });
+    return hero;
+  }
+  function dressHome() {
+    if (!html.classList.contains('desk')) return hero?.isConnected && hero.remove();
+    const scr = baseEl(); if (ui.tab !== 'home') return;
+    scr.querySelectorAll('.h2-cats .chip:not(:has(.c-ic))').forEach(c => c.insertAdjacentHTML('afterbegin', `<span class="c-ic">${icon(c.dataset.cat === 'all' ? 'grid' : CAT_ICON[c.dataset.cat] || 'tag')}</span>`));
+    const row = [...scr.querySelectorAll('.h2-locrow')].find(r => !r.closest('.home-dock')), kind = ['want', 'sale'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all';
+    if (row && !row.querySelector('.dk-kind')) row.querySelector('.h2-views')?.insertAdjacentHTML('beforebegin', `<div class="dk-kind" role="group" aria-label="نوع الإعلانات">${[['all', 'الكل'], ['sale', 'البيع فقط'], ['want', 'مطلوب فقط']].map(([v, t]) => `<button type="button" class="${v === kind ? 'on' : ''}" data-action="h2-kind" data-v="${v}" aria-pressed="${v === kind}">${t}</button>`).join('')}</div>`);
+    const cats = scr.querySelector('.h2-cats');
+    if (cats && !scr.querySelector('.dk-hero')) { const h = heroEl(); if (h) cats.before(h); }
+  }
+  /* the ad page: the buttons stand with the price and the seller, beside the photos */
+  function dressAd() {
+    const desk = html.classList.contains('desk');
+    document.querySelectorAll('#stack .ov-details').forEach(ov => {
+      const bar = ov.querySelector('.d-bar'), head = ov.querySelector('.d-head-body'); if (!bar || !head) return;
+      if (desk && bar.parentElement !== head) head.append(bar);
+      else if (!desk && bar.parentElement === head) ov.append(bar);
+    });
+  }
+  /* the photo travels from its card to the ad page */
+  function flyFrom(card) {
+    const im = card?.querySelector('img'); if (!im || !im.complete || still()) return;
+    const a = im.getBoundingClientRect(), g = im.cloneNode(); if (a.width < 40) return;
+    g.className = 'dk-fly'; g.removeAttribute('style');
+    Object.assign(g.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
+    document.body.append(g);
+    setTimeout(() => {
+      const t = document.querySelector('#stack .ov-details:last-child .d-photos .d-ph'); if (!t) return g.remove();
+      const b = t.getBoundingClientRect();
+      g.animate([{}, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', borderRadius: '20px', offset: .8 }, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)' }).onfinish = () => g.remove();
+    }, 60);
+    setTimeout(() => g.remove(), 900);
+  }
+  /* theme, letter size and language, one click away on every page: the same switches the settings use */
+  let looks = null;
+  const shutLooks = () => { looks?.remove(); looks = null; document.querySelector('.dk-aa')?.setAttribute('aria-expanded', 'false'); };
+  function openLooks() {
+    if (looks) return shutLooks();
+    const b = document.querySelector('.dk-aa'), r = b.getBoundingClientRect(), st = S.settings;
+    looks = document.createElement('div'); looks.className = 'dk-looks'; looks.setAttribute('role', 'dialog'); looks.setAttribute('aria-label', 'المظهر والخط');
+    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}<b>حجم الخط</b>${segHTML('fs', [['1', 'عادي'], ['1.15', 'كبير'], ['1.3', 'كبير جداً']], String(st.fontScale || 1), 'font-size')}`;
+    looks.style.top = r.bottom + 8 + 'px'; looks.style[r.left < innerWidth / 2 ? 'left' : 'right'] = (r.left < innerWidth / 2 ? r.left : innerWidth - r.right) + 'px';
+    document.getElementById('app').append(looks); b.setAttribute('aria-expanded', 'true'); layoutSegs(looks);
+    looks.addEventListener('click', e => { const x = e.target.closest('.seg button'); if (x) { x.parentElement.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); setTimeout(() => looks && layoutSegs(looks), 0); } });
+    looks.querySelector('button.on')?.focus({ preventScroll: true });
+  }
+
+  /* suggestions, earlier and saved searches under the search box: the search page's own list */
+  let drop = null;
+  const shutDrop = () => { drop?.el.remove(); drop = null; };
+  function openDrop() {
+    const f = document.querySelector('.dk-search'), q = f.q.value;
+    if (!drop) {
+      drop = { type: 'dksearch', data: {}, el: document.createElement('div') }; drop.el.className = 'dk-drop h2-srch'; drop.el.innerHTML = '<div id="sBody"></div>';
+      f.parentElement.append(drop.el);
+      drop.el.addEventListener('mousedown', e => e.preventDefault()); // the box keeps the keyboard
+    }
+    drop.el.style.left = f.offsetLeft + 'px'; drop.el.style.width = f.offsetWidth + 'px';
+    OVR.search.body(drop, q);
+  }
+  const dropKeys = e => {
+    const inp = e.target.closest?.('.dk-search input'), inDrop = e.target.closest?.('.dk-drop'); if (!inp && !inDrop) return;
+    if (e.key === 'Escape') { shutDrop(); document.querySelector('.dk-search input').blur(); return; }
+    if (!drop || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    const all = [document.querySelector('.dk-search input'), ...drop.el.querySelectorAll('.s-item, .h2-ascard, .chip')], i = all.indexOf(document.activeElement);
+    all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus();
+  };
   window.isDesk = () => html.classList.contains('desk');
 
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
@@ -69,6 +165,12 @@
       if (!b) return;
       e.preventDefault(); e.stopPropagation();
       const a = b.dataset.action;
+      if (a === 'dk-looks') return openLooks();
+      if (a === 'dk-tongue') return ACTIONS['lang']({ v: IS_EN ? 'ar' : 'en' }, b);
+      if (b.closest('.dk-drop')) {
+        if (a === 'recent-x' || a === 'clear-recent') { ACTIONS[a](b.dataset, b, e); return openDrop(); }
+        shutDrop(); document.activeElement?.blur(); if (a === 'results') { clearStack(); closeSheet(true); document.querySelector('.dk-search').q.value = b.dataset.q || ''; }
+      }
       if (a === 'dk-view') return setView(b.dataset.v);
       if (a === 'open-assistant') { if (ui.tab !== 'assistant') setTab('assistant'); return deskSync(); }
       if (a === 'notifs' && !ACTIONS.notifs) { const n = document.querySelector('[data-action="notifs"], [data-action="open-notifs"]'); if (n) n.click(); return; }
@@ -87,15 +189,41 @@
       e.preventDefault(); e.stopPropagation();
       const q = f.q.value.trim(); if (!q) return;
       if (typeof addRecent === 'function') addRecent(q);
-      clearStack(); closeSheet(true);
+      shutDrop(); clearStack(); closeSheet(true);
       push('results', { f: filtersFromQuery(q) });
       f.q.blur();
     }, true);
+    document.addEventListener('focusin', e => { if (e.target.matches?.('.dk-search input')) openDrop(); else if (drop && !e.target.closest('.dk-drop')) shutDrop(); });
+    document.addEventListener('input', e => { if (e.target.matches?.('.dk-search input')) openDrop(); });
+    document.addEventListener('keydown', dropKeys);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && looks) { shutLooks(); document.querySelector('.dk-aa')?.focus(); } });
+    document.addEventListener('pointerdown', e => { if (drop && !e.target.closest('.dk-search, .dk-drop')) shutDrop(); if (looks && !e.target.closest('.dk-looks, .dk-aa')) shutLooks(); }, true);
+    const _rh = renderHome; renderHome = function () { const r = _rh.apply(this, arguments); dressHome(); return r; }; // inside the drawing itself, so the scroll place stays right
+    new MutationObserver(dressHome).observe(baseEl(), { childList: true });
+    new MutationObserver(dressAd).observe(document.getElementById('stack'), { childList: true, subtree: true });
+    window.addEventListener('resize', () => { dressHome(); dressAd(); });
+    ACTIONS['dk-deals'] = () => push('results', { f: { ...filtersFromQuery(''), sort: 'deal' } });
+    const _hv = ACTIONS['home-view'];
+    ACTIONS['home-view'] = function (d) {
+      if (!html.classList.contains('desk')) return _hv.apply(this, arguments);
+      if (h2View() === d.v) return;
+      setH2View(d.v); save(); refreshHomeList();
+    };
+    // the second photo shows while the pointer rests on the card
+    const slide = (e, on) => {
+      if (e.pointerType !== 'mouse' || !html.classList.contains('desk')) return;
+      const card = e.target.closest?.('.h2-card, .card'), tr = card && !card.contains(e.relatedTarget) && card.querySelector('.m-track');
+      if (tr) tr.scrollTo({ left: on ? (getComputedStyle(tr).direction === 'rtl' ? -1 : 1) * tr.clientWidth : 0, behavior: still() ? 'auto' : 'smooth' });
+    };
+    document.addEventListener('pointerover', e => slide(e, true)); document.addEventListener('pointerout', e => slide(e, false));
+    document.addEventListener('click', e => { const c = html.classList.contains('desk') && !e.target.closest('.fav') && e.target.closest('[data-action="open"]'); if (c) flyFrom(c); }, true);
     // نحدّث الشريط مع كل تبديل تبويب
     const _st = setTab;
     setTab = function () { const r = _st.apply(this, arguments); deskSync(); return r; };
     const _rt = renderTab;
     renderTab = function () { const r = _rt.apply(this, arguments); baseEl().dataset.tab = ui.tab; deskSync(); return r; };
+    const _pu = push; push = function () { const o = _pu.apply(this, arguments); deskSync(); return o; };
+    const _po = pop; pop = function () { const x = _po.apply(this, arguments); deskSync(); return x; };
     deskSync();
     if (typeof renderTab === 'function') renderTab();
   }, 0));

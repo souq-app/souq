@@ -155,3 +155,209 @@ html.desk .ov-details #dScroll > .d-body > .hs { margin-inline: 0 !important; } 
   /* صفحة الدفع الآمن: عمود في الوسط بعرض مريح بدل ما تتمدد على الشاشة كلها */
   html.desk .overlay.ov-order > *:not(.d-bar):not(.leaflet-container):not([class*="map"]) { padding-inline: max(28px, calc((100% - 860px) / 2)); }
 }
+
+/* =========================================================
+   The computer version, December 2026: a real wide layout instead of a stretched phone
+   ========================================================= */
+@media (min-width: 1024px) {
+  html.desk { --dk-h: 118px; --dk-w: 1280px; --dk-out: cubic-bezier(.22, 1, .36, 1); }
+
+  /* header: search gets its own room; the sections stand on a second line */
+  html.desk .dk-in { display: block; }
+  html.desk .dk-r1 { height: 70px; display: flex; align-items: center; gap: 28px; }
+  html.desk .dk-r2 { height: 48px; display: flex; align-items: center; justify-content: space-between; }
+  html.desk .dk-search { height: 48px; border-radius: 999px; padding-inline: 18px 10px; gap: 6px; border-color: var(--line2); transition: border-color .2s, box-shadow .2s; }
+  html.desk .dk-search:focus-within { border-color: #6f8a00; box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 45%, transparent); }
+  html.desk .dk-search input { font-size: 15px; height: 100%; }
+  html.desk .dk-search .dk-mic { width: 36px; height: 36px; }
+  html.desk .dk-ib { transition: background .2s; }
+  html.desk .dk-add { height: 46px; border-radius: 999px; padding: 0 20px; transition: transform .25s var(--dk-out), box-shadow .25s; }
+  html.desk .dk-add:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(80, 100, 0, .22); }
+  html.desk .dk-add:active { transform: scale(.97); }
+  html.desk .dk-link { padding: 8px 14px; font-size: 15px; transition: color .2s, background .2s; }
+  html.desk .dk-link:first-child { margin-inline-start: -14px; }
+  html.desk .dk-link span { display: inline; }
+  html.desk .dk-link.on { background: none; }
+  html.desk .dk-link::after { content: ''; position: absolute; bottom: -5px; left: 14px; right: 14px; height: 3px; border-radius: 3px; background: var(--lime); transform: scaleX(0); transition: transform .35s var(--dk-out); }
+  html.desk .dk-link.on::after { bottom: -5px; transform: none; }
+  html.desk .dk-ib[data-tab].on::after { bottom: -4px; }
+  html.desk .dk-r2 .dk-phone { height: 34px; border: 0; font-size: 13px; }
+  html.desk .dk-r2 .dk-phone span { display: inline; }
+  html.desk #toast:not(.show) { visibility: hidden; }
+
+  /* the welcome band */
+  html.desk .dk-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; height: 252px; margin-top: 20px; padding-inline-start: 48px; border-radius: 28px; overflow: hidden; background: var(--lime); color: #12160a; }
+  html.desk .dk-h-t h1 { margin: 0; font-size: 38px; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+  html.desk .dk-h-t p { margin: 8px 0 20px; max-width: 42ch; font-size: 16px; line-height: 1.65; color: #2c3410; }
+  html.desk .dk-h-b { display: flex; gap: 10px; }
+  html.desk .dk-h-b .btn { height: 48px; padding: 0 22px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; transition: transform .25s var(--dk-out), background .2s; }
+  html.desk .dk-h-b .btn:hover { transform: translateY(-2px); }
+  html.desk .dk-h-b .btn:active { transform: scale(.97); }
+  html.desk .dk-h-go { background: #12160a; color: #fff; border: 0; }
+  html.desk .dk-h-2 { background: transparent; color: #12160a; border: 1.5px solid rgba(18, 22, 10, .5); }
+  html.desk .dk-h-c { position: relative; height: 100%; }
+  html.desk .dk-hc { --s: calc(var(--n) - 2); position: absolute; top: 50%; left: 50%; width: 156px; height: 196px; margin: -98px 0 0 -78px; padding: 0; border: 5px solid #fff; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 14px 30px rgba(50, 62, 0, .28); cursor: pointer;
+    transform: translate(calc(var(--s) * 106px + var(--mx, 0) * (var(--n) + 1) * 9px), calc(var(--s) * var(--s) * 7px + var(--my, 0) * (var(--n) + 1) * 7px)) rotate(calc(var(--s) * 5deg)); transition: transform .5s var(--dk-out); }
+  html.desk .dk-hc img { width: 100%; height: 100%; object-fit: cover; border-radius: 17px; }
+  html.desk .dk-hero.dealt .dk-hc { animation: none; }
+  html.desk .dk-hc b { position: absolute; bottom: 8px; left: 8px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #12160a; font-size: 14px; }
+  html.desk .dk-hc:hover, html.desk .dk-hc:focus-visible { z-index: 9; transform: translate(calc(var(--s) * 106px), -8px) rotate(0deg) scale(1.1); }
+  html.desk[data-theme="dark"] .dk-hero { background: radial-gradient(90% 160% at 12% 0%, #4c5a12 0%, #262c10 48%, #1a1d10 100%); color: #f5f7ea; }
+  html.desk[data-theme="dark"] .dk-h-t p { color: #d3d8bd; }
+  html.desk[data-theme="dark"] .dk-h-go { background: var(--lime); color: #12160a; }
+  html.desk[data-theme="dark"] .dk-h-2 { color: #f5f7ea; border-color: rgba(245, 247, 234, .5); }
+  html.desk[data-theme="dark"] .dk-hc { border-color: #2f3318; background: #2f3318; }
+
+  /* sections: one even line with icons */
+  html.desk #screen .h2-cats { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 22px 0 18px; }
+  html.desk #screen .h2-cats .chip { height: auto; min-width: 0; padding: 10px 2px 8px; flex-direction: column; justify-content: flex-start; gap: 6px; border: 0; border-radius: 16px; background: none; color: var(--muted); font-size: 13px; line-height: 1.3; font-weight: 600; text-align: center; white-space: normal; display: flex; align-items: center; transition: color .2s, background .2s; }
+  html.desk #screen .h2-cats .chip .c-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 17px; background: var(--card); color: var(--text); border: 1px solid var(--line); transition: transform .35s var(--dk-out), background .25s, color .25s; }
+  html.desk #screen .h2-cats .chip .c-ic svg { width: 24px; height: 24px; }
+  html.desk #screen .h2-cats .chip:hover { color: var(--text); }
+  html.desk #screen .h2-cats .chip:hover .c-ic { transform: translateY(-3px); }
+  html.desk #app #screen .h2-cats .chip.on { color: var(--text) !important; background: none !important; border-color: transparent !important; box-shadow: none !important; }
+  html.desk #app #screen .h2-cats { -webkit-mask: none !important; mask: none !important; }
+  html.desk #app #screen .h2-cats .chip.on .c-ic { background: #151612; color: var(--lime); }
+  html.desk #screen .h2-locrow { margin: 0 0 16px; }
+
+  /* ads: photos in even columns; the list view holds two in a row */
+  html.desk #screen #homeGrid .h2-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 18px; padding: 0; }
+  html.desk #screen #homeGrid .h2-grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.desk #screen #homeGrid .h2-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; border: 0; background: none; overflow: visible; }
+  html.desk #screen #homeGrid .h2-rows > .h2-row { border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+  html.desk #screen #homeGrid .h2-card { border-radius: 20px; }
+  html.desk #screen #homeGrid .h2-card .media { aspect-ratio: 1 / 1; }
+  html.desk #screen #homeGrid .h2-grid.big .h2-card .media { aspect-ratio: 4 / 3; }
+  html.desk #screen #homeGrid .h2-card .h2-b { padding: 12px 14px 13px; gap: 5px; }
+  html.desk #screen #homeGrid .h2-card h3 { font-size: 15px; line-height: 1.5; min-height: 3em; }
+  html.desk #screen #homeGrid .h2-card .h2-price { font-size: 18px; }
+  html.desk #screen #homeGrid .h2-card :is(.h2-when, .h2-where, .h2-seller) { font-size: 13px; }
+  html.desk #screen #homeGrid .h2-card .fav { width: 38px; height: 38px; top: 10px; inset-inline-end: 10px; }
+  html.desk #screen #homeGrid.stagger > * { animation: none; }
+  html.desk :is(.h2-card, .card) .media img { transition: opacity .3s, transform .7s var(--dk-out); }
+  html.desk :is(.h2-card, .card):hover .media img { transform: scale(1.05); }
+  html.desk :is(.h2-card, .h2-row, .card) { transition: transform .35s var(--dk-out), box-shadow .35s; }
+  html.desk :is(.h2-card, .card):hover { transform: translateY(-4px); box-shadow: 0 16px 34px rgba(30, 36, 10, .13); }
+
+  /* the ad page: photos and details in the wide column, price + seller + buttons beside them and always in sight */
+  html.desk .ov-details { --d-col: var(--dk-w); }
+  html.desk .ov-details #dScroll > .d-body:not(.d-head-body) { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 32px; align-items: start; }
+  html.desk .ov-details #dScroll > .d-body > *, html.desk .ov-details .d-ad-main { grid-column: 1; min-width: 0; }
+  html.desk .ov-details #dScroll .d-ad { display: contents; }
+  html.desk .ov-details .d-ad-main { border: 1px solid var(--line2); border-radius: 24px; overflow: hidden; background: var(--card); }
+  html.desk .ov-details .d-ad > .d-head-body { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 0; padding: 18px 18px 6px !important; border: 1px solid var(--line2); border-radius: 24px; overflow: visible; }
+  html.desk .ov-details .d-head-body .d-title { font-size: 24px; line-height: 1.4; }
+  html.desk .ov-details .d-head-body .d-top { flex-wrap: wrap; row-gap: 8px; height: auto; }
+  html.desk .ov-details .d-head-body > .d-bar { position: static; width: auto; left: auto; margin-top: 14px; padding: 0 0 12px; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html.desk .ov-details .d-head-body > .d-bar .inner { padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  html.desk .ov-details .d-head-body > .d-bar .btn.lime.grow { flex: 1 1 100%; order: -1; }
+  html.desk .ov-details #dScroll > .d-body > .hs { margin: 0 !important; padding: 4px 0 10px; gap: 14px; }
+  html.desk .ov-details #dScroll > .d-body > .hs > .mini { flex: 0 0 200px; width: 200px; max-width: none; }
+  html.desk .ov-details #dScroll > .d-body > div[style*="height"]:empty { display: none; }
+  html.desk .ov-details .d-ad-main .d-photos .d-ph { aspect-ratio: 16 / 11; }
+  html.desk .ov-details #dScroll { padding-bottom: 30px; }
+  html.desk .dk-fly { position: fixed; z-index: 250; object-fit: cover; border-radius: 20px; pointer-events: none; will-change: left, top, width, height; }
+
+  /* titles start where their page starts */
+  html.desk #screen[data-tab="alerts"] { padding-inline: max(28px, calc((100% - 860px) / 2)); }
+  html.desk #screen[data-tab="alerts"] > .big-title, html.desk #screen[data-tab="assistant"] > .big-title { width: 100%; max-width: 860px; margin-inline: auto; padding-inline: 0; }
+  html.desk #screen[data-tab="alerts"] > * { margin-inline: 0; }
+
+  /* cards rise softly as they come into view (browsers that know how; the others show them at once) */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      html.desk #homeGrid :is(.h2-card, .h2-row):nth-child(n + 6) { animation: dkRise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    }
+    @keyframes dkRise { from { opacity: .3; translate: 0 34px; } }
+    html.desk .dk-hero:not(.dealt) .dk-hc { animation: dkDeal .8s var(--dk-out) backwards; animation-delay: calc(var(--n) * 60ms); }
+    @keyframes dkDeal { from { opacity: 0; transform: translate(0, 90px) rotate(0deg) scale(.8); } }
+  }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  html.desk #screen .h2-cats { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 4px; }
+  html.desk #screen #homeGrid .h2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.desk .dk-hero { height: 250px; padding-inline-start: 32px; }
+  html.desk .dk-h-t h1 { font-size: 30px; }
+  html.desk .dk-hc { width: 132px; height: 168px; margin: -84px 0 0 -66px; }
+  html.desk .dk-hc { transform: translate(calc(var(--s) * 82px + var(--mx, 0) * (var(--n) + 1) * 9px), calc(var(--s) * var(--s) * 7px + var(--my, 0) * (var(--n) + 1) * 7px)) rotate(calc(var(--s) * 5deg)); }
+  html.desk .ov-details #dScroll > .d-body:not(.d-head-body) { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 24px; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { html.desk :is(.h2-card, .card, .dk-hc, .dk-link, .dk-add) { transition: none; } }
+
+/* same edges everywhere, at every size and with every font size */
+@media (min-width: 1024px) {
+  html.desk[data-fs="lg"] { --dk-z: 1.12; }
+  html.desk[data-fs="xl"] { --dk-z: 1.24; }
+  html.desk .dk-in { max-width: calc((var(--dk-w) + 56px) * var(--dk-z, 1)); padding-inline: calc(28px * var(--dk-z, 1)); }
+  html.desk #stack { top: calc(var(--dk-h) / var(--dk-z, 1)); }
+  html.desk #screen:has(> .al-list) > :not(.appbar) { width: 100%; max-width: 860px; margin-inline: auto; }
+  html.desk #screen:has(> .al-list) > :is(.big-title, .al-list) { padding-inline: 0; }
+  html.desk #screen > .chat, html.desk #screen > .composer-wrap { padding-inline: 0; }
+  html.desk .ov-map #mCar { padding-inline: 18px !important; scroll-snap-type: none; }
+  html.desk[data-theme="dark"] #app #screen .h2-cats .chip.on .c-ic { background: var(--lime); color: #12160a; }
+  html.desk .ov-details .d-ad-main > .d-sec.boxed { max-height: none !important; overflow: visible; }
+  html.desk .ov-details .d-ad-main > .d-sec.boxed > :not(.d-photos) { margin-inline: 20px; }
+  html.desk .ov-details #dScroll > .d-body:not(.d-head-body) { padding-top: 4px; }
+  html.desk[dir="ltr"] .overlay #rFilt::before { content: 'Sort & filter'; }
+}
+@media (min-width: 1024px) and (max-width: 1240px) {
+  html.desk .dk-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  html.desk .dk-hc { --s: calc(var(--n) - 1.4); width: 118px; height: 158px; margin: -79px 0 0 -62px; transform: translate(calc(var(--s) * 72px + var(--mx, 0) * (var(--n) + 1) * 9px), calc(var(--s) * var(--s) * 7px + var(--my, 0) * (var(--n) + 1) * 7px)) rotate(calc(var(--s) * 5deg)); }
+  html.desk .dk-hc:nth-child(5) { display: none; }
+  html.desk .dk-hc b { left: 3px; padding: 2px 6px; font-size: 12px; }
+  html.desk .dk-hc:hover, html.desk .dk-hc:focus-visible { transform: translate(calc(var(--s) * 72px), -8px) scale(1.1); }
+}
+
+/* ── the computer has what the phone has, December 2026 ── */
+/* big pictures: the words grow with the picture */
+html.desk #homeGrid .h2-grid.big .h2-card h3, html.desk #rList.big .card h3 { font-size: 19px; line-height: 1.45; min-height: 0; }
+html.desk #homeGrid .h2-grid.big .h2-card .h2-price { font-size: 23px; }
+html.desk #homeGrid .h2-grid.big .h2-card :is(.c-line, .h2-meta, .h2-line, .h2-when) { font-size: 15px; }
+html.desk #rList.big { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+html.desk #rList.big .card .price { font-size: 23px; }
+html.desk #rList.big .card .meta { font-size: 15px; }
+
+/* second row, end side: look, language, phone view */
+html.desk .dk-r2e { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+html.desk .dk-r2e .dk-phone { margin: 0; }
+html.desk .dk-aa[aria-expanded="true"] { background: var(--card2); color: var(--text); }
+.dk-looks { display: none; }
+html.desk .dk-looks { display: block; position: fixed; z-index: 390; width: 330px; padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, .18); animation: dkIn .16s ease-out; }
+html.desk .dk-looks b { display: block; font-size: 14px; font-weight: 600; margin: 0 2px 8px; }
+html.desk .dk-looks .seg + b { margin-top: 16px; }
+html.desk .dk-looks .seg button { white-space: nowrap; }
+@keyframes dkIn { from { opacity: 0; transform: translateY(-6px); } }
+
+/* all / for sale / wanted, beside the view buttons */
+html.desk .dk-kind { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--card2); margin-inline: auto 12px; }
+html.desk .dk-kind button { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+html.desk .dk-kind button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+html.desk .dk-kind button.on { background: var(--lime); color: #14180a; font-weight: 600; }
+html:not(.desk) .dk-kind { display: none; }
+
+/* suggestions under the search box */
+html.desk .dk-r1 { position: relative; }
+.dk-drop { display: none; }
+html.desk .dk-drop { display: block; position: absolute; top: calc(100% + 4px); z-index: 60; max-height: min(66vh, 560px); overflow-y: auto; overscroll-behavior: contain; padding: 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--line2); box-shadow: 0 18px 50px rgba(0, 0, 0, .18); animation: dkIn .16s ease-out; }
+html.desk .dk-drop :is(.sec, .s-list, .chips, .h2-ascard) { margin-inline: 0; padding-inline: 0; }
+html.desk .dk-drop .h2-ascard { width: 100%; padding: 12px 14px; }
+html.desk .dk-drop :is(.s-item, .h2-ascard, .chip, .more):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+html.desk .dk-drop .s-item:is(:hover, :focus-visible) { background: var(--card2); }
+
+/* the map's list: hide it for the whole map, one button brings it back */
+html.desk .m-grip { height: 34px; cursor: pointer; border-radius: 12px; }
+html.desk .m-grip:hover { background: var(--card2); }
+html.desk .m-up { cursor: pointer; }
+html.desk .near-sheet .sec { touch-action: auto; }
+html.desk :is(.dk-kind button, .m-grip, .m-up, .dk-looks button):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { html.desk :is(.dk-looks, .dk-drop) { animation: none; } html.desk :is(.near-sheet, .m-up) { transition: none !important; } }
+html.desk { --ink-d: #1d1f19; --ink-t: #fff; }
+html.desk[data-theme="dark"] { --ink-d: #f4f4f5; --ink-t: #111113; }
+html.desk #screen #homeGrid .h2-card .media .check { inset-inline: 10px auto; top: 10px; }
+html.desk #screen #homeGrid .h2-grid.big .h2-card h3 { font-size: 19px; line-height: 1.45; min-height: 0; }
+html.desk #screen #homeGrid .h2-grid.big .h2-card .h2-price { font-size: 23px; }
+html.desk #screen #homeGrid .h2-grid.big .h2-card :is(.h2-when, .h2-where, .h2-seller) { font-size: 15px; }
+html.desk #rList .card h3 { font-weight: 600; }
+html.desk .dk-hero p { text-wrap: balance; }
+html.desk #homeGrid .h2-wo { display: none; } /* the switch above the ads already says it, and turns it off */
+html.desk .overlay #rFilt::after { inset-inline: auto -7px; top: -8px; }
