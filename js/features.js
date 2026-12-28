@@ -967,18 +967,7 @@ const OVR_IMGSEARCH = {
   },
 };
 Object.assign(EXTRA_ACTIONS, {
-  'img-search': () => {
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.onchange = () => {
-      const file = inp.files?.[0]; if (!file) return;
-      if (!file.type.startsWith('image/')) return toast('اختر صورة');
-      const r = new FileReader();
-      r.onload = () => startImgSearch(r.result);
-      r.readAsDataURL(file);
-    };
-    inp.click();
-  },
+  'img-search': () => pickImage(startImgSearch),
   'is-cat': d => { const o = curOv('imgsearch'); if (!o) return; o.cat = o.cat ? null : d.cat; haptic(5); rerenderKeep(o); },
 });
 function startImgSearch(src) {
@@ -1089,14 +1078,32 @@ Object.assign(EXTRA_ACTIONS, {
 /* =========================================================
    v2.7 — الصورة الشخصية + اكتمال الملف + قائمة الحساب
    ========================================================= */
-function pickImage(cb) {
+// the one photo picker of the app (cam = open the camera). The input stays in the page until the photo arrives:
+// Safari on iPhone can drop the photo of an input that was never added to the page.
+function pickImage(cb, cam) {
+  $('#pickInp')?.remove();
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = () => {
-    const file = inp.files?.[0]; if (!file) return;
-    if (!file.type.startsWith('image/')) return toast('اختر صورة');
-    const r = new FileReader(); r.onload = () => cb(r.result); r.readAsDataURL(file);
+  inp.id = 'pickInp'; inp.type = 'file'; inp.accept = 'image/*'; inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true');
+  inp.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  if (cam) inp.setAttribute('capture', 'environment');
+  let done = false;
+  const take = async () => {
+    const file = inp.files?.[0]; if (!file || done) return;
+    done = true; document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back);
+    if (file.type && !file.type.startsWith('image/')) { inp.remove(); return toast('اختر صورة'); }
+    toast('نجهّز الصورة…');
+    const url = URL.createObjectURL(file);
+    let src = null;
+    try { src = await shrinkDataUrl(url, 1600); } catch { }
+    URL.revokeObjectURL(url); inp.remove();
+    if (!src) return toast('ما قدرنا نقرأ الصورة — جرّب صورة ثانية');
+    $('#toast')?.classList.remove('show');
+    cb(src);
   };
+  const back = () => { if (!document.hidden) setTimeout(take, 900); }; // back from the camera without a «change» event
+  inp.onchange = take;
+  document.addEventListener('visibilitychange', back); window.addEventListener('focus', back);
+  document.body.append(inp);
   inp.click();
 }
 async function squareThumb(src, size = 320) {

@@ -758,6 +758,7 @@ Object.entries({
 Object.entries({
   '📞 تعليقك فيه رقم جوال': '📞 Your comment has a phone number', 'مين تبي يشوفه؟': 'Who should see it?',
   'صاحب الإعلان بس': 'Listing owner only', 'صاحب الطلب بس': 'Requester only', 'الباقين يشوفون «تعليق خاص»': 'Others see “private comment”',
+  'نجهّز الصورة…': 'Preparing the photo…', 'ما قدرنا نقرأ الصورة — جرّب صورة ثانية': "Couldn't read the photo — try another one",
   'الكل': 'Everyone', 'أي أحد يفتح الصفحة يشوف رقمك': 'Anyone who opens the page sees your number', '🔒 خاص': '🔒 Private',
   '🔒 تعليقك خاص — ما يشوفه غير صاحبها': '🔒 Your comment is private — only the owner can see it',
 }).forEach(([k, v]) => EN_DICT.set(k, v));

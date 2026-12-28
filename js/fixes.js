@@ -3609,24 +3609,17 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   }
 
   /* the assistant's photo button: take one or pick one */
-  const asPick = cam => {
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*'; if (cam) inp.setAttribute('capture', 'environment');
-    inp.onchange = () => {
-      const file = inp.files?.[0]; if (!file) return;
-      if (!file.type.startsWith('image/')) return toast('اختر صورة');
-      const r = new FileReader();
-      r.onload = async () => { try { ui.asAtt = await shrinkDataUrl(r.result, 700); } catch { ui.asAtt = r.result; } paintAsAtt(); haptic?.(5); $('#asInput')?.focus(); };
-      r.readAsDataURL(file);
-    };
-    inp.click();
-  };
+  const asPick = cam => pickImage(async src => {
+    closeSheet(true);
+    try { ui.asAtt = await shrinkDataUrl(src, 700); } catch { ui.asAtt = src; }
+    paintAsAtt(); haptic?.(5); $('#asInput')?.focus();
+  }, cam);
   ACTIONS['as-photo'] = () => openSheet(`<h3>أرفق صورة</h3><p class="sub">صوّر الغرض أو اختر صورته، والمساعد يدوّر لك على اللي يشبهه.</p>
     <div class="act-list as-pick">
       <button class="set-row" data-action="as-photo-go" data-c="1"><span class="si g">${icon('camera', 'sm')}</span><span class="sb"><b>التقط صورة</b><span>افتح الكاميرا الحين</span></span></button>
       <button class="set-row" data-action="as-photo-go" data-c="0"><span class="si g">${icon('image', 'sm')}</span><span class="sb"><b>اختر من الصور</b><span>من ألبوم جوالك</span></span></button>
     </div>`);
-  ACTIONS['as-photo-go'] = d => { closeSheet(true); setTimeout(() => asPick(d.c === '1'), 60); };
+  ACTIONS['as-photo-go'] = d => asPick(d.c === '1');
 }, 640));
 
 /* =========================================================
@@ -4021,23 +4014,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
    ========================================================= */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   /* 1) the search camera */
-  const imgPick = cam => {
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*'; if (cam) inp.setAttribute('capture', 'environment');
-    inp.onchange = () => {
-      const file = inp.files?.[0]; if (!file) return;
-      if (!file.type.startsWith('image/')) return toast('اختر صورة');
-      const r = new FileReader(); r.onload = () => startImgSearch(r.result); r.readAsDataURL(file);
-    };
-    inp.click();
-  };
   ACTIONS['img-search'] = () => openSheet(`<h3>ابحث بصورة</h3><p class="sub">صوّر المنتج اللي قدامك أو اختر صورته، ونطلع لك اللي يشبهه في سوق.</p>
     <div class="act-list as-pick">
       <button class="set-row" data-action="img-search-go" data-c="1"><span class="si g">${icon('camera', 'sm')}</span><span class="sb"><b>صوّر المنتج</b><span>تفتح الكاميرا وتبحث على طول</span></span></button>
       <button class="set-row" data-action="img-search-go" data-c="0"><span class="si g">${icon('image', 'sm')}</span><span class="sb"><b>اختر من الصور</b><span>من ألبوم جوالك</span></span></button>
     </div>`);
-  // the file picker has to open inside the tap itself (Safari blocks it later), so the sheet closes right after
-  ACTIONS['img-search-go'] = d => { imgPick(d.c === '1'); closeSheet(true); };
+  // the picker opens inside the tap itself (Safari blocks it later); the sheet stays until the photo arrives
+  ACTIONS['img-search-go'] = d => pickImage(src => { closeSheet(true); startImgSearch(src); }, d.c === '1');
 
   /* 2) «شراء» on a fixed-price ad */
   const buys = () => (S.buyReqs ||= {});
