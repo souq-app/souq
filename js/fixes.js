@@ -2096,6 +2096,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const sweep = () => {
     let changed = false;
     (S.buyerRadars || []).forEach(r => {
+      // the sample requests stay up like the sample ads: they used to run out 14 days after a visitor's first day, and «مطلوب» went empty for everyone who came back
+      if (!r.cloud && !r.mine && /^[bs]\d$/.test(r.id)) {
+        const life = (r.days || 14) * 864e5; if (r.done && !r.expired || !r.createdAt || Date.now() < r.createdAt + life) return;
+        r.createdAt = Date.now() - (2 + hashStr(r.id) % 70) * 3600e3; r.done = false; delete r.expired; changed = true; return;
+      }
       if (r.done || !r.createdAt) return;
       if (Date.now() < r.createdAt + (r.days || 14) * 864e5) return;
       r.done = true; r.expired = true; changed = true;
@@ -4863,9 +4868,9 @@ if (typeof S === 'object' && calmOn() && !S.settings.viewList) {
 
 // two round arrows (still available) and the up/down pair (compare)
 if (!ICONS.sync) ICONS.sync = '<path d="M3 12a9 9 0 0 1 9-9 9.750 9.750 0 0 1 6.740 2.740L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.750 9.750 0 0 1-6.740-2.740L3 16"/><path d="M8 16H3v5"/>';
+// two arrows to the right that cross in the middle: one goes down, one goes up (phone and computer alike)
+ICONS.compare = '<path d="M3 7h3.200c1.300 0 2.500.6 3.300 1.700l4 6.600c.8 1.100 2 1.700 3.300 1.700H21"/><path d="M3 17h3.200c1.300 0 2.500-.6 3.300-1.700l4-6.600C14.300 7.600 15.500 7 16.800 7H21"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>';
 if (calmOn()) {
-  // two arrows to the right that cross in the middle: one goes down, one goes up
-  ICONS.compare = '<path d="M3 7h3.200c1.300 0 2.500.6 3.300 1.700l4 6.600c.8 1.100 2 1.700 3.300 1.700H21"/><path d="M3 17h3.200c1.300 0 2.500-.6 3.300-1.700l4-6.600C14.300 7.600 15.500 7 16.800 7H21"/><path d="M18 4l3 3-3 3M18 14l3 3-3 3"/>';
   // post it again: two arrows going round
   ICONS.repost = '<path d="m17 2.500 3.500 3.500L17 9.500"/><path d="M3.500 11.500V10a4 4 0 0 1 4-4h13"/><path d="m7 21.500-3.500-3.500L7 14.500"/><path d="M20.500 12.500V14a4 4 0 0 1-4 4h-13"/>';
   ICONS.logout = '<path d="M9.500 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h3.500"/><path d="M10 12h10.500M16.800 8.300l3.700 3.700-3.700 3.700"/>';

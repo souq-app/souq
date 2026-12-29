@@ -22,8 +22,9 @@
   const fitText = () => { if (typeof applyFontScale !== 'function') return; applyFontScale(); };
   const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); fitText(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
 
+  // «مطلوب» has no place here: the owner took it out for good (29 Dec 2026). It lives on the home page: الكل / البيع فقط / مطلوب فقط
   const NAV = [
-    ['home', 'الرئيسية', 'home'], ['wanted', 'مطلوب', 'wanted'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
+    ['home', 'الرئيسية', 'home'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
   ];
   function barHTML() {
     const items = NAV;
@@ -59,12 +60,18 @@
     const tab = typeof ui !== 'undefined' ? ui.tab : 'home';
     // a page that belongs to no section (map, settings…) lights nothing; favourites light their heart
     const top = typeof stack !== 'undefined' ? stack.at(-1)?.type : null;
-    const want = tab === 'home' && typeof S !== 'undefined' && S.settings?.homeKind === 'want'; // «مطلوب» is the home showing requests only
-    const cur = top === 'favs' ? 'favs' : top && !['details', 'results', 'seller', 'imgsearch'].includes(top) ? '' : top === 'wanted' || (want && !top) ? 'wanted' : tab;
+    const cur = top === 'favs' ? 'favs' : top && !['details', 'results', 'seller', 'imgsearch'].includes(top) ? '' : top === 'wanted' ? 'home' : tab;
     bar.querySelectorAll('.dk-link, .dk-ib[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
     const dot = document.querySelector('.tabbar .tab-dot'), dd = bar.querySelector('.dk-dot');
     if (dot && dd) dd.hidden = dot.hidden;
+    barDown();
   }
+  // once the page has moved, the bar takes its own colour, so it never melts into the white cards passing under it
+  const barDown = () => {
+    const o = typeof stack !== 'undefined' && stack.at(-1)?.el, s = o ? [o, ...o.querySelectorAll('.scroll, .h2-rows')].find(e => e.scrollTop > 0) : document.getElementById('screen');
+    html.classList.toggle('dk-down', (s?.scrollTop || 0) > 24);
+  };
+  document.addEventListener('scroll', e => { if (html.classList.contains('desk') && e.target.closest?.('#screen, #stack')) barDown(); }, { capture: true, passive: true });
   window.deskSync = deskSync;
 
   /* ── the home page of the computer: a welcome band with real deals, and sections with their icons ── */
@@ -126,7 +133,13 @@
       if (bar && desk && bar.parentElement !== head) head.append(bar);
       else if (bar && !desk && bar.parentElement === head) ov.append(bar);
       if (!desk) return;
-      if (bar && top) { const cmp = top.querySelector('[data-action="cmp-add"]'); bar.querySelectorAll('.bar-ic').forEach(b => (cmp ? cmp.before(b) : top.append(b))); }
+      if (bar && top) bar.querySelectorAll('.bar-ic').forEach(b => top.append(b)); // compare is first, then save and share
+      // the section path is the page's own path, so it stands in the top line; the card starts with the title
+      const tags = ov.matches('.ov-details') && head.querySelector('.d-tags');
+      if (tags && top) { top.querySelector('.d-tags')?.remove(); top.querySelector('h2')?.replaceWith(tags); head.querySelector('.d-toprow:empty')?.remove(); }
+      // what is said about the price is one quiet line under it, no coloured pills; a press still explains each
+      const dt = head.querySelector('.d-top'), says = dt && ov.matches('.ov-details') ? [...dt.querySelectorAll('.pill.exp, .d-price .exp, .top-ok')].filter(e => !e.closest('.dk-says')) : [];
+      if (says.length) { let line = head.querySelector('.dk-says'); if (!line) { line = document.createElement('div'); line.className = 'dk-says'; dt.after(line); } line.append(...says); says.forEach(e => { const t = e.firstChild; if (t?.nodeType === 3) t.data = t.data.replace(/^\s*●\s*/, ''); }); }
       const ref = ov.querySelector('.d-ref-h .d-ref'), dh = ov.querySelector('.d-ad-main > .d-sec.first .d-sec-h');
       if (ref && dh) dh.append(ref); // the ad's number sits with the description, so the photos lead
       const row = ov.querySelector('.d-ad-main .d-photos');
@@ -312,7 +325,9 @@
       t.finished.catch(() => {}).then(() => html.classList.remove('dk-turn'));
     };
     // the list is one wide row for each ad, with its main facts (the description stays inside the ad)
-    const facts = l => [['', l.condition], ...extraSpecs(l)].filter(([, v]) => v && !l.title.includes(v)).slice(0, 5).map(([k, v]) => `<span>${/^[\d.,%]+$/.test(v) ? `<i>${esc(k)}</i> ` : ''}<b>${esc(v)}</b></span>`).join('');
+    // (only what helps in choosing: condition, mileage, accidents, storage, battery, year; the section and brand are already in the title)
+    const TELLS = ['', 'الممشى', 'الحوادث', 'السعة', 'البطارية', 'سنة الصنع', 'سنة الشراء'];
+    const facts = l => [['', l.condition], ...extraSpecs(l)].filter(([k, v]) => v && TELLS.includes(k) && !l.title.includes(v) && !(k === 'الممشى' && /ممشى/.test(l.title))).slice(0, 4).map(([k, v]) => `<span>${/^[\d.,%]+$/.test(v) ? `<i>${esc(k)}</i> ` : ''}<b>${esc(v)}</b></span>`).join('');
     const _row = h2RowHTML; h2RowHTML = function (l) { const h = _row.apply(this, arguments); return html.classList.contains('desk') ? h.replace('</h3>', `</h3><div class="dk-facts">${facts(l)}</div>`) : h; };
     ACTIONS['dk-ph'] = (d, el) => { const all = [...el.closest('.d-sec').querySelectorAll('.d-ph-nav button')], i = all.findIndex(b => b.classList.contains('on')); all[i + +d.v]?.click(); };
     newTabs();
