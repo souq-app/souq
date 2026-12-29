@@ -72,6 +72,35 @@ function taxoFromQuery(base, q) {
 }
 
 /* ── مواصفات مستخرجة من النص (للسيارات والساعات) ── */
+/* what the seller says about a car in his own words: only what is clearly said counts, anything unclear shows nothing.
+   km: «ممشى 95 ألف»، «قاطع 95,000»، «ممشاها ٩٥٠٠٠ كم». A dent or an accident is read with the words before it, so «بدون صدمة» is never taken for a dent */
+function carSays(raw) {
+  const t = String(raw).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[\u064B-\u0652ـ]/g, '').replace(/(\d)[,٬،](?=\d{3}(?!\d))/g, '$1').replace(/٫/g, '.').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  const out = {};
+  for (const m of t.matchAll(/(\S+\s+)?(?<![ء-ي])(?:و?(?:ال)?ممشي|و?ممشاها?|و?ماشي(?:ه)?|و?قاطع(?:ه)?|و?(?:ال)?عداد(?:ها)?|mileage|odometer)\s*[:=]?\s*(?:(?:كم|كيلو|حوالي|تقريبا|بس|فقط|قرابه|السياره|is)\s*[:=]?\s*){0,2}(\d+(?:\.\d+)?)(?![\d.]*\s*[-–/]\s*\d)(?!\d)\s*(الف|الاف|k(?![a-z])|كم|كيلو|km)?/g)) {
+    if (/كفر|جنوط|زيت|بطاري|سير/.test(m[1] || '')) continue; // the tyres' or the oil's own distance
+    const n = Math.round(+m[2] * (/^(الف|الاف|k)$/.test(m[3] || '') ? 1000 : 1));
+    if ((!m[3] && (n < 1000 || (n > 1979 && n < 2031))) || n < 1 || n > 1500000) continue; // «ممشى 95» alone could mean anything, and 2020 is a year
+    out.km = n % 1000 ? `${n.toLocaleString('en-US')} كم` : `${n / 1000} ألف كم`; break;
+  }
+  const NO = /^و?(بدون|بلا|بغير|غير|لا|ولا|ما|مو|مب|ماهي|ليست|خالي|خاليه|مافي|مافيها?|مافيه|ماعليها|ماعليه|no|without)$/, HAS = /^و?(فيها?|فيه|عليها|عليه|بها)$/;
+  let dentNo = false, accNo = false, dent = false, any = false, light = false;
+  t.replace(/ما شاء الله/g, ' ').replace(/(سليم|نظيف)ه? من(?![ء-ي])/g, 'خاليه من').replace(/(ما ?عدا|(?<![ء-ي])الا(?![ء-ي])|سوي|باستثناء|(?<![ء-ي])(?:ما ?في\S*|ما ?علي\S*)\s+غير(?![ء-ي]))/g, '. ').split(/[.،,؛;!؟?\n()—]|(?<![ء-ي])(?:بس|لكن|ولكن)(?![ء-ي])/).forEach(part => {
+    const w = part.trim().split(/\s+/);
+    w.forEach((x, i) => {
+      const isDent = /^[ولب]*(ال)?(صدم(ه|ات|تين)|مصدوم(ه)?)$/.test(x), isAcc = /^[ولب]*(ال)?(حوادث|حادث|accidents?)$/.test(x);
+      if ((!isDent && !isAcc) || /ممتص|فحص|تامين|ضد/.test(w[i - 1] || '')) return;
+      let no = false;
+      for (let j = i - 1; j >= Math.max(0, i - 5); j--) { if (NO.test(w[j])) { no = true; break; } if (HAS.test(w[j]) && !NO.test(w[j - 1] || '')) break; }
+      if (no) { if (isDent) dentNo = true; else accNo = true; return; }
+      any = true; if (isDent) { dent = true; const near = w.slice(i + 1).join(' '); light = /بسيط|خفيف/.test(near) && /مصلح|تصلح|صلحت/.test(near) && !/(غير|مو|ما|لم) (?:ت)?(?:م)?صلح/.test(near); }
+    });
+  });
+  if (dent) out.acc = light ? 'صدمة بسيطة مصلحة' : 'فيها صدمة';
+  else if (!any && accNo) out.acc = 'بدون حوادث';
+  else if (!any && dentNo) out.acc = 'بدون صدمات';
+  return out;
+}
 function extraSpecs(l) {
   const out = [];
   const text = l.title + ' ' + l.desc;
@@ -81,10 +110,9 @@ function extraSpecs(l) {
   if (l.cat === 'cars' && l.year) out.push(['سنة الصنع', String(l.year)]);
   if (l.cat === 'watches') { const y = text.match(/(?:^|\D)(20[0-2]\d)(?!\d)/); if (y) out.push(['سنة الشراء', y[1]]); }
   if (l.cat === 'cars') {
-    const km = text.match(/(?:ممشى|ماشي)\s*(\d+)\s*ألف/);
-    if (km) out.push(['الممشى', `${km[1]} ألف كم`]);
-    if (/بدون حوادث/.test(text)) out.push(['الحوادث', 'بدون حوادث']);
-    else if (/صدمة|صدمه/.test(text)) out.push(['الحوادث', 'صدمة بسيطة مصلحة']);
+    const says = carSays(l.title + ' . ' + l.desc);
+    if (says.km) out.push(['الممشى', says.km]);
+    if (says.acc) out.push(['الحوادث', says.acc]);
   }
   if (l.cat === 'phones') {
     const gb = l.title.match(/(\d+)\s*جيجا/);

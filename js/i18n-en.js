@@ -354,7 +354,7 @@
     'آيفون 14 برو': 'iPhone 14 Pro', 'كنب': 'Sofa', 'تويوتا كامري': 'Toyota Camry', 'ساعة أبل واتش': 'Apple Watch', 'سامسونج جالكسي': 'Samsung Galaxy',
     'التصنيف': 'Category path', 'متابعة': 'Follow', 'تتابعه': 'Following', 'متابعين': 'Followers', 'أتابعهم': 'Following', 'بلاغ': 'Report',
     'السعة': 'Storage', 'البطارية': 'Battery', 'سعر الشراء': 'Original price', 'سنة الصنع': 'Year', 'سنة الشراء': 'Purchased', 'الممشى': 'Mileage',
-    'الحوادث': 'Accidents', 'بدون حوادث': 'No accidents', 'صدمة بسيطة مصلحة': 'Minor dent, repaired',
+    'الحوادث': 'Accidents', 'بدون حوادث': 'No accidents', 'صدمة بسيطة مصلحة': 'Minor dent, repaired', 'فيها صدمة': 'Has a dent', 'بدون صدمات': 'No dents',
     'نصائح للأمان': 'Safety tips', 'عاين السلعة وقابل البائع في مكان عام': 'Inspect the item and meet the seller in a public place',
     'لا تحوّل عربون أو أي مبلغ قبل المعاينة': 'Don’t send a deposit or any money before inspecting',
     'لا تشارك رمز التحقق أو بياناتك البنكية مع أحد': 'Never share verification codes or bank details',
