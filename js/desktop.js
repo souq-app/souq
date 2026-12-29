@@ -327,8 +327,43 @@
     document.documentElement.addEventListener('pointerleave', lensOff);
     // telling an ad takes more than one breath: on the computer the microphone waits through short pauses (search still ends with its sentence)
     let talk = ''; const _ov = openVoice;
-    openVoice = function (mode) { talk = mode; return _ov.apply(this, arguments); };
+    openVoice = function (mode) {
+      talk = mode; const r = _ov.apply(this, arguments);
+      // some hold back because they think their voice itself is posted
+      if (mode === 'publish' && html.classList.contains('desk')) document.querySelector('.voice #vTitle')?.insertAdjacentHTML('afterend', `<p class="v-note" data-raw>${calmT('كلامك يتحول لكتابة. صوتك ما ينحفظ في الإعلان ولا يسمعه أحد', 'Your words become text. Your voice is not kept in the ad and nobody hears it')}</p>`);
+      return r;
+    };
     window.__souqLongTalk = () => talk === 'publish' && html.classList.contains('desk') && !!document.querySelector('.voice #vMic');
+    // the filter keeps one shape: its rows stay where they are, and the row you press shows its choices in the pane beside them
+    const _ofs = openFilterSheet;
+    openFilterSheet = function () {
+      const r = _ofs.apply(this, arguments), form = html.classList.contains('desk') && document.querySelector('#sheet-root #fForm');
+      if (form) queueMicrotask(() => { if (!form.querySelector('.f-two') && form.querySelector('.f-acc')) twoPane(form); }); // after the rows are made
+      return r;
+    };
+    function twoPane(form) {
+      const two = document.createElement('div'), list = document.createElement('div'); two.className = 'f-two'; list.className = 'f-list'; two.append(list);
+      const loc = form.querySelector('#fLocGrp:not([style*="none"])');
+      if (loc) { // «المدينة والحي» becomes a row like the others
+        const h = loc.querySelector(':scope > h4'), body = document.createElement('div'), b = document.createElement('button'); body.className = 'f-acc-b';
+        [...loc.childNodes].filter(n => n !== h).forEach(n => body.append(n));
+        b.type = 'button'; b.className = 'f-acc-h'; b.setAttribute('aria-expanded', 'false'); b.innerHTML = `<span class="f-acc-i">${icon('pin', 'sm')}</span><b>${h.innerHTML}</b><span class="f-acc-v"></span>${icon('chev', 'xs')}`;
+        b.addEventListener('click', () => b.setAttribute('aria-expanded', loc.classList.toggle('open'))); h.replaceWith(b); loc.append(body); loc.classList.add('f-acc');
+        const v = b.querySelector('.f-acc-v'), val = () => { const c = form.elements.city?.value, d = form.elements.hood?.value, t = d || c; v.textContent = t || calmT('الكل', 'All'); v.classList.toggle('set', !!t); };
+        val(); form.addEventListener('click', () => setTimeout(val, 0));
+      }
+      const parts = [...form.children].filter(e => e.matches('.f-acc, #fTaxo, .f-grp:has(> .set-card)')); parts[0].before(two); list.append(...parts);
+      const top = form.querySelector(':scope > .h2-kinds'); if (top) two.before(top, form.querySelector(':scope > .field')); else two.before(form.querySelector(':scope > .field'));
+      const heads = () => [...list.querySelectorAll('.f-acc-h')].filter(h => h.offsetParent), openOf = h => h.closest('.f-acc').classList.contains('open');
+      let own = false; const press = h => { own = true; h.click(); own = false; };
+      list.addEventListener('click', e => {
+        const h = e.target.closest('.f-acc-h'); if (!h || own) return;
+        if (openOf(h)) { e.stopPropagation(); e.preventDefault(); return; } // one is always open, so the pane is never empty
+        heads().filter(openOf).forEach(press);
+      }, true);
+      const some = () => { const hs = heads(); if (hs.length && !hs.some(openOf)) press(hs[0]); };
+      some(); form.addEventListener('click', () => setTimeout(some, 30));
+    }
     ACTIONS['dk-mag'] = () => setMag(!mag);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && mag && !document.querySelector('.lightbox.in')) setMag(false); });
     const _lbx = openLightbox;
