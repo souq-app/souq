@@ -16,9 +16,9 @@ const LEGAL = {
 <h4>وش دور سوق بالضبط؟</h4>
 <ul>
   <li>نعرض الإعلانات ونسهّل التواصل <b>المباشر</b> بين البائع والمشتري.</li>
-  <li><b>إذا دفعت داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، المبلغ ينحجز عند بوابة دفع مرخّصة، وما يوصل البائع إلا بعد ما تعاين السلعة وتعطيه كود التسليم. وإذا صار بلاغ، فريق سوق يراجعه ويقرر.</li>
-  <li><b>إذا اتفقتوا برا التطبيق:</b> الدفع بينك وبين الطرف الثاني مباشرة، وسوق ما يستلم المبلغ ولا يقدر يرجّعه.</li>
-  <li><b>ما نضمن السلعة نفسها:</b> عاينها زين قبل ما تعطي الكود أو تدفع.</li>
+  <li><b>ما فيه دفع داخل سوق حالياً:</b> تتفقون بالمحادثة أو الاتصال، والدفع والتسليم بينك وبين الطرف الثاني مباشرة. سوق ما يستلم أي مبلغ ولا يقدر يرجّعه.</li>
+  <li><b>لو وصلك طلب دفع باسم سوق:</b> لا تدفع، وبلّغنا عنه.</li>
+  <li><b>ما نضمن السلعة نفسها:</b> عاينها زين قبل ما تدفع.</li>
 </ul>
 <h4>تعامل بأمان</h4>
 <ul>
@@ -33,14 +33,14 @@ const LEGAL = {
 <p class="lg-upd">آخر تحديث: ${TERMS_UPDATED}</p>
 <p>باستخدامك تطبيق «سوق» توافق على هذه الشروط. خذ دقيقة واقرأها، وإذا عندك أي سؤال تواصل معنا.</p>
 <h4>1. طبيعة الخدمة</h4>
-<p>سوق منصة لعرض الإعلانات المبوّبة وتسهيل التواصل المباشر بين البائع والمشتري. المنصة <b>ليست طرفاً</b> في أي صفقة، ولا تملك السلع المعروضة، ولا تبيعها ولا تشتريها. وفي الدفع داخل التطبيق، دورنا تنظيم خطوات الطلب، والمبلغ يكون عند بوابة الدفع.</p>
+<p>سوق منصة لعرض الإعلانات المبوّبة وتسهيل التواصل المباشر بين البائع والمشتري. المنصة <b>ليست طرفاً</b> في أي صفقة، ولا تملك السلع المعروضة، ولا تبيعها ولا تشتريها.</p>
 <h4>2. عمولة سوق</h4>
 <p>سوق <b>بدون عمولة</b> في مرحلة الإطلاق، لا على البائع ولا على المشتري. هذي المرحلة مؤقتة وتستمر لين نعلن غيرها، وممكن نضيف عمولة مستقبلاً. إذا تغيّر هذا، بنبلغك قبلها بوقت كافٍ، ولك حرية الاستمرار أو حذف حسابك.</p>
 <h4>3. الدفع والضمان</h4>
 <ul>
-  <li><b>الدفع داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، ينحجز المبلغ عند بوابة دفع مرخّصة، وما يتحوّل للبائع إلا بعد ما يعاين المشتري السلعة ويعطيه كود التسليم.</li>
-  <li><b>الإلغاء والبلاغات:</b> إذا انلغى الطلب أو انتهت مهلة التسليم، يرجع المبلغ للمشتري ما عدا رسوم بوابة الدفع، لأنها غير مستردة. وإذا صار بلاغ، يبقى المبلغ محجوز لين يراجعه فريق سوق ويقرر: يرجع للمشتري أو يتحوّل للبائع.</li>
-  <li><b>الاتفاق برا التطبيق:</b> سوق لا يستلم المبلغ ولا يحوّله ولا يقدر يرجّعه، والاتفاق والدفع والتسليم بين المستخدمين مباشرة وعلى مسؤوليتهم.</li>
+  <li>سوق <b>ما فيه دفع داخل التطبيق</b> في المرحلة الأولى. الاتفاق والدفع والتسليم بين المستخدمين مباشرة وعلى مسؤوليتهم.</li>
+  <li>سوق لا يستلم أي مبلغ ولا يحوّله ولا يقدر يرجّعه، ولا يطلب منك أي دفعة.</li>
+  <li>إذا أضفنا الدفع مستقبلاً، بيكون عن طريق بوابة دفع مرخّصة، ونحدّث هذه الشروط ونبلغك قبلها.</li>
   <li>سوق <b>لا يضمن</b> صحة الإعلانات، ولا جودة السلع، ولا جدية الأطراف، ولا إتمام أي تعامل.</li>
 </ul>
 <h4>4. التزاماتك كمستخدم</h4>
@@ -145,9 +145,9 @@ const LEGAL_EN = {
 <h4>What exactly does Souq do?</h4>
 <ul>
   <li>We show listings and make it easy for buyers and sellers to talk <b>directly</b> with each other.</li>
-  <li><b>If you pay inside the app (“Pay safely”):</b> once in-app payment is available, a licensed payment gateway holds the money, and the seller gets it only after you inspect the item and give them the handover code. If a problem is reported, the Souq team reviews it and decides.</li>
-  <li><b>If you agree outside the app:</b> payment is directly between you and the other person. Souq does not receive the money and cannot refund it.</li>
-  <li><b>We don’t guarantee the item itself:</b> inspect it carefully before you give the code or pay.</li>
+  <li><b>There is no payment inside Souq for now:</b> you agree by chat or by phone, and payment and handover are directly between you and the other person. Souq does not receive any money and cannot refund it.</li>
+  <li><b>If anyone asks you to pay in Souq’s name:</b> don’t pay, and report it to us.</li>
+  <li><b>We don’t guarantee the item itself:</b> inspect it carefully before you pay.</li>
 </ul>
 <h4>Deal safely</h4>
 <ul>
@@ -162,14 +162,14 @@ const LEGAL_EN = {
 <p class="lg-upd">Last updated: 29 December 2026</p>
 <p>By using the Souq app you agree to these terms. Please take a minute to read them, and contact us if you have any question.</p>
 <h4>1. What the service is</h4>
-<p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them. For payments inside the app, our role is to organize the steps of the order, and the money is with the payment gateway.</p>
+<p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them.</p>
 <h4>2. Souq’s commission</h4>
 <p>Souq takes <b>no commission</b> during its launch phase, from the seller or the buyer. This phase is temporary and lasts until we announce otherwise, and we may add a commission in the future. If this changes, we will tell you well in advance, and you are free to continue or to delete your account.</p>
 <h4>3. Payment and guarantee</h4>
 <ul>
-  <li><b>Payment inside the app (“Pay safely”):</b> once it is available, a licensed payment gateway holds the money, and it is transferred to the seller only after the buyer inspects the item and gives the seller the handover code.</li>
-  <li><b>Cancellations and reports:</b> if the order is canceled or the handover deadline passes, the money goes back to the buyer, except the payment gateway fee, which is non-refundable. If a problem is reported, the money stays on hold until the Souq team reviews it and decides whether it goes back to the buyer or to the seller.</li>
-  <li><b>Deals agreed outside the app:</b> Souq does not receive or transfer the money and cannot refund it. The agreement, payment and handover are directly between users and at their own responsibility.</li>
+  <li>There is <b>no payment inside the app</b> in the first phase. The agreement, payment and handover are directly between users and at their own responsibility.</li>
+  <li>Souq does not receive, transfer or refund any money, and never asks you for a payment.</li>
+  <li>If we add payment in the future, it will be through a licensed payment gateway. We will update these terms and tell you beforehand.</li>
   <li>Souq <b>does not guarantee</b> that listings are accurate, the quality of items, that the parties are serious, or that any deal will be completed.</li>
 </ul>
 <h4>4. Your obligations as a user</h4>

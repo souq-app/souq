@@ -334,7 +334,7 @@
       return r;
     };
     window.__souqLongTalk = () => talk === 'publish' && html.classList.contains('desk') && !!document.querySelector('.voice #vMic');
-    // the filter: every choice in sight in one window, each with its name above it; nothing to open or close
+    // the filter: one column, a name then its choices, every choice the same round button; the window scrolls, nothing folds
     const _ofs = openFilterSheet;
     openFilterSheet = function () {
       const r = _ofs.apply(this, arguments), form = html.classList.contains('desk') && document.querySelector('#sheet-root #fForm');
@@ -342,41 +342,31 @@
       return r;
     };
     function flatFilter(form) {
-      const q = s => form.querySelector(s), box = s => q(s)?.closest('.f-grp'), taxo = q('#fTaxo'), all = calmT('الكل', 'All');
+      const q = s => form.querySelector(s), box = s => q(s)?.closest('.f-grp'), taxo = q('#fTaxo'), open = {};
       form.classList.add('f-flat');
       const mark = (g, k) => { if (g) g.classList.add('fx', 'fx-' + k); return g; };
-      mark(q(':scope > .h2-kinds'), 'kind'); mark(q(':scope > .field'), 'q'); mark(box('[name="minPrice"]'), 'price'); mark(q(':scope > .f-grp:has(> .set-card)'), 'deal');
-      mark(box('[data-fk="cond"]'), 'cond'); mark(box('[data-fk="ptype"]'), 'ptype'); if (q('#fLocGrp:not([style*="none"])')) mark(q('#fLocGrp'), 'loc');
-      const qf = q('.fx-q'); if (qf) qf.insertAdjacentHTML('afterbegin', `<h4>${calmT('كلمة البحث', 'Keyword')}</h4>`);
-      // a list of choices becomes a menu that presses the same choice underneath
-      const name = b => (b.querySelector('b') || b).textContent.replace(/^[^\p{L}\p{N}]+/u, '').trim(), menus = [];
-      const menu = (k, title, src, isOn, empty) => {
-        const f = document.createElement('label'); f.className = 'fx fx-' + k; f.innerHTML = '<h4></h4><select class="input"></select>'; f.firstChild.textContent = title;
-        const s = f.lastChild, items = () => [...form.querySelectorAll(src)]; let last = '';
-        const paint = () => {
-          const l = items(), key = l.map(b => (b.dataset.fv ?? b.dataset.v) + name(b)).join('|') || '-';
-          if (key !== last) { last = key; s.replaceChildren(...(l.length ? l.map((b, n) => new Option(name(b), n)) : [new Option(empty || all, '')])); }
-          s.disabled = !l.length; const on = l.findIndex(isOn); s.value = l.length ? String(Math.max(0, on)) : ''; f.classList.toggle('set', on > 0);
-        };
-        s.addEventListener('change', e => { e.stopPropagation(); items()[+s.value]?.click(); });
-        s.addEventListener('input', e => e.stopPropagation());
-        menus.push(paint); form.append(f); return f;
+      mark(q(':scope > .h2-kinds'), 'kind'); mark(q(':scope > .field'), 'q'); mark(q('#fCats')?.closest('.f-grp'), 'cat'); mark(box('[name="minPrice"]'), 'price');
+      mark(box('[data-fk="cond"]'), 'cond'); mark(box('[data-fk="ptype"]'), 'ptype'); mark(box('[data-fk="age"]'), 'age'); mark(box('[data-fk="radius"]'), 'near'); const nr = q('.fx-near .f-acc-h > b'); if (nr) nr.textContent = calmT('المسافة منك', 'Distance from you'); mark(box('[data-action="h2-sort"]'), 'sort');
+      if (q('#fLocGrp:not([style*="none"])')) mark(q('#fLocGrp'), 'loc');
+      q('.fx-q')?.insertAdjacentHTML('afterbegin', `<h4>${calmT('كلمة البحث', 'Keyword')}</h4>`);
+      const qi = q('.fx-q input'); if (qi) qi.placeholder = calmT('مثال: آيفون، كامري', 'Example: iPhone, Camry');
+      // «لقطة» is one more round button beside the price; it presses the switch it came from
+      const sw = q('[data-fsw="deals"]'), pr = q('.fx-price .f-price'); let deal;
+      if (sw && pr) { deal = document.createElement('button'); deal.type = 'button'; deal.className = 'chip sm fx-dealb'; deal.innerHTML = icon('tag', 'xs') + '<span></span>'; deal.lastChild.textContent = calmT('سعر لقطة فقط', 'Great deals only'); deal.addEventListener('click', () => sw.click()); pr.append(deal); }
+      // a long list shows its first ones and «المزيد»; the picked one is always in sight
+      const KEEP = 11;
+      const more = k => {
+        const w = taxo.querySelector(`[data-fk="${k}"]`)?.closest('.wrap-opts'); if (!w) return;
+        const l = [...w.querySelectorAll('[data-fk]')], long = l.length > KEEP + 2; let b = w.querySelector('.fx-more');
+        l.forEach((c, n) => c.classList.toggle('fx-off', long && !open[k] && n > KEEP && !c.classList.contains('on')));
+        if (!long) return b?.remove();
+        if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'chip sm fx-more'; b.addEventListener('click', () => { open[k] = !open[k]; more(k); }); w.append(b); }
+        const t = open[k] ? calmT('أقل', 'Less') : calmT(`المزيد (${w.querySelectorAll('.fx-off').length})`, `More (${w.querySelectorAll('.fx-off').length})`); if (b.textContent !== t) b.textContent = t; b.setAttribute('aria-expanded', String(!!open[k]));
       };
-      const on = b => b.classList.contains('on');
-      if (q('[data-action="h2-sort"]')) menu('sort', calmT('الترتيب', 'Sort'), '[data-action="h2-sort"]', on);
-      menu('cat', calmT('القسم', 'Category'), '#fCats [data-fk="cat"]', b => (b.dataset.fv || '') === (form._read?.().cat || ''));
-      const brand = menu('brand', '', '#fTaxo [data-fk="brand"]', on, calmT('اختر القسم أول', 'Pick a category first')), model = menu('model', calmT('الموديل', 'Model'), '#fTaxo [data-fk="model"]', on, calmT('اختر الشركة أول', 'Pick a make first'));
-      menu('age', calmT('تاريخ النشر', 'Posted on'), '[data-fk="age"]', on);
-      if (q('[data-fk="radius"]')) menu('near', calmT('المسافة منك', 'Distance from you'), '[data-fk="radius"]', on);
-      const noYear = document.createElement('label'); noYear.className = 'fx fx-year fx-none'; noYear.innerHTML = `<h4>${calmT('سنة الصنع', 'Model year')}</h4><select class="input" disabled><option>${calmT('للسيارات بس', 'Cars only')}</option></select>`; form.append(noYear);
       const sync = () => {
         form._read?.(); // a word typed above may bring its own category
-        mark(taxo.querySelector('[name="yearMin"]')?.closest('.f-grp'), 'year');
-        const has = taxo.querySelector('[data-fk="brand"]')?.closest('.f-grp'), cat = form._read?.().cat, two = taxo.querySelector('[data-fk="model"]')?.closest('.f-grp');
-        const head = g => (g?.querySelector('.f-acc-h > b, :scope > h4')?.textContent || '').split(' · ')[0].trim();
-        brand.firstChild.textContent = head(has) || calmT('الشركة', 'Make'); if (two) model.firstChild.textContent = head(two); else model.firstChild.textContent = calmT('الموديل', 'Model');
-        menus.forEach(p => p());
-        if (cat && !has) brand.lastChild.replaceChildren(new Option(calmT('ما يحتاجها هالقسم', 'Not for this category')));
+        mark(taxo.querySelector('[name="yearMin"]')?.closest('.f-grp'), 'year'); ['brand', 'model'].forEach(k => { mark(taxo.querySelector(`[data-fk="${k}"]`)?.closest('.f-grp'), k); more(k); });
+        if (deal) { const on = sw.classList.contains('on'); deal.classList.toggle('on', on); deal.setAttribute('aria-pressed', String(on)); }
         form.querySelectorAll('.fx .f-acc-h').forEach(h => { h.disabled = true; }); // names only, nothing folds here
       };
       sync(); form.addEventListener('click', () => setTimeout(sync, 0)); form.addEventListener('input', () => setTimeout(sync, 0));

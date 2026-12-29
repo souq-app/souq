@@ -1314,7 +1314,7 @@ function openVoice(mode) {
       vQ.addEventListener('input', () => { transcript = vQ.value; vDone.disabled = !vQ.value.trim(); });
       vQ.addEventListener('keydown', e => { if (e.key === 'Enter' && vQ.value.trim()) { e.preventDefault(); go(); } });
       const start = () => {
-        if (!SR) { setIdle(true); vText.textContent = 'التعرّف الصوتي غير مدعوم في هذا المتصفح'; vStatus.textContent = 'اضغط أي مثال تحت لمحاكاة التسجيل 👇 (الصوت الحقيقي يعمل في Chrome و Edge)'; return; }
+        if (!SR) { setIdle(true); vText.textContent = 'التعرّف الصوتي غير مدعوم في هذا المتصفح'; vStatus.textContent = 'اكتب بدل الصوت، أو افتح سوق من Chrome أو Edge أو Safari'; return; }
         killRec();
         const r = new SR(); // the app shares one recognizer (fixes.js): wait if it is still finishing the last session
         if (r._live) {
