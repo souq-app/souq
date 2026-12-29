@@ -11,6 +11,7 @@
   const apply = () => {
     const desk = wide() && !wantPhone();
     html.classList.toggle('desk', desk);
+    if (desk) try { localStorage.setItem('souq.swHint', '1'); } catch { } // «swipe to the next ad» is a phone's hint
     html.classList.toggle('phone-view', wide() && wantPhone());
     if (desk) document.documentElement.style.setProperty('--safe-t', '0px'); else document.documentElement.style.removeProperty('--safe-t');
   };
@@ -100,14 +101,53 @@
     const cats = scr.querySelector('.h2-cats');
     if (cats && !scr.querySelector('.dk-hero')) { const h = heroEl(); if (h) cats.before(h); }
   }
-  /* the ad page: the buttons stand with the price and the seller, beside the photos */
+  /* the ad and wanted pages: contact and bid stand with the price beside the photos; save, share and compare stand together at the top, as on the phone */
   function dressAd() {
     const desk = html.classList.contains('desk');
-    document.querySelectorAll('#stack .ov-details').forEach(ov => {
-      const bar = ov.querySelector('.d-bar'), head = ov.querySelector('.d-head-body'); if (!bar || !head) return;
-      if (desk && bar.parentElement !== head) head.append(bar);
-      else if (!desk && bar.parentElement === head) ov.append(bar);
+    document.querySelectorAll('#stack :is(.ov-details, .ov-wanted)').forEach(ov => {
+      const bar = ov.querySelector('.d-bar, .rq-bar'), head = ov.querySelector('.d-head-body'), top = ov.querySelector('.ohead'); if (!head) return;
+      if (bar && desk && bar.parentElement !== head) head.append(bar);
+      else if (bar && !desk && bar.parentElement === head) ov.append(bar);
+      if (!desk) return;
+      if (bar && top) { const cmp = top.querySelector('[data-action="cmp-add"]'); bar.querySelectorAll('.bar-ic').forEach(b => (cmp ? cmp.before(b) : top.append(b))); }
+      const ref = ov.querySelector('.d-ref-h .d-ref'), dh = ov.querySelector('.d-ad-main > .d-sec.first .d-sec-h');
+      if (ref && dh) dh.append(ref); // the ad's number sits with the description, so the photos lead
+      const row = ov.querySelector('.d-ad-main .d-photos');
+      row?.querySelectorAll('.d-ph img:not([data-fit])').forEach(im => { im.dataset.fit = 1; im.complete && im.naturalWidth ? fitPhoto(im) : im.addEventListener('load', () => fitPhoto(im), { once: true }); });
+      if (row && row.children.length > 1 && !row.previousElementSibling?.matches('.dk-ar')) row.insertAdjacentHTML('beforebegin', `<div class="dk-ar"><button type="button" class="g-nav prev" data-action="dk-ph" data-v="-1" aria-label="السابقة">${icon('back', 'sm')}</button><button type="button" class="g-nav next" data-action="dk-ph" data-v="1" aria-label="التالية">${icon('chevL', 'sm')}</button></div>`);
     });
+  }
+  // a photo almost the shape of its frame fills it (no thin strips); any other shape stays whole
+  const fitPhoto = im => { const r = im.closest('.d-ph').getBoundingClientRect(); if (!r.height) return; const k = (im.naturalWidth / im.naturalHeight) / (r.width / r.height); im.style.objectFit = k > .86 && k < 1.16 ? 'cover' : ''; };
+
+  /* open in a new tab, as on any website: right click, the wheel button, or Ctrl + click. Every ad, request, section and account has its address */
+  const GO = { favs: () => ACTIONS['open-favs']({}), alerts: () => ACTIONS.notifs({}), map: () => ACTIONS.nearby({}), cat: v => ACTIONS.cat({ cat: v }), seller: v => push('seller', { name: v }) };
+  const addressOf = t => {
+    const b = t.closest?.('[data-action]'), d = b?.dataset; if (!b || b.closest('.sheet')) return null;
+    const h = { open: () => '#l/' + d.id, 'req-open': () => '#r/' + d.id, tab: () => (d.tab === 'home' ? '' : '#go/' + d.tab), 'open-assistant': () => '#go/assistant', 'open-favs': () => '#go/favs', notifs: () => '#go/alerts', nearby: () => (d.focus ? null : '#go/map'), cat: () => (d.cat ? '#go/cat/' + encodeURIComponent(d.cat) : null), seller: () => (d.name ? '#go/seller/' + encodeURIComponent(d.name) : null) }[d.action]?.();
+    return h == null ? null : { url: location.origin + location.pathname + h, el: b };
+  };
+  const newTab = url => Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' }).dispatchEvent(new MouseEvent('click', { ctrlKey: true, metaKey: /Mac/.test(navigator.platform) }));
+  let ghost = null, ghostAt = 0;
+  const dropGhost = () => { if (ghost && Date.now() - ghostAt > 150) { ghost.remove(); ghost = null; } };
+  function newTabs() {
+    const on = () => html.classList.contains('desk');
+    window.addEventListener('mousedown', e => {
+      ghost?.remove(); ghost = null;
+      if (!on() || !e.button) return;
+      const a = addressOf(e.target); if (!a) return;
+      if (e.button === 1) return e.preventDefault(); // no scroll wheel mode over a link
+      // the browser offers «open in new tab» only over a real link: one lies over the card while its menu opens
+      const r = a.el.getBoundingClientRect(); ghost = document.createElement('a'); ghostAt = Date.now(); ghost.href = a.url; ghost.className = 'dk-ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
+      Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(ghost);
+    }, true);
+    window.addEventListener('pointermove', dropGhost, { passive: true });
+    window.addEventListener('auxclick', e => { const a = on() && e.button === 1 && addressOf(e.target); if (a) { e.preventDefault(); newTab(a.url); } }, true);
+    window.addEventListener('click', e => { if (!on() || !(e.ctrlKey || e.metaKey) || !e.isTrusted) return; const a = addressOf(e.target); if (a) { e.preventDefault(); e.stopImmediatePropagation(); newTab(a.url); } }, true);
+    const m = location.hash.match(/^#go\/(\w+)(?:\/(.+))?$/); if (!m) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    let v = ''; try { v = decodeURIComponent(m[2] || ''); } catch { }
+    setTimeout(() => (GO[m[1]] ? GO[m[1]](v) : ['add', 'messages', 'assistant', 'profile'].includes(m[1]) && setTab(m[1])), 500);
   }
   /* the theme, one click away on every page: the same switch the settings use */
   let looks = null;
@@ -190,7 +230,7 @@
     const _rh = renderHome; renderHome = function () { const r = _rh.apply(this, arguments); dressHome(); return r; }; // inside the drawing itself, so the scroll place stays right
     new MutationObserver(dressHome).observe(baseEl(), { childList: true });
     new MutationObserver(dressAd).observe(document.getElementById('stack'), { childList: true, subtree: true });
-    window.addEventListener('resize', () => { dressHome(); dressAd(); });
+    window.addEventListener('resize', () => { dressHome(); dressAd(); document.querySelectorAll('#stack .d-ph img[data-fit]').forEach(fitPhoto); });
     ACTIONS['dk-deals'] = () => push('results', { f: { ...filtersFromQuery(''), sort: 'deal' } });
     const _hv = ACTIONS['home-view'];
     ACTIONS['home-view'] = function (d) {
@@ -215,8 +255,11 @@
       if (i !== (m.want || 0)) pick(m, i);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { if (over) pick(over, 0); over = null; });
-    // the list is one wide row for each ad, with a line of its description
-    const _row = h2RowHTML; h2RowHTML = function (l) { const h = _row.apply(this, arguments), d = String(l.desc || '').replace(/\s+/g, ' ').trim(); return html.classList.contains('desk') && d ? h.replace('</h3>', `</h3><p class="dk-desc">${esc(d.slice(0, 170))}</p>`) : h; };
+    // the list is one wide row for each ad, with its main facts (the description stays inside the ad)
+    const facts = l => [['', l.condition], ...extraSpecs(l)].filter(([, v]) => v && !l.title.includes(v)).slice(0, 5).map(([k, v]) => `<span>${/^[\d.,%]+$/.test(v) ? `<i>${esc(k)}</i> ` : ''}<b>${esc(v)}</b></span>`).join('');
+    const _row = h2RowHTML; h2RowHTML = function (l) { const h = _row.apply(this, arguments); return html.classList.contains('desk') ? h.replace('</h3>', `</h3><div class="dk-facts">${facts(l)}</div>`) : h; };
+    ACTIONS['dk-ph'] = (d, el) => { const all = [...el.closest('.d-sec').querySelectorAll('.d-ph-nav button')], i = all.findIndex(b => b.classList.contains('on')); all[i + +d.v]?.click(); };
+    newTabs();
     // نحدّث الشريط مع كل تبديل تبويب
     const _st = setTab;
     setTab = function () { const r = _st.apply(this, arguments); deskSync(); return r; };

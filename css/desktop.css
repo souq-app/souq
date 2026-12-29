@@ -399,3 +399,151 @@ html.desk #rList.rows { padding-inline: 0; margin-inline: 0; }
 html.desk #rList.rows > .row { margin-inline: 0; width: 100%; }
 html.desk #rList.rows > .row .row-b { min-height: 150px; align-self: stretch; }
 html.desk .d-bar .btn .bem { display: inline-flex !important; align-items: center; line-height: 1; vertical-align: middle; }
+
+/* ── readable words, tidy ad page, 29 December 2026 (evening) ── */
+/* text: 16px for reading, 15px for the small words beside it (what the big marketplaces use); --t2 / --t3 are before the page's own 1.12 */
+html.desk { --t1: 16px; --t2: 15px; --t3: 14px; }
+html.desk[data-fs="lg"] { --t1: 15px; --t2: 14.3px; --t3: 13.5px; }
+html.desk :is(#screen, #stack, #sheet-root) :is(.chip, .d-tag, .follow, .meta, .km, .h2-seller, .h2-seller span, .h2-when, .h2-where, .d-sub > *, .d-sub .num, .seller-b > span, .spec, .spec small, .d-map-n, .d-map-n span, .f-note, .bid-empty, .hint, .safety li, .report-l, .sf-h, .cmt-form input, .reply-ref, .reply-ref b, .cmt-acts button, .rc-acts button, .au-lb, .lg-or, .lg-or span, .au-legal, .login-card p, .sub, .sb span, .set-group h4, .more, .more span, .link, .rv-meta span, .rv-trust em, .rv-ver, .rv-unver, .sp-meta, .stat span, .f-inline label, .cm-opt span, .cp-t th, .cp-t td, .cp-ti, .cp-pr, .cp-pr .num, .cp-go, .cp-note, .as-back, .notif span, .f-acc-v, .rg-me span, .rg-me b, .rg-me u, .mc-s, .mc-m, .mc-m .num, .set-foot, .r-want-sub, .save-s, .ph-add span, .radar-line, .d-ref .num, .d-ref button, .dk-kind button) { font-size: var(--t2); }
+html.desk :is(#screen, #stack, #sheet-root) :is(.h2-hot, .kind-b, .rq-kind, .rq-bud, .tag, .pill, .exp, .d-top .exp-plain, .save, .d-map-b, .d-ph-n, .c.num, .cn, .ct, .rc-top span, .s-tag, .off-tag, .vt, .cmt-like .num, .c-tag, .rq-upto, .w2-budget small, .au-tag, .look-seg small, .cp-t small, .cp-x, .mc-p small, .map-cats .n, .stars .num, .win small, .ph-add .num) { font-size: var(--t3); }
+html.desk :is(.cmt2, .rc) :is(p, .cmt-b p, .rc-b p) { font-size: 16px; line-height: 1.75; color: var(--text); }
+html.desk #screen .h2-cats .chip { font-size: var(--t2); }
+html.desk .h2-ava { font-size: 13px; }
+
+/* the login window in every place it opens: full width, nothing over anything */
+html.desk .call-sh .login-card { width: 100%; }
+html.desk .login-card .au-btn .au-tag { position: static; margin-inline-start: 4px; }
+html.desk .sheet :is(.login-card h2, .auth-box h2) { font-size: 20px; }
+
+/* the list: the ad's main facts */
+html.desk #app .h2-rows > .h2-row .dk-facts { grid-column: 1; grid-row: 2; align-self: start; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+html.desk .dk-facts span { padding: 4px 12px; border-radius: 999px; background: var(--card2); color: var(--text2); font-size: var(--t2); line-height: 1.6; white-space: nowrap; }
+html.desk .dk-facts :is(b, i) { font: inherit; }
+
+/* an unseen link over a card while the browser's own menu opens on it */
+.dk-ghost { position: fixed; z-index: 700; }
+
+/* top line of the ad and wanted pages: words with every icon, all one size. The report keeps its written place under the safety tips */
+html.desk :is(.ov-details, .ov-wanted) .ohead { gap: 10px; }
+html.desk :is(.ov-details, .ov-wanted):has(.report-l) .ohead [data-action="report"] { display: none; }
+html.desk #stack :is(.ov-details, .ov-wanted) .ohead.ohead :is([data-action="cmp-add"], .bar-ic) { position: static; display: inline-flex; align-items: center; justify-content: center; flex: none; width: auto !important; min-width: 0; height: 44px !important; min-height: 0; padding: 0 18px !important; gap: 8px; border-radius: 999px; border: 1px solid var(--line2) !important; background: var(--card) !important; color: var(--text) !important; font-size: 15px; font-weight: 700; box-shadow: none !important; transition: background .15s, border-color .15s; }
+html.desk #stack :is(.ov-details, .ov-wanted) .ohead.ohead :is([data-action="cmp-add"], .bar-ic):hover { background: var(--card2) !important; border-color: var(--muted) !important; }
+html.desk #stack :is(.ov-details, .ov-wanted) .ohead.ohead :is([data-action="cmp-add"], .bar-ic) svg { width: 20px; height: 20px; flex: none; stroke: currentColor; }
+html.desk #stack :is(.ov-details, .ov-wanted) .ohead.ohead [data-action="cmp-add"].on { background: var(--lime) !important; border-color: var(--lime) !important; color: #14180a !important; }
+html.desk .ohead .bar-ic.fav::after { content: 'حفظ'; }
+html.desk .ohead .bar-ic.fav.on::after { content: 'محفوظ'; }
+html.desk #stack .ohead.ohead .bar-ic.fav.on svg { color: #e5484d; fill: #e5484d; stroke: #e5484d; }
+html.desk .ohead .bar-ic:is([data-action="share"], [data-action="req-share"])::after { content: 'مشاركة'; }
+html.desk[dir="ltr"] .ohead .bar-ic.fav::after { content: 'Save'; }
+html.desk[dir="ltr"] .ohead .bar-ic.fav.on::after { content: 'Saved'; }
+html.desk[dir="ltr"] .ohead .bar-ic:is([data-action="share"], [data-action="req-share"])::after { content: 'Share'; }
+
+/* the page itself: photos and details in even cards, price and contact beside them */
+@media (min-width: 1024px) {
+  html.desk .ov-wanted > .ohead { padding-inline: max(28px, calc((100% - var(--dk-w)) / 2)) !important; }
+  html.desk .ov-wanted > .scroll { padding-inline: max(18px, calc((100% - var(--dk-w)) / 2 - 10px)) !important; padding-bottom: 30px; scrollbar-gutter: stable both-edges; }
+  html.desk .ov-wanted .rq-v2 { display: grid; grid-template-columns: minmax(0, 1fr) 400px; column-gap: 24px; align-items: start; padding: 4px 0 0; }
+  html.desk .ov-wanted .rq-v2 > *, html.desk .ov-wanted .rq-ad > .d-ad-main { grid-column: 1; min-width: 0; }
+  html.desk .ov-wanted .rq-v2 > .rq-ad { display: contents; }
+  html.desk .ov-wanted .rq-ad > .d-head-body { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: 0; padding: 18px 18px 6px !important; border: 1px solid var(--line2); border-radius: 24px; }
+  html.desk .ov-wanted .d-head-body .d-title { font-size: 24px; line-height: 1.4; }
+  html.desk .ov-wanted .d-head-body .d-top { justify-content: flex-start; }
+  html.desk .ov-wanted .d-head-body > .rq-bar { position: static; padding: 14px 0 12px; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html.desk .ov-wanted .rq-v2 > div[style*="height"]:empty { display: none; }
+  html.desk .ov-details #dScroll > .d-body:not(.d-head-body) { column-gap: 24px; }
+
+  html.desk :is(.ov-details, .ov-wanted) .d-head-body { background: var(--card) !important; }
+  html.desk :is(.ov-details, .ov-wanted) .d-head-body .seller { background: var(--card2) !important; }
+  html.desk :is(.ov-details, .ov-wanted) :is(.d-bar, .rq-bar) .btn.grow { flex: 1 1 100% !important; height: 54px; font-size: 16px; }
+  html.desk .ov-details .d-bar .btn.dark, html.desk .ov-wanted .rq-bar .btn.dark { border: 1px solid var(--line2); }
+
+  html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main { border: 1px solid var(--line2); border-radius: 24px; overflow: hidden; background: var(--card); box-shadow: none; margin: 0 0 20px; }
+  html.desk #stack :is(.ov-details #dScroll > .d-body, .ov-wanted .rq-v2) > :is(.d-sec:not(:has(+ .hs)), .safety, .radar-wrap) { margin: 0 0 20px; padding: 22px 24px; border: 1px solid var(--line2); border-radius: 24px; background: var(--card); box-shadow: none; }
+  html.desk #stack .radar-wrap.d { padding: 10px 24px !important; }
+  html.desk #stack .radar-wrap.d .radar-line { width: 100%; border: 0; background: none; padding-inline: 0; }
+  html.desk #stack .ov-details #dScroll > .d-body > .d-sec:has(+ .hs) { grid-column: 1; margin: 8px 0 12px; border: 0; padding: 0; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .d-sec h3 { font-size: 18px; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main > .d-sec { margin: 0; padding: 20px 24px 22px; }
+  html.desk #stack .ov-details .d-ad-main > .d-sec.boxed > :not(.d-photos) { margin-inline: 0; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .d-sec-h { border: 0; padding: 0; margin-bottom: 8px; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .desc { font-size: 16.5px; line-height: 1.9; min-height: 0; max-width: 74ch; color: var(--text); }
+
+  /* photos first, whole in the window, with arrows and clear small pictures */
+  html.desk .ov-details { --ph: clamp(330px, calc((100dvh - var(--dk-h) - 64px) / var(--dk-z, 1) - 128px), 580px); }
+  html.desk #stack .ov-details .d-ad-main > .d-sec:has(.d-photos) { padding: 0; }
+  html.desk .ov-details .d-ref-h { display: none; }
+  html.desk .ov-details .d-ad-main .d-photos { gap: 0; }
+  html.desk .ov-details .d-ad-main .d-photos .d-ph { height: var(--ph); aspect-ratio: auto; border-radius: 0; }
+  html.desk #stack .ov-details .d-ad-main .d-ph-nav { margin: 0 !important; padding: 12px 16px; gap: 10px; }
+  html.desk .ov-details .d-ph-nav button { width: 84px; height: 64px; }
+  html.desk .ov-details .d-ph-nav button.on { border-color: var(--text); }
+  html.desk .dk-ar { position: relative; z-index: 3; height: 0; }
+  html.desk .dk-ar .g-nav { top: calc(var(--ph) / 2); width: 46px; height: 46px; margin-top: -23px; background: #fff; color: #14180a; border: 0; box-shadow: 0 4px 16px rgba(0, 0, 0, .22); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html.desk .dk-ar .g-nav.prev { inset-inline: 16px auto; }
+  html.desk .dk-ar .g-nav.next { inset-inline: auto 16px; }
+  html.desk .dk-ar:has(~ .d-ph-nav button:first-child.on) .prev, html.desk .dk-ar:has(~ .d-ph-nav button:last-child.on) .next { opacity: 0; pointer-events: none; }
+
+  /* facts in two columns: each word beside its value */
+  html.desk #stack :is(.ov-details, .ov-wanted) .specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; border: 0; border-radius: 0; background: none; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .spec { justify-content: flex-start; align-items: baseline; padding: 13px 0; font-size: 15.5px; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child { flex: 0 0 118px; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .spec:nth-child(2) { border-top: 0; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .spec b { flex-wrap: wrap; text-align: start; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .d-map { margin-top: 18px; }
+  html.desk #stack :is(.ov-details, .ov-wanted) .d-map > :first-child { height: 220px; }
+  /* bids: the words and their button on one line */
+  html.desk .ov-details .bids { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; align-items: center; }
+  html.desk .ov-details .bids > * { grid-column: 1 / -1; }
+  html.desk .ov-details .bids > .bid-empty { grid-column: 1; margin: 0; }
+  html.desk .ov-details .bids:has(.bid-empty) > .bid-new { grid-column: 2; width: auto; height: 48px; margin: 0; padding: 0 26px; }
+  html.desk #stack #cmtSec > h3, html.desk #stack #rqC > h3 { border: 0; padding: 0; margin: 0 0 14px; }
+  html.desk #stack :is(#cmtSec .cmt2, #rqC .rc) { padding: 16px 18px; border-radius: 18px; }
+}
+@media (min-width: 1024px) and (max-width: 1240px) { html.desk .ov-wanted .rq-v2 { grid-template-columns: minmax(0, 1fr) 360px; } }
+/* price first, then its marks on one line */
+html.desk #stack :is(.ov-details, .ov-wanted) .d-top { justify-content: flex-start; gap: 8px; }
+html.desk #stack .ov-details .d-top .d-price { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; }
+html.desk #stack .ov-details .d-top .d-price .exp { margin-inline-start: 8px; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy :is(.exp-plain, .num, span) { font-size: var(--t2); }
+html.desk #stack .d-sub .c-info { display: none; }
+html.desk #stack .spec .exp-plain { font-size: 15.5px; white-space: nowrap; }
+html.desk .c-info svg { width: 17px; height: 17px; }
+html.desk #stack .ov-details #dScroll > .d-body > .hs > .mini { flex: 0 0 calc((100% - 42px) / 4); width: auto; min-width: 180px; }
+html.desk #app .kind-b { font-size: var(--t3) !important; }
+html.desk #stack .ov-details .hs .mini h3 { font-size: 15px; }
+html.desk #screen #homeGrid .h2-card :is(.h2-when, .h2-where, .h2-seller) { font-size: var(--t2); }
+html.desk #screen #homeGrid .h2-grid.big .h2-card :is(.h2-when, .h2-where, .h2-seller) { font-size: 15px; }
+html.desk #stack .ov-details .d-sub.tidy > * { font-size: var(--t2) !important; }
+html.desk #stack .ov-details #dScroll { padding-top: 0; }
+html.desk #toast { top: calc(var(--dk-h) + 14px); font-size: 15px; } /* below the header, which used to cover it */
+/* saved ads: rows keep their full height and scroll; nothing of one row lies over the next */
+html.desk .overlay > .h2-rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; grid-auto-rows: max-content; padding-block: 8px 40px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; margin: 0 !important; }
+/* sign-in inside a page: a comfortable width, not the page's whole width */
+html.desk #screen > .login-card { max-width: 520px; margin-inline: auto; padding: 28px 28px 30px; }
+/* an account's page: numbers, ratings and buttons in a comfortable column */
+html.desk .ov-seller > .scroll { padding-inline: max(28px, calc((100% - 980px) / 2)) !important; }
+html.desk .ov-seller > .ohead { padding-inline: max(28px, calc((100% - 980px) / 2)) !important; }
+html.desk .ov-seller .stats { max-width: 620px; margin-inline: auto; width: 100%; }
+html.desk .ov-seller .rv-bars { max-width: 460px; }
+html.desk .ov-seller .d-body, html.desk .ov-seller .grid { padding-inline: 0; margin-inline: 0; }
+html.desk .ov-seller .btn.block { width: auto; min-width: 240px; margin-inline: auto; padding-inline: 28px; }
+/* marks over a photo: one height, icon beside its word; hearts like the home page */
+html.desk .card .media .tag { height: auto; min-height: 0; padding: 4px 12px; line-height: 1.6; display: inline-flex; align-items: center; gap: 5px; }
+html.desk :is(#rList, .ov-seller) .card .fav { background: #fff; color: #14180a; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; }
+html.desk :is(#rList, .ov-seller) .card .fav.on { color: #e5484d; }
+html.desk .h2-ava { width: 22px; height: 22px; font-size: 12.5px; line-height: 1; flex: none; }
+html.desk .ov-seller .grid[style] { margin: 0 !important; }
+html.desk .ov-seller .sp-card { margin-inline: 0; }
+html.desk .ov-seller .rv-more, html.desk .ov-seller .rv-more + .btn { margin-inline: 0 10px; }
+/* compare: ads side by side at a size the eye takes in at once, with the table right under them */
+html.desk .cp-body { max-width: 980px; margin-inline: auto; padding-inline: 0; }
+html.desk .cp-cols { grid-template-columns: 150px repeat(var(--n), minmax(0, 1fr)); }
+html.desk .cp-t th { width: 150px; }
+html.desk .cp-t :is(th, td) { padding: 12px 14px; vertical-align: middle; }
+html.desk .cp-ph { height: 190px; aspect-ratio: auto; }
+html.desk .cp-ph img { object-fit: contain; }
+html.desk .cp-col { min-height: 0; padding: 12px; }
+html.desk .cp-body > .btn.block { width: auto; min-width: 240px; margin-inline: auto; padding-inline: 28px; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-top :is(.exp, .pill, .exp-plain) { font-size: var(--t3) !important; }
+html.desk #stack :is(.cn, .ava.xs) { font-size: 13px; }
+html.desk #stack .sv { font-size: var(--t2); }

@@ -5363,7 +5363,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.classList.add('c-emo'); e.innerHTML = icon((it && CAT_ICON[it.cat]) || TO[[...e.textContent.trim()][0]] || 'tag');
   });
   const sweep = root => {
-    if (!calmOn() || !root.isConnected) return;
+    if (!root.isConnected) return; // the computer draws the same icons as the phone
     blank(root.nodeType === 1 && root.matches('.emo') ? root.parentElement : root);
     if (root.nodeType === 3) return swap(root);
     if (root.nodeType !== 1 || root.closest(THEIRS)) return;
