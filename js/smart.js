@@ -18,15 +18,36 @@ const SP_NUM = {
   ميه: 100, مية: 100, مائه: 100, ميتين: 200, مئتين: 200, ثلاثميه: 300, ثلثميه: 300, اربعميه: 400, خمسميه: 500, ستميه: 600, سبعميه: 700, ثمنميه: 800, ثمانميه: 800, تسعميه: 900,
 };
 const SP_K = new Set(['الف', 'الاف', 'آلاف']);
+// other names people say for the same thing
+const SAID = [[/(^|\s)(ال)?(سوني|بلايستيشن|بلاي ستيشن|بلي ستيشن|بلي)\s*(فايف|خمسه|خمس|5)(?=\s|$)/g, '$1بلايستيشن 5'], [/(^|\s)(ال)?(سوني|بلايستيشن|بلاي ستيشن|بلي ستيشن|بلي)\s*(فور|اربعه|اربع|4)(?=\s|$)/g, '$1بلايستيشن 4'],
+  [/(^|\s)(ال)?(موتر|مواتر|موترين)(?=\s|$)/g, '$1سياره'], [/(^|\s)(ال)?(ددسون|داتسون|ددسن)(?=\s|$)/g, '$1نيسان ددسن'], [/(^|\s)نيسان نيسان(?=\s)/g, '$1نيسان'],
+  [/(^|\s)(ايفون|جوال|جالكسي|بكسل) (.*?)برو ?ماكس/g, '$1$2 $3برو ماكس'], [/جيجابايت|قيقا|جيقا|قيقابايت|جيجا بايت/g, 'جيجا'], [/(\d+|(?:^|\s)\S+) (بالميه|بالمئه|بالمائه|في الميه)(?=\s|$)/g, '$1 %']];
 function spokenToDigits(text) {
-  const toks = norm(text).split(' ');
+  let said = norm(text); for (const [re, to] of SAID) said = said.replace(re, to);
+  const toks = said.split(' ');
   const out = [];
-  let total = 0, cur = 0, inNum = false;
-  const flush = () => { if (inNum) out.push(String(total + cur)); total = 0; cur = 0; inNum = false; };
+  let total = 0, cur = 0, mil = 0, inNum = false;
+  const flush = () => { if (inNum) out.push(String(mil + total + cur)); total = 0; cur = 0; mil = 0; inNum = false; };
   const isNumW = x => x === 'الفين' || x in SP_NUM;
-  for (const raw of toks) {
+  const isNumT = x => !!x && (x in SP_NUM || x === 'الفين' || SP_K.has(x));
+  for (let i = 0; i < toks.length; i++) {
+    const raw = toks[i], next = toks[i + 1] || '';
     let w = inNum && raw.length > 2 && raw.startsWith('و') ? raw.slice(1) : raw;
     let pre = '';
+    // «ثلاث الاف ونص» = 3500، «الف وربع» = 1250، «الف الا ميه» = 900
+    if (inNum && total >= 1000 && !cur && /^و(نص|نصف|ربع)$/.test(raw)) { total += w === 'ربع' ? 250 : 500; flush(); continue; }
+    if (inNum && total >= 1000 && !cur && raw === 'الا' && (next in SP_NUM || next === 'ربع')) { total -= next === 'ربع' ? 250 : SP_NUM[next]; i++; flush(); continue; }
+    // «مليون» ، «مليون ومتين الف»
+    if (w === 'مليون' || w === 'مليونين') { mil = w === 'مليونين' ? 2e6 : (total + cur || (/^\d+$/.test(out.at(-1)) ? +out.pop() : 1)) * 1e6; total = cur = 0; if (/^ونص/.test(next)) { mil += 5e5; i++; } inNum = true; continue; }
+    // «3 الاف وخمسميه»: the number came as digits and goes on in words (or «و 500»)
+    if (!inNum && SP_K.has(w) && /^\d{1,3}$/.test(out.at(-1) || '')) {
+      const small = next === 'و' && /^\d{3}$/.test(toks[i + 2] || '') ? +toks[i + 2] : 0;
+      if (small) { out.push(String(+out.pop() * 1000 + small)); i += 2; continue; }
+      if (/^و(نص|نصف|ربع)$/.test(next) || (next.startsWith('و') && next.slice(1) in SP_NUM && SP_NUM[next.slice(1)] >= 100)) { total = +out.pop() * 1000; inNum = true; continue; }
+    }
+    // «الف» on its own is a thousand: «بالف وخمسميه» ، «بين الف والفين»
+    const alone = w === 'الف' ? '' : w === 'بالف' ? 'ب' : w === 'لالف' ? 'ل' : null;
+    if (alone !== null && !inNum && (alone || !/^\d[\d,]*$/.test(out.at(-1) || ''))) { if (alone) out.push(alone); total = 1000; inNum = true; continue; }
     if (!isNumW(w)) for (const p of ['ب', 'بال', 'ل']) { const r = w.slice(p.length); if (w.startsWith(p) && isNumW(r) && r !== 'ست') { pre = p; w = r; break; } }  // «بالفين» ، «بخمسميه»
     if (pre && inNum) flush();
     if (pre) out.push('ب');
@@ -80,8 +101,13 @@ function smartIntent(q) {
 }
 // فلاتر كاملة من الجملة: سعر من/إلى، حالة، ترتيب
 function smartFilters(q) {
-  const clean = smartClean(q), t = norm(clean);
+  const said = smartClean(q);
+  // «من 2018 الى 2020» ، «2020 وفوق» are years, not a budget: read them first, then the rest of the sentence
+  const yr = said.match(/(?:(?:من|بين)\s*)?(?:موديل\s*)?((?:19|20)\d\d)\s*(?:الي|الى|لين|حتي|و|ل)\s*((?:19|20)\d\d)(?!\d)/), up = !yr && said.match(/(?:من\s*)?(?:موديل\s*)?((?:19|20)\d\d)\s*(?:وفوق|وطالع|واعلي|فما فوق|واحدث)/);
+  const years = yr && +yr[1] <= +yr[2] && /موديل|سنه|سيار|من |بين /.test(said) && _origFFQ(said).cat === 'cars' ? yr : up;
+  const clean = years ? said.replace(years[0], ' ') : said, t = norm(clean);
   const f = _origFFQ(clean); f.q = q;
+  if (years) { f.yearMin = +years[1]; f.yearMax = years[2] ? +years[2] : null; }
   const nums = (t.match(/\d[\d,]*(?:\s*(?:الاف|الف))?/g) || []).map(s => { const k = /الف|الاف/.test(s); return (+s.replace(/[^\d]/g, '')) * (k ? 1000 : 1); });
   const between = t.match(/(?:بين|من)\s*(\d[\d,]*)\s*(الاف|الف)?\s*(?:و|الي|لين|ل)\s*(\d[\d,]*)\s*(الاف|الف)?/);
   if (between) {
@@ -521,6 +547,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   const _rx = runExtraction;
   runExtraction = function (text) {
+    if (!IS_EN) text = arguments[0] = saidAs(text); // «الفين وعشرين» → 2020, before the maker, model, year and price are read
     const d0 = ui.draft, hadDesc = !!(d0 && d0.desc && d0.desc !== d0.descAuto), hadTitle = !!(d0 && d0.title && d0.title !== d0.titleAuto);
     const r = _rx.apply(this, arguments);
     if (IS_EN) return r;

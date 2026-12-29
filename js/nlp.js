@@ -22,7 +22,7 @@ function norm(s) {
 const CAT_KEYWORDS = {
   watches: ['ساعه', 'ساعات', 'رولكس', 'اوميغا', 'اوميجا', 'كاسيو', 'جي شوك', 'سيكو', 'ابل واتش', 'واتش', 'تاغ', 'جارمن', 'rolex', 'omega', 'casio', 'seiko', 'watch'],
   phones: ['ايفون', 'iphone', 'سامسونج', 'جالكسي', 'galaxy', 'samsung', 'جوال', 'جوالات', 'هاتف', 'شاومي', 'هواوي', 'بكسل', 'pixel', 'اوبو', 'ريلمي', 'جلكسي', 'موبايل', 'تلفون', 'ردمي', 'ريدمي', 'نوكيا', 'هونر', 'فيفو', 'ون بلس', 'xiaomi', 'redmi'],
-  cars: ['سياره', 'سيارات', 'كامري', 'كورولا', 'النترا', 'سوناتا', 'لاندكروزر', 'لاند كروزر', 'يوكن', 'تاهو', 'اكسنت', 'هايلكس', 'باترول', 'كيا', 'هيونداي', 'تويوتا', 'نيسان', 'فورد', 'لكزس', 'جيب', 'مازدا', 'اكورد', 'هوندا', 'k5', 'ممشي', 'جمس', 'ونيت', 'وانيت', 'شاص', 'دفع رباعي', 'بيك اب'],
+  cars: ['سياره', 'سيارات', 'كامري', 'كورولا', 'النترا', 'سوناتا', 'لاندكروزر', 'لاند كروزر', 'يوكن', 'تاهو', 'اكسنت', 'هايلكس', 'باترول', 'ددسن', 'غماره', 'غمارتين', 'شفر', 'شيروكي', 'شارجر', 'فورتشنر', 'كيا', 'هيونداي', 'تويوتا', 'نيسان', 'فورد', 'لكزس', 'جيب', 'مازدا', 'اكورد', 'هوندا', 'k5', 'ممشي', 'جمس', 'ونيت', 'وانيت', 'شاص', 'دفع رباعي', 'بيك اب'],
   furniture: ['كنب', 'كنبه', 'طاوله', 'سرير', 'دولاب', 'مجلس', 'كرسي', 'مكتب', 'خزانه', 'اثاث', 'طقم', 'غرفه نوم', 'جلسه', 'مرتبه', 'تسريحه', 'كنبات', 'زوليه', 'زوالي', 'موكيت', 'ستاير', 'ستاره', 'سجاد', 'كومدينه', 'بوفيه'],
 };
 
@@ -75,6 +75,7 @@ detectCat = function (text) {
   const t = norm(text || ''), head = t.split(' ').slice(0, 2).join(' ');
   if (CAT_KEYWORDS.watches.some(k => head.includes(k)) || hasCatWord(head, 'games')) return _detectCatBase(text);
   if (/(^|\s)غرف(ه)? نوم(\s|$)/.test(t.split(' ').slice(0, 3).join(' '))) return 'furniture'; // «غرفة نوم أطفال» is a bedroom (furniture has «غرف نوم › أطفال»)
+  if (catEnabled('sports') && /(^|\s)(دباب|دبابات|سيكل|دراجه|جت سكي|قارب)(\s|$)/.test(head)) return 'sports'; // «دباب سوزوكي» is a bike, whoever made it
   for (const c of ['appliances', 'fashion', 'equipment', 'animals', 'kids']) if (catEnabled(c) && hasCatWord(head, c)) return c;
   return _detectCatBase(text);
 };
@@ -114,7 +115,7 @@ function extractPrice(text) {
   const val = (n, mul) => { let v = parseFloat(n.replace(/,/g, '')); if (mul) v *= 1000; return Math.round(v); };
 
   // 1) سعر صريح بعد كلمة دالة: "بـ 2900" ، "بسعر" ، "ميزانيتي 3 الاف" ، "تحت 2500"
-  let m = t.match(new RegExp('(?:\\sب|بسعر|سعره|السعر|سعر|بحدود|حدود|ميزانيتي|ميزانيه|اقل من|تحت|ما يتعدي|لا يزيد عن|حتي|الي)\\s*' + NUM));
+  let m = t.match(new RegExp('(?:\\sب|بسعر|بقيمه|ابي فيه|ابي فيها|طالب فيه|طالب فيها|سعره|السعر|سعر|بحدود|حدود|ميزانيتي|ميزانيه|اقل من|تحت|ما يتعدي|لا يزيد عن|حتي|الي)\\s*' + NUM));
   if (m && val(m[1], m[2]) >= 50) return { value: val(m[1], m[2]), match: m[0].trim() };
 
   // 2) رقم يتبعه "ريال"
@@ -130,7 +131,7 @@ function extractPrice(text) {
     const after = t.slice(mm.index + mm[0].length, mm.index + mm[0].length + 10);
     if (/ممشي|ماشي|ممشا/.test(before) || /^\s*(كم|كيلو)/.test(after)) continue;
     if (/^\s*(وحده|وحدات|btu)/i.test(after)) continue; // قدرة المكيف مو سعر
-    if (/^\s*(جيجا|gb|تيرا|tb|مقاعد|مقعد|كراسي|كرسي|%|ملم|mm|انش|بوصه|لتر|سم|قطع)/.test(after)) continue;
+    if (/^\s*(جيجا|gb|تيرا|tb|مقاعد|مقعد|كراسي|كرسي|%|ملم|ملي|mm|انش|بوصه|لتر|سم|قطع|كيلو|سنه|شهر|يوم|حصان)/.test(after)) continue;
     if (/^(19|20)\d\d$/.test(mm[1]) && !mm[2] && (carish || /موديل|سنه|صنع|شراء|من عام|عام\s*$/.test(before))) continue;
     const v = val(mm[1], mm[2]);
     if (v < 50) continue;
@@ -193,10 +194,22 @@ function buildTitle(text, priceMatch, cat, condition) {
   return t + mileage + suffix;
 }
 
+// numbers said as words become digits; everything else keeps its own spelling, so the title and description stay well written
+function saidAs(text) {
+  const spell = new Map(); String(text).split(/\s+/).forEach(w => { const c = w.replace(/[.,،!؟?]+$/, ''), k = norm(c); if (k && !/^\d[\d,.]*$/.test(k) && !spell.has(k)) spell.set(k, c); });
+  return spokenToDigits(text).split(' ').map(w => spell.get(w) ?? w).join(' ').replace(/(^|\s)ب (?=\d)/g, '$1ب');
+}
+
 /** تحليل جملة إعلان كاملة → مسودة */
 function parseListing(text) {
+  if (typeof spokenToDigits === 'function') text = saidAs(text);
   const cat = detectCat(text);
-  const p = extractPrice(text);
+  let p = extractPrice(text);
+  // nobody sells a car for 75 riyals: «بخمسه وسبعين» is 75 thousand
+  if (cat === 'cars' && (!p || p.value < 1000)) {
+    const t = norm(text), m = t.match(/(?:^|\s)(?:ب|بسعر|سعره|سعرها|السعر|سعر|بحدود|مطلوب)\s*(\d{1,3})(?!\s*(?:\d|الف|الاف|ريال|كم|كيلو|%|سلندر|ركاب|راكب))(?=\s|$)/) || (p && t.match(new RegExp(`(?:^|\\s)(${p.value})$`)));
+    if (m && +m[1] >= 3) p = { value: +m[1] * 1000, match: m[0].trim() };
+  }
   const hood = detectHood(text);
   const condition = detectCondition(text);
   const priceType = detectPriceType(text);

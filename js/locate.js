@@ -39,7 +39,7 @@ if (typeof SA_PLACES === 'object') {
   };
 }
 // نرجّع الأحياء اللي اكتشفناها من موقع المستخدم قبل ما يرسم التطبيق أي شي
-try { Object.entries(JSON.parse(localStorage.getItem(MYHOODS_KEY) || '{}')).forEach(([h, v]) => { if (!HOODS[h] && v && isFinite(v.lat) && isFinite(v.lng)) HOODS[h] = { lat: +v.lat, lng: +v.lng, city: String(v.city || 'الرياض') }; }); } catch { }
+try { Object.entries(JSON.parse(localStorage.getItem(MYHOODS_KEY) || '{}')).forEach(([h, v]) => { if (!HOODS[h] && v && isFinite(v.lat) && isFinite(v.lng)) HOODS[h] = { lat: +v.lat, lng: +v.lng, city: String(v.city || 'الرياض'), own: 1 }; }); } catch { }
 
 /* أدق قراءة GPS خلال ثواني (الجوال يبدأ تقريبي من الأبراج/الواي فاي ثم يدقّق) */
 function souqFix(maxMs = 9000) {

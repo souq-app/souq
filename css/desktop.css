@@ -673,3 +673,64 @@ html.desk.dk-down .dk-logo { color: #fff; }
 html[data-theme="dark"].desk.dk-down .dk-logo { color: #d4f53c; }
 html[data-theme="dark"].desk.dk-down #dkBar { --card: #2a2d24; --card2: #3a3e32; --bg: #1b1d17; --line2: #474b3d; background: #2a2d24; border-bottom-color: #474b3d; }
 html[data-theme="dark"].desk .cp-t td.win, html[data-theme="dark"].desk .cp-t td.win * { color: #7fe39a; }
+
+/* ── the owner's notes, 29 December 2026 (late night) ── */
+/* the bar while scrolling by day: still day, only a deeper sage, so white ads never melt into it */
+html:not([data-theme="dark"]).desk.dk-down #dkBar { --card: #fff; --card2: #cdd2bd; --bg: #fff; --text: #14180a; --text2: #343a27; --ink: #14180a; --muted: #4b523c; --line: #c3c9b1; --line2: #b3ba9f; background: #dce0ce; color: #14180a; border-bottom-color: #c3c9b1; box-shadow: 0 6px 18px rgba(20, 24, 10, .13); }
+html:not([data-theme="dark"]).desk.dk-down .dk-logo { color: #0a0a0b; }
+/* saved, alerts and account: round frames, as in the app */
+html.desk .dk-side .dk-ib { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 1px solid var(--line2); border-radius: 50%; background: var(--card); }
+html.desk .dk-side .dk-ib:hover { border-color: var(--text); }
+html.desk .dk-side .dk-ib[data-tab].on { border-color: var(--text); background: var(--card); }
+html.desk .dk-side .dk-ib[data-tab].on::after { display: none; }
+/* by night the frames are grey or white as by day, never green */
+html[data-theme="dark"].desk .dk-hc { border-color: #fff; background: #fff; }
+html[data-theme="dark"].desk .dk-search:focus-within { border-color: #8b8d92; box-shadow: 0 0 0 4px rgba(255, 255, 255, .1); }
+html[data-theme="dark"].desk #app :is(.near.al-mine, .notif.unread) { border-color: var(--line2); }
+html[data-theme="dark"].desk #app .cm-opt.on { border-color: #d5d7da; background: var(--card2); }
+html[data-theme="dark"].desk #app .c-want { border-color: var(--line2); }
+html[data-theme="dark"].desk #app .mcard.sel { border-color: #f1f2ee; }
+/* everything / for sale / wanted: a frame of its own */
+html.desk .dk-kind { background: var(--card); border: 1px solid var(--line2); }
+html.desk .dk-kind button + button { margin-inline-start: 2px; }
+/* the filter with the list's other choices */
+html.desk .dk-filt { position: relative; }
+html.desk .dk-filt.has-dot::after { content: ''; position: absolute; top: 2px; inset-inline-end: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); border: 2px solid var(--card); }
+/* its window: wide and short, everything in sight before any choice is opened */
+@media (min-width: 1024px) {
+  html.desk .sheet:has(#fForm[data-home]) { width: 780px; max-width: calc(100vw - 80px); }
+  html.desk #fForm[data-home] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; align-items: start; }
+  html.desk #fForm[data-home] > * { grid-column: 1 / -1; margin: 0; }
+  html.desk #fForm[data-home] > :is(.f-acc:not(.open), .f-grp:has(.set-card)):not(:first-of-type) { grid-column: auto; }
+  html.desk #fForm[data-home] > :is(#fTaxo:empty, [hidden]) { display: none; }
+}
+/* the great deal mark sits low in the card's corner, away from the price */
+html.desk #app .h2-grid .h2-card:not(.c-want) { position: relative; }
+html.desk #app .h2-grid .h2-card:not(.c-want) .h2-pr > .h2-hot { position: absolute; top: auto; inset-inline-start: auto; bottom: 14px; inset-inline-end: 14px; margin: 0; }
+html.desk #app .h2-grid .h2-card:not(.c-want):has(.h2-pr > .h2-hot) .h2-seller { max-width: calc(100% - 74px); }
+/* the ad: names of the facts lead, their answers are lighter; the description keeps a fair size and grows with its words */
+html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child, html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child * { color: var(--text); font-weight: 700; }
+html.desk #stack :is(.ov-details, .ov-wanted) .spec > b, html.desk #stack :is(.ov-details, .ov-wanted) .spec > b * { font-weight: 400; color: var(--text2); }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main > .d-sec.first .d-sec-h { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+html.desk #stack .ov-details .d-ad-main > .d-sec.first .desc { min-height: 100px; overflow-wrap: anywhere; }
+html.desk #stack .ov-details .d-sub.tidy { gap: 6px 13px !important; }
+/* the magnifier's button on the photo */
+html.desk .dk-mag-at { position: relative; z-index: 4; height: 0; }
+html.desk .dk-mag { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #14180a; font-size: 14.5px; font-weight: 600; box-shadow: 0 4px 16px rgba(0, 0, 0, .2); cursor: pointer; }
+html.desk .dk-mag b { font-weight: 600; }
+html.desk .dk-mag.on { background: var(--lime); }
+html.desk .dk-mag-at .dk-mag { position: absolute; top: 16px; inset-inline-end: 16px; }
+html.desk.dk-mag-on :is(.ov-details .d-photos .d-ph, .lb-slide) { cursor: none; }
+html.desk .lb-slide { position: relative; }
+html.desk .lb-slide .dk-lens { --r: 150px; }
+html.desk .lb-slide .dk-lens > span { background: #0b0b0c; }
+html.desk .lb-slide .dk-lens img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; transform: scale(2.4); transform-origin: var(--x) var(--y); }
+html:not(.desk) :is(.dk-mag, .dk-mag-at, .dk-up) { display: none; }
+/* back to the start of the page */
+html.desk .dk-up { position: fixed; z-index: 30; bottom: 28px; inset-inline-end: 28px; width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 50%; background: var(--card); color: var(--text); box-shadow: 0 8px 24px rgba(20, 24, 10, .18); opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .2s, transform .2s, visibility .2s; cursor: pointer; }
+html.desk .dk-up.in { opacity: 1; visibility: visible; transform: none; }
+html.desk .dk-up:hover { border-color: var(--text); }
+html.desk :is(.dk-up, .dk-mag):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* the map's note: the promise on one line, the place under it */
+html.desk #stack .d-map-n { display: grid; grid-template-columns: auto 1fr; gap: 0 7px; align-items: center; }
+html.desk #stack .d-map-n > span { grid-column: 2; }

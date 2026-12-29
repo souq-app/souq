@@ -34,7 +34,6 @@
         ${icon('search', 'sm')}<input name="q" placeholder="ابحث في سوق… مثلاً «كامري 2018 تحت 60 ألف»" autocomplete="off" enterkeyhint="search">
         <button type="button" class="dk-mic" data-action="voice" data-mode="search" aria-label="بحث بالصوت" title="بحث بالصوت">${icon('mic', 'sm')}</button>
         <button type="button" class="dk-mic" data-action="img-search" aria-label="ابحث بصورة" title="ابحث بصورة">${icon('camera', 'sm')}</button>
-        <button type="button" class="dk-mic dk-filt" data-action="home-filter" aria-label="الترتيب والفلترة" title="الترتيب والفلترة">${icon('sliders', 'sm')}</button>
       </form>
       <div class="dk-side">
         <button class="dk-ib" data-action="open-favs" data-tab="favs" aria-label="المفضلة" title="المفضلة">${icon('heart', 'sm')}</button>
@@ -122,9 +121,16 @@
     const row = [...scr.querySelectorAll('.h2-locrow')].find(r => !r.closest('.home-dock')), kind = ['want', 'sale'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all';
     if (row && !row.querySelector('.dk-kind')) row.querySelector('.h2-views')?.insertAdjacentHTML('beforebegin', `<div class="dk-kind" role="group" aria-label="نوع الإعلانات">${[['all', 'الكل'], ['sale', 'البيع فقط'], ['want', 'مطلوب فقط']].map(([v, t]) => `<button type="button" class="${v === kind ? 'on' : ''}" data-action="h2-kind" data-v="${v}" aria-pressed="${v === kind}">${t}</button>`).join('')}</div>`);
     mapOut(row, 'h2-pill');
+    // sorting and filtering stand with the other choices that change this list (the search box is for asking)
+    if (row && !row.querySelector('.dk-filt')) { row.querySelector('[data-action="h2-near"]')?.insertAdjacentHTML('afterend', `<button type="button" class="h2-pill dk-filt" data-action="home-filter" aria-label="الترتيب والفلترة" title="الترتيب والفلترة">${icon('sliders', 'xs')} <b data-raw>${calmT('فلترة', 'Filter')}</b></button>`); window.markFilter?.(); }
     const cats = scr.querySelector('.h2-cats');
     if (cats && !scr.querySelector('.dk-hero')) { const h = heroEl(); if (h) cats.before(h); }
   }
+  // the magnifier is a tool you pick up: off until its button is pressed, the same button puts it back
+  let mag = false;
+  const row0 = ov => ov.matches('.ov-details') && ov.querySelector('.d-ad-main .d-photos');
+  const magBtn = () => `<button type="button" class="dk-mag ${mag ? 'on' : ''}" data-action="dk-mag" aria-pressed="${mag}">${icon('search', 'sm')}<b data-raw>${calmT('مكبّر', 'Magnifier')}</b></button>`;
+  const setMag = v => { mag = v; document.querySelectorAll('.dk-mag').forEach(b => { b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }); html.classList.toggle('dk-mag-on', v); if (!v) document.querySelector('.dk-lens')?.remove(); };
   /* the ad and wanted pages: contact and bid stand with the price beside the photos; save, share and compare stand together at the top, as on the phone */
   function dressAd() {
     const desk = html.classList.contains('desk');
@@ -140,6 +146,13 @@
       // what is said about the price is one quiet line under it, no coloured pills; a press still explains each
       const dt = head.querySelector('.d-top'), says = dt && ov.matches('.ov-details') ? [...dt.querySelectorAll('.pill.exp, .d-price .exp, .top-ok')].filter(e => !e.closest('.dk-says')) : [];
       if (says.length) { let line = head.querySelector('.dk-says'); if (!line) { line = document.createElement('div'); line.className = 'dk-says'; dt.after(line); } line.append(...says); says.forEach(e => { const t = e.firstChild; if (t?.nodeType === 3) t.data = t.data.replace(/^\s*●\s*/, ''); }); }
+      // the place reads from the large to the small: city, then district
+      const pid = stack.find(o => o.el === ov)?.data?.id, l = ov.matches('.ov-details') && findL(pid), rq = ov.matches('.ov-wanted') && typeof reqById === 'function' && reqById(pid), city = l ? lCity(l) : rq && typeof reqCity === 'function' ? reqCity(rq) : '';
+      if (city) [head.querySelector('.d-sub [data-k="loc"], .d-sub [data-k="locx"], .d-sub:not([data-split]) > span:first-child'), ov.querySelector('.d-map-n > span:last-child')].forEach(e => {
+        const h = l ? l.hood : rq.hoodName, t = e && h && !e.dataset.city && [...e.childNodes].find(n => n.nodeType === 3 && n.data.trim()); if (!t) return;
+        e.dataset.city = '1'; t.data = ` ${city} · حي ${window.__souqHoodName?.(h) || h}${/·\s*$/.test(t.data) ? ' · ' : ''}`;
+      });
+      if (row0(ov) && !ov.querySelector('.dk-mag')) row0(ov).insertAdjacentHTML('beforebegin', `<div class="dk-mag-at">${magBtn()}</div>`);
       const ref = ov.querySelector('.d-ref-h .d-ref'), dh = ov.querySelector('.d-ad-main > .d-sec.first .d-sec-h');
       if (ref && dh) dh.append(ref); // the ad's number sits with the description, so the photos lead
       const row = ov.querySelector('.d-ad-main .d-photos');
@@ -151,10 +164,11 @@
   const fitPhoto = im => { const r = im.closest('.d-ph').getBoundingClientRect(); if (!r.height) return; const k = (im.naturalWidth / im.naturalHeight) / (r.width / r.height); im.style.objectFit = k > .86 && k < 1.16 ? 'cover' : ''; };
 
   /* open in a new tab, as on any website: right click, the wheel button, or Ctrl + click. Every ad, request, section and account has its address */
-  const GO = { favs: () => ACTIONS['open-favs']({}), alerts: () => ACTIONS.notifs({}), map: () => ACTIONS.nearby({}), cat: v => ACTIONS.cat({ cat: v }), seller: v => push('seller', { name: v }) };
+  const GO = { favs: () => ACTIONS['open-favs']({}), alerts: () => ACTIONS.notifs({}), map: () => ACTIONS.nearby({}), cat: v => ACTIONS.cat({ cat: v }), seller: v => push('seller', { name: v }), deals: () => ACTIONS['dk-deals'](),
+    find: v => push('results', { f: filtersFromQuery(v) }), near: v => findL(+v) && ACTIONS.nearby({ focus: +v }), wants: v => ACTIONS.wmap({ focus: v }), type: v => { const [cat, brand, model, year] = v.split('~'); ACTIONS['tax-go']({ cat, brand, model, year }); }, searches: () => ACTIONS['al-mine']({}) };
   const addressOf = t => {
     const b = t.closest?.('[data-action]'), d = b?.dataset; if (!b || b.closest('.sheet')) return null;
-    const h = { open: () => '#l/' + d.id, 'req-open': () => '#r/' + d.id, tab: () => (d.tab === 'home' ? '' : '#go/' + d.tab), 'open-assistant': () => '#go/assistant', 'open-favs': () => '#go/favs', notifs: () => '#go/alerts', nearby: () => (d.focus ? null : '#go/map'), cat: () => (d.cat ? '#go/cat/' + encodeURIComponent(d.cat) : null), seller: () => (d.name ? '#go/seller/' + encodeURIComponent(d.name) : null) }[d.action]?.();
+    const h = { open: () => '#l/' + d.id, 'req-open': () => '#r/' + d.id, tab: () => (d.tab === 'home' ? '' : '#go/' + d.tab), 'open-assistant': () => '#go/assistant', 'open-favs': () => '#go/favs', notifs: () => '#go/alerts', nearby: () => (d.focus ? '#go/near/' + d.focus : '#go/map'), wmap: () => (d.focus ? '#go/wants/' + encodeURIComponent(d.focus) : null), 'map-req': () => { const r = window.__souqReqOf?.(d.id); return r ? '#r/' + r.id : null; }, 'dk-deals': () => '#go/deals', 'al-mine': () => '#go/searches', notif: () => (d.id ? '#l/' + d.id : null), 'tax-go': () => '#go/type/' + encodeURIComponent([d.cat, d.brand, d.model, d.year].map(x => x || '').join('~')), results: () => (d.q ? '#go/find/' + encodeURIComponent(d.q) : null), cat: () => (d.cat ? '#go/cat/' + encodeURIComponent(d.cat) : null), seller: () => (d.name ? '#go/seller/' + encodeURIComponent(d.name) : null) }[d.action]?.();
     return h == null ? null : { url: location.origin + location.pathname + h, el: b };
   };
   const newTab = url => Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' }).dispatchEvent(new MouseEvent('click', { ctrlKey: true, metaKey: /Mac/.test(navigator.platform) }));
@@ -303,7 +317,7 @@
     const lens = document.createElement('span'); lens.className = 'dk-lens'; lens.setAttribute('aria-hidden', 'true'); lens.innerHTML = '<span><img alt=""></span><i></i>';
     const lensOff = () => lens.remove();
     document.addEventListener('pointermove', e => {
-      const ph = e.pointerType === 'mouse' && !e.buttons && html.classList.contains('desk') ? e.target.closest?.('.ov-details .d-photos .d-ph') : null, im = ph?.querySelector('.media img');
+      const ph = e.pointerType === 'mouse' && !e.buttons && html.classList.contains('desk') && mag ? e.target.closest?.('.ov-details .d-photos .d-ph, .lightbox .lb-track:not(.zoomed) .lb-slide') : null, im = ph?.querySelector('img');
       if (!im?.naturalWidth) return lensOff();
       if (lens.parentElement !== ph) { const c = lens.querySelector('img'); c.src = im.currentSrc || im.src; c.style.objectFit = getComputedStyle(im).objectFit; ph.append(lens); }
       const r = ph.getBoundingClientRect();
@@ -311,6 +325,24 @@
     }, { passive: true });
     ['pointerdown', 'scroll', 'keydown'].forEach(t => document.addEventListener(t, lensOff, { capture: true, passive: true }));
     document.documentElement.addEventListener('pointerleave', lensOff);
+    // telling an ad takes more than one breath: on the computer the microphone waits through short pauses (search still ends with its sentence)
+    let talk = ''; const _ov = openVoice;
+    openVoice = function (mode) { talk = mode; return _ov.apply(this, arguments); };
+    window.__souqLongTalk = () => talk === 'publish' && html.classList.contains('desk') && !!document.querySelector('.voice #vMic');
+    ACTIONS['dk-mag'] = () => setMag(!mag);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && mag && !document.querySelector('.lightbox.in')) setMag(false); });
+    const _lbx = openLightbox;
+    openLightbox = function () {
+      const r = _lbx.apply(this, arguments), lb = [...document.querySelectorAll('#app > .lightbox')].at(-1), end = lb?.querySelector('.lb-top > span:last-child');
+      if (end && html.classList.contains('desk')) end.outerHTML = magBtn();
+      return r;
+    };
+    // far down the home page: one press back to its start
+    const up = document.createElement('button'); up.type = 'button'; up.className = 'dk-up'; up.innerHTML = icon('up', 'sm'); up.setAttribute('aria-label', calmT('أعلى الصفحة', 'Back to top')); up.title = up.getAttribute('aria-label');
+    document.getElementById('app').append(up);
+    up.addEventListener('click', () => baseEl().scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' }));
+    const upSync = () => up.classList.toggle('in', html.classList.contains('desk') && ui.tab === 'home' && !stack.length && baseEl().scrollTop > 700);
+    baseEl().addEventListener('scroll', upSync, { passive: true }); document.addEventListener('click', () => setTimeout(upSync, 60));
     // day and night: the new look opens as a circle from the button that was pressed
     let press = null; document.addEventListener('click', e => { press = e.detail ? [e.clientX, e.clientY] : null; }, true);
     const _theme = setTheme;

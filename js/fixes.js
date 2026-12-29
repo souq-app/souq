@@ -58,6 +58,8 @@
   // stop() first (iOS releases the mic on a clean stop), abort() only if it is still live a moment later.
   window.souqRecOff = r => {
     if (!r || !r._live || r._offT) return; // already stopping: one stop() per session
+    // an ad told on the computer: a short pause is not the end, so it stops only after 2.5 quiet seconds (closing or «تم» clears onresult and stops at once)
+    clearTimeout(r._quiet); if (r._long && r.onresult) { r._quiet = setTimeout(() => { r._long = false; window.souqRecOff(r); }, 2500); return; }
     try { r.stop(); } catch { }
     r._offT = setTimeout(() => { r._offT = 0; if (r._live) { try { r.abort(); } catch { } } }, 400);
   };
@@ -68,9 +70,9 @@
       if (one) return one;
       const r = one = new SR(); r._live = false; RECS.add(r);
       // live from the moment start() succeeds (a close right after tapping the mic must still stop it)
-      const st = r.start.bind(r); r.start = () => { st(); r._live = true; };
+      const st = r.start.bind(r); r.start = () => { clearTimeout(r._quiet); r._long = !!window.__souqLongTalk?.(); if (r._long) r.continuous = true; st(); r._live = true; };
       r.addEventListener('start', () => { r._live = true; });
-      r.addEventListener('end', () => { r._live = false; clearTimeout(r._offT); r._offT = 0; });
+      r.addEventListener('end', () => { r._live = false; clearTimeout(r._offT); clearTimeout(r._quiet); r._offT = 0; });
       return r;
     };
     W.prototype = SR.prototype;
@@ -1365,7 +1367,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const kind = l => { if (!l) return ""; const b = l.brand ? brandName(l.cat, l.brand) : "", m = l.model ? modelName(l.cat, l.brand, l.model) : ""; return m && b && !m.includes(b) ? `${b} ${m}` : (m || b || catName(l.cat)); };
   const sameKind = (a, b) => a.cat === b.cat && (!a.brand || a.brand === b.brand) && (!a.model || a.model === b.model);
   const catName = c => { const x = catById(c); return x?.name || x?.label || x?.title || 'القسم'; };
-  const list = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted');
+  const list = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted').slice(-MAX);
+  if ((S.compare || []).length > MAX) S.compare = S.compare.slice(-MAX); // kept from when three were allowed
   const cmpCat = () => list()[0]?.cat;
   // the old floating bar is replaced by the page
   window.cmpUpdate = cmpUpdate = function () { $('#cmpBar')?.remove(); };
@@ -2810,7 +2813,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
    Batch 3: a small approximate-location map under every ad, and the big map opens on the ad itself
    ========================================================= */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const adLL = l => (hasLL(l) ? { lat: +l.lat, lng: +l.lng } : hasLL(HOODS[l?.hood]) ? HOODS[l.hood] : null);
+  // «موقع تقريبي» is the middle of the district the seller named, always; the ad's own point was moved by chance and could fall in the next district.
+  // («own» districts were saved from a phone's own place, so they are never shown as they are)
+  const adLL = l => { const h = HOODS[l?.hood]; return !l?.exactLoc && hasLL(h) && !h.own ? { lat: +h.lat, lng: +h.lng } : hasLL(l) ? { lat: +l.lat, lng: +l.lng } : null; };
+  window.__souqAdSpot = adLL;
   const lime = () => getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#d4f53c';
 
   /* 1) the mini map: drawn only when it scrolls into view, removed with the page; a circle (never a pin) unless the seller chose «موقعي الفعلي» */
@@ -2974,7 +2980,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
 
   /* ── «التنبيهات» tab in place of «مطلوب» ── */
-  const unreadN = () => (S.notifications || []).filter(n => !n.read).length;
+  // signed out, only what this device itself asked for shows: the welcome, search alerts and saved ads' prices. The account's own alerts wait for its owner
+  const myNotes = () => (S.notifications || []).filter(n => !isLoggedOut() || n.id === 'n0' || n.alert || n.icon === '🔻');
+  const unreadN = () => myNotes().filter(n => !n.read).length;
   const ALERTS = IS_EN ? '<span data-raw>Alerts</span>' : '<span>التنبيهات</span>'; // «Notifications» is wider than its place in the bottom bar
   const tb = $('.tabbar .tab[data-tab="wanted"]') || $('.tabbar .tab[data-tab="assistant"]');
   if (tb) {
@@ -2990,13 +2998,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   const markRead = () => {
     if (!unreadN()) return;
-    S.notifications.forEach(n => { n.read = true; }); save(true);
+    myNotes().forEach(n => { n.read = true; }); save(true);
     try { if (CLOUD?.user) CLOUD.sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).then(() => { }, () => { }); } catch { }
     paintCnt();
   };
   const notifRow = n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}"><span class="e">${n.icon || '🔔'}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`;
   function renderAlerts() {
-    const all = (S.notifications || []).slice().sort((a, b) => (b.t || 0) - (a.t || 0));
+    const all = myNotes().sort((a, b) => (b.t || 0) - (a.t || 0));
     const fresh = all.filter(n => !n.read), old = all.filter(n => n.read), mine = (S.myRadars || []).length;
     baseEl().innerHTML = `
       ${appbarHTML(ALERTS)}
@@ -4563,16 +4571,19 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   /* 2) the map from an approximate ad: an area, not a point */
   const approxFocus = o => { const l = o?.data?.adFocus && findL(o.data.adFocus); return l && !l.exactLoc ? l : null; };
+  // the wide ring is around you; beside the ad's own ring it only confuses (computer only: the phone keeps its look)
+  const noRing = o => { if (o?.data?.adFocus && document.documentElement.classList.contains('desk')) try { o.circle?.setStyle({ opacity: 0, fillOpacity: 0 }); } catch { } };
   if (OVR.map?.initMap) {
     const _im = OVR.map.initMap;
     OVR.map.initMap = function (o) {
       const r = _im.apply(this, arguments);
-      const l = approxFocus(o);
-      if (o.map && l && Number.isFinite(+l.lat)) {
+      const l = approxFocus(o), at = l && window.__souqAdSpot?.(l);
+      noRing(o);
+      if (o.map && at) {
         try { o.me && o.map.removeLayer(o.me); } catch { }
         try {
           const c = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#d4f53c';
-          o.area = L.circle([+l.lat, +l.lng], { radius: 700, color: c, weight: 2, fillColor: c, fillOpacity: 0.22, interactive: false }).addTo(o.map);
+          o.area = L.circle([at.lat, at.lng], { radius: 700, color: c, weight: 2, fillColor: c, fillOpacity: 0.22, interactive: false }).addTo(o.map);
         } catch { }
         o.el.classList.add('map-approx');
         o.el.dataset.hidePin = l.id;
@@ -4586,6 +4597,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const r = _up.apply(this, arguments);
       const id = o?.el?.dataset?.hidePin;
       if (id) o.layer?.eachLayer?.(m => { const e = m.getElement?.(); if (e?.querySelector(`.mpin[data-id="${id}"]`)) e.style.display = 'none'; });
+      noRing(o);
       return r;
     };
   }
@@ -5657,6 +5669,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ${r.name ? `<span class="mc-s"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span>${esc(r.name)}</span>` : ''}
       <span class="mc-m">${icon('pin', 'xs')} ${esc(r.hoodName || '')} · <span class="num">${kmOf(reqDist(r))}</span> كم</span></span></button>`;
   };
+  window.__souqReqOf = reqOf;
   ACTIONS['map-req'] = (d, el) => { const r = reqOf(d.id); if (r) ACTIONS['req-open']({ id: r.id }, el); };
   // the sheet holds ads and requests now, so its title is not «عروض»
   const mapTitle = o => {

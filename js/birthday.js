@@ -75,7 +75,7 @@
     return md === '02-29' && !leap && today === '02-28'; // مواليد ٢٩ فبراير نهنيهم ٢٨ فبراير
   };
   function celebrate() {
-    const name = (USER.name && USER.name !== 'مستخدم سوق') ? USER.name : '';
+    const name = S.account.name && S.account.name !== 'مستخدم سوق' ? S.account.name : ''; // only the name the owner wrote
     const y = new Date().getFullYear();
     S.account.bdayYear = y;
     // Conservative wording on purpose (approved with the owner): says why it arrived (his birthday), then a du'a — no cake, confetti or party words.
@@ -93,7 +93,7 @@
     }, 900);
   }
   function check() {
-    if (typeof S === 'undefined' || !S.account) return;
+    if (typeof S === 'undefined' || !S.account || isLoggedOut()) return; // nobody is signed in: no one to greet
     if (!isToday(S.account.bday)) return;
     if (S.account.bdayYear === new Date().getFullYear()) return;
     if (document.getElementById('onboard')) return;
