@@ -2938,7 +2938,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const ls = onlyReq ? [] : h2List(), rs = homeReqs(), k = h2SortKey(), v = h2View();
     // listings lead; one request after every 4 listings (requests in the same order: nearest or newest), the rest at the end
     const q = rs.slice().sort(k === 'near' ? (a, b) => reqDist(a) - reqDist(b) : (a, b) => reqT(b) - reqT(a)), mix = [];
-    ls.forEach((l, i) => { mix.push(l); if (i % 4 === 3 && q.length) mix.push(q.shift()); });
+    // on the computer the gap changes (every 6th, then every 7th place), or with 5 ads a row every request would land in one column
+    const wide = document.documentElement.classList.contains('desk'); let next = 3;
+    ls.forEach((l, i) => { mix.push(l); if (!q.length) return; if (!wide) { if (i % 4 === 3) mix.push(q.shift()); } else if (mix.length === next) { mix.push(q.shift()); next += next % 13 === 3 ? 6 : 7; } });
     mix.push(...q);
     if (!mix.length) return onlyReq ? '<div class="empty">ما فيه طلبات هنا حالياً</div>' : '<div class="empty">ما فيه إعلانات أو طلبات هنا حالياً</div>';
     const html = mix.map((x, i) => (isReq(x) ? (onlyReq ? (v === 'list' ? w2RowHTML(x, i) : w2CardHTML(x, i)) : reqItem(x, i)) : v === 'list' ? h2RowHTML(x, i) : h2CardHTML(x, i))).join('');
@@ -5095,7 +5097,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     more.innerHTML = `<span data-raw>${carSel === '#mCar' ? calmT('عرض الكل', 'View all') : calmT('اطلب شي', 'Request something')}</span>${icon('chevL', 'xs')}`; // the arrow points to the page it opens
     sh.insertAdjacentHTML('beforeend', '<button type="button" class="m-up" data-action="m-sheet" data-raw></button>');
     const up = $('.m-up', sh), req = carSel === '#wmCar';
-    const lbl = () => { const k = n(); up.innerHTML = `${icon('chev', 'xs up')}<span>${k ? (req ? calmT(`اعرض الطلبات (${k})`, `Show requests (${k})`) : calmT(`اعرض الإعلانات (${k})`, `Show listings (${k})`)) : req ? calmT('اعرض الطلبات', 'Show requests') : calmT('اعرض الإعلانات', 'Show listings')}</span>`; };
+    const lbl = () => { const k = document.documentElement.classList.contains('desk') ? 0 : n(); up.innerHTML = `${icon('chev', 'xs up')}<span>${k ? (req ? calmT(`اعرض الطلبات (${k})`, `Show requests (${k})`) : calmT(`اعرض الإعلانات (${k})`, `Show listings (${k})`)) : req ? calmT('اعرض الطلبات', 'Show requests') : calmT('اعرض الإعلانات', 'Show listings')}</span>`; };
     new MutationObserver(lbl).observe(car, { childList: true }); lbl();
     return head;
   };
@@ -5364,7 +5366,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _ol = openLightbox;
   openLightbox = function () {
     const x = _ol.apply(this, arguments), lb = $$('#app > .lightbox').at(-1), tr = lb && $('.lb-track', lb);
-    if (!calmOn() || !tr || lb.dataset.tap) return x; lb.dataset.tap = '1';
+    if (!(calmOn() || document.documentElement.classList.contains('desk')) || !tr || lb.dataset.tap) return x; lb.dataset.tap = '1';
     const hint = $('.lb-hint', lb); if (hint) { hint.dataset.raw = ''; hint.textContent = calmT('ضغطة تخفي الأزرار، وضغطتين للتكبير', 'Tap to hide the buttons, double-tap to zoom'); }
     // a finger's second tap already zoomed; the browser's own double-click right after it would undo that
     let touchAt = 0; tr.addEventListener('dblclick', e => { if (Date.now() - touchAt < 600) e.stopImmediatePropagation(); }, true);

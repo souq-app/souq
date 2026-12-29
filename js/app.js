@@ -2001,7 +2001,7 @@ function openFilterSheet(base, opts = {}) {
         if (f.q && !f.cat && p.cat && !form.dataset.catTouched) { f.cat = p.cat; f.brand = p.brand; f.model = p.model; $('#fTaxo', sh).innerHTML = taxoFilterHTML(f); }
         return f;
       };
-      const count = () => { if (opts.home && !filterCount(read()) && !f.q) { apply.textContent = 'تم'; return; } const n = applyFilters(opts.home ? homeArea({ ...read() }) : read()).length; apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
+      const count = () => { if (opts.home && !filterCount(read()) && !f.q) { apply.textContent = 'تم'; return; } const n = applyFilters(opts.home ? homeArea({ ...read() }) : read()).length; if (n && document.documentElement.classList.contains('desk')) { apply.textContent = 'عرض النتائج'; return; } apply.textContent = n === 0 ? "ما فيه نتائج — عدّل الفلتر" : n === 1 ? "عرض نتيجة واحدة" : n === 2 ? "عرض نتيجتين" : n <= 10 ? `عرض ${n} نتائج` : `عرض ${n} نتيجة`; };
       sh.addEventListener('click', e => {
         const c = e.target.closest('[data-fk]');
         if (c) {

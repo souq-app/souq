@@ -143,9 +143,12 @@
       // the section path is the page's own path, so it stands in the top line; the card starts with the title
       const tags = ov.matches('.ov-details') && head.querySelector('.d-tags');
       if (tags && top) { top.querySelector('.d-tags')?.remove(); top.querySelector('h2')?.replaceWith(tags); head.querySelector('.d-toprow:empty')?.remove(); }
-      // what is said about the price (great deal, open to offers, still here) sits in the card's lower corner, away from the price; a press still explains each
-      const dt = head.querySelector('.d-top'), says = dt && ov.matches('.ov-details') ? [...dt.querySelectorAll('.pill.exp, .d-price .exp, .top-ok')].filter(e => !e.closest('.dk-says')) : [];
+      // what is said about the price (great deal, open to offers) sits in the card's lower corner, away from the price; a press still explains each
+      const dt = head.querySelector('.d-top'), says = dt && ov.matches('.ov-details') ? [...dt.querySelectorAll('.pill.exp, .d-price .exp')].filter(e => !e.closest('.dk-says')) : [];
       if (says.length) { let line = head.querySelector('.dk-says'); if (!line) { line = document.createElement('div'); line.className = 'dk-says'; head.append(line); } line.append(...says); says.forEach(e => { const t = e.firstChild; if (t?.nodeType === 3) t.data = t.data.replace(/^\s*●\s*/, ''); }); }
+      // «still here» is the same round two-arrow mark as on the cards outside, at the end of the price's line; a press explains it
+      const ok = ov.matches('.ov-details') && head.querySelector('.top-ok:not(.dk-ok)'), pr = head.querySelector('.d-price');
+      if (ok && pr) { ok.classList.add('dk-ok'); ok.setAttribute('aria-label', calmT('موجود للحين', 'Still available')); ok.title = calmT('موجود للحين', 'Still available'); ok.innerHTML = icon('sync'); pr.append(ok); }
       const sl = head.querySelector('.dk-says'); if (sl && head.lastElementChild !== sl) head.append(sl);
       // the place reads from the large to the small: city, then district
       const pid = stack.find(o => o.el === ov)?.data?.id, l = ov.matches('.ov-details') && findL(pid), rq = ov.matches('.ov-wanted') && typeof reqById === 'function' && reqById(pid), city = l ? lCity(l) : rq && typeof reqCity === 'function' ? reqCity(rq) : '';
@@ -175,19 +178,73 @@
   const newTab = url => Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener' }).dispatchEvent(new MouseEvent('click', { ctrlKey: true, metaKey: /Mac/.test(navigator.platform) }));
   let ghost = null, ghostAt = 0;
   const dropGhost = () => { if (ghost && Date.now() - ghostAt > 150) { ghost.remove(); ghost = null; } };
+  // the page's own scrolling part: the whole page here is a set of layers, so the browser cannot guess it from the keyboard
+  const canRoll = e => e && e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY);
+  const roller = () => {
+    const sh = document.querySelector('#sheet-root.open .sheet'); if (sh) return [...sh.querySelectorAll('*')].find(canRoll);
+    const top = stack.at(-1)?.el; if (!top) return baseEl();
+    return [top, ...top.querySelectorAll('*')].filter(canRoll).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
+  };
+  let heldAt = 0;
+  // the middle button held over an ad: the farther the pointer, the faster the page moves (over empty places the browser does it itself)
+  function holdScroll(e) {
+    let box = e.target; while (box && !(canRoll(box) && box.clientHeight > 200)) box = box.parentElement; if (!box) return;
+    const y0 = e.clientY; let dy = 0, raf = 0, dot = null;
+    const run = () => { const d = Math.abs(dy) - 12; if (d > 0) box.scrollTop += Math.sign(dy) * Math.min(60, d * .14); raf = requestAnimationFrame(run); };
+    const move = m => {
+      dy = m.clientY - y0; if (dot || Math.abs(dy) < 12) return;
+      dot = document.createElement('span'); dot.className = 'dk-hold'; dot.setAttribute('aria-hidden', 'true'); dot.innerHTML = icon('chev', 'xs up') + icon('chev', 'xs'); dot.style.left = e.clientX + 'px'; dot.style.top = y0 + 'px'; document.body.append(dot); html.classList.add('dk-holding'); run();
+    };
+    const end = () => { cancelAnimationFrame(raf); if (dot) { heldAt = Date.now(); dot.remove(); } html.classList.remove('dk-holding'); window.removeEventListener('mousemove', move, true); window.removeEventListener('mouseup', end, true); window.removeEventListener('blur', end); };
+    window.addEventListener('mousemove', move, true); window.addEventListener('mouseup', end, true); window.addEventListener('blur', end);
+  }
+  function keysAndWheel() {
+    const on = () => html.classList.contains('desk'), root = document.getElementById('sheet-root');
+    // Esc closes what is open over the page (a window, a photo, a list); it never leaves the page itself
+    let esc = false; const _pop = pop; pop = function () { if (esc) return; return _pop.apply(this, arguments); };
+    let aim = 0, aimAt = 0;
+    window.addEventListener('keydown', e => {
+      if (!on() || e.defaultPrevented) return;
+      if (e.key === 'Escape') { esc = true; setTimeout(() => { esc = false; }, 0); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target, lb = document.querySelector('#app > .lightbox.in');
+      if (lb) { // in English the next photo is on the right
+        if (IS_EN && /^Arrow(Left|Right)$/.test(e.key)) { e.stopImmediatePropagation(); lb.querySelector(e.key === 'ArrowRight' ? '[data-lb="next"]' : '[data-lb="prev"]')?.click(); }
+        return;
+      }
+      if (t.closest?.('input, textarea, select, [contenteditable], .leaflet-container, .dk-drop, [role="slider"], [role="listbox"]')) return;
+      if (e.code === 'Slash' && !e.shiftKey && !root.classList.contains('open')) { e.preventDefault(); document.querySelector('.dk-search input')?.focus(); return; }
+      const press = t.closest?.('button, a, summary, [role="button"]');
+      if (e.key === ' ' && press) { if (!press.matches('button, a, summary')) { e.preventDefault(); press.click(); } return; }
+      if (/^Arrow(Left|Right)$/.test(e.key) && !root.classList.contains('open')) { // the ad's photos
+        const b = stack.at(-1)?.type === 'details' && stack.at(-1).el.querySelector(`.dk-ar [data-v="${(e.key === 'ArrowLeft') !== IS_EN ? 1 : -1}"]`); if (b) { e.preventDefault(); b.click(); } return;
+      }
+      const box = roller(), page = box && box.clientHeight * .88, d = { PageDown: page, PageUp: -page, ArrowDown: 90, ArrowUp: -90, ' ': e.shiftKey ? -page : page, Home: -1e7, End: 1e7 }[e.key]; if (!d) return;
+      e.preventDefault(); const now = Date.now(), top = box.scrollHeight - box.clientHeight;
+      aim = Math.max(0, Math.min(top, (now - aimAt < 260 ? aim : box.scrollTop) + d)); aimAt = now; box.scrollTo({ top: aim, behavior: still() || e.repeat ? 'auto' : 'smooth' });
+    }, true);
+    // while a window is open the keyboard stays inside it, then goes back to where it was
+    let back = null; const under = () => [document.getElementById('screen'), document.getElementById('stack'), document.getElementById('dkBar')];
+    new MutationObserver(() => {
+      const open = on() && root.classList.contains('open'), was = under()[0].inert; if (open === was) return;
+      if (open) back = document.activeElement;
+      under().forEach(x => { if (x) x.inert = open; });
+      if (!open && back?.isConnected && back !== document.body) { back.focus({ preventScroll: true }); back = null; }
+    }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  }
   function newTabs() {
     const on = () => html.classList.contains('desk');
     window.addEventListener('mousedown', e => {
       ghost?.remove(); ghost = null;
       if (!on() || !e.button) return;
       const a = addressOf(e.target); if (!a) return;
-      if (e.button === 1) return e.preventDefault(); // no scroll wheel mode over a link
+      if (e.button === 1) { e.preventDefault(); return holdScroll(e); } // a quick press opens a new tab; held and moved, it scrolls
       // the browser offers «open in new tab» only over a real link: one lies over the card while its menu opens
       const r = a.el.getBoundingClientRect(); ghost = document.createElement('a'); ghostAt = Date.now(); ghost.href = a.url; ghost.className = 'dk-ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
       Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(ghost);
     }, true);
     window.addEventListener('pointermove', dropGhost, { passive: true });
-    window.addEventListener('auxclick', e => { const a = on() && e.button === 1 && addressOf(e.target); if (a) { e.preventDefault(); newTab(a.url); } }, true);
+    window.addEventListener('auxclick', e => { const a = on() && e.button === 1 && addressOf(e.target); if (a) { e.preventDefault(); if (Date.now() - heldAt > 80) newTab(a.url); } }, true);
     window.addEventListener('click', e => { if (!on() || !(e.ctrlKey || e.metaKey) || !e.isTrusted) return; const a = addressOf(e.target); if (a) { e.preventDefault(); e.stopImmediatePropagation(); newTab(a.url); } }, true);
     const m = location.hash.match(/^#go\/(\w+)(?:\/(.+))?$/); if (!m) return;
     history.replaceState(history.state, '', location.pathname + location.search);
@@ -297,6 +354,14 @@
       if (h2View() === d.v) return;
       setH2View(d.v); save(); refreshHomeList();
     };
+    // on both maps a press on a side ad only brings it to the middle, as in the app; the one in the middle opens
+    window.addEventListener('click', e => {
+      if (!html.classList.contains('desk') || e.ctrlKey || e.metaKey) return;
+      const c = e.target.closest?.('#mCar .mini, #wmCar .wanted[data-id]'), o = c && !c.classList.contains('sel') && stack.at(-1), M = o && (c.closest('#mCar') ? OVR.map : typeof OVR_WMAP === 'object' ? OVR_WMAP : OVR.wmap);
+      if (!M?.select) return;
+      e.preventDefault(); e.stopImmediatePropagation(); o.pick = c.dataset.id; M.select(o, c.closest('#mCar') ? +c.dataset.id : c.dataset.id, true);
+    }, true);
+    keysAndWheel();
     // all the photos of a card, without opening it: the pointer's place along the photo picks which one, at once and with no sliding
     let over = null;
     const pick = (m, i) => {
@@ -350,41 +415,17 @@
       mark(box('[data-fk="cond"]'), 'cond'); mark(box('[data-fk="ptype"]'), 'ptype'); mark(box('[data-fk="age"]'), 'age'); mark(box('[data-fk="radius"]'), 'near'); const nr = q('.fx-near .f-acc-h > b'); if (nr) nr.textContent = calmT('المسافة منك', 'Distance from you'); mark(box('[data-action="h2-sort"]'), 'sort');
       if (q('#fLocGrp:not([style*="none"])')) mark(q('#fLocGrp'), 'loc');
       // no word box here: the word belongs to the search bar on top (a word already searched stays in force)
-      // the prices of what is on show, drawn as bars over two handles; the handles stop at round numbers
-      const STEPS = [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000, 500000, 1000000];
-      const lo = q('[name="minPrice"]'), hi = q('[name="maxPrice"]'), rng = document.createElement('div'); let steps = STEPS, at = '';
-      rng.className = 'fx-rng'; rng.innerHTML = `<div class="fx-bars" aria-hidden="true"></div><div class="fx-line"><i></i></div><input type="range" min="0" step="1" aria-label="${calmT('أقل سعر', 'Lowest price')}"><input type="range" min="0" step="1" aria-label="${calmT('أعلى سعر', 'Highest price')}">`;
-      q('.fx-price .f-price')?.before(rng);
-      const [ra, rb] = rng.querySelectorAll('input'), bars = rng.firstChild;
-      const drawPrices = () => {
-        const f = { ...form._read(), minPrice: null, maxPrice: null }, all = applyFilters(form.dataset.home ? homeArea(f) : f).map(l => l.price).filter(p => p > 0), key = all.length + ':' + all.reduce((a, b) => a + b, 0);
-        if (key !== at) {
-          at = key; rng.hidden = all.length < 3; if (rng.hidden) return;
-          const a = Math.min(...all), z = Math.max(...all), from = Math.max(0, STEPS.findLastIndex(s => s <= a)), to = STEPS.findIndex(s => s > z); steps = STEPS.slice(from, to < 0 ? undefined : to + 1);
-          const n = steps.slice(1).map((s, i) => all.filter(p => p >= steps[i] && (p < s || (i === steps.length - 2 && p >= s))).length), top = Math.max(...n);
-          bars.innerHTML = n.map(c => `<i style="height:${c ? Math.round(14 + 86 * c / top) : 4}%"></i>`).join(''); ra.max = rb.max = steps.length - 1;
-        }
-        if (rng.hidden) return;
-        const A = numOf(lo.value), Z = numOf(hi.value), last = steps.length - 1;
-        const x = A ? Math.min(last, Math.max(0, steps.findLastIndex(s => s <= A))) : 0, i = Z ? steps.findIndex(s => s >= Z) : last, y = i < 0 ? last : i;
-        ra.value = x; rb.value = y; rng.style.setProperty('--a', x / last * 100 + '%'); rng.style.setProperty('--z', (1 - Math.max(x, y) / last) * 100 + '%');
-        [...bars.children].forEach((b, k) => b.classList.toggle('on', k >= x && k < y)); ra.style.zIndex = x > last / 2 ? 3 : 1;
-        ra.setAttribute('aria-valuetext', fmt(steps[x])); rb.setAttribute('aria-valuetext', fmt(steps[y]));
-      };
-      const slide = (e, r) => {
-        e.stopPropagation(); const last = steps.length - 1; let x = +ra.value, y = +rb.value;
-        if (r === ra && x >= y) x = y - 1; if (r === rb && y <= x) y = x + 1;
-        lo.value = x > 0 ? fmt(steps[x]) : ''; hi.value = y < last ? fmt(steps[y]) : ''; drawPrices(); form.dispatchEvent(new Event('input'));
-      };
-      ra.addEventListener('input', e => slide(e, ra)); rb.addEventListener('input', e => slide(e, rb));
       // «لقطة» is one more round button beside the price; it presses the switch it came from
       const sw = q('[data-fsw="deals"]'), pr = q('.fx-price .f-price'); let deal;
       if (sw && pr) { deal = document.createElement('button'); deal.type = 'button'; deal.className = 'chip sm fx-dealb'; deal.innerHTML = icon('tag', 'xs') + '<span></span>'; deal.lastChild.textContent = calmT('سعر لقطة فقط', 'Great deals only'); deal.addEventListener('click', () => sw.click()); pr.append(deal); }
+      const cq = q('#fCatQ'); if (cq) cq.placeholder = calmT('ابحث عن قسم', 'Find a category');
       // a long list shows its first ones and «المزيد»; the picked one is always in sight
       const KEEP = 11;
       const more = k => {
         const w = taxo.querySelector(`[data-fk="${k}"]`)?.closest('.wrap-opts'); if (!w) return;
-        const l = [...w.querySelectorAll('[data-fk]')], long = l.length > KEEP + 2; let b = w.querySelector('.fx-more');
+        const l = [...w.querySelectorAll('[data-fk]')], find = w.parentElement.querySelector('.f-search input'), long = l.length > KEEP + 2 && !find?.value.trim(); let b = w.querySelector('.fx-more');
+        // typing in the list's own search shows every match, also those behind «المزيد»
+        if (find && !find.dataset.fx) { find.dataset.fx = '1'; find.placeholder = k === 'brand' ? calmT('ابحث عن شركة', 'Find a company') : calmT('ابحث عن موديل', 'Find a model'); find.addEventListener('input', () => { more(k); let n = w.nextElementSibling; if (!n?.matches('.fx-none')) { n = document.createElement('p'); n.className = 'hint fx-none'; n.textContent = calmT('ما فيه شي بهالاسم', 'Nothing by this name'); w.after(n); } n.hidden = l.some(c => c.dataset.fv && !c.hidden); }); }
         l.forEach((c, n) => c.classList.toggle('fx-off', long && !open[k] && n > KEEP && !c.classList.contains('on')));
         if (!long) return b?.remove();
         if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'chip sm fx-more'; b.addEventListener('click', () => { open[k] = !open[k]; more(k); }); w.append(b); }
@@ -394,7 +435,6 @@
         form._read?.(); // a word typed above may bring its own category
         mark(taxo.querySelector('[name="yearMin"]')?.closest('.f-grp'), 'year'); ['brand', 'model'].forEach(k => { mark(taxo.querySelector(`[data-fk="${k}"]`)?.closest('.f-grp'), k); more(k); });
         if (deal) { const on = sw.classList.contains('on'); deal.classList.toggle('on', on); deal.setAttribute('aria-pressed', String(on)); }
-        drawPrices();
         form.querySelectorAll('.fx .f-acc-h').forEach(h => { h.disabled = true; }); // names only, nothing folds here
       };
       sync(); form.addEventListener('click', () => setTimeout(sync, 0)); form.addEventListener('input', () => setTimeout(sync, 0));
