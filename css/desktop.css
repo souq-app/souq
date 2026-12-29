@@ -606,3 +606,17 @@ html.desk #app .h2-row[data-action="req-open"] .h2-ph { position: static; }
 html.desk #app .h2-rows > .h2-row[data-action="req-open"] .fav { position: absolute; top: 12px; inset-inline-end: 12px; inset-inline-start: auto; background: none; color: var(--text); border: 0; box-shadow: none; }
 html.desk #app #screen .h2-rows > .h2-row.c-want, html.desk #app .h2-rows > .h2-row.c-want { background: color-mix(in srgb, var(--lime) 15%, var(--card)) !important; }
 html[data-theme="dark"].desk #app .h2-rows > .h2-row.c-want { background: color-mix(in srgb, var(--lime) 9%, var(--card)) !important; }
+
+/* a lens on the ad's photo, and the look turning from day to night as a circle */
+.dk-lens { display: none; }
+html.desk .dk-lens { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; --r: 105px; }
+html.desk .dk-lens > span { position: absolute; inset: 0; background: var(--card2); clip-path: circle(var(--r) at var(--x) var(--y)); }
+html.desk #stack .ov-details .d-photos .d-ph .dk-lens img { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; transform: scale(2.2); transform-origin: var(--x) var(--y); }
+html.desk .dk-lens > i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, .28); }
+html.dk-turn::view-transition-old(root), html.dk-turn::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.dk-turn::view-transition-new(root) { z-index: 1; }
+/* the photo opened whole: the bar steps aside, so its close button is always there, and never larger than the screen */
+html.desk:has(.lightbox.in) #dkBar { visibility: hidden; }
+html.desk .lb-track { min-height: 0; }
+html.desk .lb-slide { grid-template: minmax(0, 100%) / minmax(0, 100%); }
+html.desk .lb-slide img { width: 100%; height: 100%; }

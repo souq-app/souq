@@ -286,6 +286,31 @@
       if (i !== (m.want || 0)) pick(m, i);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { if (over) pick(over, 0); over = null; });
+    // a lens over the ad's photo: what is under the pointer shows larger, a click still opens the photo whole
+    const lens = document.createElement('span'); lens.className = 'dk-lens'; lens.setAttribute('aria-hidden', 'true'); lens.innerHTML = '<span><img alt=""></span><i></i>';
+    const lensOff = () => lens.remove();
+    document.addEventListener('pointermove', e => {
+      const ph = e.pointerType === 'mouse' && !e.buttons && html.classList.contains('desk') ? e.target.closest?.('.ov-details .d-photos .d-ph') : null, im = ph?.querySelector('.media img');
+      if (!im?.naturalWidth) return lensOff();
+      if (lens.parentElement !== ph) { const c = lens.querySelector('img'); c.src = im.currentSrc || im.src; c.style.objectFit = getComputedStyle(im).objectFit; ph.append(lens); }
+      const r = ph.getBoundingClientRect();
+      lens.style.setProperty('--x', (e.clientX - r.left) / r.width * 100 + '%'); lens.style.setProperty('--y', (e.clientY - r.top) / r.height * 100 + '%');
+    }, { passive: true });
+    ['pointerdown', 'scroll', 'keydown'].forEach(t => document.addEventListener(t, lensOff, { capture: true, passive: true }));
+    document.documentElement.addEventListener('pointerleave', lensOff);
+    // day and night: the new look opens as a circle from the button that was pressed
+    let press = null; document.addEventListener('click', e => { press = e.detail ? [e.clientX, e.clientY] : null; }, true);
+    const _theme = setTheme;
+    setTheme = function (mode) {
+      const now = html.dataset.theme, next = mode === 'auto' ? (darkMQ.matches ? 'dark' : 'light') : mode;
+      if (!html.classList.contains('desk') || !document.startViewTransition || now === next || still()) return _theme(mode);
+      const b = document.querySelector('.dk-aa')?.getBoundingClientRect(), [x, y] = press || (b ? [b.left + b.width / 2, b.top + b.height / 2] : [innerWidth / 2, 0]);
+      const X = x / innerWidth * 100 + '%', Y = y / innerHeight * 100 + '%', far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / (Math.hypot(innerWidth, innerHeight) / Math.SQRT2) * 100 + 2 + '%';
+      html.classList.add('dk-turn');
+      const t = document.startViewTransition(() => { _theme(mode); html.classList.remove('theme-fade'); });
+      t.ready.then(() => html.animate({ clipPath: [`circle(0% at ${X} ${Y})`, `circle(${far} at ${X} ${Y})`] }, { duration: 480, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+      t.finished.catch(() => {}).then(() => html.classList.remove('dk-turn'));
+    };
     // the list is one wide row for each ad, with its main facts (the description stays inside the ad)
     const facts = l => [['', l.condition], ...extraSpecs(l)].filter(([, v]) => v && !l.title.includes(v)).slice(0, 5).map(([k, v]) => `<span>${/^[\d.,%]+$/.test(v) ? `<i>${esc(k)}</i> ` : ''}<b>${esc(v)}</b></span>`).join('');
     const _row = h2RowHTML; h2RowHTML = function (l) { const h = _row.apply(this, arguments); return html.classList.contains('desk') ? h.replace('</h3>', `</h3><div class="dk-facts">${facts(l)}</div>`) : h; };
