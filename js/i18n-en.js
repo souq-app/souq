@@ -989,7 +989,7 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     'مبروك البيع!': 'Congrats on the sale!', 'لمين بعته؟': 'Who did you sell it to?', '— قيّمه': '— rate them', 'بعته لشخص من خارج التطبيق': 'I sold it to someone outside the app', 'بعته خارج التطبيق': 'Sold outside the app', 'تم البيع — انتقل للأرشيف': 'Sold — moved to your archive', 'رجّعنا الإعلان — رجع يظهر في البحث': 'Ad restored — it shows in search again',
     'الإشعارات، الخصوصية، البيانات': 'Notifications, privacy, data', 'واجهتك مشكلة؟': 'Having a problem?', 'اختر نوعها أو اكتبها، وأرفق صورة لو تحب': 'Pick the kind or describe it, add a photo if you like', 'قل لنا وش صار، ونفتح لك تذكرة في محادثة الدعم ونرد عليك فيها.': 'Tell us what happened — we open a ticket in the support chat and reply there.', 'اكتب وش صار بالتفصيل…': 'Describe what happened…', 'أرفق صورة (اختياري)': 'Add a photo (optional)', 'غيّر الصورة': 'Change photo', 'إرسال للدعم': 'Send to support', 'اختر نوع المشكلة': 'Pick the kind of problem', 'اكتب وش صار، أو أرفق صورة': 'Describe what happened, or add a photo', 'إلغاء التذكرة': 'Cancel ticket', 'تم إلغاء التذكرة': 'Ticket cancelled', 'نقفل طلبك وما بنكمل عليه. تقدر تفتح طلب جديد أي وقت.': 'We close your request. You can open a new one any time.', 'إلغاء المتابعة': 'Unfollow', 'ما بتوصلك إعلاناته الجديدة، وتقدر ترجع تتابعه أي وقت.': 'You won’t get their new listings. You can follow again any time.', 'سب، شتم، أو تهديد': 'Insults or threats', 'ما صار بيننا بيع ولا محادثة': 'We never dealt or chatted', 'حساب وهمي أو منافس يبي يضرّك': 'A fake account or a competitor', 'رقم جوال، عنوان، أو اسم كامل': 'A phone number, address or full name', 'السعر أو تفاصيل الصفقة غلط': 'Wrong price or deal details',
     'اكتب سومك ويوصل للبائع، وهو يقرر.': 'Make your offer — it goes to the seller, who decides.', '✅ أرسلنا سومك للبائع': '✅ Your offer was sent to the seller', 'سومك يوصل للبائع وهو يقرر.': 'Your offer goes to the seller, who decides.',
-    '🧮 حاسبة العمولة': '🧮 Commission calculator', 'بكم بعته؟': 'Sold for how much?', 'العمولة': 'Commission', '📋 نسخ مبلغ العمولة': '📋 Copy commission amount', 'تم': 'Done',
+    'تم': 'Done',
     'تمام 👍 سجّلنا إنك بعته خارج التطبيق': 'Got it 👍 marked as sold outside the app',
     'إعلانات مشابهة': 'Similar listings', 'الموقع تقريبي لحماية خصوصية البائع': "Approximate location, to protect the seller's privacy", 'موقع البائع كما حدده': 'Location as set by the seller', 'اعرض الموقع على الخريطة': 'Show the location on the map',
     'الردود والتقييمات وتنبيهات الإعلانات اللي تدوّر عليها': "Replies, reviews and alerts for what you're looking for", 'تنبيهات البحث': 'Search alerts', 'سوّ تنبيه ونبلغك أول ما ينزل اللي تدوّر عليه': "Set an alert and we'll tell you as soon as it's listed", 'تنبيه نشط — نبلغك أول ما ينزل اللي تبيه': "active — we'll tell you as soon as it's listed", 'كل التنبيهات': 'All notifications', 'جديدة': 'New', 'سابقة': 'Earlier', 'ما عندك تنبيهات للحين.': 'No notifications yet.', 'بنبلغك هنا بالردود والتقييمات والأسعار.': "Replies, reviews and price alerts will show up here.", 'مطلوب يطابق بحثك': 'Wanted requests matching your search', 'ناس يدوّرون على نفس الشي — إذا عندك، رد عليهم.': 'People are looking for the same thing — if you have it, reply.', 'اعرض كل الطلبات': 'Show all requests', 'ما فيه إعلانات أو طلبات هنا حالياً': 'No listings or requests here right now',
@@ -1001,15 +1001,13 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
   EN_RULES.push(
     [/^تم بيع «(.+)»؟$/, m => `Sold “${T(m[1])}”?`],
     [/^«(.+)» انتقل للأرشيف واختفى من البحث\.$/, m => `“${T(m[1])}” moved to the archive and is hidden from search.`],
-    [/^عمولة سوق 1% من سعر البيع — أمانة في ذمّة البائع$/, () => 'Souq commission: 1% of the sale price — on the seller’s honor'],
-    [/^📋 نسخنا المبلغ: (.+) ر\.س$/, m => `📋 Copied: ${m[1]} SAR`],
     [/^＋ أضف إعلان للمقارنة$/, () => '＋ Add a listing to compare'],
     [/^📍 (.+) ✕$/, m => `📍 ${noun(m[1])} ✕`], [/^حي (.+) ✕$/, m => `${noun(m[1])} ✕`],
     [/^كل أحياء (.+)$/, m => `All districts in ${noun(m[1])}`],
   );
 })();
 (() => {
-  Object.entries({ 'عمولة سوق': 'Souq commission', 'من سعر البيع — أمانة في ذمّة البائع': 'of the sale price — on the seller’s honor', 'ما فيه تعليقات — اسأل البائع 👋': 'No comments yet — ask the seller 👋', '↺ إعادة نشر الإعلان': '↺ Relist' }).forEach(([k, v]) => EN_DICT.set(k, v));
+  Object.entries({ 'ما فيه تعليقات — اسأل البائع 👋': 'No comments yet — ask the seller 👋', '↺ إعادة نشر الإعلان': '↺ Relist' }).forEach(([k, v]) => EN_DICT.set(k, v));
   EN_RULES.push([/^إعلانك «(.+)» طابق (\d+ )?(?:طلب تنبيه|طلبات تنبيه)$/, m => `Your listing “${T(m[1])}” matched ${m[2] ? m[2] + 'alerts' : 'an alert'}`],
     [/^🛒 (.+?) (?:في (.+?) )?is looking for “(.+)” up to$/, m => `🛒 ${noun(m[1])}${m[2] ? ' in ' + T(m[2]) : ''} is looking for “${T(m[3])}” up to`]);
 })();

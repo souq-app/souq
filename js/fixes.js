@@ -4315,13 +4315,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const o = curOrder(), od = o && orders()[o.data.id]; if (!od) return;
     const go = (patch, log, msg) => { Object.assign(od, patch); addLog(od, log); save(); haptic(10); rerender(); if (msg) toast(msg); };
     const k = d.k;
-    // accepting: a gentle note on Souq's 1% first (an explanation — nothing is deducted here)
+    // accepting: one look at the amount first; nothing is taken from the seller during the launch
     if (k === 'accept') {
-      const c = Math.ceil(od.v * 0.01);
-      return openSheet(`<div class="od-trust"><div class="od-trust-ic">${icon('shield', 'sm')}</div><h3>قبل ما تقبل، معلومة صغيرة 🤍</h3>
-        <p class="sub">عمولة سوق <b class="num">1%</b> بس، ومبنية على الثقة بيننا: نحمي فلوسك وفلوس المشتري لين تتم الصفقة.</p>
-        <div class="specs od-sum"><div class="spec"><span>${od.kind === 'bid' ? 'السوم' : 'السعر'}</span><b class="num">${fmt(od.v)} ر.س</b></div><div class="spec"><span>عمولة سوق (1%)</span><b class="num">− ${fmt(c)} ر.س</b></div><div class="spec tot"><span>صافي لك</span><b class="num">${fmt(od.v - c)} ر.س</b></div></div>
-        <p class="f-note">${icon('info', 'xs')} هذا توضيح بس، وما ينخصم منك شي الحين.</p>
+      return openSheet(`<div class="od-trust"><div class="od-trust-ic">${icon('shield', 'sm')}</div><h3>${od.kind === 'bid' ? 'تقبل السوم؟' : 'تقبل الطلب؟'}</h3>
+        <div class="specs od-sum"><div class="spec tot"><span>${od.kind === 'bid' ? 'السوم' : 'السعر'}</span><b class="num">${fmt(od.v)} ر.س</b></div></div>
+        <p class="f-note">${icon('info', 'xs')} بدون عمولة في مرحلة الإطلاق.</p>
         <div class="f-actions"><button class="btn" data-action="close-sheet">تراجع</button><button class="btn lime grow" data-action="od-act" data-k="accept-go">${od.kind === 'bid' ? 'قبول السوم' : 'قبول الطلب'}</button></div></div>`);
     }
     if (k === 'accept-go') { closeSheet(true); return go({ step: 1 }, od.kind === 'bid' ? 'البائع قبل السوم' : 'البائع قبل طلب الشراء', od.demo ? '✅ قبلت — بدّل لـ «أنا المشتري» وادفع' : '✅ قبلت'); }
@@ -4431,7 +4429,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (c !== od.code) { f.c.select?.(); haptic(20); return toast('الكود غير صحيح — تأكد منه مع المشتري'); }
     Object.assign(od, { step: 4, status: 'done' }); addLog(od, 'البائع أدخل كود التسليم — تحوّل المبلغ للبائع'); save(); haptic(16); rerender();
     openSheet(`<div class="sold-sh"><div class="sold-hero">🎉</div><h3>مبروك البيع!</h3><p class="sub">تحوّل لك <b class="num">${fmt(od.v)}</b> ر.س${od.demo ? ' (محاكاة)' : ''}. الله يبارك لك فيه.</p>
-      ${typeof commBoxHTML === 'function' ? commBoxHTML(od.v) : ''}
       <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`);
   };
   /* report the other side of the deal — same look as the ad/seller report, with several photos and a note.
@@ -4622,67 +4619,20 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 }, 820));
 
 /* =========================================================
-   Batch 11 — the commission calculator comes back (one component for «تم البيع» and for the delivery code),
-   «بعته خارج التطبيق» with a check above it, and the sold archive gets a clear visibility button and «تحرير»
+   Batch 11 — «بعته خارج التطبيق» with a check, and the sold archive gets a clear visibility button and «تحرير»
    to delete several sold ads at once.
-   Souq's 1% is on the item's FULL price: a deposit (عربون) is never the base, and never charged twice.
+   No commission during the launch, so there is no calculator and nothing to pay.
    ========================================================= */
-function commBoxHTML(v) {
-  const p = Math.max(0, Math.round(+v || 0));
-  return `<div class="comm-box" data-comm>
-    <h4>${icon('money', 'xs')} حاسبة العمولة</h4>
-    <p class="sub">عمولة سوق <b class="num">1%</b> من السعر الإجمالي للسلعة — أمانة مبنية على الثقة 🤍</p>
-    <label class="comm-l" for="commP">سعر البيع الإجمالي</label>
-    <div class="comm-in"><input class="input num" id="commP" type="text" dir="ltr" inputmode="numeric" maxlength="11" autocomplete="off" value="${p ? fmt(p) : ''}"><span>ر.س</span></div>
-    <p class="comm-dep">${icon('info', 'xs')} استلمت عربون بس؟ اكتب سعر السلعة كامل: العمولة 1% من السعر الإجمالي مرة وحدة، مو من العربون.</p>
-    <div class="comm-res"><span>عمولة سوق</span><b class="num" id="commV">${fmt(Math.ceil(p * 0.01))}</b><small>ر.س</small></div>
-    <button type="button" class="btn lime block" data-action="comm-pay">${icon('money', 'xs')} ادفع العمولة</button></div>`;
-}
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  /* 1) the calculator: live result; on a sold ad the price is remembered */
-  document.addEventListener('input', e => {
-    if (e.target.id !== 'commP' || !e.target.closest('[data-comm]')) return;
-    const i = e.target, p = typeNum(i), out = $('#commV');
-    if (out) out.textContent = fmt(Math.ceil(p * 0.01));
-    const lid = +i.closest('[data-comm]').dataset.lid, l = lid && findL(lid); if (l) { l.soldPrice = p || null; save(); }
-  });
-  /* «ادفع العمولة»: a payment simulation like the order's — buttons only, no card data is typed */
-  let CP = null;
-  ACTIONS['comm-pay'] = () => {
-    const box = $('[data-comm]'), p = numOf($('#commP')?.value), c = Math.ceil(p * 0.01);
-    if (!c) return toast('اكتب سعر البيع أول');
-    CP = { c, p, lid: +box?.dataset.lid || null, m: CP?.m || 'mada' };
-    const m = [['mada', 'مدى', 'money'], ['apple', 'Apple Pay', 'mobile'], ['card', 'بطاقة ائتمانية', 'money']];
-    openSheet(`<h3>ادفع عمولة سوق</h3><p class="sub">🧪 محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.</p>
-      <div class="specs od-sum"><div class="spec"><span>سعر البيع</span><b class="num">${fmt(p)} ر.س</b></div><div class="spec tot"><span>عمولة سوق <span class="num">1%</span></span><b class="num">${fmt(c)} ر.س</b></div></div>
-      <p class="ps-lab">طريقة الدفع</p>
-      <div class="od-methods">${m.map(([k, t, e]) => `<button type="button" class="od-m ${CP.m === k ? 'on' : ''}" data-action="comm-m" data-v="${k}"><span>${icon(e, 'sm')}</span><b>${t}</b></button>`).join('')}</div>
-      <button class="btn lime block big" data-action="comm-pay-go" id="commPayGo">ادفع ${fmt(c)} ر.س (محاكاة)</button>`);
-  };
-  ACTIONS['comm-m'] = d => { if (CP) CP.m = d.v; $$('#sheet-root .od-m').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); haptic(4); };
-  ACTIONS['comm-pay-go'] = () => {
-    const b = $('#commPayGo'); if (!CP || !b || b.disabled) return;
-    b.disabled = true; b.innerHTML = '<span class="od-spin"></span> جاري الدفع…';
-    setTimeout(() => {
-      const l = CP.lid && findL(CP.lid); if (l) { l.commPaid = { v: CP.c, t: Date.now(), m: CP.m }; save(); }
-      closeSheet(true); haptic(16);
-      openSheet(`<div class="sold-sh"><div class="sold-hero">🤍</div><h3>شكراً على أمانتك!</h3><p class="sub">وصلت عمولة سوق <b class="num">${fmt(CP.c)}</b> ر.س (محاكاة). الله يبارك لك في رزقك.</p>
-        <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`);
-    }, 900);
-  };
-
-  /* 2) «تم البيع»: the congrats sheet + «بعته خارج التطبيق» (check) + the calculator under it.
-     Sold through the safe payment → the paid amount fills in; otherwise the ad's price. Always editable. */
+  /* 2) «تم البيع»: the congrats sheet + «بعته خارج التطبيق» (check) + a line that nothing is owed for now */
   if (typeof openRateBuyer === 'function') {
     const _orb = openRateBuyer;
     openRateBuyer = function (l) {
       const r = _orb.apply(this, arguments);
-      const sh = $('#sheet-root .sold-sh'); if (!sh || !l || $('.comm-box', sh)) return r;
+      const sh = $('#sheet-root .sold-sh'); if (!sh || !l || $('.sold-free', sh)) return r;
       const out = $('[data-action="sold-outside"]', sh);
       if (out) { const dot = $('.dot-r', out); if (dot) dot.outerHTML = ''; out.insertAdjacentHTML('beforeend', `<span class="ck" aria-hidden="true">${icon('check', 'xs')}</span>`); }
-      const paid = Object.values(S.orders || {}).find(o => o.lid === l.id && o.status === 'done');
-      ($('.act-list', sh) || $('.sub', sh)).insertAdjacentHTML('afterend', commBoxHTML(paid ? paid.v : (l.soldPrice || l.price)));
-      $('.comm-box', sh).dataset.lid = l.id;
+      ($('.act-list', sh) || $('.sub', sh)).insertAdjacentHTML('afterend', `<p class="f-note sold-free">${icon('info', 'xs')} ما عليك عمولة في مرحلة الإطلاق.</p>`);
       return r;
     };
   }

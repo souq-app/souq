@@ -1,7 +1,7 @@
 /* =========================================================
    v3.9 — تدفقات أوضح وأأمن:
    مراجعة قبل النشر، تأكيد للأزرار المهمة، تعديل الإعلان بعد النشر،
-   شاشة «تم البيع» مع حاسبة العمولة
+   شاشة «تم البيع»
    ========================================================= */
 
 /* ── نافذة تأكيد عامة ── */
@@ -71,29 +71,14 @@ function saveEdit(d) {
   setTimeout(() => { push('details', { id: l.id }); toast(+d.price < oldPrice ? '✅ حفظنا التعديل — ونبّهنا اللي حاطينه بالمفضلة إن السعر نزل' : '✅ حفظنا تعديلات إعلانك'); }, 120);
 }
 
-/* ── «تم البيع»: لمين بعت + حاسبة العمولة ── */
-const COMMISSION = 0.01;
+/* ── «تم البيع»: لمين بعت ── */
 openRateBuyer = function (l) {
   const buyers = [...new Set(S.convos.filter(c => c.listingId === l.id && !c.support).map(c => c.with))];
-  const p0 = l.soldPrice || l.price;
   openSheet(`<div class="sold-sh"><div class="sold-hero">🎉</div><h3>مبروك البيع!</h3><p class="sub">«${esc(l.title)}» انتقل للأرشيف واختفى من البحث.</p>
     <h4 class="sold-h">لمين بعته؟</h4>
     <div class="act-list">${buyers.map(b => `<button class="act" data-action="rate-buyer" data-name="${esc(b)}">${avaHTML(b, 'xs')}<span>${esc(b)} <small>— قيّمه</small></span>${icon('chevL', 'xs')}</button>`).join('')}
       <button class="act pick${l.soldTo === 'outside' ? ' on' : ''}" role="radio" aria-checked="${l.soldTo === 'outside'}" data-action="sold-outside" data-id="${l.id}">${icon('user', 'sm')}<span>بعته خارج التطبيق</span><span class="dot-r" aria-hidden="true"></span></button></div>
-    <div class="comm-box">
-      <h4>🧮 حاسبة العمولة</h4>
-      <p class="sub">عمولة سوق <b class="num">1%</b> من سعر البيع — أمانة في ذمّة البائع</p>
-      <label class="comm-l">بكم بعته؟</label>
-      <div class="comm-in"><input class="input num" id="commP" type="number" inputmode="numeric" value="${p0}"><span>ر.س</span></div>
-      <div class="comm-res"><span>العمولة</span><b class="num" id="commV">${fmt(Math.ceil(p0 * COMMISSION))}</b><small>ر.س</small></div>
-      <button class="btn block" data-action="comm-copy">📋 نسخ مبلغ العمولة</button>
-    </div>
-    <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`, {
-    onMount(sh) {
-      const inp = $('#commP', sh), out = $('#commV', sh);
-      inp.addEventListener('input', () => { const p = Math.max(0, +inp.value || 0); out.textContent = fmt(Math.ceil(p * COMMISSION)); l.soldPrice = p || null; save(); });
-    },
-  });
+    <button class="btn lime block big" data-action="close-sheet" style="margin-top:12px">تم</button></div>`);
 };
 
 /* ── تثبيت كل شي بعد ما تجهز الإجراءات ── */
@@ -159,7 +144,6 @@ window.addEventListener('DOMContentLoaded', () => {
     'l-edit': d => startEditListing(+d.id),
     'edit-cancel': () => confirmSheet('تلغي التعديل؟', 'إعلانك بيبقى مثل ما كان.', 'إيه، ألغِ', () => { const id = ui.draft?.editId; clearDraft(); baseEl().classList.remove('editing'); renderAdd(); if (id) { setTab('home'); setTimeout(() => push('details', { id }), 100); } }),
     'sold-outside': d => { const l = findL(+d.id); if (l) { l.soldTo = 'outside'; save(); } toast('تمام 👍 سجّلنا إنك بعته خارج التطبيق'); haptic(6); },
-    'comm-copy': () => { const v = $('#commV')?.textContent || ''; navigator.clipboard?.writeText(v.replace(/[^\d]/g, '')).then(() => toast(`📋 نسخنا المبلغ: ${v} ر.س`), () => toast(`العمولة: ${v} ر.س`)); },
   });
 });
 
@@ -1241,7 +1225,7 @@ function openLegal(k) {
 function openLegalMenu() {
   const row = (k, e, sub) => `<button class="act" data-action="legal" data-v="${k}"><span class="e" style="font-size:20px">${e}</span><span>${LEGAL[k].title}<small style="display:block;color:var(--muted)">${sub}</small></span>${icon('chevL', 'xs')}</button>`;
   openSheet(`<h3>عن سوق والسياسات</h3><div class="act-list">
-    ${row('about', 'ℹ️', 'وش نقدّم، والعمولة 1% بعد البيع')}
+    ${row('about', 'ℹ️', 'وش نقدّم، وبدون عمولة في مرحلة الإطلاق')}
     ${row('terms', '📜', 'حقوقك والتزاماتك')}
     ${row('privacy', '🔒', 'وش نجمع من بيانات وكيف نحميها')}
     ${row('banned', '🚫', 'وش ما ينفع ينشر في سوق')}
@@ -1303,11 +1287,6 @@ window.addEventListener('DOMContentLoaded', () => {
       save();
     }
   }
-
-  /* 2) بدون عمولة: شاشة «تم البيع» ما فيها حاسبة عمولة */
-  const _rate = openRateBuyer;
-  openRateBuyer = function (l) { _rate(l); $('.sheet .comm-box')?.remove(); };
-  delete ACTIONS['comm-copy'];
 
   /* 3) الشروط والخصوصية وعن سوق */
   ACTIONS.terms = EXTRA_ACTIONS.terms = () => openLegalMenu();
@@ -1441,7 +1420,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const _loc = ACTIONS['map-locate'];
   ACTIONS['map-locate'] = (d, el) => { const o = curOv('map'); if (o?.data.center && !el.classList.contains('on')) { o.data.center = null; o.lastKey = null; OVR.map.update(o, false); } _loc(d, el); };
 });
-FAQ.unshift(['كم عمولة سوق؟', 'إذا تم البيع، 1% من السعر الإجمالي للسلعة.']);
+FAQ.unshift(['هل فيه عمولة؟', 'لا، سوق بدون عمولة في مرحلة الإطلاق. وممكن نضيف عمولة مستقبلاً، ونبلغك قبلها بوقت كافٍ.']);
 
 /* ───────── v5.8 الخريطة: بطاقات أنيقة تتوسّط، ضغطة توسّط وضغطتين تفتح، والإعلانات تتحدّث تلقائياً مع التنقل ───────── */
 function mapCardHTML(l) {

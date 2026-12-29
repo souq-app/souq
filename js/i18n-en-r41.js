@@ -140,14 +140,15 @@
     'باقي لك': 'You have', 'محاولات اليوم': 'tries left today', 'أضف للمقارنة': 'Add to compare', 'أعلى من المعتاد': 'Above usual', 'اضغط': 'Tap',
     'واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم': 'and pick another listing in the same category to see the difference',
     // help / terms / language
-    'كم عمولة سوق؟': 'How much is Souq’s commission?',
-    'وش نقدّم، والعمولة 1% بعد البيع': 'What we do, and the 1% commission after a sale', 'حقوقك والتزاماتك': 'Your rights and obligations',
+    'هل فيه عمولة؟': 'Is there a commission?',
+    'لا، سوق بدون عمولة في مرحلة الإطلاق. وممكن نضيف عمولة مستقبلاً، ونبلغك قبلها بوقت كافٍ.': 'No, Souq takes no commission during its launch phase. We may add one in the future, and we will tell you well in advance.',
+    'بدون عمولة في مرحلة الإطلاق.': 'No commission during the launch phase.', 'ما عليك عمولة في مرحلة الإطلاق.': 'You owe no commission during the launch phase.', 'تقبل السوم؟': 'Accept the offer?', 'تقبل الطلب؟': 'Accept the request?',
+    'وش نقدّم، وبدون عمولة في مرحلة الإطلاق': 'What we do, with no commission during the launch', 'حقوقك والتزاماتك': 'Your rights and obligations',
     'وش نجمع من بيانات وكيف نحميها': 'What data we collect and how we protect it', 'وش ما ينفع ينشر في سوق': 'What can’t be posted on Souq', 'كلّم فريق سوق': 'Talk to the Souq team',
     'يحذف حسابك وإعلاناتك ومحادثاتك': 'Deletes your account, listings and chats', 'العربية': 'Arabic', 'لغات جاية قريباً': 'Languages coming soon', 'اردو': 'Urdu', 'پښتو': 'Pashto', 'فارسی': 'Persian',
     'ابحث عن لغتك… (عربي أو English)': 'Search your language… (Arabic or English)', 'ما لقينا هاللغة — اقترحها علينا من «تواصل مع الدعم» 💚': 'Language not found — suggest it via “Contact support” 💚',
   });
   // long help answers (prefix match keeps them maintainable)
-  R(/^إذا تم البيع، 1% من السعر الإجمالي للسلعة/, () => 'Once the item is sold, 1% of its full price.');
   R(/^يطلع على إعلانك علامة «موجود للحين»/, () => 'Your listing shows a “Still available” mark so buyers know the item is still there. The confirmation ends at the end of the day, so confirm it daily — confirmed listings rank higher.');
 
   /* ── dynamic strings ── */
@@ -168,12 +169,10 @@
   N({ 'المحمدية': 'Al Muhammadiyah', 'مركز الملك عبدالله المالي': 'KAFD', 'الملك فيصل': 'King Faisal', 'الملك فهد': 'King Fahd', 'الندى': 'An Nada',
     'النسيم الغربي': 'West Naseem', 'النسيم الشرقي': 'East Naseem', 'السويدي الغربي': 'West Suwaidi', 'العريجاء الوسطى': 'Central Uraija', 'العريجاء الغربية': 'West Uraija',
     'منفوحة الجديدة': 'New Manfuhah', 'الدار البيضاء': 'Ad Dar Al Baida', 'المدينة الصناعية الثانية': '2nd Industrial City', 'اسكان الرياض': 'Riyadh Housing', 'الإزدهار': 'Al Izdihar', 'الأندلس': 'Al Andalus' });
-  // commission calculator, its payment sheets and the «we got your report» line
-  D({ 'حاسبة العمولة': 'Commission calculator', 'من السعر الإجمالي للسلعة — أمانة مبنية على الثقة': 'of the item’s full price — an honor system built on trust', 'من السعر الإجمالي للسلعة — أمانة مبنية على الثقة 🤍': 'of the item’s full price — an honor system built on trust 🤍',
-    'سعر البيع الإجمالي': 'Total sale price', 'استلمت عربون بس؟ اكتب سعر السلعة كامل: العمولة 1% من السعر الإجمالي مرة وحدة، مو من العربون.': 'Only got a deposit? Enter the item’s full price: the 1% is charged once on the full price, not on the deposit.',
-    'ادفع العمولة': 'Pay the commission', 'اكتب سعر البيع أول': 'Enter the sale price first', 'ادفع عمولة سوق': 'Pay Souq’s commission', 'سعر البيع': 'Sale price', 'طريقة الدفع': 'Payment method', 'مدى': 'mada', 'بطاقة ائتمانية': 'Credit card',
+  // the order's payment words and the «we got your report» line
+  D({ 'سعر البيع': 'Sale price', 'طريقة الدفع': 'Payment method', 'مدى': 'mada', 'بطاقة ائتمانية': 'Credit card',
     '🧪 محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.': '🧪 Demo — nothing is charged and no card details are asked for.', 'محاكاة — ما ينخصم أي مبلغ، وما نطلب منك أي بيانات بطاقة.': 'Demo — nothing is charged and no card details are asked for.',
-    'جاري الدفع…': 'Paying…', 'شكراً على أمانتك!': 'Thank you for your honesty!', 'وصلت عمولة سوق': 'We received Souq’s commission:', 'ر.س (محاكاة). الله يبارك لك في رزقك.': 'SAR (demo). Thank you!' });
+    'جاري الدفع…': 'Paying…', });
   R(/^ادفع ([\d,]+) ر\.س \(محاكاة\)$/, m => `Pay ${m[1]} SAR (demo)`);
   R(/^(?:🛡️ استلمنا|🚩 وصلنا) بلاغك وبنراجعه — تتابعه من «حسابي ← (المساعدة والدعم ← )?بلاغاتي»$/, m => `We got your report and will review it — follow it in “Profile → ${m[1] ? 'Help & support → ' : ''}My reports”`);
 })();
@@ -867,11 +866,6 @@
     ['🧪 محاكاة — ما فيه دفع حقيقي ولا ينخصم أي مبلغ', '🧪 Demo — no real payment, and nothing is charged'],
     ['سجل الطلب', 'Order history'],
     ['قبول الطلب', 'Accept the request'],
-    ['قبل ما تقبل، معلومة صغيرة 🤍', 'Before you accept, a small note 🤍'],
-    ['بس، ومبنية على الثقة بيننا: نحمي فلوسك وفلوس المشتري لين تتم الصفقة.', 'only, and it’s based on trust between us: we protect your money and the buyer’s until the deal is done.'],
-    ['عمولة سوق (1%)', 'Souq commission (1%)'],
-    ['صافي لك', 'Your net amount'],
-    ['§ هذا توضيح بس، وما ينخصم منك شي الحين.', '§ This is just to explain. Nothing is deducted from you now.'],
     ['✅ قبلت — بدّل لـ «أنا المشتري» وادفع', '✅ Accepted — switch to “I’m the buyer” and pay'],
     ['✅ قبلت', '✅ Accepted'],
     ['ترفض السوم؟', 'Decline the offer?'],

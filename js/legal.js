@@ -5,14 +5,14 @@
 // on the phone the help options sit behind «المساعدة والدعم»; the desktop page lists them directly
 const supportPath = () => `حسابي ← ${document.documentElement.classList.contains('desk') ? '' : 'المساعدة والدعم ← '}تواصل مع الدعم`;
 const LEGAL_UPDATED = '26 ديسمبر 2026';
-const TERMS_UPDATED = '26 ديسمبر 2026';
+const TERMS_UPDATED = '29 ديسمبر 2026';
 const LEGAL = {
   about: {
     title: 'عن سوق',
     html: `
 <p><b>سوق</b> منصة إعلانات مبوّبة للمستعمل والجديد، تساعدك تبيع وتشتري من الناس القريبين منك بسهولة: تكتب إعلانك بجملة أو بصوتك، تشوف الإعلانات القريبة على الخريطة، وتعرف السعر العادل قبل ما تشتري.</p>
-<h4>عمولة سوق 1% بعد البيع</h4>
-<p>إذا تم البيع، عمولة سوق <b>1%</b> من السعر الإجمالي للسلعة، على البائع.</p>
+<h4>بدون عمولة في مرحلة الإطلاق</h4>
+<p>الحين ما ناخذ عمولة على البيع، لا من البائع ولا من المشتري. هذي مرحلة الإطلاق، وممكن نضيف عمولة مستقبلاً، ونبلغك قبلها بوقت كافٍ.</p>
 <h4>وش دور سوق بالضبط؟</h4>
 <ul>
   <li>نعرض الإعلانات ونسهّل التواصل <b>المباشر</b> بين البائع والمشتري.</li>
@@ -35,7 +35,7 @@ const LEGAL = {
 <h4>1. طبيعة الخدمة</h4>
 <p>سوق منصة لعرض الإعلانات المبوّبة وتسهيل التواصل المباشر بين البائع والمشتري. المنصة <b>ليست طرفاً</b> في أي صفقة، ولا تملك السلع المعروضة، ولا تبيعها ولا تشتريها. وفي الدفع داخل التطبيق، دورنا تنظيم خطوات الطلب، والمبلغ يكون عند بوابة الدفع.</p>
 <h4>2. عمولة سوق</h4>
-<p>إذا تم البيع، تكون عمولة سوق <b>1%</b> من السعر الإجمالي للسلعة، وهي على البائع وأمانة في ذمّته، وتُحسب مرة وحدة. إذا تغيّر هذا مستقبلاً، بنبلغك قبلها بوقت كافٍ، ولك حرية الاستمرار أو حذف حسابك.</p>
+<p>سوق <b>بدون عمولة</b> في مرحلة الإطلاق، لا على البائع ولا على المشتري. هذي المرحلة مؤقتة وتستمر لين نعلن غيرها، وممكن نضيف عمولة مستقبلاً. إذا تغيّر هذا، بنبلغك قبلها بوقت كافٍ، ولك حرية الاستمرار أو حذف حسابك.</p>
 <h4>3. الدفع والضمان</h4>
 <ul>
   <li><b>الدفع داخل التطبيق («ادفع بأمان»):</b> عند تفعيله، ينحجز المبلغ عند بوابة دفع مرخّصة، وما يتحوّل للبائع إلا بعد ما يعاين المشتري السلعة ويعطيه كود التسليم.</li>
@@ -140,8 +140,8 @@ const LEGAL_EN = {
     title: 'About Souq',
     html: `
 <p><b>Souq</b> is a classifieds marketplace for used and new items that makes it easy to buy and sell with people near you: write your ad in one sentence or with your voice, see nearby listings on the map, and know the fair price before you buy.</p>
-<h4>Souq’s 1% commission after the sale</h4>
-<p>When the item is sold, Souq’s commission is <b>1%</b> of the item’s total price, paid by the seller.</p>
+<h4>No commission during the launch phase</h4>
+<p>For now we take no commission on sales, from the seller or the buyer. This is our launch phase. We may add a commission in the future, and we will tell you well in advance.</p>
 <h4>What exactly does Souq do?</h4>
 <ul>
   <li>We show listings and make it easy for buyers and sellers to talk <b>directly</b> with each other.</li>
@@ -159,12 +159,12 @@ const LEGAL_EN = {
   terms: {
     title: 'Terms of use',
     get html() { return `
-<p class="lg-upd">Last updated: 26 December 2026</p>
+<p class="lg-upd">Last updated: 29 December 2026</p>
 <p>By using the Souq app you agree to these terms. Please take a minute to read them, and contact us if you have any question.</p>
 <h4>1. What the service is</h4>
 <p>Souq is a platform for showing classified listings and helping buyers and sellers contact each other directly. The platform is <b>not a party</b> to any deal. It does not own the items listed, and it does not sell or buy them. For payments inside the app, our role is to organize the steps of the order, and the money is with the payment gateway.</p>
 <h4>2. Souq’s commission</h4>
-<p>When the item is sold, Souq’s commission is <b>1%</b> of the item’s total price. The seller owes it and is trusted to pay it, and it is charged once. If this changes in the future, we will tell you well in advance, and you are free to continue or to delete your account.</p>
+<p>Souq takes <b>no commission</b> during its launch phase, from the seller or the buyer. This phase is temporary and lasts until we announce otherwise, and we may add a commission in the future. If this changes, we will tell you well in advance, and you are free to continue or to delete your account.</p>
 <h4>3. Payment and guarantee</h4>
 <ul>
   <li><b>Payment inside the app (“Pay safely”):</b> once it is available, a licensed payment gateway holds the money, and it is transferred to the seller only after the buyer inspects the item and gives the seller the handover code.</li>
