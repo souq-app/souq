@@ -3,7 +3,7 @@
 // Plays once each time the app is opened (not on a refresh), a tap skips it, and it stays off for people who asked for less motion.
 (() => {
   let seen = true; try { seen = !!sessionStorage.getItem('souq.opening'); sessionStorage.setItem('souq.opening', '1'); } catch (e) { }
-  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (seen || (innerWidth >= 1024 && /^#(l|r|go)\//.test(location.hash)) || matchMedia('(prefers-reduced-motion: reduce)').matches) return; // on a computer an ad opened in its own tab shows at once
   let mode; try { mode = JSON.parse(localStorage.getItem('souq_state_v2'))?.settings?.theme; } catch (e) { }
   const dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   const PI = Math.PI, LIME = '#d4f53c', BG = dark ? '#0a0a0b' : '#deded8', GO = 2.66, DUR = 3.94, Z = .9; let tone = LIME; // tone: by day the logo turns black on its way up, as it is in the header. GO: the still logo waits here until the app behind is ready
