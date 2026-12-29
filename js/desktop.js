@@ -23,10 +23,10 @@
   const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); fitText(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
 
   const NAV = [
-    ['home', 'الرئيسية', 'home'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
+    ['home', 'الرئيسية', 'home'], ['wanted', 'مطلوب', 'wanted'], ['assistant', 'المساعد الذكي', 'spark'], ['messages', 'الرسائل', 'chat'],
   ];
   function barHTML() {
-    const items = NAV; // «مطلوب» is part of the home page, picked from the switch above the ads
+    const items = NAV;
     return `<div class="dk-in"><div class="dk-r1">
       <button class="dk-logo" data-action="tab" data-tab="home" aria-label="سوق">${souqLogo()}</button>
       <form class="dk-search" data-form="dk-search" role="search">
@@ -59,7 +59,8 @@
     const tab = typeof ui !== 'undefined' ? ui.tab : 'home';
     // a page that belongs to no section (map, settings…) lights nothing; favourites light their heart
     const top = typeof stack !== 'undefined' ? stack.at(-1)?.type : null;
-    const cur = top === 'favs' ? 'favs' : top && !['details', 'results', 'seller', 'imgsearch'].includes(top) ? '' : tab;
+    const want = tab === 'home' && typeof S !== 'undefined' && S.settings?.homeKind === 'want'; // «مطلوب» is the home showing requests only
+    const cur = top === 'favs' ? 'favs' : top && !['details', 'results', 'seller', 'imgsearch'].includes(top) ? '' : top === 'wanted' || (want && !top) ? 'wanted' : tab;
     bar.querySelectorAll('.dk-link, .dk-ib[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === cur));
     const dot = document.querySelector('.tabbar .tab-dot'), dd = bar.querySelector('.dk-dot');
     if (dot && dd) dd.hidden = dot.hidden;
@@ -92,12 +93,28 @@
     hero.addEventListener('pointerleave', () => { hero.style.setProperty('--mx', 0); hero.style.setProperty('--my', 0); });
     return hero;
   }
+  // the map has its own button, beside the ways to view and not one of them (as on the phone)
+  const mapOut = (box, cls) => {
+    const vs = box?.querySelector('.h2-views, .views'), m = vs?.querySelector('[data-v="map"]'); if (!m) return;
+    m.className = cls + ' dk-map'; m.innerHTML = `${icon('map', 'sm')}<b data-raw>${calmT('الخريطة', 'Map')}</b>`; vs.before(m);
+  };
+  // a request's card carries the phone's own lime mark on its corner
+  function dressCards() {
+    if (!html.classList.contains('desk')) return document.querySelectorAll('#app .c-want[data-dw]').forEach(c => { c.classList.remove('c-want'); delete c.dataset.dw; c.querySelector(':scope > .c-tag')?.remove(); });
+    document.querySelectorAll('#stack .res-bar').forEach(b => mapOut(b, 'save-s'));
+    document.querySelectorAll('#app :is(.h2-row, .h2-card)[data-action="req-open"]:not([data-dw])').forEach(c => {
+      c.dataset.dw = '1';
+      const t = c.querySelector('.h2-inl') ? 'today' : c.querySelector('.kind-b') ? 'want' : ''; if (!t) return;
+      c.insertAdjacentHTML('afterbegin', CALM_TAGS[t]()); c.firstElementChild.insertAdjacentHTML('afterbegin', icon('wanted', 'xs')); c.classList.add('c-want');
+    });
+  }
   function dressHome() {
     if (!html.classList.contains('desk')) return hero?.isConnected && hero.remove();
     const scr = baseEl(); if (ui.tab !== 'home') return;
     scr.querySelectorAll('.h2-cats .chip:not(:has(.c-ic))').forEach(c => c.insertAdjacentHTML('afterbegin', `<span class="c-ic">${icon(c.dataset.cat === 'all' ? 'grid' : CAT_ICON[c.dataset.cat] || 'tag')}</span>`));
     const row = [...scr.querySelectorAll('.h2-locrow')].find(r => !r.closest('.home-dock')), kind = ['want', 'sale'].includes(S.settings.homeKind) ? S.settings.homeKind : 'all';
     if (row && !row.querySelector('.dk-kind')) row.querySelector('.h2-views')?.insertAdjacentHTML('beforebegin', `<div class="dk-kind" role="group" aria-label="نوع الإعلانات">${[['all', 'الكل'], ['sale', 'البيع فقط'], ['want', 'مطلوب فقط']].map(([v, t]) => `<button type="button" class="${v === kind ? 'on' : ''}" data-action="h2-kind" data-v="${v}" aria-pressed="${v === kind}">${t}</button>`).join('')}</div>`);
+    mapOut(row, 'h2-pill');
     const cats = scr.querySelector('.h2-cats');
     if (cats && !scr.querySelector('.dk-hero')) { const h = heroEl(); if (h) cats.before(h); }
   }
@@ -147,7 +164,7 @@
     const m = location.hash.match(/^#go\/(\w+)(?:\/(.+))?$/); if (!m) return;
     history.replaceState(history.state, '', location.pathname + location.search);
     let v = ''; try { v = decodeURIComponent(m[2] || ''); } catch { }
-    setTimeout(() => (GO[m[1]] ? GO[m[1]](v) : ['add', 'messages', 'assistant', 'profile'].includes(m[1]) && setTab(m[1])), 500);
+    setTimeout(() => (GO[m[1]] ? GO[m[1]](v) : ['add', 'messages', 'assistant', 'profile', 'wanted'].includes(m[1]) && setTab(m[1])), 500);
   }
   /* the theme, one click away on every page: the same switch the settings use */
   let looks = null;
@@ -206,8 +223,8 @@
       // الفلترة ترتّب قائمة الرئيسية، فنفتحها من الرئيسية مثل الجوال
       if (a === 'home-filter' && (ui.tab !== 'home' || stack.length)) { closeSheet(true); clearStack(); setTab('home'); }
       if (ACTIONS[a]) ACTIONS[a](b.dataset, b, e);
-      // «الرئيسية» من الشريط ترجّع كل الإعلانات لو كنت على «مطلوب»
-      if (a === 'tab' && b.dataset.tab === 'home' && S.settings?.homeKind === 'want' && ACTIONS['h2-kind']) ACTIONS['h2-kind']({ v: 'all' });
+      // «الرئيسية» من الشريط ترجّع كل الإعلانات، البيع والطلبات
+      if (a === 'tab' && b.dataset.tab === 'home' && ['want', 'sale'].includes(S.settings?.homeKind) && ACTIONS['h2-kind']) ACTIONS['h2-kind']({ v: 'all' });
       deskSync();
     }, true);
     // أي ضغطة داخل التطبيق ممكن تغيّر الصفحة أو «مطلوب فقط»، فنحدّث إضاءة الشريط بعدها
@@ -231,6 +248,20 @@
     new MutationObserver(dressHome).observe(baseEl(), { childList: true });
     new MutationObserver(dressAd).observe(document.getElementById('stack'), { childList: true, subtree: true });
     window.addEventListener('resize', () => { dressHome(); dressAd(); document.querySelectorAll('#stack .d-ph img[data-fit]').forEach(fitPhoto); });
+    new MutationObserver(dressCards).observe(document.getElementById('app'), { childList: true, subtree: true }); dressCards();
+    // results, accounts and similar photos: the home's own cards, with the city; kilometres only when «القريب» is on
+    const _ads = adsHTML; adsHTML = function (list, { view = 'grid', km = false, item = x => x } = {}) {
+      if (!html.classList.contains('desk')) return _ads.apply(this, arguments);
+      h2Km = km;
+      try { return h2Wrap(list.map((l, i) => item(view === 'list' ? h2RowHTML(l, i) : h2CardHTML(l, i), i)).join(''), view); } finally { h2Km = null; }
+    };
+    // on the map, only a scroll by hand moves the choice: the row sliding by itself used to pick the ad beside the one you asked for
+    let hand = 0;
+    ['wheel', 'pointerdown', 'keydown'].forEach(t => document.addEventListener(t, e => { if (e.target.closest?.('#mCar, #wmCar')) hand = Date.now(); }, { capture: true, passive: true }));
+    [OVR.map, typeof OVR_WMAP === 'object' ? OVR_WMAP : null].forEach(M => {
+      if (!M?.select) return; const _s = M.select;
+      M.select = function (o, id, scroll) { if (!scroll && html.classList.contains('desk') && Date.now() - hand > 1500 && o.el.querySelector('.hs .sel')) return; return _s.apply(this, arguments); };
+    });
     ACTIONS['dk-deals'] = () => push('results', { f: { ...filtersFromQuery(''), sort: 'deal' } });
     const _hv = ACTIONS['home-view'];
     ACTIONS['home-view'] = function (d) {

@@ -5763,7 +5763,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _w = W.render;
   W.render = function (o) {
     const x = _w.apply(this, arguments), r = reqById(o.data.id), body = $('.rq-v2', o.el), head = $('.d-head-body', body || o.el);
-    if (!calmOn() || !r || !body || !head) return x;
+    if (!r || !body || !head) return x; // the computer shows the same page as the phone
     const mine = reqMine(r), svc = r.type === 'service', bar = $('.ohead', o.el);
     $('h2', bar).textContent = reqCatName(r);
     $('[data-action="report"]', bar)?.classList.add('rep-h');

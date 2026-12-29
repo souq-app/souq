@@ -547,3 +547,62 @@ html.desk .cp-body > .btn.block { width: auto; min-width: 240px; margin-inline: 
 html.desk #stack :is(.ov-details, .ov-wanted) .d-top :is(.exp, .pill, .exp-plain) { font-size: var(--t3) !important; }
 html.desk #stack :is(.cn, .ava.xs) { font-size: 13px; }
 html.desk #stack .sv { font-size: var(--t2); }
+
+/* ── the bar stands apart from the page: its own surface, with a soft shadow the ads pass under ── */
+html.desk #dkBar { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: var(--line2); box-shadow: 0 4px 18px rgba(20, 24, 10, .07); }
+html.desk #dkBar .dk-search { background: var(--bg); }
+html[data-theme="dark"].desk #dkBar { box-shadow: 0 6px 20px rgba(0, 0, 0, .5); }
+/* windows open in the space under the bar, so it never cuts their top */
+html.desk .sheet { top: calc(50% + var(--dk-h) / var(--dk-z, 1) / 2); max-height: min(calc((100dvh - var(--dk-h) - 40px) / var(--dk-z, 1)), 820px); }
+/* the map's own button */
+html.desk .dk-map { display: inline-flex; align-items: center; gap: 7px; flex: none; width: auto; height: 42px; padding: 0 18px; border: 1px solid var(--line2); border-radius: 999px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; cursor: pointer; }
+html.desk .dk-map b { font-weight: 600; }
+html.desk .dk-map svg { width: 19px; height: 19px; }
+html.desk .dk-map:hover { border-color: var(--text); }
+html.desk .h2-locrow .dk-map { margin-inline-end: 10px; }
+/* results, accounts and similar photos use the home's cards */
+html.desk #stack :is(.grid, .rows):has(> :is(.h2-grid, .h2-rows)) { display: block; padding: 0; border: 0; background: none; }
+html.desk #stack .h2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 22px 18px; padding: 0; margin: 0; }
+html.desk #stack .h2-grid.big { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html.desk #stack .h2-card { border-radius: 20px; }
+html.desk #stack .h2-card .media { aspect-ratio: 1 / 1; }
+html.desk #stack .h2-grid.big .h2-card .media { aspect-ratio: 4 / 3; }
+html.desk #stack .h2-card .h2-b { padding: 12px 14px 13px; gap: 5px; }
+html.desk #stack .h2-card h3 { font-size: 15px; line-height: 1.5; min-height: 3em; }
+html.desk #stack .h2-card .h2-price { font-size: 18px; }
+html.desk #stack .h2-grid.big .h2-card h3 { font-size: 19px; min-height: 0; }
+html.desk #stack .h2-grid.big .h2-card .h2-price { font-size: 23px; }
+html.desk #stack .h2-card :is(.h2-when, .h2-where, .h2-seller) { font-size: var(--t2); }
+html.desk #stack .h2-card .fav { width: 38px; height: 38px; top: 10px; inset-inline-end: 10px; }
+html.desk #stack .h2-card .media .check { inset-inline: 10px auto; top: 10px; }
+/* «مطلوب»: the app's lime mark on the corner and its light lime card */
+html.desk #app .c-want { position: relative; background: color-mix(in srgb, var(--lime) 15%, var(--card)); }
+html[data-theme="dark"].desk #app .c-want { background: color-mix(in srgb, var(--lime) 9%, var(--card)); }
+html.desk #app .c-want :is(.media, .h2-ph) { background-color: color-mix(in srgb, var(--lime) 20%, var(--card2)); }
+html.desk #app .c-want .h2-price { color: var(--text); }
+html.desk #app :is(.h2-card, .h2-row).c-want > .c-tag { position: absolute; z-index: 5; top: 0; inset-inline-start: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 0; border-start-start-radius: inherit; border-end-end-radius: 16px; background: var(--lime); color: #14180a; font-size: 14px; font-weight: 700; pointer-events: none; }
+html.desk #app .c-want > .c-tag svg { width: 16px; height: 16px; }
+html.desk #app .c-want :is(.kind-b, .h2-inl) { display: none !important; }
+html.desk #app .ov-wanted .d-top > .rq-tag { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; margin-inline-start: auto; border-radius: 999px; background: var(--lime); color: #14180a; font-size: 14px; font-weight: 700; align-self: center; }
+html.desk #app .ov-wanted .d-top > .rq-tag svg { width: 16px; height: 16px; }
+html.desk #stack .ov-wanted .rq-v2 > .c-sim { grid-column: 1; min-width: 0; margin: 8px 0 20px; }
+html.desk #stack .ov-wanted .c-sim .d-sec { padding: 0 !important; margin: 0 0 12px; border: 0; background: none; }
+html.desk #stack .ov-wanted .c-sim .hs { margin: 0 !important; padding-inline: 0; }
+html.desk .ov-wanted .spec b > .c-e { display: none; }
+/* ways to reach the seller: the app's line icons on a quiet tile */
+html.desk .sheet:has([data-action="contact-pick"]) .opt .e { background: var(--card2) !important; color: var(--text) !important; border-radius: 14px; }
+html.desk .sheet:has([data-action="contact-pick"]) .opt .e svg { width: 23px; height: 23px; stroke-width: 1.9; }
+/* inside the frames: microphone, send and the writing box one height on one line; the green dot inside the picture's edge */
+html.desk #stack .cmt-form { align-items: center; gap: 10px; margin: 0; padding: 0; }
+html.desk #stack .cmt-form input { height: 46px; margin: 0; }
+html.desk #stack .cmt-form :is(.mic-c, .send) { flex: none; width: 46px; height: 46px; margin: 0; padding: 0; position: static; border-radius: 50%; display: grid; place-items: center; }
+html.desk #stack .d-ph-nav button { box-sizing: border-box; margin: 0; overflow: hidden; }
+html.desk :is(.ov-details, .ov-wanted) .d-head-body { top: 4px !important; }
+html.desk .h2-views button:last-child:not(.on) { background: none; color: inherit; border-color: transparent; }
+html.desk .ava .on { width: 11px; height: 11px; bottom: 4px; left: 4px; box-shadow: 0 0 0 2px var(--card); }
+/* a request in the list: its heart stands where every ad's heart stands, and the row is light lime too */
+html.desk #app .h2-row[data-action="req-open"] { position: relative; }
+html.desk #app .h2-row[data-action="req-open"] .h2-ph { position: static; }
+html.desk #app .h2-rows > .h2-row[data-action="req-open"] .fav { position: absolute; top: 12px; inset-inline-end: 12px; inset-inline-start: auto; background: none; color: var(--text); border: 0; box-shadow: none; }
+html.desk #app #screen .h2-rows > .h2-row.c-want, html.desk #app .h2-rows > .h2-row.c-want { background: color-mix(in srgb, var(--lime) 15%, var(--card)) !important; }
+html[data-theme="dark"].desk #app .h2-rows > .h2-row.c-want { background: color-mix(in srgb, var(--lime) 9%, var(--card)) !important; }

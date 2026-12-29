@@ -142,7 +142,8 @@ const h2ViewsHTML = (v, act, mapAct) => `<div class="h2-views" role="group" aria
     </div>`;
 
 /* ── أجزاء الشاشة ── */
-const h2CatsOrder = () => { const c = CATS.slice(), i = c.findIndex(x => x.id === 'furniture'); if (i > 0) c.unshift(c.splice(i, 1)[0]); return c; };
+// what people look for most in Saudi classifieds comes first; the rest keep their order
+const h2CatsOrder = () => { const top = ['cars', 'phones', 'electronics', 'furniture', 'appliances'], at = c => { const i = top.indexOf(c.id); return i < 0 ? top.length : i; }; return CATS.slice().sort((a, b) => at(a) - at(b)); };
 function h2LocLabel(L = h2Loc()) {
   if (L.mode === 'region' && L.city) return [L.city, true];
   if (L.mode === 'region' && L.region) return [L.region, true];
