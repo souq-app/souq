@@ -471,7 +471,7 @@ html.desk[dir="ltr"] .ohead .bar-ic:is([data-action="share"], [data-action="req-
   /* photos first, whole in the window, with arrows and clear small pictures */
   html.desk .ov-details { --ph: clamp(330px, calc((100dvh - var(--dk-h) - 64px) / var(--dk-z, 1) - 128px), 580px); }
   html.desk #stack .ov-details .d-ad-main > .d-sec:has(.d-photos) { padding: 0; }
-  html.desk .ov-details .d-ref-h { display: none; }
+  html.desk #stack .ov-details .d-ad-main > .d-sec:has(> .d-photos) > :is(h3, .d-sec-h) { display: none; }
   html.desk .ov-details .d-ad-main .d-photos { gap: 0; }
   html.desk .ov-details .d-ad-main .d-photos .d-ph { height: var(--ph); aspect-ratio: auto; border-radius: 0; }
   html.desk #stack .ov-details .d-ad-main .d-ph-nav { margin: 0 !important; padding: 12px 16px; gap: 10px; }
