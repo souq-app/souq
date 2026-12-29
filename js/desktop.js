@@ -143,9 +143,10 @@
       // the section path is the page's own path, so it stands in the top line; the card starts with the title
       const tags = ov.matches('.ov-details') && head.querySelector('.d-tags');
       if (tags && top) { top.querySelector('.d-tags')?.remove(); top.querySelector('h2')?.replaceWith(tags); head.querySelector('.d-toprow:empty')?.remove(); }
-      // what is said about the price is one quiet line under it, no coloured pills; a press still explains each
+      // what is said about the price (great deal, open to offers, still here) sits in the card's lower corner, away from the price; a press still explains each
       const dt = head.querySelector('.d-top'), says = dt && ov.matches('.ov-details') ? [...dt.querySelectorAll('.pill.exp, .d-price .exp, .top-ok')].filter(e => !e.closest('.dk-says')) : [];
-      if (says.length) { let line = head.querySelector('.dk-says'); if (!line) { line = document.createElement('div'); line.className = 'dk-says'; dt.after(line); } line.append(...says); says.forEach(e => { const t = e.firstChild; if (t?.nodeType === 3) t.data = t.data.replace(/^\s*●\s*/, ''); }); }
+      if (says.length) { let line = head.querySelector('.dk-says'); if (!line) { line = document.createElement('div'); line.className = 'dk-says'; head.append(line); } line.append(...says); says.forEach(e => { const t = e.firstChild; if (t?.nodeType === 3) t.data = t.data.replace(/^\s*●\s*/, ''); }); }
+      const sl = head.querySelector('.dk-says'); if (sl && head.lastElementChild !== sl) head.append(sl);
       // the place reads from the large to the small: city, then district
       const pid = stack.find(o => o.el === ov)?.data?.id, l = ov.matches('.ov-details') && findL(pid), rq = ov.matches('.ov-wanted') && typeof reqById === 'function' && reqById(pid), city = l ? lCity(l) : rq && typeof reqCity === 'function' ? reqCity(rq) : '';
       if (city) [head.querySelector('.d-sub [data-k="loc"], .d-sub [data-k="locx"], .d-sub:not([data-split]) > span:first-child'), ov.querySelector('.d-map-n > span:last-child')].forEach(e => {
@@ -345,11 +346,37 @@
       const q = s => form.querySelector(s), box = s => q(s)?.closest('.f-grp'), taxo = q('#fTaxo'), open = {};
       form.classList.add('f-flat');
       const mark = (g, k) => { if (g) g.classList.add('fx', 'fx-' + k); return g; };
-      mark(q(':scope > .h2-kinds'), 'kind'); mark(q(':scope > .field'), 'q'); mark(q('#fCats')?.closest('.f-grp'), 'cat'); mark(box('[name="minPrice"]'), 'price');
+      mark(q(':scope > .h2-kinds'), 'kind'); mark(q('#fCats')?.closest('.f-grp'), 'cat'); mark(box('[name="minPrice"]'), 'price');
       mark(box('[data-fk="cond"]'), 'cond'); mark(box('[data-fk="ptype"]'), 'ptype'); mark(box('[data-fk="age"]'), 'age'); mark(box('[data-fk="radius"]'), 'near'); const nr = q('.fx-near .f-acc-h > b'); if (nr) nr.textContent = calmT('المسافة منك', 'Distance from you'); mark(box('[data-action="h2-sort"]'), 'sort');
       if (q('#fLocGrp:not([style*="none"])')) mark(q('#fLocGrp'), 'loc');
-      q('.fx-q')?.insertAdjacentHTML('afterbegin', `<h4>${calmT('كلمة البحث', 'Keyword')}</h4>`);
-      const qi = q('.fx-q input'); if (qi) qi.placeholder = calmT('مثال: آيفون، كامري', 'Example: iPhone, Camry');
+      // no word box here: the word belongs to the search bar on top (a word already searched stays in force)
+      // the prices of what is on show, drawn as bars over two handles; the handles stop at round numbers
+      const STEPS = [0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 4000, 5000, 7500, 10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000, 150000, 200000, 300000, 500000, 1000000];
+      const lo = q('[name="minPrice"]'), hi = q('[name="maxPrice"]'), rng = document.createElement('div'); let steps = STEPS, at = '';
+      rng.className = 'fx-rng'; rng.innerHTML = `<div class="fx-bars" aria-hidden="true"></div><div class="fx-line"><i></i></div><input type="range" min="0" step="1" aria-label="${calmT('أقل سعر', 'Lowest price')}"><input type="range" min="0" step="1" aria-label="${calmT('أعلى سعر', 'Highest price')}">`;
+      q('.fx-price .f-price')?.before(rng);
+      const [ra, rb] = rng.querySelectorAll('input'), bars = rng.firstChild;
+      const drawPrices = () => {
+        const f = { ...form._read(), minPrice: null, maxPrice: null }, all = applyFilters(form.dataset.home ? homeArea(f) : f).map(l => l.price).filter(p => p > 0), key = all.length + ':' + all.reduce((a, b) => a + b, 0);
+        if (key !== at) {
+          at = key; rng.hidden = all.length < 3; if (rng.hidden) return;
+          const a = Math.min(...all), z = Math.max(...all), from = Math.max(0, STEPS.findLastIndex(s => s <= a)), to = STEPS.findIndex(s => s > z); steps = STEPS.slice(from, to < 0 ? undefined : to + 1);
+          const n = steps.slice(1).map((s, i) => all.filter(p => p >= steps[i] && (p < s || (i === steps.length - 2 && p >= s))).length), top = Math.max(...n);
+          bars.innerHTML = n.map(c => `<i style="height:${c ? Math.round(14 + 86 * c / top) : 4}%"></i>`).join(''); ra.max = rb.max = steps.length - 1;
+        }
+        if (rng.hidden) return;
+        const A = numOf(lo.value), Z = numOf(hi.value), last = steps.length - 1;
+        const x = A ? Math.min(last, Math.max(0, steps.findLastIndex(s => s <= A))) : 0, i = Z ? steps.findIndex(s => s >= Z) : last, y = i < 0 ? last : i;
+        ra.value = x; rb.value = y; rng.style.setProperty('--a', x / last * 100 + '%'); rng.style.setProperty('--z', (1 - Math.max(x, y) / last) * 100 + '%');
+        [...bars.children].forEach((b, k) => b.classList.toggle('on', k >= x && k < y)); ra.style.zIndex = x > last / 2 ? 3 : 1;
+        ra.setAttribute('aria-valuetext', fmt(steps[x])); rb.setAttribute('aria-valuetext', fmt(steps[y]));
+      };
+      const slide = (e, r) => {
+        e.stopPropagation(); const last = steps.length - 1; let x = +ra.value, y = +rb.value;
+        if (r === ra && x >= y) x = y - 1; if (r === rb && y <= x) y = x + 1;
+        lo.value = x > 0 ? fmt(steps[x]) : ''; hi.value = y < last ? fmt(steps[y]) : ''; drawPrices(); form.dispatchEvent(new Event('input'));
+      };
+      ra.addEventListener('input', e => slide(e, ra)); rb.addEventListener('input', e => slide(e, rb));
       // «لقطة» is one more round button beside the price; it presses the switch it came from
       const sw = q('[data-fsw="deals"]'), pr = q('.fx-price .f-price'); let deal;
       if (sw && pr) { deal = document.createElement('button'); deal.type = 'button'; deal.className = 'chip sm fx-dealb'; deal.innerHTML = icon('tag', 'xs') + '<span></span>'; deal.lastChild.textContent = calmT('سعر لقطة فقط', 'Great deals only'); deal.addEventListener('click', () => sw.click()); pr.append(deal); }
@@ -367,6 +394,7 @@
         form._read?.(); // a word typed above may bring its own category
         mark(taxo.querySelector('[name="yearMin"]')?.closest('.f-grp'), 'year'); ['brand', 'model'].forEach(k => { mark(taxo.querySelector(`[data-fk="${k}"]`)?.closest('.f-grp'), k); more(k); });
         if (deal) { const on = sw.classList.contains('on'); deal.classList.toggle('on', on); deal.setAttribute('aria-pressed', String(on)); }
+        drawPrices();
         form.querySelectorAll('.fx .f-acc-h').forEach(h => { h.disabled = true; }); // names only, nothing folds here
       };
       sync(); form.addEventListener('click', () => setTimeout(sync, 0)); form.addEventListener('input', () => setTimeout(sync, 0));

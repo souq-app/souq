@@ -634,7 +634,8 @@ html.desk #stack .ohead > .d-tags .sep { flex: none; color: var(--muted); }
 html.desk #stack .ov-details .d-head-body { padding: 24px 24px 12px !important; }
 html.desk #stack .ov-details .d-head-body .d-title { margin: 0 0 10px; }
 html.desk #stack .ov-details .d-head-body .d-top { margin: 0; }
-html.desk .dk-says { display: flex; flex-wrap: wrap; align-items: center; margin: 6px 0 16px; margin-inline-start: -22px; clip-path: inset(0 22px 0 0); }
+html.desk .dk-says { display: flex; flex-wrap: wrap; align-items: center; margin: 16px 0 4px; margin-inline-start: -22px; clip-path: inset(0 22px 0 0); }
+html.desk #stack .ov-details .d-head-body:has(> .dk-says) > .d-top { margin-bottom: 0; padding-bottom: 16px; }
 html.desk[dir="ltr"] .dk-says { clip-path: inset(0 0 0 22px); }
 html.desk #stack .dk-says > * { height: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; color: var(--text2) !important; font: inherit; font-size: var(--t2) !important; font-weight: 500; line-height: 1.8; cursor: pointer; }
 html.desk #stack .dk-says > *::before { content: '·'; display: inline-block; width: 22px; text-align: center; color: var(--muted); } /* the first dot of every line falls outside the edge */
@@ -698,42 +699,64 @@ html.desk .dk-kind button + button { margin-inline-start: 2px; }
 /* the filter with the list's other choices */
 html.desk .dk-filt { position: relative; }
 html.desk .dk-filt.has-dot::after { content: ''; position: absolute; top: 2px; inset-inline-end: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); border: 2px solid var(--card); }
-/* its window: one column, a name then its choices, one round shape for every choice; it scrolls with its title and its button in reach */
+/* its window: soft surfaces and no outlines. Sections are tiles, companies are chips, short questions are one track whose answer lifts up; lime marks what is picked */
 @media (min-width: 1024px) {
-  html.desk .sheet:has(.f-flat) { width: 720px; height: min(86vh, 820px); }
+  html.desk .sheet:has(.f-flat) { width: 740px; height: min(88vh, 860px); }
   html.desk .sheet-body:has(> .f-flat) { padding-top: 0; }
-  html.desk #sheet-root .sheet-body:has(> .f-flat) > .sh-head { position: sticky; top: 0; z-index: 3; margin: 0 -24px; padding: 18px 24px 14px; background: var(--sheet); border-bottom: 1px solid var(--line2); border-radius: 22px 22px 0 0; }
-  html.desk #fForm.f-flat { display: flex; flex-direction: column; min-height: calc(100% - 78px); }
+  html.desk #sheet-root .sheet-body:has(> .f-flat) > .sh-head { position: sticky; top: 0; z-index: 5; margin: 0 -24px; padding: 18px 24px 14px; background: var(--sheet); border-radius: 22px 22px 0 0; }
+  html.desk #fForm.f-flat { --soft: var(--card2); --thumb: var(--card); display: flex; flex-direction: column; gap: 30px; min-height: calc(100% - 78px); padding-top: 8px; }
+  html.desk[data-theme="dark"] #fForm.f-flat { --soft: rgba(255, 255, 255, .07); --thumb: #4a4d52; }
   html.desk #fForm.f-flat > :not(.fx, .f-actions, #fTaxo), html.desk #fForm.f-flat .fx-deal { display: none; }
   html.desk .f-flat #fTaxo { display: contents; } html.desk .f-flat #fTaxo > :not(.fx) { display: none; }
-  html.desk #fForm.f-flat .fx { margin: 0; padding: 20px 0; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+  html.desk #fForm.f-flat .fx { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
   html.desk #fForm.f-flat .fx > h4, html.desk #fForm.f-flat .fx .f-acc-h > b { display: block; margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--text); }
   html.desk #fForm.f-flat .fx .f-acc-h { display: block; min-height: 0; padding: 0; cursor: default; opacity: 1; } html.desk #fForm.f-flat .fx .f-acc-h > :not(b) { display: none; }
   html.desk #fForm.f-flat .fx .f-acc-b { display: block; padding: 0; } html.desk #fForm.f-flat .f-acc-b > .f-search { display: none; }
-  html.desk .f-flat .fx-kind { order: 1; } html.desk .f-flat:not([data-home]) .fx-q { order: 1; } html.desk .f-flat .fx-cat { order: 2; } html.desk .f-flat .fx-brand { order: 3; } html.desk .f-flat .fx-model { order: 4; } html.desk .f-flat .fx-year { order: 5; }
-  html.desk .f-flat .fx-price { order: 6; } html.desk .f-flat .fx-cond { order: 7; } html.desk .f-flat .fx-ptype { order: 8; } html.desk .f-flat .fx-loc { order: 9; } html.desk .f-flat .fx-near { order: 10; }
-  html.desk .f-flat .fx-age { order: 11; } html.desk .f-flat .fx-sort { order: 12; } html.desk .f-flat[data-home] .fx-q { order: 13; border-bottom: 0; } html.desk .f-flat .f-actions { order: 14; margin-top: auto !important; }
-  /* the one shape */
-  html.desk #fForm.f-flat .fx :is(.wrap-opts, .sort-list) { display: flex !important; flex-flow: row wrap; gap: 10px; max-height: none !important; overflow: visible !important; padding: 0; margin: 0; }
-  html.desk #fForm.f-flat .fx :is(.wrap-opts .chip, .sort-opt, .fx-dealb, .loc-res .opt, .loc-pick .chip) { display: inline-flex; flex: none; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 72px; height: 44px; min-height: 44px; margin: 0; padding: 0 18px; border: 1.5px solid var(--line2); border-radius: 999px; background: var(--card); color: var(--text) !important; box-shadow: none; font-size: 15px; font-weight: 500; line-height: 1; white-space: nowrap; }
-  html.desk #fForm.f-flat .fx :is(.wrap-opts .chip, .sort-opt, .fx-dealb):hover { border-color: var(--text); }
-  html.desk #fForm.f-flat .fx :is(.wrap-opts .chip, .sort-opt, .fx-dealb).on { background: var(--text) !important; border-color: var(--text) !important; color: var(--card) !important; }
-  html.desk #fForm.f-flat .fx :is(.chip, .sort-opt) .i { width: 18px; height: 18px; margin: 0; color: inherit !important; }
+  html.desk .f-flat .fx-cat { order: 1; } html.desk .f-flat .fx-brand { order: 2; } html.desk .f-flat .fx-model { order: 3; } html.desk .f-flat .fx-year { order: 4; } html.desk .f-flat .fx-price { order: 5; }
+  html.desk .f-flat .fx-loc { order: 6; } html.desk .f-flat .fx-near { order: 7; } html.desk .f-flat .fx-cond { order: 8; } html.desk .f-flat .fx-ptype { order: 9; } html.desk .f-flat .fx-kind { order: 10; }
+  html.desk .f-flat .fx-age { order: 11; } html.desk .f-flat .fx-sort { order: 12; } html.desk .f-flat .f-actions { order: 14; margin-top: auto !important; }
+  html.desk #fForm.f-flat .fx :is(.chip, .sort-opt, .opt) { transition: background-color .18s, color .18s, box-shadow .18s, transform .18s; } html.desk #fForm.f-flat .fx :is(.chip, .sort-opt):active { transform: scale(.97); }
   html.desk #fForm.f-flat .fx .chip:is([hidden], .fx-off) { display: none !important; }
-  html.desk #fForm.f-flat .sort-opt > :is(.e, .rg-radio), html.desk #fForm.f-flat .sort-opt > span > span { display: none; } html.desk #fForm.f-flat :is(.sort-opt, .loc-res .opt) > span:not(.e) { font: inherit; } html.desk #fForm.f-flat .sort-opt b { font: inherit; } html.desk #fForm.f-flat .fx :is(.chip, .sort-opt) :is(span, b, i) { color: inherit !important; }
-  html.desk #fForm.f-flat .fx-brand .chip:has(.f-logo) { padding-inline-start: 7px; } html.desk #fForm.f-flat .f-logo { width: 30px; height: 30px; } html.desk #fForm.f-flat .f-logo img { width: 18px; height: 18px; } html.desk #fForm.f-flat .f-logo.mono::after { font-size: 14px; }
-  html.desk #fForm.f-flat .fx .fx-more { border-style: dashed; color: var(--text2); }
-  html.desk #fForm.f-flat .fx :is(.input, select.input) { height: 44px; min-height: 44px; margin: 0; padding-block: 0; padding-inline: 18px; border: 1.5px solid var(--line2); border-radius: 999px; background: var(--card); font-size: 15px; font-weight: 500; text-align: start; }
-  html.desk #fForm.f-flat :is(.fx-q, .fx-loc) .input { width: 100%; } html.desk #fForm.f-flat .fx-loc .f-search .input { padding-inline-start: 44px; }
-  html.desk #fForm.f-flat .fx .f-price { flex-wrap: wrap; gap: 10px; } html.desk #fForm.f-flat .fx .f-price > .input { flex: 0 0 160px; } html.desk #fForm.f-flat .fx .f-price .fx-dealb { margin-inline-start: 6px; }
-  html.desk #fForm.f-flat .fx select.input { -webkit-appearance: none; appearance: none; cursor: pointer; padding-inline: 18px 38px; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 15px center; }
-  html.desk[dir="rtl"] #fForm.f-flat .fx select.input { background-position: left 15px center; }
+  html.desk #fForm.f-flat .fx :is(.chip, .sort-opt) :is(span, b, i, .i) { color: inherit !important; font-weight: inherit; }
+  /* chips: companies, models, places */
+  html.desk #fForm.f-flat .fx .wrap-opts { display: flex !important; flex-flow: row wrap; gap: 8px; max-height: none !important; overflow: visible !important; padding: 0; margin: 0; }
+  html.desk #fForm.f-flat .fx :is(.wrap-opts .chip, .fx-dealb, .loc-res .opt, .loc-pick .chip) { display: inline-flex; flex: none; flex-direction: row; align-items: center; justify-content: center; gap: 8px; width: auto; min-width: 64px; height: 42px; min-height: 42px; margin: 0; padding: 0 16px; border: 0; border-radius: 999px; background: var(--soft); color: var(--text) !important; box-shadow: none; font-size: 15px; font-weight: 500; line-height: 1; white-space: nowrap; }
+  html.desk #fForm.f-flat .fx :is(.wrap-opts .chip, .fx-dealb, .loc-res .opt):not(.on):hover { background: var(--surface); }
+  html.desk #fForm.f-flat .fx :is(.wrap-opts .chip, .fx-dealb, .loc-pick .chip).on { background: var(--lime) !important; color: #14150f !important; font-weight: 700; }
+  html.desk #fForm.f-flat .fx .chip .i { width: 18px; height: 18px; margin: 0; }
+  html.desk #fForm.f-flat .fx-brand .chip:has(.f-logo) { padding-inline-start: 6px; } html.desk #fForm.f-flat .f-logo { width: 30px; height: 30px; border: 0; background: #fff; } html.desk #fForm.f-flat .f-logo img { width: 18px; height: 18px; } html.desk #fForm.f-flat .f-logo.mono::after { font-size: 14px; color: #14150f; }
+  html.desk #fForm.f-flat .fx .fx-more { background: none; text-decoration: underline; text-underline-offset: 5px; }
+  /* sections: a picture over its name */
+  html.desk #fForm.f-flat .fx-cat .wrap-opts { display: grid !important; grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
+  html.desk #fForm.f-flat .fx-cat .wrap-opts .chip { flex-direction: column; gap: 8px; height: 84px; min-width: 0; padding: 0 4px; border-radius: 18px; font-size: 13px; line-height: 1.25; white-space: normal; text-align: center; }
+  html.desk #fForm.f-flat .fx-cat .chip .i { width: 24px; height: 24px; }
+  /* one track, its answer lifts up */
+  html.desk #fForm.f-flat .fx:is(.fx-kind, .fx-cond, .fx-ptype, .fx-age, .fx-near, .fx-sort) :is(.wrap-opts, .sort-list) { display: inline-grid !important; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; max-width: 100%; max-height: none !important; overflow: visible !important; margin: 0; padding: 4px; border: 0; border-radius: 999px; background: var(--soft); }
+  html.desk #fForm.f-flat .fx:is(.fx-kind, .fx-cond, .fx-ptype, .fx-age, .fx-near, .fx-sort) :is(.wrap-opts .chip, .sort-opt) { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 104px; height: 40px; min-height: 40px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: none !important; color: var(--text2) !important; box-shadow: none; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; }
+  html.desk #fForm.f-flat .fx:is(.fx-kind, .fx-cond, .fx-ptype, .fx-age, .fx-near, .fx-sort) :is(.wrap-opts .chip, .sort-opt):not(.on):hover { color: var(--text) !important; }
+  html.desk #fForm.f-flat .fx:is(.fx-kind, .fx-cond, .fx-ptype, .fx-age, .fx-near, .fx-sort) :is(.wrap-opts .chip, .sort-opt).on { background: var(--thumb) !important; color: var(--text) !important; font-weight: 700; box-shadow: 0 1px 2px rgba(20, 22, 12, .1), 0 3px 10px rgba(20, 22, 12, .1); }
+  html.desk #fForm.f-flat .sort-opt > :is(.e, .rg-radio), html.desk #fForm.f-flat .sort-opt > span > span, html.desk #fForm.f-flat :is(.fx-ptype, .fx-cond, .fx-age, .fx-near) .chip .i { display: none; } html.desk #fForm.f-flat :is(.sort-opt, .loc-res .opt) > span:not(.e), html.desk #fForm.f-flat .sort-opt b { font: inherit; }
+  /* the price: bars of the real prices, two handles, and the numbers */
+  html.desk .f-flat .fx-rng { position: relative; width: 100%; height: 92px; margin-bottom: 14px; } html.desk .f-flat .fx-rng[hidden] { display: none; }
+  html.desk .f-flat .fx-bars { position: absolute; inset: 0 12px 20px; display: flex; align-items: flex-end; gap: 4px; } html.desk .f-flat .fx-bars i { flex: 1; border-radius: 5px 5px 0 0; background: var(--line2); transition: height .3s var(--ease), background-color .18s; } html.desk .f-flat .fx-bars i.on { background: var(--lime); }
+  html.desk .f-flat .fx-line { position: absolute; inset: auto 12px 18px; height: 3px; border-radius: 3px; background: var(--line2); } html.desk .f-flat .fx-line i { position: absolute; inset-block: 0; inset-inline: var(--a, 0%) var(--z, 0%); border-radius: 3px; background: var(--text); }
+  html.desk .f-flat .fx-rng input { -webkit-appearance: none; appearance: none; position: absolute; inset-inline: 0; bottom: 7px; z-index: 2; width: 100%; height: 24px; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; outline: none; }
+  html.desk .f-flat .fx-rng input::-webkit-slider-runnable-track { background: none; height: 24px; } html.desk .f-flat .fx-rng input::-moz-range-track { background: none; }
+  html.desk .f-flat .fx-rng input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--text); border-radius: 50%; background: var(--sheet); box-shadow: 0 2px 6px rgba(20, 22, 12, .18); pointer-events: auto; cursor: grab; }
+  html.desk .f-flat .fx-rng input::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--text); border-radius: 50%; background: var(--sheet); pointer-events: auto; cursor: grab; }
+  html.desk .f-flat .fx-rng input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--lime); }
+  html.desk #fForm.f-flat .fx .input:not([type="range"]) { height: 42px; min-height: 42px; margin: 0; padding-block: 0; padding-inline: 18px; border: 1.5px solid transparent; border-radius: 999px; background: var(--soft); font-size: 15px; font-weight: 500; text-align: start; }
+  html.desk #fForm.f-flat .fx-loc .input { width: 100%; } html.desk #fForm.f-flat .fx-loc .f-search .input:not([type="range"]) { padding-inline-start: 44px; }
+  html.desk #fForm.f-flat .fx .f-price { flex-wrap: wrap; gap: 10px; } html.desk #fForm.f-flat .fx .f-price > .input { flex: 0 0 150px; } html.desk #fForm.f-flat .fx .f-price .fx-dealb { margin-inline-start: auto; }
+  html.desk #fForm.f-flat .fx select.input:not([type="range"]) { -webkit-appearance: none; appearance: none; cursor: pointer; padding-inline: 18px 38px; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 5l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 15px center; }
+  html.desk[dir="rtl"] #fForm.f-flat .fx select.input:not([type="range"]) { background-position: left 15px center; } html.desk .f-flat select.input option { background: var(--card); color: var(--text); }
   html.desk #fForm.f-flat #fLocGrp[hidden] { display: block; opacity: .45; pointer-events: none; }
-  html.desk .f-flat .fx-loc .f-search { margin: 0; } html.desk .f-flat .fx-loc .loc-pick:not(:has(.chip)) { display: none; } html.desk .f-flat .fx-loc .loc-res { flex-flow: row wrap; gap: 10px; } html.desk .f-flat .fx-loc .loc-res:not(:empty) { margin-top: 12px; }
+  html.desk .f-flat .fx-loc .f-search { margin: 0; } html.desk .f-flat .fx-loc .loc-pick:not(:has(.chip)) { display: none; } html.desk .f-flat .fx-loc .loc-res { flex-flow: row wrap; gap: 8px; } html.desk .f-flat .fx-loc .loc-res:not(:empty) { margin-top: 12px; }
   html.desk #fForm.f-flat .loc-res .opt > span > span { display: none; } html.desk #fForm.f-flat .loc-res .opt b { font: inherit; } html.desk #fForm.f-flat .loc-res .opt .i { width: 16px; height: 16px; }
   html.desk #sheet-root .sheet .f-actions { justify-content: flex-end; }
   html.desk #sheet-root .sheet .f-actions .btn { flex: none; min-width: 130px; } html.desk #sheet-root .sheet .f-actions .btn.grow { min-width: 190px; }
-  html.desk #sheet-root .sheet .f-flat .f-actions { justify-content: space-between; margin-inline: -24px; padding: 14px 24px; border-top: 1px solid var(--line2); border-radius: 0 0 22px 22px; background: var(--sheet); }
+  html.desk #sheet-root .sheet .f-flat .f-actions { z-index: 5; justify-content: space-between; margin-inline: -24px; padding: 14px 24px; border-top: 1px solid var(--line); border-radius: 0 0 22px 22px; background: var(--sheet); }
+  html.desk #sheet-root .sheet .f-flat #fReset { min-width: 0; padding-inline: 8px; border: 0; background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 5px; }
 }
 /* the area window: only its two lists scroll, so the close button never sits on a search box */
 html.desk .sheet-body:has(> .rg-cols) { display: flex; flex-direction: column; }
@@ -751,6 +774,7 @@ html.desk .voice .examples { display: flex; flex-direction: row; flex-wrap: wrap
 html.desk #app .h2-grid .h2-card:not(.c-want) { position: relative; }
 html.desk #app .h2-grid .h2-card:not(.c-want) .h2-pr > .h2-hot { position: absolute; top: auto; inset-inline-start: auto; bottom: 14px; inset-inline-end: 14px; margin: 0; }
 html.desk #app .h2-grid .h2-card:not(.c-want):has(.h2-pr > .h2-hot) .h2-seller { max-width: calc(100% - 74px); }
+html.desk #app .h2-row:not(.c-want) { position: relative; } html.desk #app .h2-row:not(.c-want) .h2-pr > .h2-hot { position: absolute; top: auto; inset-inline-start: auto; bottom: 16px; inset-inline-end: 22px; margin: 0; }
 /* the ad: names of the facts lead, their answers are lighter; the description keeps a fair size and grows with its words */
 html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child, html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child * { color: var(--text); font-weight: 700; }
 html.desk #stack :is(.ov-details, .ov-wanted) .spec > b, html.desk #stack :is(.ov-details, .ov-wanted) .spec > b * { font-weight: 400; color: var(--text2); }
