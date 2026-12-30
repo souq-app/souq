@@ -3983,10 +3983,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   submitOffer = function (id, v) {
     const l = findL(id); if (!l || !v || !(v >= 1) || v >= l.price) return _so.apply(this, arguments);
     if (S.offerTries) delete S.offerTries[id];
-    if (v < minOf(l)) { // the number itself is not shown to the buyer
-      const t = 'سومك أقل من اللي يقبله البائع. ارفعه شوي وجرّب.', h = $('#bidHint'), i = h && $('input[name=v]', h.closest('form')); if (!h) return toast(t);
-      h.hidden = false; h.innerHTML = `${icon('info', 'xs')} ${t}`; i.focus(); i.select(); haptic(8); return;
-    }
     if (v < l.price * 0.5 && ui.lowOk !== id + '|' + v) return confirmSheet(`سومك ${fmt(v)} ر.س، متأكد؟`, `السعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س. يمكن نقص صفر.`, 'إيه، أرسله', () => { ui.lowOk = id + '|' + v; submitOffer(id, v); ui.lowOk = null; }, false, () => openOfferSheet(id));
     const prev = bids()[l.id], now = Date.now();
     bids()[l.id] = { v: +v, t: now, exp: now + DAY, renewed: !!prev && (!live(prev) || prev.renewed), prev: prev && prev.v !== +v ? prev.v : prev?.prev, title: l.title };
@@ -3998,7 +3994,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   Object.assign(ACTIONS, {
     'bid-renew': d => {
       const l = findL(d.id), b = l && bids()[l.id]; if (!b) return;
-      if (b.v < minOf(l)) { openOfferSheet(l.id); return toast('سومك أقل من اللي يقبله البائع. ارفعه شوي وجرّب.'); }
       b.exp = Date.now() + DAY; b.t = Date.now(); b.renewed = true; save(); haptic(8);
       repaint(); toast('جددنا سومك 24 ساعة ✓');
       tell(l, `أسوم بـ ${fmt(b.v)} ريال`); // the exact offer wording, so the seller gets «اقبل السوم» on it
