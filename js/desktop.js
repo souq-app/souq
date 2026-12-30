@@ -233,14 +233,13 @@
       ghost?.remove(); ghost = null;
       if (!e.button) return;
       const a = on() && addressOf(e.target);
-      if (e.button === 1) { if (a) e.preventDefault(); return; } // the middle button is the browser's own: an ad opens in a new tab, as a link does; anywhere else it moves the page
+      if (e.button === 1) return; // the middle button is the browser's own and only moves the page, over an ad too
       if (!a) return;
       // the browser offers «open in new tab» only over a real link: one lies over the card while its menu opens
       const r = a.el.getBoundingClientRect(); ghost = document.createElement('a'); ghostAt = Date.now(); ghost.href = a.url; ghost.className = 'dk-ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
       Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(ghost);
     }, true);
     window.addEventListener('pointermove', dropGhost, { passive: true });
-    window.addEventListener('auxclick', e => { const a = on() && e.button === 1 && addressOf(e.target); if (a) { e.preventDefault(); newTab(a.url); } }, true);
     window.addEventListener('click', e => { if (!on() || !(e.ctrlKey || e.metaKey) || !e.isTrusted) return; const a = addressOf(e.target); if (a) { e.preventDefault(); e.stopImmediatePropagation(); newTab(a.url); } }, true);
     const m = location.hash.match(/^#go\/(\w+)(?:\/(.+))?$/); if (!m) return;
     history.replaceState(history.state, '', location.pathname + location.search);
