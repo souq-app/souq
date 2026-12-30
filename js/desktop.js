@@ -182,28 +182,6 @@
     const top = stack.at(-1)?.el; if (!top) return baseEl();
     return [top, ...top.querySelectorAll('*')].filter(canRoll).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
   };
-  let heldAt = 0, sticky = null;
-  const boxOver = t => { let b = t?.nodeType === 1 ? t : null; while (b && !(canRoll(b) && b.clientHeight > 200)) b = b.parentElement; return b || roller(); };
-  // the middle button moves the page from any place, edges and the top bar too: held, it moves until it is let go;
-  // a quick press on a place that opens nothing keeps moving until the next press. The farther the pointer, the faster
-  function holdScroll(e, opens) {
-    sticky?.();
-    const box = boxOver(e.target); if (!box) return;
-    const y0 = e.clientY, t0 = Date.now(); let dy = 0, raf = 0, dot = null, stay = false;
-    const run = () => { const d = Math.abs(dy) - 12; if (d > 0) box.scrollTop += Math.sign(dy) * Math.min(60, d * .14); raf = requestAnimationFrame(run); };
-    const show = () => {
-      dot = document.createElement('span'); dot.className = 'dk-hold'; dot.setAttribute('aria-hidden', 'true'); dot.innerHTML = icon('chev', 'xs up') + icon('chev', 'xs'); dot.style.left = e.clientX + 'px'; dot.style.top = y0 + 'px'; document.body.append(dot); html.classList.add('dk-holding'); run();
-    };
-    const move = m => { dy = m.clientY - y0; if (!dot && Math.abs(dy) >= 12) show(); };
-    const end = () => { sticky = null; cancelAnimationFrame(raf); if (dot) { heldAt = Date.now(); dot.remove(); } html.classList.remove('dk-holding'); window.removeEventListener('mousemove', move, true); window.removeEventListener('mouseup', up, true); ['blur', 'wheel', 'keydown'].forEach(t => window.removeEventListener(t, end, true)); };
-    const up = () => { if (stay) return; if (opens || dot || Date.now() - t0 > 400) return end(); stay = true; sticky = end; show(); };
-    window.addEventListener('mousemove', move, true); window.addEventListener('mouseup', up, true); ['blur', 'wheel', 'keydown'].forEach(t => window.addEventListener(t, end, { capture: true, passive: true }));
-  }
-  // the press that ends the moving does nothing else
-  window.addEventListener('mousedown', e => {
-    if (!sticky) return; e.preventDefault(); e.stopImmediatePropagation(); sticky();
-    const eat = c => { c.preventDefault(); c.stopImmediatePropagation(); }; ['click', 'auxclick'].forEach(t => window.addEventListener(t, eat, { capture: true, once: true })); setTimeout(() => ['click', 'auxclick'].forEach(t => window.removeEventListener(t, eat, true)), 500);
-  }, true);
   // the wheel over a place that does not move by itself (the top bar, the page's edges, around a narrow page) moves the page
   let rollTo = 0, rollAt = 0;
   window.addEventListener('wheel', e => {
@@ -255,17 +233,14 @@
       ghost?.remove(); ghost = null;
       if (!e.button) return;
       const a = on() && addressOf(e.target);
-      if (e.button === 1) { // a quick press on an ad opens a new tab; held and moved, it scrolls
-        if (!a && e.target.closest?.('a[href], input, textarea, select, .leaflet-container, .lightbox, .voice')) return;
-        e.preventDefault(); return holdScroll(e, !!a);
-      }
+      if (e.button === 1) { if (a) e.preventDefault(); return; } // the middle button is the browser's own: an ad opens in a new tab, as a link does; anywhere else it moves the page
       if (!a) return;
       // the browser offers «open in new tab» only over a real link: one lies over the card while its menu opens
       const r = a.el.getBoundingClientRect(); ghost = document.createElement('a'); ghostAt = Date.now(); ghost.href = a.url; ghost.className = 'dk-ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
       Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(ghost);
     }, true);
     window.addEventListener('pointermove', dropGhost, { passive: true });
-    window.addEventListener('auxclick', e => { const a = on() && e.button === 1 && addressOf(e.target); if (a) { e.preventDefault(); if (Date.now() - heldAt > 80) newTab(a.url); } }, true);
+    window.addEventListener('auxclick', e => { const a = on() && e.button === 1 && addressOf(e.target); if (a) { e.preventDefault(); newTab(a.url); } }, true);
     window.addEventListener('click', e => { if (!on() || !(e.ctrlKey || e.metaKey) || !e.isTrusted) return; const a = addressOf(e.target); if (a) { e.preventDefault(); e.stopImmediatePropagation(); newTab(a.url); } }, true);
     const m = location.hash.match(/^#go\/(\w+)(?:\/(.+))?$/); if (!m) return;
     history.replaceState(history.state, '', location.pathname + location.search);

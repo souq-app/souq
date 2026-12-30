@@ -813,9 +813,6 @@ html.desk .lightbox.bare :is(.lb-top, .lb-nav, .lb-thumbs, .lb-hint) { opacity: 
 html.desk .lightbox .lb-thumbs { bottom: 64px; }
 html.desk .lightbox :is(.lb-nav, .lb-top .ibtn) { background: rgba(62, 64, 58, .82); color: #fff; } html.desk .lightbox .lb-count { padding: 6px 14px; border-radius: 999px; background: rgba(12, 13, 10, .78); color: #fff; }
 html.desk .lightbox .lb-hint { left: 50%; right: auto; z-index: 3; width: max-content; padding: 8px 16px; border-radius: 999px; background: rgba(12, 13, 10, .78); color: #fff; font-size: 14px; transform: translateX(-50%); }
-/* the middle button held over an ad */
-html.desk .dk-hold { position: fixed; z-index: 9999; display: grid; place-content: center; width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 1px solid var(--line2); border-radius: 50%; background: var(--card); color: var(--text); box-shadow: 0 2px 10px rgba(0, 0, 0, .2); pointer-events: none; } html.desk .dk-hold .i { width: 13px; height: 13px; }
-html.dk-holding, html.dk-holding * { cursor: ns-resize !important; }
 /* no counts while the site is young */
 html.desk :is(#rCount, .map-cats .n) { display: none !important; }
 /* fingers on a wide screen (iPad, touch laptops): up and down is the page's, sideways is Souq's own (next ad, or back from the edge); rows that slide sideways keep it for themselves */
