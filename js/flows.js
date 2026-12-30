@@ -10,14 +10,14 @@ let CF_FN = null, CF_BACK = null;
 function confirmSheet(title, sub, yes, fn, danger = true, back = null) {
   CF_FN = fn; CF_BACK = back;
   openSheet(`<div class="cf-sh"><h3>${title}</h3>${sub ? `<p class="sub">${sub}</p>` : ''}
-    <div class="f-actions"><button class="btn" data-action="cf-no">تراجع</button><button class="btn ${danger ? 'danger' : 'lime'} grow" data-action="cf-yes">${yes}</button></div></div>`);
+    <div class="f-actions"><button class="btn" data-action="cf-no" data-raw>${IS_EN ? 'Cancel' : 'تراجع'}</button><button class="btn ${danger ? 'danger' : 'lime'} grow" data-action="cf-yes">${yes}</button></div></div>`);
 }
 
 /* ── مراجعة الإعلان قبل النشر ── */
 function openPublishReview() {
   const d = ui.draft, c = catById(d.cat), neg = d.priceType === 'negotiable';
   const row = (k, v) => `<div class="pv-row"><span>${k}</span><b>${v}</b></div>`;
-  openSheet(`<h3>👀 راجع إعلانك قبل النشر</h3><p class="sub">كذا بيشوفه الناس — تأكد إن كل شي صحيح</p>
+  openSheet(`<h3>راجع إعلانك قبل النشر</h3><p class="sub">كذا بيشوفه الناس — تأكد إن كل شي صحيح</p>
     <div class="pv-card">
       ${d.photos[0] ? `<img src="${d.photos[0]}" alt="">` : `<div class="pv-ph">${c.emoji || '📦'}</div>`}
       <div class="pv-b"><b>${esc(d.title)}</b>
@@ -30,7 +30,7 @@ function openPublishReview() {
       ${row('الحالة', esc(d.condition || 'مستعمل'))}
       ${row('طريقة التسعير', neg ? 'قابل للسوم' : 'سعر نهائي')}
       ${+d.origPrice > +d.price ? row('سعر الشراء الأصلي', `<span class="num">${fmt(+d.origPrice)}</span> ر.س`) : ''}
-      ${(() => { const m = draftMarket(d); if (!m) return ''; const [a, b] = fairRange(m); return row('السعر العادل', `<span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س`); })()}
+      ${(() => { const u = draftUsual(d); return u ? row('السعر المعتاد', `<span class="num">${fmt(u.lo)} – ${fmt(u.hi)}</span> ر.س`) : ''; })()}
       ${row('الموقع', esc(hoodLabel(d.hood)))}
       ${row('الصور', d.photos.length ? `<span class="num">${d.photos.length}</span>` : 'بدون صور')}
       ${row('رقم جوالك', d.showPhone !== false ? 'يظهر للمشتري' : 'مخفي — محادثة بس')}
@@ -64,7 +64,7 @@ function saveEdit(d) {
   // batch 1: exact location only when the seller chose it; otherwise an approximate point in the district
   if (d.exactLoc && d.exactPt) { l.lat = d.exactPt.lat; l.lng = d.exactPt.lng; l.exactLoc = true; if (d.hood && HOODS[d.hood]) l.hood = d.hood; }
   else if (l.exactLoc || (d.hood && d.hood !== l.hood && HOODS[d.hood])) { if (d.hood && HOODS[d.hood]) l.hood = d.hood; Object.assign(l, approxLL(l.hood)); l.exactLoc = false; }
-  l.market = estimateMarket(l.title, l.cat, l.condition) || l.market;
+  l.market = null; // the usual price is worked out live from the ads like it
   const x = detectTaxo(l.cat, l.title + ' ' + l.desc); l.brand = d.brand || x.brand || null; l.model = d.model || x.model || null; l.year = d.year || x.year || null;
   save(); ui.draft = null; haptic(14);
   setTab('home');
@@ -91,6 +91,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (!d.title?.trim()) return openFieldEditor('title');
       if (!d.cat) return openFieldEditor('cat');
       if (!d.price || d.price <= 0) { toast('باقي السعر، اكتبه وننشر إعلانك'); return openFieldEditor('price'); }
+      if (!d.priceType) return askPriceType();
       return saveEdit(d);
     }
     return _publish();
@@ -168,7 +169,7 @@ compareHTML = function () {
   const rows = [
     ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`, wPrice],
     ['تقييم السعر', l => { const b = priceBadge(l); return `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>`; }],
-    ['السعر العادل', l => { if (!l.market) return '—'; const [a, b] = fairRange(l.market); return `<span class="num">${fmt(a)} – ${fmt(b)}</span>`; }],
+    ['السعر المعتاد', l => { const u = usualPrice(l); return u ? `<span class="num">${fmt(u.lo)} – ${fmt(u.hi)}</span>` : '—'; }],
     ['الحالة', l => esc(l.condition || '—')],
     ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
     ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
@@ -249,12 +250,14 @@ const GATED_FORMS = { comment: 'عشان تعلّق', rc: 'عشان تعلّق',
 window.addEventListener('DOMContentLoaded', () => {
   for (const [k, why] of Object.entries(GATED_ACTS)) {
     const fn = ACTIONS[k]; if (!fn) continue;
-    ACTIONS[k] = (...a) => (requireLogin(why) ? undefined : fn(...a));
+    ACTIONS[k] = (...a) => { if (!requireLogin(why)) return fn(...a); ui.afterLink = whenFree(() => ACTIONS[k](...a)); };
   }
   document.addEventListener('submit', e => {
     const f = e.target, k = f?.dataset?.form;
     if (!(k in GATED_FORMS) || !isLoggedOut()) return;
     e.preventDefault(); e.stopImmediatePropagation(); requireLogin(GATED_FORMS[k]);
+    // what was written is sent once they are in: nobody writes it twice
+    ui.afterLink = whenFree(() => { const h = document.createElement('div'); h.style.cssText = 'position:fixed;inset-inline-start:-9999px'; h.append(f); $('#app').append(h); f.noValidate = true; f.requestSubmit(); setTimeout(() => h.remove(), 1500); });
   }, true);
   // الضغط على خانة التعليق وأنت طالع من حسابك يطلب تسجيل دخول على طول
   document.addEventListener('focusin', e => {
@@ -365,13 +368,13 @@ window.addEventListener('DOMContentLoaded', () => {
     // نظرة سريعة على الإعلان بدون ما تطلع من المقارنة
     'cmp-peek': d => {
       const l = findL(+d.id); if (!l) return;
-      const [a, b] = l.market ? fairRange(l.market) : [0, 0];
+      const us = usualPrice(l);
       openSheet(`<div class="peek">${l.photos?.[0] ? `<img class="peek-ph" src="${l.photos[0]}" alt="">` : ''}
         <h3>${esc(l.title)}</h3><div class="pv-price num">${fmt(l.price)} <small>ر.س</small></div>
         <div class="pv-rows" style="margin-top:10px">
           <div class="pv-row"><span>الحالة</span><b>${esc(l.condition)}</b></div>
           ${extraSpecs(l).map(([k, v]) => `<div class="pv-row"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}
-          ${l.market ? `<div class="pv-row"><span>السعر العادل</span><b><span class="num">${fmt(a)} – ${fmt(b)}</span> ر.س</b></div>` : ''}
+          ${us ? `<div class="pv-row"><span>السعر المعتاد</span><b><span class="num">${fmt(us.lo)} – ${fmt(us.hi)}</span> ر.س</b></div>` : ''}
           <div class="pv-row"><span>الموقع</span><b><span>${esc(hoodLabel(l.hood))}</span> · <span class="num">${kmTxt(l)}</span> كم</b></div>
         </div>
         <p class="pv-desc">${esc(l.desc || '')}</p>
@@ -935,15 +938,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const blocked = rl(why);
     const tap = lastTap;
     if (blocked && tap && Date.now() - tap.t < 1500 && !SKIP_RESUME.has(tap.act) && !ui.afterLink) {
-      const resume = (n = 0) => {
-        if (isLoggedOut()) return;
-        // ننتظر شيت الدخول يقفل تماماً، عشان ما يقفل معه الشيت الجديد (السوم مثلاً)
-        if ($("#sheet-root").children.length && n < 12) return setTimeout(() => resume(n + 1), 120);
+      const resume = () => {
         let el = tap.el.isConnected ? tap.el : null;
         if (!el) el = [...document.querySelectorAll(`[data-action="${CSS.escape(tap.act)}"]${tap.id ? `[data-id="${CSS.escape(tap.id)}"]` : ''}`)].find(x => x.offsetParent);
         if (el) el.click();
       };
-      ui.afterLink = () => resume();
+      ui.afterLink = whenFree(resume);
     }
     return blocked;
   };
@@ -1153,7 +1153,7 @@ function gpsLocate(o, el, fitFn) {
   const go = (lat, lng, real) => {
     el.classList.remove('busy');
     if (!o.map) return;
-    o.map.flyTo([lat, lng], real ? 15 : 14, { duration: 0.8 });
+    o.map.flyTo([lat, lng], 13, { duration: 0.8 }); // wide enough to see the ads around you, not only streets
     if (real) {
       if (o.gps) o.gps.setLatLng([lat, lng]);
       else o.gps = L.marker([lat, lng], { icon: L.divIcon({ className: 'gps-dot', html: '<span></span>', iconSize: null }), interactive: false, zIndexOffset: 900 }).addTo(o.map);
@@ -1254,15 +1254,15 @@ const BIO = {
         user: { id: this.rnd(16), name: S.account.phone || S.account.email, displayName: USER.name || 'مستخدم سوق' },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000 } });
-      S.account.bio = { id: this.b64(cred.rawId), at: Date.now() }; save();
+      S.account.bioKey = { id: this.b64(cred.rawId), at: Date.now() }; save();
       toast(`✅ فعّلنا الدخول بـ ${this.label()}`); return true;
     } catch { toast('ما تم التفعيل — جرّب مرة ثانية'); return false; }
   },
-  disable() { delete S.account.bio; save(); toast(`أوقفنا الدخول بـ ${this.label()}`); },
+  disable() { delete S.account.bioKey; save(); toast(`أوقفنا الدخول بـ ${this.label()}`); },
   async login() {
-    if (!S.account.bio) return;
+    if (!S.account.bioKey) return;
     try {
-      await navigator.credentials.get({ publicKey: { challenge: this.rnd(32), allowCredentials: [{ type: 'public-key', id: this.unb64(S.account.bio.id) }], userVerification: 'required', timeout: 60000 } });
+      await navigator.credentials.get({ publicKey: { challenge: this.rnd(32), allowCredentials: [{ type: 'public-key', id: this.unb64(S.account.bioKey.id) }], userVerification: 'required', timeout: 60000 } });
       S.account.loggedOut = false; save(); haptic(16); closeSheet(true);
       if ($('#onboard')) obFinish(`حيّاك من جديد ${USER.name || ''} 👋`); else { refreshAll(); toast(`حيّاك من جديد ${USER.name || ''} 👋`); }
       const after = ui.afterLink; ui.afterLink = null; if (typeof after === 'function') setTimeout(after, 250);
@@ -1366,7 +1366,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   /* 8) Face ID / البصمة: removed until it is tied to a real Supabase session — it only marked this device as signed in,
      with no account behind it (the next refresh signed the user out). No switch in settings, no button in sign-in windows. */
-  if (S.account.bio) { delete S.account.bio; save(); }
+  // «bio» is the person's own words about themselves: only the old Face ID record (an object) goes, never the text
+  if (S.account.bioKey || (S.account.bio && typeof S.account.bio === 'object')) { delete S.account.bioKey; if (typeof S.account.bio === 'object') delete S.account.bio; save(); }
   OVR.settings = OVR_SETTINGS;
 
   /* 9) الخريطة: البطاقة اللي في النص واضحة واللي حولها شفافة + موقعها على الخريطة */

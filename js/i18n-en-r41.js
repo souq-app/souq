@@ -85,7 +85,7 @@
   /* ── UI strings from the review rounds ── */
   D({
     // home / search
-    'ابحث في سوق': 'Search Souq', 'المنطقة': 'Region', 'القريب': 'Nearby', '🔥 لقطة': '🔥 Steal', 'التنبيهات': 'Notifications',
+    'ابحث في سوق': 'Search Souq', 'المنطقة': 'Region', 'القريب': 'Nearby', '🔥 لقطة': '🔥 Great deal', 'التنبيهات': 'Notifications',
     'معاينة التطبيق داخل إطار الجوال': 'App preview in a phone frame', 'الترتيب والفلترة': 'Sort & filter', 'طريقة العرض': 'View', 'سعر أقل من السوق': 'Below market price',
     'ابحث في سوق… مثلاً «كامري 2018 تحت 60 ألف»': 'Search Souq… e.g. “Camry 2018 under 60k”', 'عرض الجوال': 'Phone view', 'عرض الكمبيوتر': 'Desktop view',
     'المنطقة والمدينة': 'Region & city', 'عرض الإعلانات': 'Show listings', '«القريب» يحسب من حيّك:': '“Nearby” is measured from your district:',
@@ -666,7 +666,7 @@
     ['§ السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. §', '§ An offer stays for 24 hours, then you can renew or raise it. §'],
     ['السلام عليكم، سومي على إعلانك «§» في سوق: § ريال 🤝 §', 'Hello, my offer on your ad “§” on Souq: § SAR 🤝 §'],
     ['ارفع سومك', 'Raise your offer'],
-    ['ر.س. سومك يظهر لك وللبائع في قسم «السوم» ويوصله في المحادثة، ويبقى 24 ساعة.', 'SAR. Your offer is visible to you and the seller in “Offers”, reaches them in the chat, and stays for 24 hours.'],
+    ['ر.س. سومك يوصل البائع في المحادثة ويبقى 24 ساعة، وتتابعه من «سوماتي» في حسابك.', 'SAR. Your offer reaches the seller in the chat and stays for 24 hours. Follow it from “My offers” in your profile.'],
     ['🤝 عدّل سومك', '🤝 Edit your offer'],
     ['🤝 ارفع سومك', '🤝 Raise your offer'],
     ['حفظ السوم', 'Save the offer'],
@@ -865,7 +865,7 @@
     ['(أفضل الصفقات أول)', '(best deals first)'],
     ['ما فيه «§»§§ بالضبط حالياً، بس هذي أقرب الخيارات لك 👇', 'There’s no exact “§”§§ right now, but these are the closest options 👇'],
     ['👌 ميزانيتك فوق المتوسط، تقدر تختار براحتك وتفاوض.', '👌 Your budget is above average, so you can choose freely and negotiate.'],
-    ['✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» فرصتك.', '✅ Your budget is close to average — “Steal price 🔥” ads are your chance.'],
+    ['✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» فرصتك.', '✅ Your budget is close to average — “Great deal 🔥” ads are your chance.'],
     ['🎯 تقدر ترفع طلبك في «مطلوب» والبائعين اللي عندهم يجونك.', '🎯 You can post your request in “Wanted” and sellers who have it will come to you.'],
     ['ابحث باسم الحي أو المدينة، أو خلنا نحدد موقعك', 'Search by district or city, or let us find your location'],
     ['عروض حول حي §', 'Ads around §'],

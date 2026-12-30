@@ -12,10 +12,10 @@ const SAFE_TIPS = [
   ['pay', /(حوّل|حول لي|تحويل|عربون|آيبان|ايبان|iban|stc ?pay|رقم الحساب|رقم حسابي)/i, '💡 نصيحة سريعة: عاين الغرض قبل أي تحويل أو عربون'],
 ];
 function safetyTip(c, m) {
-  if (m.from !== 'them' || m.deleted || !m.text || c.support) return '';
+  if (m.deleted || !m.text || c.support) return '';
   c.tips = c.tips || {};
   for (const [k, re, t] of SAFE_TIPS) {
-    if (!re.test(m.text)) continue;
+    if (!re.test(m.text) || (m.from !== 'them' && k === 'paid')) continue; // a deposit or a code is worth a word whoever typed it
     if (c.tips[k] === 'x' || (c.tips[k] && c.tips[k] !== m.id)) return '';
     if (!c.tips[k]) { c.tips[k] = m.id; save(); }
     return `<div class="safe-tip"><span>${t}</span><button data-action="tip-x" data-c="${c.id}" data-k="${k}" aria-label="إخفاء">✕</button></div>`;

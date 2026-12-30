@@ -97,14 +97,7 @@ function detectCondition(text) {
   if (/شبه جديد|كالجديد|زي الجديد|نظيف جدا|ممتاز|نظيف|استخدام خفيف/.test(t)) return 'مستعمل';
   // «مع الكرتون» يعني معه ملحقاته — ما يعني إنه جديد
   if (/جديد|مغلف|مختوم|بكرتونه|بكرتونها|لم يستخدم|ما استخدم|ما انفتح|لم يفتح/.test(t)) return 'جديد';
-  if (/مستعمل|يحتاج|خدوش|خدش|جيد/.test(t)) return 'مستعمل';
-  return null;
-}
-
-function detectPriceType(text) {
-  const t = norm(text);
-  if (/سوم|تفاوض|قابل للنقاش/.test(t)) return 'negotiable';
-  if (/نهائي|ثابت|ما ينقص|بدون نقاش/.test(t)) return 'fixed';
+  if (/مستعمل|يحتاج|خدوش|خدش|جيد|استعمال|ممشي|ممشاه|ماشيه? \d|مصدوم/.test(t)) return 'مستعمل';
   return null;
 }
 
@@ -144,14 +137,6 @@ function extractPrice(text) {
   return null;
 }
 
-function extractMinOffer(text) {
-  const t = norm(text);
-  const m = t.match(/(?:اقل سوم|اقل شي|حد ادني|ما انزل عن|ما اقبل اقل من)\s*(\d[\d,]*)\s*(الاف|الف)?/);
-  if (!m) return null;
-  let v = parseFloat(m[1].replace(/,/g, '')); if (m[2]) v *= 1000;
-  return Math.round(v);
-}
-
 // إصلاح الكتابة لعنوان احترافي
 const TITLE_FIX = [
   [/ايفون|iphone/g, 'آيفون'], [/برو ماكس|pro max/g, 'برو ماكس'], [/الترا|ultra/g, 'ألترا'],
@@ -162,61 +147,115 @@ const TITLE_FIX = [
   [/ازرق/g, 'أزرق'], [/اخضر/g, 'أخضر'], [/gb|جيقا/g, 'جيجا'], [/s(\d\d)/g, 'S$1'], [/k5/g, 'K5'],
 ];
 
-const FILLER = /(^|\s)(ابي ابيع|ابغي ابيع|ابغا ابيع|ودي ابيع|حاب ابيع|ابيع|للبيع|عندي|ابي|ابغي|ابغا|ودي|معروض|بيع|ريال|على السوم|علي السوم|السوم|سوم|وقابل للتفاوض|والسعر قابل للتفاوض|قابل التفاوض|قابل للتفاوض|وعلى السوم|سعر نهائي|السعر نهائي|نهائي|في حي|بحي|حي|في|بالرياض|الرياض|و|ب|اقل سوم|ما انزل عن|لون)(?=\s|$)/g;
-const COND_WORDS = /(^|\s)(شبه جديد|كالجديد|زي الجديد|نظيف جدا|نظيفه|نظيف|ممتازه|ممتاز|جديده|جديد|مغلف|مختوم|بكرتونه|بكرتونها|بالكرتون|كرتون|مستعمله|مستعمل|استخدام خفيف|بحاله|جيده|جيد|جدا)(?=\s|$)/g;
+/* ── the seller's own words → title, description, price. Nothing is added that they did not say. ──
+   «§» marks where they paused (comma, full stop, new line), so a title never runs into the next sentence. */
+const W = s => `(^|\\s)(?:${s})(?=\\s|$)`;
+const SELL_WORDS = new RegExp(W('السلام عليكم|هلا|مرحبا|(?:و?(?:ابي|ابغي|ابغا|ودي|حاب|ناوي|راح|بغيت|نبي)\\s+)?(?:و|ب)?(?:ابيع|ابيعه|ابيعها|ابيعهم|نبيع|بيع|بايع|بايعه|انزل اعلان(?: عن)?|اعلان عن)|للبيع|معروض للبيع|معروض|و?(?:ابي|ابغي|ابغا)(?: فيه| فيها)|و?ابيه|و?ابيها|عندي|يا اخي|ياخي|والله|يعني|طيب|امم+'), 'g');
+const ASK_WORDS = /(^|\s)(?:و?(?:بكم|كم|وش|ايش|هل|كيف|مين|وين|ليش)(?=\s)[^§]*)/g;
+const SECRET_PRICE = /(^|\s)(?:و?(?:ال)?(?:اخر سعر|اخر شي|اخرها|اخره|حدي|حدها|حده|اقل سوم|اقل شي|حد ادني|ما انزل عن|ما اقبل اقل من|ما ابيعه باقل من|ما ابيعها باقل من))\s*(?:ب|هو|عندي)?\s*(\d[\d,]*)?\s*(الاف|الف|ريال)?(?:\s*ريال)?(?=\s|$)/g;
+const NEGO_WORDS = /(^|\s)و?(?:(?:ال)?سعر\s*)?(?:(?:ما فيه?|بدون|غير|مو|ما هو|لا)\s*(?:قابل(?:ه)?\s*(?:لل)?)?\s*(?:ال)?(?:سوم|سومه|تفاوض|للسوم|للتفاوض|مجال|نقاش)|(?:ما\s*)?قابل(?:ه)?\s*(?:لل|ال)(?:سوم|تفاوض|نقاش)|(?:و?علي\s*)?(?:ال)?سوم|للسوم|للتفاوض|فيه مجال(?: بسيط)?|نهائي|ثابت|ما ينقص|من الاخر)(?=\s|$)/g;
+const USE_TIME = /(^|\s)و?(?:مستعمل|مستعمله|مستخدم|مستخدمه|استعمال|استخدام|استعمالها|استخدامه|عمره|عمرها|له|لها|صار له|صار لها)\s+(?:لمده\s+|مده\s+|حوالي\s+|تقريبا\s+)?(?:(\d+)\s*)?(سنه|سنتين|سنوات|سنين|شهر|شهرين|شهور|اشهر|اسبوع|اسبوعين|يوم|ايام)(?:\s+(?:واحده|وحده|واحد|1))?(?=\s|$)/;
+const COND_PHRASE = /(^|\s)(شبه جديد|شبه جديده|كالجديد|زي الجديد|بحاله ممتازه|بحاله جيده|حاله ممتازه|نظيف جدا|نظيفه جدا|نظيفه|نظيف|ممتازه|ممتاز|جديده بالكرتون|جديد بالكرتون|بالكرتون|بكرتونه|بكرتونها|جديده|جديد|مغلف|مغلفه|مختوم|مستعمله|مستعمل|مستخدمه|مستخدم|استعمال خفيف|استخدام خفيف|استخدام نظيف|شغال تمام|شغاله تمام|و?شغاله? تمام|و?يبرد)(?=\s|$)/g;
+const markPauses = s => String(s ?? '').replace(/(?<!\d)[،,.؛;!؟?\n]+|[،,.؛;!؟?\n]+(?!\d)/g, ' § ');
 
-function buildTitle(text, priceMatch, cat, condition) {
-  let t = norm(text);
-  let mileage = "";
-  const mil = t.match(/(?:ممشي|ماشي)\s*(\d[\d,]*)\s*(الاف|الف|كم|كيلو)?/);
-  if (mil) { mileage = ` — ممشى ${mil[1]}${mil[2] === "الف" || mil[2] === "الاف" ? " ألف" : ""} كم`; t = t.replace(mil[0], " "); }
-  if (priceMatch) t = t.replace(priceMatch, ' ');
-  // قدرة المكيف «24 الف وحده» جزء من المواصفات — نحفظها قبل ما نشيل أرقام السعر
-  const units = [];
-  t = t.replace(/(\d[\d,]*)\s*(?:الف|الاف)\s*(وحده|وحدات|btu)/gi, (_, n) => { units.push(`${n} ألف وحدة`); return ` §${units.length - 1}§ `; });
-  // مدة الاستخدام «مستعمل سنه» مكانها الوصف مو العنوان
-  t = t.replace(/(مستعمل|مستخدم|استخدام|استعمال)\s+(لمده\s+|مده\s+)?(\d+\s*)?(سنه|سنتين|سنوات|شهر|شهرين|شهور|اشهر|اسبوع|اسبوعين|يوم|ايام)(?=\s|$)/g, ' $1 ');
-  t = t.replace(/(\d[\d,]*)\s*(?:ريال|الف|الاف)/g, ' ');
-  t = t.replace(/(?:اقل سوم|ما انزل عن)\s*\d[\d,]*/g, ' ');
-  for (const h of Object.keys(HOODS)) t = t.replace(new RegExp('(^|\\s)(حي |في |ب)?(ال)?' + norm(h).replace(/^ال/, '') + '(?=\\s|$)', 'g'), ' ');
-  if (typeof CITIES !== 'undefined') for (const c of CITIES) t = t.replace(new RegExp('(^|\\s)(في |ب)?' + norm(c.id) + '(?=\\s|$)', 'g'), ' ');
-  for (let i = 0; i < 3; i++) t = t.replace(FILLER, ' ').replace(COND_WORDS, ' ');
-  t = t.replace(/\s+/g, ' ').trim();
-  t = t.replace(/(^|\s)(64|128|256|512)(?!\s*جيجا)(?=\s|$)/g, '$1$2 جيجا');
-  TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); });
-  t = t.replace(/\s+/g, ' ').trim();
-  // نرجّع الكلمات لإملائها الأصلي (ة، أ، ى…) بدل النسخة المبسّطة
-  const orig = new Map(); String(text).split(/\s+/).forEach(w => { const c = w.replace(/[.,،!؟?]+$/, ''); const k = norm(c); if (k && !orig.has(k)) orig.set(k, c); });
-  t = t.split(' ').map(w => orig.get(w) ?? w).join(' ');
-  t = t.replace(/§(\d+)§/g, (_, i) => units[+i] || '').replace(/\s+/g, ' ').trim();
-  if (!t) t = cat ? (CATS.find(c => c.id === cat)?.name || 'سلعة') : 'سلعة للبيع';
-  const suffix = condition === 'جديد' ? ' — جديد بالكرتون' : condition === 'مستعمل' ? (/ممتاز|نظيف|شبه جديد|كالجديد/.test(norm(text)) ? ' — بحالة ممتازة' : ' — مستعمل') : '';
-  return t + mileage + suffix;
+// the price type exactly as said; null when it was not said (the seller is asked, never assumed)
+function detectPriceType(text) {
+  const t = norm(text);
+  if (/(ما فيه?|بدون|غير|مو|ما هو|لا|ما)\s*(قابل(ه)?\s*(لل)?\s*)?(ال)?(سوم|سومه|تفاوض|نقاش|للسوم|للتفاوض|مجال)|نهائي|سعر ثابت|السعر ثابت|ما ينقص|من الاخر/.test(t)) return 'fixed';
+  if (/سوم|تفاوض|للنقاش|فيه مجال|اخر سعر|حدي\s+\d/.test(t)) return 'negotiable';
+  return null;
+}
+
+// removes everything that has its own box in the form (price, place, bargaining, their lowest price)
+function adBody(said, priceMatch, hood) {
+  let t = ' ' + norm(markPauses(said)) + ' ';
+  t = t.replace(SECRET_PRICE, ' ').replace(NEGO_WORDS, ' ');
+  if (priceMatch) t = t.replace(new RegExp('(^|\\s)(?:ب|و?السعر|بسعر|سعره|سعرها)?\\s*' + priceMatch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s*(?:ريال|ر س|رس|sar))?(?=\\s|$)'), ' § ');
+  t = t.replace(/(^|\s)(?:ب\s*)?\d[\d,]*\s*(?:الف|الاف)?\s*ريال(?=\s|$)/g, ' § ').replace(/(^|\s)(?:و?(?:ال)?سعر(?:ه|ها)?|ريال)(?=\s|$)/g, ' ');
+  t = t.replace(ASK_WORDS, ' ').replace(SELL_WORDS, ' ');
+  const place = hood ? norm(hood).replace(/ - .*/, '').replace(/^ال/, '') : '';
+  if (place) t = t.replace(new RegExp(`(^|\\s)و?(?:انا\\s*)?(?:في|ب)?\\s*(?:حي\\s*)?(?:ب?ال)?${place}(?=\\s|$)`, 'g'), ' § ');
+  if (typeof CITIES !== 'undefined') for (const c of CITIES) t = t.replace(new RegExp(`(^|\\s)و?(?:انا\\s*)?(?:في\\s*|ب)?${norm(c.id)}(?=\\s|$)`, 'g'), ' § ');
+  t = t.replace(/(^|\s)(?:و?انا|في|بحي|حي)(?=\s*(?:§|$))/g, ' ').replace(/(^|\s)(?:و?انا\s+)?(?:في حي|بحي)(?=\s|$)/g, ' ');
+  t = t.replace(/(^|\s)(?:من|في)\s*(?:ال)?مستودع(?=\s|$)/g, ' ');
+  return t.replace(/\s+/g, ' ').replace(/(§\s*)+/g, '§ ').trim();
+}
+const respell = (t, text) => { // back to the spelling they used (ة، أ، ى)
+  const m = new Map(); String(text).split(/\s+/).forEach(w => { const c = w.replace(/^[«"(]+|[.,،!؟?؛:»")]+$/g, ''), k = norm(c); if (k && !m.has(k)) m.set(k, c); });
+  return t.split(' ').map(w => m.get(w) ?? w).join(' ');
+};
+const fixNames = t => { TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
+
+function buildTitle(text, priceMatch, cat, condition, hood) {
+  const units = [], keep = s => { units.push(s); return ` ¤${units.length - 1}¤ `; };
+  let t = ' ' + adBody(text, priceMatch, hood) + ' ';
+  let km = '';
+  t = t.replace(/(^|\s)و?(?:ممشي|ممشاها|ممشاه|ماشي|ماشيه|قاطع|قاطعه)\s*(\d[\d,]*)\s*(الاف|الف)?\s*(?:كم|كيلو)?(?=\s|$)/, (_, a, n, k) => { const v = +n.replace(/,/g, '') * (k || +n.replace(/,/g, '') < 1000 ? 1000 : 1); km = ` — ممشى ${v.toLocaleString('en-US')} كم`; return ' '; });
+  t = t.replace(/(\d[\d,]*)\s*(?:الف|الاف)\s*(?:وحده|وحدات|btu)/gi, (_, n) => keep(`${n} ألف وحدة`)).replace(/(\d{2,3})\s*(?:وحده|وحدات)/g, (_, n) => keep(`${n} وحدة`));
+  t = t.replace(USE_TIME, ' ').replace(COND_PHRASE, ' ');
+  t = t.replace(/(^|\s)و?(?:ما فيها?|بدون|فيها?|معها?|بطاري\S*|البطاري\S*|سبب|لونه|لونها|اللون|ذاكرته|والفحص|الفحص|مصدوم\S*)(?=\s)/g, ' § $&');
+  let segs = t.split('§').map(s => s.replace(/\s+/g, ' ').replace(/^و (?=\S)|^و(?=[^\s\d]{4,}\s)/, '').trim()).filter(Boolean);
+  // the first sentence names the thing; later ones only lend a colour, a storage size or a count
+  const first = [], extra = [];
+  segs.forEach(s => {
+    if (!first.length) { if (!/^(?:ما في|بدون|معه|فيه|سبب|بطاري|البطاري)/.test(s)) first.push(s); return; }
+    const c = s.match(/^(?:(?:لونه|لونها|اللون)\s*)?(ا?سود|اسود|ابيض|احمر|ازرق|اخضر|رمادي|بني|بيج|فضي|ذهبي|كحلي|بنفسجي|وردي|تيتانيوم)(?=\s|$)/), g = s.match(/(?:^|\s)(64|128|256|512)\s*(?:جيجا|قيقا|جيقا|gb)?(?=\s|$)|(\d+)\s*(?:جيجا|قيقا|جيقا|gb)/);
+    if (g && !/\d\s*جيجا/.test(first[0])) extra.push(`${g[1] || g[2]} جيجا`); if (c) extra.push(c[1]);
+  });
+  let s = [first[0] || '', ...new Set(extra)].join(' ').split(' ').filter(Boolean).slice(0, 10).join(' ');
+  s = s.replace(/(^|\s)و(?=\s|$)|\s(?:في|من|ب|مع|علي|و)$/g, ' ').replace(/^(?:جوالي|جوال)\s+(?=ايفون|سامسونج|شاومي|هواوي|بكسل)|^سيارتي?\s+(?=\S)/, '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/(^|\s)(64|128|256|512)(?!\s*جيجا)(?=\s|$)/g, '$1$2 جيجا').replace(/قيقا|جيقا/g, 'جيجا').replace(/(^|\s)موديل\s+(?=(?:19|20)\d\d)/, '$1');
+  s = respell(s, text).split(' ').map(w => fixNames(w) !== w && norm(w) === w ? fixNames(w) : w).join(' '); s = fixNames(s);
+  s = s.replace(/¤(\d+)¤/g, (_, i) => units[+i] || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length < 2) return '';
+  const n = norm(text), tail = /بالكرتون|بكرتون|مغلف|مختوم/.test(n) && condition === 'جديد' ? ' — جديد بالكرتون' : condition === 'جديد' ? ' — جديد' : /شبه جديد|كالجديد|زي الجديد/.test(n) ? ' — شبه جديد' : /(^|\s)نظيفه?(\s|$)/.test(n) ? (/(^|\s)نظيفه(\s|$)/.test(n) ? ' — نظيفة' : ' — نظيف') : '';
+  return s + km + (km ? '' : tail);
+}
+
+/* The description: their own sentences in order, tidied. Price, bargaining and place are left out on purpose:
+   they are shown beside it and may change later, so the text can never contradict them. */
+function buildDesc(text, priceMatch, hood) {
+  let t = adBody(text, priceMatch, hood);
+  t = t.replace(/(\d+)\s*(قيقا|جيقا|gb)/g, '$1 جيجا').replace(/(\d+)(\s*(?:الف|الاف))?\s*وحدات/g, '$1$2 وحدة').replace(/(\d) %/g, '$1%').replace(/(^|\s)(سنه|شهر|يوم) (?:1|واحده|وحده|واحد)(?=\s|$)/g, '$1$2');
+  t = t.replace(/(ممشي|ممشاها|ممشاه|ماشيه?)\s*(\d[\d,]*)\s*(الف|الاف)?\s*(?:كم|كيلو)?(?=\s|$)/g, (_, w, n, k) => `${w} ${(+n.replace(/,/g, '') * (k || +n.replace(/,/g, '') < 1000 ? 1000 : 1)).toLocaleString('en-US')} كم`);
+  const parts = t.split('§').map(s => s.replace(/\s+/g, ' ').trim()).filter(s => s && s !== 'و' && !/^(?:و|في|من|ب|مع|حي)$/.test(s)).map(s => s.replace(/^و\s+/, ''));
+  const s = fixNames(respell(parts.join('، '), text)).replace(/\s+،/g, '،').trim();
+  return s ? s + (/[.!؟]$/.test(s) ? '' : '.') : '';
 }
 
 // numbers said as words become digits; everything else keeps its own spelling, so the title and description stay well written
 function saidAs(text) {
   const spell = new Map(); String(text).split(/\s+/).forEach(w => { const c = w.replace(/[.,،!؟?]+$/, ''), k = norm(c); if (k && !/^\d[\d,.]*$/.test(k) && !spell.has(k)) spell.set(k, c); });
-  return spokenToDigits(text).split(' ').map(w => spell.get(w) ?? w).join(' ').replace(/(^|\s)ب (?=\d)/g, '$1ب');
+  return spokenToDigits(markPauses(text)).split(' ').map(w => spell.get(w) ?? w).join(' ').replace(/(^|\s)ب (?=\d)/g, '$1ب').replace(/\s*§\s*/g, '، ').replace(/(، )+/g, '، ').replace(/^، |، $/g, '').trim();
+}
+
+// a district name found in many cities: their own city first, then the city they named; otherwise it is asked, never guessed
+function hoodInCity(h, text) {
+  if (!h || typeof HOODS === 'undefined') return { hood: h };
+  const base = h.replace(/ - .*/, ''), all = Object.keys(HOODS).filter(k => k === base || k.startsWith(base + ' - '));
+  if (all.length < 2) return { hood: h };
+  const named = typeof detectCity === 'function' ? detectCity(text) : null, mine = typeof S !== 'undefined' && S?.hood ? cityOf(S.hood) : null;
+  const at = c => c && all.find(k => HOODS[k].city === c || cityOf(k) === c);
+  const hit = at(named) || (named ? null : at(mine));
+  return hit ? { hood: hit } : { hood: null, ask: base };
 }
 
 /** تحليل جملة إعلان كاملة → مسودة */
 function parseListing(text) {
   if (typeof spokenToDigits === 'function') text = saidAs(text);
   const cat = detectCat(text);
-  let p = extractPrice(text);
+  const open = norm(text).replace(SECRET_PRICE, ' ').replace(/\d[\d,]*\s*(?:الف|الاف)?\s*وحد\S*/g, ' '); // «24 ألف وحدة» is a size, not a price
+  let p = extractPrice(open);
   // nobody sells a car for 75 riyals: «بخمسه وسبعين» is 75 thousand
   if (cat === 'cars' && (!p || p.value < 1000)) {
-    const t = norm(text), m = t.match(/(?:^|\s)(?:ب|بسعر|سعره|سعرها|السعر|سعر|بحدود|مطلوب)\s*(\d{1,3})(?!\s*(?:\d|الف|الاف|ريال|كم|كيلو|%|سلندر|ركاب|راكب))(?=\s|$)/) || (p && t.match(new RegExp(`(?:^|\\s)(${p.value})$`)));
+    const t = open, m = t.match(/(?:^|\s)(?:ب|بسعر|سعره|سعرها|السعر|سعر|بحدود|مطلوب)\s*(\d{1,3})(?!\s*(?:\d|الف|الاف|ريال|كم|كيلو|%|سلندر|ركاب|راكب))(?=\s|$)/) || (p && t.match(new RegExp(`(?:^|\\s)(${p.value})$`)));
     if (m && +m[1] >= 3) p = { value: +m[1] * 1000, match: m[0].trim() };
   }
-  const hood = detectHood(text);
+  const found = detectHood(text), at = hoodInCity(found, text);
   const condition = detectCondition(text);
   const priceType = detectPriceType(text);
-  const title = buildTitle(text, p?.match, cat, condition);
-  let minOffer = extractMinOffer(text);
-  if (priceType === 'negotiable' && !minOffer && p) minOffer = Math.round(p.value * 0.92 / 50) * 50;
-  return { title, cat, price: p?.value ?? null, hood, condition, priceType, minOffer };
+  const title = buildTitle(text, p?.match, cat, condition, found);
+  return { title, cat, price: p?.value ?? null, hood: at.hood, hoodAsk: at.ask || null, condition, priceType, minOffer: null, desc: buildDesc(text, p?.match, found) };
 }
 
 /** تقدير سعر السوق المرجعي لمؤشر السعر العادل */

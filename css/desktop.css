@@ -17,6 +17,11 @@ html.desk #device { display: block; height: 100%; }
 html.desk #app { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; padding-top: var(--dk-h); }
 html.desk #app::before { display: none; }
 html.desk #stack { top: var(--dk-h); }
+/* the first screens stand alone: no top bar over their titles, and a comfortable width */
+html.desk body:has(#onboard) #dkBar { display: none; }
+html.desk #onboard { padding: 34px max(28px, calc((100% - 600px) / 2)) 34px; }
+html.desk #onboard .ob-lang-k { color: var(--text); font-size: 16px; }
+html.desk #onboard .ob-bot { bottom: -34px; margin-bottom: -34px; padding-bottom: 34px; }
 html.desk .tabbar { display: none !important; }
 html.desk { --safe-t: 0px; --safe-b: 0px; --tabbar-h: 0px; }
 html.desk .layer { scrollbar-width: thin; }
@@ -405,7 +410,8 @@ html.desk .d-bar .btn .bem { display: inline-flex !important; align-items: cente
 /* ── readable words, tidy ad page, 29 December 2026 (evening) ── */
 /* text: 16px for reading, 15px for the small words beside it (what the big marketplaces use); --t2 / --t3 are before the page's own 1.12 */
 html.desk { --t1: 16px; --t2: 15px; --t3: 14px; }
-html.desk[data-fs="lg"] { --t1: 15px; --t2: 14.3px; --t3: 13.5px; }
+html.desk[data-fs="lg"], html.desk[data-fs="xl"] { --t1: 15px; --t2: 14.3px; --t3: 13.5px; }
+html.desk #stack .seg[data-seg="fs"] button[data-v="1.15"] { display: none; }
 html.desk :is(#screen, #stack, #sheet-root) :is(.chip, .d-tag, .follow, .meta, .km, .h2-seller, .h2-seller span, .h2-when, .h2-where, .d-sub > *, .d-sub .num, .seller-b > span, .spec, .spec small, .d-map-n, .d-map-n span, .f-note, .bid-empty, .hint, .safety li, .report-l, .sf-h, .cmt-form input, .reply-ref, .reply-ref b, .cmt-acts button, .rc-acts button, .au-lb, .lg-or, .lg-or span, .au-legal, .login-card p, .sub, .sb span, .set-group h4, .more, .more span, .link, .rv-meta span, .rv-trust em, .rv-ver, .rv-unver, .sp-meta, .stat span, .f-inline label, .cm-opt span, .cp-t th, .cp-t td, .cp-ti, .cp-pr, .cp-pr .num, .cp-go, .cp-note, .as-back, .notif span, .f-acc-v, .rg-me span, .rg-me b, .rg-me u, .mc-s, .mc-m, .mc-m .num, .set-foot, .r-want-sub, .save-s, .ph-add span, .radar-line, .d-ref .num, .d-ref button, .dk-kind button) { font-size: var(--t2); }
 html.desk :is(#screen, #stack, #sheet-root) :is(.h2-hot, .kind-b, .rq-kind, .rq-bud, .tag, .pill, .exp, .d-top .exp-plain, .save, .d-map-b, .d-ph-n, .c.num, .cn, .ct, .rc-top span, .s-tag, .off-tag, .vt, .cmt-like .num, .c-tag, .rq-upto, .w2-budget small, .au-tag, .look-seg small, .cp-t small, .cp-x, .mc-p small, .map-cats .n, .stars .num, .win small, .ph-add .num) { font-size: var(--t3); }
 html.desk :is(.cmt2, .rc) :is(p, .cmt-b p, .rc-b p) { font-size: 16px; line-height: 1.75; color: var(--text); }

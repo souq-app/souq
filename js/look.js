@@ -25,6 +25,9 @@
   };
   // a tap anywhere, a scroll or Esc closes it
   document.addEventListener('click', e => { if (!e.target.closest('.lk-vbtn')) setTimeout(shut, 0); });
+  // while it is open a tap outside only closes it, it never opens the ad under the finger
+  document.addEventListener('click', e => { if (e.isTrusted && q('.lk-menu') && !e.target.closest('.lk-menu, .lk-vbtn')) { shut(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  window.addEventListener('DOMContentLoaded', () => setTimeout(() => { const _p = push, _t = setTab; push = function () { shut(); return _p.apply(this, arguments); }; setTab = function () { shut(); return _t.apply(this, arguments); }; }, 1100));
   document.addEventListener('scroll', e => { if (e.target.matches?.('#screen, .scroll')) shut(); }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
 

@@ -13,13 +13,14 @@ const SP_NUM = {
   واحد: 1, وحده: 1, اثنين: 2, ثنين: 2, اثنان: 2, ثلاث: 3, ثلاثه: 3, ثلات: 3, تلاته: 3, اربع: 4, اربعه: 4, خمس: 5, خمسه: 5,
   ست: 6, سته: 6, سبع: 7, سبعه: 7, ثمان: 8, ثمانيه: 8, ثمنيه: 8, تسع: 9, تسعه: 9, عشر: 10, عشره: 10,
   احدعش: 11, حداعش: 11, احدعشر: 11, اطنعش: 12, اثنعش: 12, ثنعش: 12, ثلطعش: 13, ثلاثطعش: 13, ثلثطعش: 13, اربعطعش: 14, ارباطعش: 14,
-  خمسطعش: 15, ستطعش: 16, سطعش: 16, سبعطعش: 17, سبعتعش: 17, ثمنطعش: 18, ثمانطعش: 18, تسعطعش: 19,
+  ثلاطعش: 13, ثلطاعش: 13, اربعتعش: 14, خمستعش: 15, ستعش: 16, خمسطعش: 15, ستطعش: 16, سطعش: 16, سبعطعش: 17, سبعتعش: 17, ثمنطعش: 18, ثمانطعش: 18, تسعطعش: 19,
   عشرين: 20, ثلاثين: 30, اربعين: 40, خمسين: 50, ستين: 60, سبعين: 70, ثمانين: 80, تسعين: 90,
   ميه: 100, مية: 100, مائه: 100, ميتين: 200, مئتين: 200, ثلاثميه: 300, ثلثميه: 300, اربعميه: 400, خمسميه: 500, ستميه: 600, سبعميه: 700, ثمنميه: 800, ثمانميه: 800, تسعميه: 900,
 };
 const SP_K = new Set(['الف', 'الاف', 'آلاف']);
 // other names people say for the same thing
-const SAID = [[/(^|\s)(ال)?(سوني|بلايستيشن|بلاي ستيشن|بلي ستيشن|بلي)\s*(فايف|خمسه|خمس|5)(?=\s|$)/g, '$1بلايستيشن 5'], [/(^|\s)(ال)?(سوني|بلايستيشن|بلاي ستيشن|بلي ستيشن|بلي)\s*(فور|اربعه|اربع|4)(?=\s|$)/g, '$1بلايستيشن 4'],
+const SAID = [[/(\d+|الف|الاف)\s+وحده(?=\s|$)/g, '$1 وحدات'], [/(^|\s)(ثمنطعشر|ثمنطعش|ثمانطعش) وحده(?=\s|$)/g, '$118 وحدات'],
+  [/(^|\s)(ال)?(سوني|بلايستيشن|بلاي ستيشن|بلي ستيشن|بلي)\s*(فايف|خمسه|خمس|5)(?=\s|$)/g, '$1بلايستيشن 5'], [/(^|\s)(ال)?(سوني|بلايستيشن|بلاي ستيشن|بلي ستيشن|بلي)\s*(فور|اربعه|اربع|4)(?=\s|$)/g, '$1بلايستيشن 4'],
   [/(^|\s)(ال)?(موتر|مواتر|موترين)(?=\s|$)/g, '$1سياره'], [/(^|\s)(ال)?(ددسون|داتسون|ددسن)(?=\s|$)/g, '$1نيسان ددسن'], [/(^|\s)نيسان نيسان(?=\s)/g, '$1نيسان'],
   [/(^|\s)(ايفون|جوال|جالكسي|بكسل) (.*?)برو ?ماكس/g, '$1$2 $3برو ماكس'], [/جيجابايت|قيقا|جيقا|قيقابايت|جيجا بايت/g, 'جيجا'], [/(\d+|(?:^|\s)\S+) (بالميه|بالمئه|بالمائه|في الميه)(?=\s|$)/g, '$1 %']];
 function spokenToDigits(text) {
@@ -172,15 +173,19 @@ function smartItemName(f) {
 
 /* ── 5) أوامر سريعة ── */
 function smartGoPublish(text) {
-  if (requireLogin('عشان تنشر إعلان')) return;
   ui.draft = ui.draft || newDraft();
   setTab('add');
   const clean = text.replace(/(ابي|ابغي|ابغا|ودي|حاب)\s*(ابيع|انزل|اعلن|احط|اضيف)\s*(اعلان)?\s*(عن)?/g, '').trim();
   if (clean.length > 3) { ui.draft.raw = clean; renderAdd(); runExtraction(clean); }
 }
 function smartGoWantNew(text) {
-  if (requireLogin('عشان ترفع طلب')) return;
-  const f = smartFilters(text), d = reqDraftNew('item');
+  if (requireLogin('عشان ترفع طلب')) { ui.afterLink = whenFree(() => smartGoWantNew(text)); return; }
+  const f = smartFilters(text), svc = !f.brand && !f.model && askSvc(norm(text) + ' ' + String(text).toLowerCase()), d = reqDraftNew(svc ? 'service' : 'item');
+  if (svc) { // «أبي أحد ينقل عفشي»: a service, in its own section, with their own words
+    d.scat = svc; d.item = String(text).replace(/^\s*(أبي|ابي|أبغى|ابغى|ابغا|أحتاج|احتاج|دور لي|دوّر لي|i want|i need|looking for)\s+/i, '').replace(/^(أحد|احد|واحد|someone to)\s+/i, '').replace(/[؟?.]+$/, '').slice(0, 60);
+    if (f.maxPrice) d.maxPrice = f.maxPrice;
+    return push('reqnew', { d });
+  }
   const item = smartItemName(f);
   if (item !== 'طلبك') d.item = item;
   if (f.cat) d.cat = f.cat;
@@ -548,7 +553,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const _rx = runExtraction;
   runExtraction = function (text) {
     if (!IS_EN) text = arguments[0] = saidAs(text); // «الفين وعشرين» → 2020, before the maker, model, year and price are read
-    const d0 = ui.draft, hadDesc = !!(d0 && d0.desc && d0.desc !== d0.descAuto), hadTitle = !!(d0 && d0.title && d0.title !== d0.titleAuto);
+    const d0 = ui.draft, hadTitle = !!(d0 && d0.title && d0.title !== d0.titleAuto);
     const r = _rx.apply(this, arguments);
     if (IS_EN) return r;
     setTimeout(() => {
@@ -556,10 +561,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       // السيارات: عنوان مرتب «تويوتا كامري 2018 — ممشى…» بدل كلام الجملة
       if (d.cat === 'cars' && d.brand && (!hadTitle) && typeof brandName === 'function') {
         const nm = d.model && typeof modelName === 'function' ? `${brandName('cars', d.brand)} ${modelName('cars', d.brand, d.model)}` : brandName('cars', d.brand);
-        const tail = (String(d.title).match(/ — .*/) || [''])[0];
+        const said = d.title, tail = (String(d.title).match(/ — .*/) || [''])[0];
         d.title = d.titleAuto = `${nm}${d.year ? ' ' + d.year : ''}${tail}`.replace(/\s+/g, ' ').trim();
+        const known = norm([nm, brandName('cars', d.brand), d.year, 'سياره سيارتي موديل'].join(' ')), more = String(said).replace(/ — .*/, '').split(' ').filter(w => w.length > 1 && !known.includes(norm(w)) && !/^\d{4}$/.test(w)).slice(0, 3).join(' ');
+        if (more) d.title = d.titleAuto = `${nm}${d.year ? ' ' + d.year : ''} ${more}${tail}`; // their own extra word stays: «قراندي»، «فل كامل»
       } else if (!hadTitle) d.titleAuto = d.title;
-      if (!hadDesc) d.desc = d.descAuto = descFrom(d, text);
       if (ui.tab === 'add') renderAdd();
     }, 760);
     return r;

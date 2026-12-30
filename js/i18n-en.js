@@ -68,9 +68,9 @@
     '📍 غيّر موقعك': '📍 Change location', 'الموقع': 'Location', 'موقعي الحالي': 'My current location', 'استخدم موقعي الحالي': 'Use my current location',
     'نحدد أقرب حي لك تلقائياً': 'We’ll pick the nearest district automatically', 'ابحث عن حي… (مثلاً: حطين، الملز)': 'Search a district… (e.g. Hittin, Al Malaz)',
     'المسافات والنتائج القريبة تتحدث حسب الحي المختار': 'Distances and nearby results update for the chosen district',
-    'سعر لقطة': 'Steal price', '🔥 سعر لقطة': '🔥 Steal price', 'سعر عادل': 'Fair price', '✓ سعر عادل': '✓ Fair price', 'السعر العادل': 'Fair price',
-    'على السوم': 'Negotiable', '🤝 على السوم': '🤝 Negotiable', 'سعر نهائي': 'Final price', '🔒 سعر نهائي': '🔒 Final price', 'نهائي': 'Final',
-    'قابل للسوم': 'Negotiable', 'فيها سوم': 'Negotiable', 'مطلوب': 'Wanted', 'اليوم': 'Today', 'الآن': 'Just now',
+    'سعر لقطة': 'Great deal', '🔥 سعر لقطة': '🔥 Great deal', 'سعر عادل': 'Fair price', '✓ سعر عادل': '✓ Fair price', 'السعر العادل': 'Fair price',
+    'على السوم': 'Open to offers', '🤝 على السوم': '🤝 Open to offers', 'سعر نهائي': 'Final price', '🔒 سعر نهائي': '🔒 Final price', 'نهائي': 'Final',
+    'قابل للسوم': 'Open to offers', 'فيها سوم': 'Open to offers', 'مطلوب': 'Wanted', 'اليوم': 'Today', 'الآن': 'Just now',
     '📱 جوالات': '📱 Phones', '🚗 سيارات': '🚗 Cars', '🛋️ أثاث': '🛋️ Furniture', '⌚ ساعات': '⌚ Watches',
     'ر.س': 'SAR', 'نتيجة': 'results', 'ما لقينا نتائج.': 'No results found.', 'تم تحديث الإعلانات ✨': 'Listings refreshed ✨',
     // البحث والفلاتر
@@ -93,9 +93,9 @@
     'ما فهمت عليك زين 😅 وش السلعة اللي تدور عليها؟ مثلاً: «أبي آيفون 14 بحدود 2500» أو «كنب تحت 2000 في الياسمين».':
       'I didn’t quite get that 😅 What item are you looking for? e.g. “iPhone 14 around 2500” or “sofa under 2000 in Al Yasmin”.',
     'نظرة على الأسعار': 'Price overview', 'نبّهني إذا نزل': 'Turn on demand radar', '🎯 نبّهني إذا نزل': '🎯 Turn on demand radar',
-    '💡 ميزانيتك أقل من متوسط السوق — ركّز على الإعلانات «على السوم».': '💡 Your budget is below the market average — focus on “Negotiable” listings.',
+    '💡 ميزانيتك أقل من متوسط السوق — ركّز على الإعلانات «على السوم».': '💡 Your budget is below the market average — focus on “Open to offers” listings.',
     '👌 ميزانيتك فوق المتوسط، تقدر تختار براحتك وتفاوض على الأفضل.': '👌 Your budget is above average — pick freely and negotiate for the best.',
-    '✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» هي فرصتك.': '✅ Your budget is close to average — “Steal price 🔥” listings are your chance.',
+    '✅ ميزانيتك قريبة من المتوسط — إعلانات «سعر لقطة 🔥» هي فرصتك.': '✅ Your budget is close to average — “Great deal 🔥” listings are your chance.',
     'تكلّم الحين… أنا أسمعك': 'Speak now… I’m listening', '🎙️ يستمع… (عربي - السعودية)': '🎙️ Listening… (English)', '🎙️ يستمع…': '🎙️ Listening…',
     'الميكروفون غير مسموح — فعّل الإذن أو اختر مثالاً 👇': 'Microphone not allowed — enable it or pick an example 👇', 'أو جرّب مثال:': 'Or try an example:',
     'اضغط للتحدث': 'Tap to speak', 'اضغط للتحدث · نشر في 10 ثوانٍ ⚡': 'Tap to speak · post in 10 seconds ⚡', 'أعلن بالصوت': 'Sell by voice',
@@ -147,7 +147,7 @@
     'آخر سعر؟': 'Best price?', 'وين الموقع؟': 'Where’s the location?', 'أبي صور زيادة': 'More photos please', 'اسوم ب1000': 'Offer 1000',
     'ر.س — البائع حدّد أقل سوم يقبله (سري).': 'SAR — the seller set a minimum offer (private).',
     // التعليقات وردود البائع
-    'الجهاز نظيف جداً، والتعامل ممتاز. أنصح فيه.': 'Very clean device and great to deal with. Recommended.',
+    'التعامل ممتاز والرد سريع. أنصح فيه.': 'Great to deal with and quick to reply. Recommended.',
     'تم التواصل، البائع سريع الرد.': 'Got in touch, the seller replies fast.', 'شريت من نفس البائع قبل، ثقة 👌': 'Bought from this seller before, trustworthy 👌',
     'متى أقدر أعاين؟ أنا قريب من الحي.': 'When can I see it? I’m close to the area.', 'هل فيه مجال بسيط بالسعر؟': 'Is there a little room on the price?',
     'السلام عليكم، الجوال متوفر؟': 'Hi, is the phone still available?', 'السلام عليكم، الكنب كم مقاس الكبيرة؟': 'Hi, what size is the big sofa?',
@@ -181,7 +181,7 @@
     '🌙 ليلي': '🌙 Dark', '☀️ نهاري': '☀️ Light', '⚙️ تلقائي': '⚙️ Auto', 'اللغة': 'Language', 'لغة التطبيق': 'App language', 'اختر لغة الواجهة': 'Choose the interface language',
     'العربية': 'العربية', 'اردو': 'اردو', 'قريباً': 'Soon', 'قريباً — الترجمة قيد الإعداد': 'Soon — translation in progress',
     'تنبيهات الطلبات والأسعار والرسائل': 'Radar, price and message alerts', 'لما يوصل إعلان يطابق طلبك أو مشتري لسلعتك': 'When a listing matches your request or a buyer wants your item',
-    'الرسائل الجديدة': 'New messages', 'رسائل البائعين والمشترين والسوم': 'Messages and offers from sellers and buyers', 'أسعار اللقطة القريبة': 'Nearby steal prices',
+    'الرسائل الجديدة': 'New messages', 'رسائل البائعين والمشترين والسوم': 'Messages and offers from sellers and buyers', 'أسعار اللقطة القريبة': 'Nearby great deals',
     'إظهار رقمك أو إخفاؤه تتحكم فيه من كل إعلان على حدة (عند النشر أو من صفحة الإعلان).': 'You control showing or hiding your number per listing (when posting or on the listing page).',
     'إظهار رقم جوالي': 'Show my mobile number', 'إعادة ضبط البيانات التجريبية': 'Reset demo data', 'إعادة ضبط كل البيانات التجريبية؟': 'Reset all demo data?',
     'تمت إعادة الضبط': 'Reset done', 'نبّهني إذا نزل ': 'Turn on demand radar',
@@ -251,7 +251,7 @@
   R(/^حتى ([\d,]+) ر\.س$/, m => `Up to ${m[1]} SAR`);
   R(/^تنبيه فوري$/, () => 'Instant alert');
   R(/^أظهر (.+) فقط$/, m => `Show ${tr(m[1]).toLowerCase()} only`);
-  R(/^أسعار اللقطة فقط( 🔥)?$/, m => `Steal prices only${m[1] || ''}`);
+  R(/^أسعار اللقطة فقط( 🔥)?$/, m => `Great deals only${m[1] || ''}`);
   R(/^⭐ ([\d.]+)$/, m => `⭐ ${m[1]}`);
   R(/^يرد عادة خلال ساعة$/, () => 'usually replies within an hour');
   R(/^عضو منذ (\d+)$/, m => `Member since ${m[1]}`);
@@ -270,7 +270,7 @@
     m => `Done ✅ Radar is on for “${W(m[1])}” up to ${m[2]} SAR${m[3] ? ` in ${noun(m[3])}` : ''}. Find it under “Profile → Radar”.`);
   R(/^ما لقينا محادثات مطابقة لـ «(.+)»\.$/, m => `No conversations match “${m[1]}”.`);
   R(/^تنبيهك «(.+)» لقى إعلان في (.+) بـ ([\d,]+) ر\.س$/, m => `Your radar “${W(m[1])}” found a listing in ${noun(m[2])} for ${m[3]} SAR`);
-  R(/^سعر لقطة قريب منك: (.+) بـ ([\d,]+) ر\.س في (.+)$/, m => `Steal price near you: ${tr(m[1])} for ${m[2]} SAR in ${noun(m[3])}`);
+  R(/^سعر لقطة قريب منك: (.+) بـ ([\d,]+) ر\.س في (.+)$/, m => `Great deal near you: ${tr(m[1])} for ${m[2]} SAR in ${noun(m[3])}`);
   R(/^أكّد توفر «(.+)» اليوم ليظهر بشارة «متوفر ومؤكد اليوم»$/, m => `Confirm “${tr(m[1])}” is available today to get the “Confirmed today” badge`);
   R(/^يوجد (مشترٍ جاهز|(\d+) مشترين جاهزين) لإعلانك «(.+)»$/, m => `${m[2] ? m[2] + ' ready buyers' : 'A ready buyer'} for your listing “${tr(m[3])}”`);
   R(/^إعلانك «(.+)» طابق (?:(\d+) طلبات تنبيه|طلب رادار)$/, m => `Your listing “${tr(m[1])}” matched ${m[2] ? m[2] + ' radar requests' : 'a radar request'}`);
@@ -340,7 +340,7 @@
   EN_RULES.push([/^متوسط السوق ([\d,]+)$/, m => `Market avg ${m[1]}`]);
 })();
 (() => {
-  EN_DICT.set('🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة', '🔥 Steal price! It gets the “Steal price” badge and sells fast');
+  EN_DICT.set('🔥 سعرك لقطة! بيظهر بشارة «سعر لقطة» ويتباع بسرعة', '🔥 Great deal! It gets the “Great deal” badge and sells fast');
   EN_RULES.push([/^⚠️ أعلى من السوق بـ (\d+)% — ننصح بـ ([\d,]+) أو أقل$/, m => `⚠️ ${m[1]}% above market — we suggest ${m[2]} or less`]);
 })();
 /* ── v2.4: مزايا حراج ومستعمل ── */
@@ -545,7 +545,7 @@ Object.entries({
   'ما قدرنا نقرأ الصورة': "Couldn't read the image", '📷 صورة': '📷 Photo', 'حذف للجميع': 'Delete for everyone', 'حذف من عندي': 'Delete for me',
   'شارك التطبيق': 'Share the app', 'ادعُ أصحابك يبيعون ويشترون معك': 'Invite your friends to buy and sell with you', 'إكس': 'X', 'رسالة SMS': 'SMS',
   'البريد': 'Email', 'تيليجرام': 'Telegram', 'واتساب': 'WhatsApp', 'المزيد…': 'More…', 'نسخ': 'Copy', 'تعذّر النسخ': "Couldn't copy",
-  'بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.': "You'll be logged out on this device. Your listings and chats stay saved, and you can log back in with your number and a verification code.",
+  'بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برمز يوصلك على إيميلك.': "You'll be logged out on this device. Your listings and chats stay saved, and you can log back in with a code sent to your email.",
   'سجّلت خروجك 👋': 'Logged out 👋', 'أهلاً بعودتك 👋': 'Welcome back 👋',
   'سجّل دخولك': 'Log in', 'سجّل دخولك أول': 'Log in first', 'ادخل بإيميلك برمز تحقق — بدون كلمة مرور': 'Log in with your email and a verification code — no password',
   'الدخول برقم الجوال': 'Log in with phone', 'الدخول بالإيميل': 'Log in with email',

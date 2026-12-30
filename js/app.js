@@ -42,7 +42,7 @@ function timeAgo(ts) {
   const y = Math.round(d / 365); return y === 1 ? 'منذ سنة' : y === 2 ? 'منذ سنتين' : `منذ ${y} سنوات`;
 }
 const XS = () => (IS_EN ? 1 : -1); // اتجاه scrollLeft (RTL سالب)
-const clock = ts => new Date(ts).toLocaleTimeString(IS_EN ? 'en-US' : 'ar-SA', { hour: 'numeric', minute: '2-digit' });
+const clock = ts => new Date(ts).toLocaleTimeString(IS_EN ? 'en-US' : 'ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
 
 const AVA_COLORS = ['#d4f53c', '#7dd3fc', '#fda4af', '#c4b5fd', '#fdba74', '#86efac', '#e5e7eb'];
 const avaColor = name => AVA_COLORS[[...String(name)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVA_COLORS.length];
@@ -247,24 +247,62 @@ darkMQ.addEventListener?.('change', () => { if (S.settings.theme === 'auto') app
 applyTheme();
 
 const active = () => S.listings.filter(l => l.status === 'active');
-const findL = id => S.listings.find(l => l.id === +id);
+const findL = id => S.listings.find(l => l.id === +id) || (S.movedIds?.[id] ? S.listings.find(l => l.id === +S.movedIds[id]) : undefined); // an ad gets its final number once it is uploaded; the first one still finds it
+// after signing in, go on with what was asked for: waits until the name step and every window are closed
+const whenFree = fn => { let n = 0; const go = () => { if (n++ > 900) return; if (isLoggedOut() || $('#onboard') || $('#sheet-root')?.children.length) return setTimeout(go, 250); fn(); }; return () => setTimeout(go, 200); };
 const isConfirmed = l => l.status === 'active' && l.confirmed === todayStr();
 // زر «موجود للحين»: يتأكد مرة باليوم — بعد النشر أو التأكيد يصير معطّل لين بكرة
 const confirmBtnHTML = l => isConfirmed(l)
   ? `<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين — أكّدته اليوم</button>`
   : `<button class="btn ok" data-action="confirm" data-id="${l.id}">لسّا موجود؟ أكّد ✓</button>`;
 
-function priceBadge(l) {
-  const r = l.price / l.market;
-  // Way below market (1, 50 meaning 50K, "no price") is a typo or a placeholder, not a deal: no badge.
-  // No reliable market estimate (unknown or new model): no badge at all, never a guess.
-  if (!l.market) return { cls: 'none', text: '', ico: '' };
-  if (!l.price || r < 0.45) return { cls: 'odd', text: 'السعر غير واضح', ico: '❔' };
-  if (r <= 0.86) return { cls: 'hot', text: 'سعر لقطة', ico: '🔥' };
-  if (r <= 1.05) return { cls: 'fair', text: 'سعر عادل', ico: '✓' };
-  return { cls: 'high', text: 'أعلى من المعتاد', ico: '' };
+/* ── The usual price: only from other sellers' ads of the very same thing on Souq. ──
+   Fewer than USUAL_MIN of them = no usual price and no badge, never a guess or a fixed list. */
+const USUAL_MIN = 3;
+const isSampleAd = l => !!l && !l.cloud && !l.mine && l.id < 1000000 && l.market > 0; // the example ads that leave before the launch
+const kindWords = l => l._kw && l._kwT === l.title ? l._kw : (Object.defineProperties(l, { _kw: { value: new Set(norm(String(l.title || '').replace(/ — .*/, '')).split(' ').filter(w => w.length > 1 && !STOPWORDS.has(w))), configurable: true }, _kwT: { value: l.title, configurable: true } }), l._kw);
+const sizeOf = l => (norm(l.title || '').match(/(\d+)\s*(?:جيجا|gb|تيرا|tb|مقاعد|مقعد|بوصه|قدم|كيلو|مل)(?=\s|$)/) || [])[0] || '';
+function sameThing(a, b) {
+  if (!a || !b || a.cat !== b.cat || !(b.price > 0)) return false;
+  if (a.condition && b.condition && (a.condition === 'جديد') !== (b.condition === 'جديد')) return false;
+  if (a.cat === 'cars' && (!a.model || a.model !== b.model || !a.year || !b.year || Math.abs(a.year - b.year) > 1)) return false;
+  if ((a.brand || '') !== (b.brand || '') || (a.model || '') !== (b.model || '')) return false;
+  const sa = sizeOf(a), sb = sizeOf(b); if (sa && sb && sa !== sb) return false;
+  if (a.model && ['cars', 'phones', 'games'].includes(a.cat)) return true;
+  const A = kindWords(a), B = kindWords(b); if (!A.size || !B.size) return false;
+  let n = 0; A.forEach(w => { if (B.has(w)) n++; });
+  return n >= 2 && n / Math.min(A.size, B.size) >= 0.6;
 }
-const fairRange = m => [Math.round(m * 0.9 / 50) * 50, Math.round(m * 1.08 / 50) * 50];
+const likeAds = (l, all) => { // one ad per seller, and never two ads with the same photo
+  const who = new Set([l.seller?.name].filter(Boolean)), pics = new Set((l.photos || []).slice(0, 1));
+  return S.listings.filter(x => x.id !== l.id && x.status === 'active' && (all || !isSampleAd(x)) && sameThing(l, x)).sort((a, b) => a.price - b.price)
+    .filter(x => { const p = x.photos?.[0]; if ((!l.mine && who.has(x.seller?.name)) || (p && pics.has(p))) return false; who.add(x.seller?.name); if (p) pics.add(p); return true; });
+};
+const _usual = new Map(); let _usualT = 0, _usualN = 0;
+function usualPrice(l) { // { mid, lo, hi, n, ids } or null
+  if (!l || !l.cat) return null;
+  if (isSampleAd(l)) return { mid: l.market, lo: Math.round(l.market * 0.9 / 50) * 50, hi: Math.round(l.market * 1.08 / 50) * 50, n: 0, ids: [], sample: true };
+  if (Date.now() - _usualT > 4000 || _usualN !== S.listings.length) { _usual.clear(); _usualT = Date.now(); _usualN = S.listings.length; }
+  const key = l.id && !l._draft ? l.id + '|' + l.title + '|' + l.condition : null; if (key && _usual.has(key)) return _usual.get(key);
+  const L = likeAds(l), p = L.map(x => x.price); let r = null;
+  if (p.length >= USUAL_MIN) { const m = p.length >> 1, mid = p.length % 2 ? p[m] : Math.round((p[m - 1] + p[m]) / 2); r = { mid, lo: p[0], hi: p.at(-1), n: p.length, ids: L.map(x => x.id) }; }
+  if (key) _usual.set(key, r);
+  return r;
+}
+const judge = (price, u) => { // «لقطة» = at least 15% under the usual and not dearer than any ad like it
+  if (!u) return 'none';
+  if (!price || price < u.mid * 0.45) return 'odd';
+  if (price <= u.mid * 0.85 && price <= u.lo) return 'hot';
+  return price <= u.hi ? (price < u.lo ? 'low' : 'fair') : 'high';
+};
+function priceBadge(l) {
+  const c = judge(l.price, l.usual || usualPrice(l));
+  if (c === 'hot') return { cls: 'hot', text: 'سعر لقطة', ico: '🔥' };
+  if (c === 'fair' || c === 'low') return { cls: 'fair', text: 'سعر عادل', ico: '✓' };
+  if (c === 'high') return { cls: 'high', text: 'أعلى من المعتاد', ico: '' };
+  return { cls: c, text: '', ico: '' };
+}
+const priceRatio = l => { const u = usualPrice(l); return u ? l.price / u.mid : 1; };
 const shortPrice = p => p >= 1000 ? (p >= 100000 ? Math.round(p / 1000) : +(p / 1000).toFixed(1)) + 'K' : String(p);
 
 /* ───────── Media (with shimmer + graceful fallback) ───────── */
@@ -382,6 +420,7 @@ function toastUndo(text, undo, label = 'تراجع') {
 let sheetCleanup = null;
 function openSheet(html, { onMount } = {}) {
   closeSheet(true);
+  ui.sheetAt = Date.now(); // the tap that opened it never presses something inside it
   const root = $('#sheet-root');
   root.innerHTML = `<div class="sheet-bd" data-action="close-sheet"></div><div class="sheet" role="dialog"><div class="sheet-grip"></div><div class="sheet-body">${html}</div></div>`;
   root.classList.add('open');
@@ -825,7 +864,7 @@ function renderAssistantMsgs(scroll = true) {
     if (m.type === 'typing') return `<div class="bub bot"><span class="typing"><i></i><i></i><i></i></span></div>`;
     if (m.from === 'me' && m.img) return `<div class="bub me ph"><img src="${m.img}" alt="">${m.text ? `<span>${esc(m.text)}</span>` : ''}</div>`;
     if (m.type === 'photores') return photoResHTML(m);
-    if (m.from === 'me') return `<div class="bub me"><span class="mi">${icon('mic', 'xs')}</span><span>${esc(m.text)}</span></div>`;
+    if (m.from === 'me') return `<div class="bub me">${m.voice ? `<span class="mi">${icon('mic', 'xs')}</span>` : ''}<span>${esc(m.text)}</span></div>`;
     if (m.type === 'results') return resultsMsgHTML(m);
     return `<div class="bub bot"><span class="si">${icon('spark', 'sm')}</span><span class="pre">${esc(m.text)}</span></div>`;
   }).join('');
@@ -885,7 +924,7 @@ function assistantAnswer(text) {
   if (budget) { lo = Math.min(lo, budget); hi = Math.max(hi, budget); }
   if (lo === hi) { lo *= 0.8; hi *= 1.2; }
   const series = Array.from({ length: 9 }, (_, i) => avgP * (1.08 - i * 0.012 + Math.sin(i * 1.7 + prices.length) * 0.025));
-  const score = l => (l.price / l.market) + dist(l) / 40 + (hood && l.hood !== hood ? 0.3 : 0) - (isConfirmed(l) ? 0.05 : 0);
+  const score = l => priceRatio(l) + dist(l) / 40 + (hood && l.hood !== hood ? 0.3 : 0) - (isConfirmed(l) ? 0.05 : 0);
   let within = budget ? pool.filter(l => l.price <= budget * 1.03) : pool.slice();
   within.sort((a, b) => score(a) - score(b));
   const label = itemLabel(kws, cat);
@@ -911,11 +950,11 @@ document.addEventListener('input', e => {
   const i = e.target; if (i.id !== 'asInput' || i.value.length <= AS_MAX) return;
   i.value = i.value.slice(0, AS_MAX); toast(AS_CUT_MSG);
 });
-function assistantSend(text) {
+function assistantSend(text, voice) {
   text = String(text || '').replace(/<[^>]*>?/g, ' ').replace(/[<>{}\[\]=`\\|^~]/g, ' ').replace(/\s+/g, ' ').trim();
   if (text.length > AS_MAX) { text = (/\s/.test(text[AS_MAX]) ? text.slice(0, AS_MAX) : text.slice(0, AS_MAX).replace(/\s+\S*$/, '')).trim(); toast(AS_CUT_MSG); } // cut at a word, never mid-word
   if (!text) return;
-  ui.assistant.push({ from: 'me', text, t: Date.now() });
+  ui.assistant.push({ from: 'me', text, voice: !!voice, t: Date.now() });
   ui.assistant.push({ type: 'typing' });
   renderAssistantMsgs();
   haptic(6);
@@ -949,6 +988,7 @@ function saveRadar(fd) {
   const item = fd.get('item').trim(), maxPrice = +fd.get('max');
   if (!item || !maxPrice) return toast('عبّ السلعة وأقصى سعر');
   const cat = fd.get('cat') || detectCat(item) || '';
+  if (S.myRadars.some(r => norm(r.item) === norm(item) && r.maxPrice === maxPrice && r.hood === fd.get('hood'))) { closeSheet(); return toast('نفس التنبيه شغّال عندك'); }
   const r = { id: 'r' + uid(), item, cat, keywords: keywords(item), maxPrice, hood: fd.get('hood'), createdAt: Date.now() };
   S.myRadars.unshift(r);
   const n = active().filter(l => !l.mine && radarMatch(r, l)).length;
@@ -968,7 +1008,7 @@ const PUBLISH_EXAMPLES = IS_EN ? ['Selling iPhone 14 Pro 256GB, clean, for 2900 
   'كامري موديل 2020 ممشى 88 الف بدون حوادث بـ 62 الف في الياسمين',
   'كنب 7 مقاعد شبه جديد بـ 2000 في العقيق سعر نهائي',
 ];
-const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hood, condition: null, priceType: 'fixed', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: false });
+const newDraft = () => ({ title: '', cat: null, price: '', hood: S.hoodPicked || S.hood !== FALLBACK_HOOD ? S.hood : null, condition: null, priceType: '', minOffer: '', desc: '', photos: [], auto: false, raw: '', showPhone: false });
 
 function renderAdd() {
   if (!ui.draft) ui.draft = newDraft();
@@ -997,7 +1037,7 @@ function renderAdd() {
       ${row('desc', 'text', 'الوصف', esc(d.desc))}
       ${row('cat', 'tag', 'القسم', d.cat ? catById(d.cat).name : '')}
       ${taxoOf(d.cat) ? row('brand', 'tag', taxoOf(d.cat).level1, d.brand ? esc(brandName(d.cat, d.brand)) : '') + (d.brand ? row('model', 'tag', taxoOf(d.cat).level2, d.model ? esc(modelName(d.cat, d.brand, d.model)) : '') : '') + (taxoOf(d.cat).years ? row('year', 'clock', 'سنة الصنع', d.year ? String(d.year) : '', 'num') : '') : ''}
-      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'}` : '', 'price-v num')}
+      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? 'قابل للسوم' : d.priceType ? 'سعر نهائي' : 'نهائي أو للسوم؟'}` : '', 'price-v num')}
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('hood', 'pin', 'الحي', hoodLabel(d.hood))}
@@ -1012,16 +1052,25 @@ function renderAdd() {
   updateFairBox();
 }
 
-function fairHTML(market, price) {
-  if (!market) return '';
-  const [a, b] = fairRange(market);
-  const lo = market * 0.6, hi = market * 1.35;
+const adsN = n => IS_EN ? `${n} listing${n === 1 ? '' : 's'}` : n === 1 ? 'إعلان واحد' : n === 2 ? 'إعلانين' : `${n} ${n <= 10 ? 'إعلانات' : 'إعلان'}`;
+// not enough ads of the same thing to call it «usual»: show the facts there are, or say so
+function likeHTML(d) {
+  if (!d?.cat || !d.title) return '';
+  const L = likeAds(draftAd(d), true);
+  if (!L.length) return '';
+  return `<button type="button" class="fair fair-like" data-action="like-ads"><span class="fair-top"><span>${IS_EN ? `${adsN(L.length)} like yours on Souq now` : `فيه ${adsN(L.length)} مثل سلعتك في سوق الحين`}</span><b class="num">${fmt(L[0].price)}${L.length > 1 ? ` – ${fmt(L.at(-1).price)}` : ''}</b></span><span class="fair-msg">شوفها قبل ما تحط سعرك</span></button>`;
+}
+function fairHTML(u, price) {
+  if (!u) return '';
+  const a = u.lo, b = u.hi, market = u.mid;
+  const lo = Math.min(market * 0.6, a * 0.9), hi = Math.max(market * 1.35, b * 1.05);
   const pos = v => clamp(((v - lo) / (hi - lo)) * 100, 2, 98).toFixed(1);
   let msg = '', cls = '';
   // Every message says exactly what buyers will see on the listing. Never a scary warning, never a percentage.
   if (price) {
-    cls = priceBadge({ price: +price, market }).cls;
+    cls = judge(+price, u);
     msg = cls === 'odd' ? `سعرك أقل بكثير من المعتاد لهالسلعة. تأكد إنك كتبته كامل. إعلانك بينزل عادي، بس بدون شارة.`
+      : cls === 'low' ? `سعرك أقل من المعتاد شوي، فبيطلع على إعلانك شارة <b>✓ سعر عادل</b>.`
       : cls === 'hot' ? `سعرك أقل من المعتاد، فبيطلع على إعلانك شارة <b>🔥 لقطة</b>.`
       : cls === 'fair' ? `سعرك ضمن المعتاد، فبيطلع على إعلانك شارة <b>✓ سعر عادل</b>.`
       : `سعرك أعلى من المعتاد شوي، وهذا حقك. إعلانك بينزل عادي بدون أي تنبيه للمشترين، بس بدون شارة. لو تبي شارة «سعر عادل» خله <b class="num">${fmt(b)}</b> أو أقل.`;
@@ -1029,20 +1078,17 @@ function fairHTML(market, price) {
   return `<div class="fair">
     <div class="fair-top"><span>السعر المعتاد لهالسلعة في سوق</span><b class="num">${fmt(a)} – ${fmt(b)}</b></div>
     <div class="fair-bar"><span class="zone" style="right:${pos(a)}%;left:${100 - pos(b)}%"></span>${price ? `<i style="right:${pos(+price)}%"></i>` : ''}</div>
-    <div class="legend"><span>أرخص</span><span class="num">متوسط السوق ${fmt(market)}</span><span>أغلى</span></div>
+    <div class="legend"><span>أرخص</span><span>${IS_EN ? `from ${adsN(u.n)}` : `من ${adsN(u.n)} في سوق`}</span><span>أغلى</span></div>
     ${msg ? `<p class="fair-msg ${cls}">${msg}</p>` : ''}</div>`;
 }
 function updateFairBox(box = $('#fairBox')) {
   if (!box) return;
   const d = ui.draft;
-  box.innerHTML = fairHTML(draftMarket(d), d.price);
+  const u = draftUsual(d); box.innerHTML = u ? fairHTML(u, d.price) : likeHTML(d);
 }
-// The estimate reads the title AND the picked brand / model / year, and returns null unless the item is clearly identified.
-function draftMarket(d) {
-  if (!d || !d.cat) return null;
-  const parts = [d.title, d.brand && brandName(d.cat, d.brand), d.model && modelName(d.cat, d.brand, d.model), d.year].filter(Boolean).join(' ');
-  return estimateMarket(parts, d.cat, d.condition);
-}
+const draftAd = d => { const x = d.cat ? detectTaxo(d.cat, d.title + ' ' + (d.desc || '')) : {}; return { _draft: true, id: d.editId || 0, mine: true, cat: d.cat, title: d.title, condition: d.condition, brand: d.brand || x.brand || null, model: d.model || x.model || null, year: d.year || x.year || null, photos: d.photos, price: +d.price || 0 }; };
+const draftUsual = d => d && d.cat && d.title ? usualPrice(draftAd(d)) : null;
+const draftMarket = d => draftUsual(d)?.mid || null;
 
 /* محرر الحقول (bottom sheet) */
 function openFieldEditor(f) {
@@ -1061,7 +1107,7 @@ function openFieldEditor(f) {
       <div class="money"><input class="input num" name="v" type="text" inputmode="numeric" autocomplete="off" data-money value="${d.price ? fmt(d.price) : ''}" placeholder="مثال: 2,500" id="fPrice"><span>ر.س</span></div>
       <p class="ps-lab">طريقة البيع</p>
       ${segHTML('ptype', [['fixed', 'سعر نهائي'], ['negotiable', 'قابل للسوم']], d.priceType, 'ptype')}
-      <p class="hint ps-why" id="ptHint">${neg ? 'المشترين يقدرون يرسلون لك سومهم، وأنت تقرر.' : 'المشتري يشوف السعر ثابت، وما يطلع له زر السوم.'}</p>
+      <p class="hint ps-why" id="ptHint">${neg ? 'المشترين يقدرون يرسلون لك سومهم، وأنت تقرر.' : d.priceType ? 'المشتري يشوف السعر ثابت، وما يطلع له زر السوم.' : 'اختر وحدة منهم، عشان المشتري يعرف.'}</p>
       <input type="hidden" name="pt" value="${d.priceType}">
       <div id="fFair" style="margin-top:12px"></div>
       <button class="btn lime block" style="margin-top:14px">حفظ</button></form>`;
@@ -1098,8 +1144,8 @@ function openFieldEditor(f) {
         const up = (now) => {
           clearTimeout(t);
           const run = () => {
-            const m = draftMarket(d), v = moneyVal(fp.value);
-            $('#fFair', sh).innerHTML = m ? fairHTML(m, v || '') : '';
+            const u = draftUsual(d), v = moneyVal(fp.value);
+            $('#fFair', sh).innerHTML = u ? fairHTML(u, v || '') : likeHTML(d);
           };
           now === true ? run() : (t = setTimeout(run, 700));
         };
@@ -1126,7 +1172,8 @@ function applyField(f, v, extra = {}) {
   const d = ui.draft;
   if (f === 'price') {
     d.price = moneyVal(v);
-    if (extra.pt) d.priceType = extra.pt === 'negotiable' ? 'negotiable' : 'fixed';
+    const was = descPriceOf(d); if (extra.pt) d.priceType = extra.pt === 'negotiable' ? 'negotiable' : 'fixed';
+    descFollow(d, was);
     d.minOffer = ''; // pricing is only «سعر نهائي» or «قابل للسوم» — no minimum offer
   }
   else if (f === 'orig') d.origPrice = moneyVal(v);
@@ -1142,6 +1189,21 @@ function applyField(f, v, extra = {}) {
   renderAdd();
   if (got.length) { setTimeout(() => ['cat', 'brand', 'model', 'year'].forEach(k => $('#fr-' + k)?.classList.add('flash')), 60); toast(`عبّينا ${got.join(' و')} من العنوان، تقدر تغيّرها`); }
   const r = $('#fr-' + f); r?.classList.add('flash');
+}
+
+/* The description never contradicts the price box: an old price or «السعر: نهائي» written inside it follows the change. */
+const descPriceOf = d => ({ price: +d._descPrice || +d.price || 0 });
+function descFollow(d, was) {
+  if (!d.desc) return;
+  const now = +d.price, old = was.price; let s = d.desc;
+  if (old && now && old !== now) {
+    const num = String(old), pat = num.replace(/\B(?=(\d{3})+(?!\d))/g, '[,٬]?');
+    s = s.replace(new RegExp(`(^|[^\\d])${pat}(?=\\s*(?:ريال|ر\\.?س|SAR|riyals?))`, 'gi'), (_, p) => p + fmt(now)).replace(new RegExp(`((?:السعر|سعره|سعرها|بـ|ب|price|for)\\s*:?\\s*)${pat}(?!\\d|\\s*(?:كم|جيجا|سنة))`, 'gi'), (_, p) => p + fmt(now));
+    if (old % 1000 === 0) s = s.replace(new RegExp(`((?:السعر|سعره|سعرها|بـ|ب)\\s*:?\\s*)${old / 1000}\\s*(?:ألف|الف|آلاف|الاف)`, 'g'), (_, p) => p + fmt(now));
+  }
+  s = s.replace(/^•?\s*السعر:\s*(?:نهائي|قابل للتفاوض.*|قابل للسوم.*)\s*$\n?/gm, '');
+  if (d.priceType === 'fixed') s = s.replace(/[،,.]?\s*و?(?:السعر\s+)?قابل لل(?:سوم|تفاوض)/g, ''); else if (d.priceType === 'negotiable') s = s.replace(/[،,.]?\s*و?(?:السعر|سعر)\s+نهائي/g, '');
+  s = s.trim(); if (s !== d.desc) { if (d.desc === d.descAuto) d.descAuto = s; d.desc = s; }
 }
 
 async function addPhotos(files) {
@@ -1169,38 +1231,48 @@ function runExtraction(text) {
   const send = $('.quick-in .send');
   if (send) send.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
   setTimeout(() => {
-    const p = parseListing(enQueryToAr(text));
-    if (IS_EN) { p.title = enTitle(text) || p.title; }
+    const en = IS_EN && window.enAd ? enAd(text) : null; // English words are read as English first
+    const p = parseListing(enQueryToAr(en ? en.said : text));
+    if (en) Object.assign(p, { title: en.title || p.title, desc: en.desc, price: en.price ?? p.price });
     const d = ui.draft;
     Object.assign(d, {
       raw: text, auto: true, title: p.title || d.title, cat: p.cat || d.cat, price: p.price ?? d.price,
-      hood: p.hood || d.hood, condition: p.condition || d.condition || 'مستعمل',
-      priceType: p.priceType || d.priceType, minOffer: p.minOffer ?? d.minOffer,
+      hood: p.hood || d.hood, hoodAsk: p.hoodAsk, condition: p.condition || d.condition || null,
+      priceType: p.priceType || d.priceType, minOffer: null,
     });
     const tx = detectTaxo(d.cat, text + ' ' + enQueryToAr(text));
     Object.assign(d, {
       brand: tx.brand || d.brand || null, model: tx.model || (tx.brand && tx.brand !== d.brand ? null : d.model) || null, year: tx.year || d.year || null,
     });
-    if (!d.desc) d.desc = IS_EN ? `${d.title.replace(/ — .*/, '')}, ${T(d.condition).toLowerCase()}. Available in ${T('حي ' + d.hood)}, ${T(cityOf(d.hood))}.` : `${d.title.replace(/ — .*/, '')}، ${d.condition}. متوفر في حي ${d.hood}، ${cityOf(d.hood)}.`;
+    if (!d.desc || d.desc === d.descAuto) d.desc = d.descAuto = p.desc || '';
     renderAdd();
     $$('.frow').forEach((r, i) => setTimeout(() => r.classList.add('flash'), i * 70));
     $('#draftPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     haptic(14);
-    const missing = [!p.cat && 'الفئة', !p.price && 'السعر'].filter(Boolean);
-    toast(missing.length ? `✨ تم الاستخراج — كمّل: ${missing.join(' و ')}` : '✨ تم تعبئة المسودة تلقائياً');
+    const missing = [!d.cat && 'القسم', !d.price && 'السعر'].filter(Boolean);
+    if (p.hoodAsk) { toast(`حي ${p.hoodAsk} موجود في أكثر من مدينة، اختر مدينتك`); setTimeout(() => { openFieldEditor('hood'); const q = $('#hoodQ, #sheet-root input[type=search]'); if (q) { q.value = p.hoodAsk; q.dispatchEvent(new Event('input', { bubbles: true })); } }, 500); }
+    else toast(missing.length ? `عبّينا اللي قلته، باقي: ${missing.join(' و')}` : 'عبّينا الخانات من كلامك، راجعها');
   }, 700);
 }
 
+// «نهائي أو قابل للسوم؟»: asked once, right before publishing, when the seller did not say
+function askPriceType() {
+  openSheet(`<h3>السعر نهائي أو قابل للسوم؟</h3><p class="sub"><b class="num">${fmt(+ui.draft.price)}</b> ر.س</p>
+    <button class="opt" data-action="pt-set" data-v="fixed"><span><b>سعر نهائي</b><span>ما يطلع للمشتري زر السوم</span></span></button>
+    <button class="opt" data-action="pt-set" data-v="negotiable"><span><b>قابل للسوم</b><span>يرسلون لك سومهم، وأنت تقرر</span></span></button>`);
+}
 function publish() {
   const d = ui.draft;
   if (!d.title?.trim()) { toast('باقي العنوان'); $('#in-title')?.focus(); return $('#in-title') ? null : openFieldEditor('title'); }
   if (!d.cat) { toast('باقي القسم'); return openFieldEditor('cat'); }
   if (!d.price || d.price <= 0) { toast('باقي السعر، اكتبه وننشر إعلانك'); return openFieldEditor('price'); }
-  if (typeof requireLogin === 'function' && requireLogin('عشان تنشر إعلانك')) { ui.afterLink = () => publish(); return; }
+  if (!d.priceType) return askPriceType();
+  if (!d.condition) { toast('باقي حالة السلعة'); return openFieldEditor('cond'); }
+  if (!d.hood) { toast('باقي الحي: وين السلعة؟'); return openFieldEditor('hood'); }
+  if (typeof requireLogin === 'function' && requireLogin('عشان تنشر إعلانك')) { ui.afterLink = whenFree(() => publish()); return; }
   if (d.showPhone && !myPhone()) d.showPhone = false; // only a number confirmed by a code
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
-  if (!d.condition) d.condition = 'مستعمل';
   const minOffer = null; // no minimum offer: an ad is «سعر نهائي» or «قابل للسوم»
   const c = HOODS[d.hood];
   const market = draftMarket(d) || null; // no estimate = no badge (never pretend the asking price is the market)
@@ -1215,25 +1287,25 @@ function publish() {
   };
   S.listings.unshift(l);
   const matches = S.buyerRadars.filter(r => radarMatch(r, l));
-  if (matches.length) S.notifications.unshift({ id: 'n' + uid(), icon: '🎯', text: `يوجد ${matches.length > 1 ? matches.length + ' مشترين جاهزين' : 'مشترٍ جاهز'} لإعلانك «${l.title}»`, t: Date.now(), read: false, listingId: l.id });
+  if (matches.length) S.notifications.unshift({ id: 'n' + uid(), icon: '🎯', text: `${matches.length > 1 ? `فيه ${matches.length} يدورون` : 'فيه من يدوّر'} على مثل إعلانك «${l.title}»`, t: Date.now(), read: false, listingId: l.id, want: matches.map(r => r.id) });
   save();
   ui.draft = null;
   haptic(20);
   setTab('home');
   setTimeout(() => {
     push('details', { id: l.id });
-    if (matches.length) { toast('🎯 يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!', 'radar'); setTimeout(() => showRadarHit(l, matches), 650); }
+    if (matches.length) { toast('تم نشر إعلانك بنجاح 🚀'); setTimeout(() => showRadarHit(l, matches), 650); }
     else toast('تم نشر إعلانك بنجاح 🚀');
   }, 120);
 }
 function showRadarHit(l, matches) {
   openSheet(`<div class="radar-hit">
     <div class="radar-anim">🎯</div>
-    <h3>يوجد مشتري جاهز يبحث عن نفس سلعتك بهذا السعر!</h3>
-    <p class="sub" style="margin:6px 0 0">إعلانك «${esc(l.title)}» طابق ${matches.length > 1 ? `${matches.length} طلبات تنبيه` : 'طلب تنبيه'}</p>
-    <ul>${matches.map(r => `<li>🛒 ${esc(r.buyer)} يبحث عن «${esc(r.item)}» بحد أقصى <b class="num">${fmt(r.maxPrice)} ر.س</b>${r.hood !== 'أي حي' ? ` في ${r.hood}` : ''}</li>`).join('')}</ul>
+    <h3>${matches.length > 1 ? 'فيه ناس يدورون على مثل سلعتك' : 'فيه من يدوّر على مثل سلعتك'}</h3>
+    <p class="sub" style="margin:6px 0 0">طلبهم قريب من إعلانك «${esc(l.title)}». راسلهم وشوف إذا يناسبهم.</p>
+    <ul>${matches.map(r => `<li>🛒 <b>${esc(r.name || r.buyer || 'طلب في سوق')}</b>: «${esc(r.item)}»${r.maxPrice ? `، لين <b class="num">${fmt(r.maxPrice)}</b> ر.س` : ''}${r.hood && r.hood !== 'أي حي' ? `، ${esc(r.hood)}` : ''}</li>`).join('')}</ul>
     <div class="btn-col">
-      <button class="btn lime block" data-action="radar-contact" data-id="${l.id}" data-buyer="${esc(matches[0].buyer)}">${icon('chat', 'sm')} راسل المشتري الآن</button>
+      <button class="btn lime block" data-action="radar-contact" data-id="${l.id}" data-buyer="${esc(matches[0].buyer)}">${icon('chat', 'sm')} راسله الحين</button>
       <button class="btn block" data-action="close-sheet">عرض إعلاني</button>
     </div></div>`);
 }
@@ -1250,7 +1322,8 @@ function openVoice(mode) {
     closeSheet();
     if (!text.trim()) return;
     if (vmode === 'publish') { if (ui.tab !== 'add') { ui.draft = ui.draft || newDraft(); setTab('add'); } ui.draft.raw = text; renderAdd(); runExtraction(text); }
-    else if (vmode === 'assistant') { if (ui.tab !== 'assistant') setTab('assistant'); if (ui.asAtt) assistantPhotoSend(ui.asAtt, text); else assistantSend(text); }
+    else if (vmode === 'want') wantVoice(text);
+    else if (vmode === 'assistant') { if (ui.tab !== 'assistant') setTab('assistant'); if (ui.asAtt) assistantPhotoSend(ui.asAtt, text); else assistantSend(text, true); }
     else { addRecent(text); push('results', { f: homeArea(filtersFromQuery(text)) }); }
   };
   openSheet(`<div class="voice">
@@ -1269,7 +1342,7 @@ function openVoice(mode) {
       const vText = $('#vText', sheet), vStatus = $('#vStatus', sheet), vWave = $('#vWave', sheet), vMic = $('#vMic', sheet), vQ = $('#vQ', sheet), vDone = $('#vDone', sheet);
       const setIdle = idle => { vWave.classList.toggle('idle', idle); vMic.classList.toggle('idle', idle); vMic.classList.toggle('live', !idle); };
       // search: the words go into an editable field and nothing opens until «بحث» is tapped (publish/assistant keep their flow)
-      const isSearch = () => vmode !== 'publish' && vmode !== 'assistant';
+      const isSearch = () => vmode !== 'publish' && vmode !== 'assistant' && vmode !== 'want';
       const syncMode = () => {
         vQ.hidden = !isSearch(); vText.hidden = isSearch();
         vDone.innerHTML = isSearch() ? `${icon('search', 'sm')} بحث` : 'تم';
@@ -1449,12 +1522,12 @@ OVR.chat = {
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
         <button class="chat-who" ${c.support ? '' : `data-action="seller" data-name="${esc(c.with)}"`} aria-label="عرض الملف">
           ${avaHTML(c.with, 'sm', true)}
-          <h2>${esc(c.with)}${c.support ? ' <span class="off-tag">رسمي</span>' : ''}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.support ? 'فريق الدعم · متصل الآن' : c.blocked ? 'محظور' : 'متصل الآن · اضغط لعرض الملف'}</span></h2>
+          <h2>${esc(c.with)}${c.support ? ' <span class="off-tag">رسمي</span>' : ''}${c.muted ? ' <small>🔕</small>' : ''}<br><span>${c.support ? 'فريق الدعم' : c.blocked ? 'محظور' : 'اضغط لعرض الملف'}</span></h2>
         </button>
         ${c.support ? '' : `<button class="ibtn" data-action="call" data-id="${c.id}" aria-label="اتصال">${icon('phone', 'sm')}</button>`}
         <button class="ibtn" data-action="chat-menu" aria-label="خيارات">${icon('more', 'sm')}</button>
       </div>
-      ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'على السوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : c.reqId && reqById(c.reqId) ? `<button class="thread-item" data-action="req-open" data-id="${c.reqId}"><span class="rq-ci">${reqIco(reqById(c.reqId))}</span><div style="min-width:0;flex:1"><b>📢 ${esc(reqById(c.reqId).item)}</b><span class="num">${reqBudget(reqById(c.reqId))} · ${reqById(c.reqId).mine ? 'طلبك' : 'طلب ' + esc(reqById(c.reqId).name)}</span></div>${icon('chevL', 'sm')}</button>` : ''}
+      ${l ? `<button class="thread-item" data-action="open" data-id="${l.id}">${mediaHTML(l)}<div style="min-width:0;flex:1"><b>${esc(l.title)}</b><span class="num">${fmt(l.price)} ر.س · ${l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'}</span></div>${icon('chevL', 'sm')}</button>` : c.reqId && reqById(c.reqId) ? `<button class="thread-item" data-action="req-open" data-id="${c.reqId}"><span class="rq-ci">${reqIco(reqById(c.reqId))}</span><div style="min-width:0;flex:1"><b>📢 ${esc(reqById(c.reqId).item)}</b><span class="num">${reqBudget(reqById(c.reqId))} · ${reqById(c.reqId).mine ? 'طلبك' : 'طلب ' + esc(reqById(c.reqId).name)}</span></div>${icon('chevL', 'sm')}</button>` : ''}
       <div class="scroll" id="th-${c.id}"><div class="thread"></div></div>
       <div class="thread-foot">${chatFootHTML(c, l)}</div>`;
     o.replyTo = o.editing = null;
@@ -1474,7 +1547,7 @@ OVR.chat = {
     let dirty = false;
     c.messages.forEach((m, i) => { if (!m.id) { m.id = 'm' + c.id + '_' + i; dirty = true; } });
     if (dirty) save();
-    box.innerHTML = (c.messages.length ? '<span class="day">اليوم</span>' : '<div class="empty"><div class="e">👋</div>ابدأ المحادثة — البائع يرد عادة خلال دقائق</div>') +
+    box.innerHTML = (c.messages.length ? '<span class="day">اليوم</span>' : '<div class="empty"><div class="e">👋</div>اكتب أول رسالة</div>') +
       c.messages.map(m => msgHTML(c, m)).join('') +
       (o.typing ? '<div class="msg them"><span class="typing"><i></i><i></i><i></i></span></div>' : '');
     requestAnimationFrame(() => this.scrollEnd(o, smooth));
@@ -1626,7 +1699,7 @@ OVR.details = {
     const photos = l.photos?.length ? l.photos : [null];
     const shown = o.allComments ? l.comments : l.comments.slice(0, 2);
     const isFav = S.favorites.includes(l.id);
-    const [fa, fb] = fairRange(l.market);
+    const us = usualPrice(l);
     const many = photos.length > 1;
     const spec = (k, v) => `<div class="spec"><span>${k}</span><b>${v}</b></div>`;
 
@@ -1657,20 +1730,22 @@ OVR.details = {
           <h1 class="d-title">${esc(l.title)}</h1>
           <div class="d-top">
             <div class="d-price num">${fmt(l.price)} <small>ر.س</small>${l.priceType === 'negotiable' ? '<em class="exp" data-action="explain" data-k="nego" role="button">قابل للسوم ⓘ</em>' : ''}</div>
-            ${b.cls !== 'high' && b.cls !== 'none' ? `<button class="pill ${b.cls} exp" data-action="explain" data-k="${b.cls}">${b.ico} ${b.text} ⓘ</button>` : ''}
+            ${b.cls === 'hot' || b.cls === 'fair' ? `<button class="pill ${b.cls} exp" data-action="usual" data-id="${l.id}">${b.ico} ${b.text} ⓘ</button>` : ''}
           </div>
           <div class="d-sub">
             <button class="exp-plain" data-action="explain" data-k="${l.exactLoc ? 'locx' : 'loc'}">${icon('pin', 'xs')} ${l.exactLoc ? '🏪 ' : ''}حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
             <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
             ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
             <span>${icon('eye', 'xs')} <b class="num" data-views="${l.id}">${l.views || 0}</b></span>
-            <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${window.refOf ? refOf(l.id) : l.id}</b></button>
+            <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${l.cloudPending ? '…' : window.refOf ? refOf(l.id) : l.id}</b></button>
             ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● موجود للحين ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
           <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
-            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} ${l.cloud ? '' : `<span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span>`}</b><span>${+l.seller.rating ? `⭐ ${l.seller.rating}` : 'بائع جديد'}${l.cloud ? '' : ' · يرد عادة خلال ساعة'}</span></div>${l.mine ? '' : followBtnHTML(l.seller.name)}
+            <div class="seller-b"><b>${esc(l.seller.name)}${l.mine ? ' (أنت)' : ''} ${l.cloud ? '' : `<span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span>`}</b><span>${+l.seller.rating ? `⭐ ${l.seller.rating}` : 'بائع جديد'}</span></div>${l.mine ? '' : followBtnHTML(l.seller.name)}
           </div>
+          ${l.mine ? '' : `<p class="d-note s-sure"><button type="button" class="link" data-action="explain" data-k="sure">${icon('shield', 'xs')} وش تأكدنا منه عن البائع؟</button></p>`}
+          ${window.copyNote ? copyNote(l) : ''}
           ${!l.mine && !showPhone ? `<p class="d-note">${icon('eyeOff', 'xs')} البائع يفضّل التواصل بالمحادثة داخل التطبيق</p>` : ''}
           ${ownerBox}
         </div>
@@ -1694,7 +1769,7 @@ OVR.details = {
               ${origPriceSpec(l)}
               ${spec('الفئة', c.name)}
               ${spec('التسعير', l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي')}
-              ${!l.market ? '' : spec('<button class="exp-plain" data-action="explain" data-k="fairrange">السعر العادل ⓘ</button>', `<span class="num">${fmt(fa)} – ${fmt(fb)}</span> ر.س`)}
+              ${!us ? '' : spec(`<button class="exp-plain" data-action="usual" data-id="${l.id}">السعر المعتاد ⓘ</button>`, `<span class="num">${fmt(us.lo)} – ${fmt(us.hi)}</span> ر.س`)}
               <button class="spec link-row" data-action="nearby" data-focus="${l.id}"><span>الموقع</span><b>حي ${l.hood} ${icon('chevL', 'xs')}</b></button>
             </div>
           </div>
@@ -1903,8 +1978,8 @@ OVR.search = {
 // results quick-filter chip: selected = the solid «on» chip with ✓ (and ✕ to clear when `clear` names the action)
 const qChip = (on, attrs, ico, label, clear) => `<button class="chip sm q-chip ${on ? 'on' : ''}" ${attrs} aria-pressed="${on}">${on ? icon('check', 'xs') : ico ? icon(ico) : ''} ${label}${on && clear ? `<span class="x" data-action="${clear}" aria-label="إلغاء">✕</span>` : ''}</button>`;
 const cityLbl = c => c === 'المدينة' ? 'المدينة المنورة' : c; // the city «المدينة» must not read like the empty chip
-const SORTS = { auto: ['الأنسب', (a, b) => relScore(a) - relScore(b)], deal: ['أفضل صفقة', (a, b) => (a.price / a.market) - (b.price / b.market)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt], fresh: ['الأحدث نشراً', (a, b) => (b.createdAt || b.postedAt) - (a.createdAt || a.postedAt)] };
-const relScore = l => (l.price / l.market) + dist(l) / 25 - (isConfirmed(l) ? 0.08 : 0) - Math.min(l.views || 0, 400) / 4000;
+const SORTS = { auto: ['الأنسب', (a, b) => relScore(a) - relScore(b)], deal: ['أفضل صفقة', (a, b) => priceRatio(a) - priceRatio(b)], near: ['الأقرب', (a, b) => dist(a) - dist(b)], cheap: ['الأرخص', (a, b) => a.price - b.price], new: ['الأحدث', (a, b) => b.postedAt - a.postedAt], fresh: ['الأحدث نشراً', (a, b) => (b.createdAt || b.postedAt) - (a.createdAt || a.postedAt)] };
+const relScore = l => priceRatio(l) + dist(l) / 25 - (isConfirmed(l) ? 0.08 : 0) - Math.min(l.views || 0, 400) / 4000;
 function filtersFromQuery(q) {
   const raw = q; q = enQueryToAr(q);
   const p = extractPrice(q)?.value || null;
@@ -1918,6 +1993,7 @@ function applyFilters(f) {
     if (f.model && l.model !== f.model) return false;
     if (f.yearMin && !(l.year >= f.yearMin)) return false;
     if (f.yearMax && !(l.year <= f.yearMax)) return false;
+    if (f.kmMax && l.cat === 'cars' && !(carKm(l) && carKm(l) <= f.kmMax * 1000)) return false;
     if (f.city && cityOf(l.hood) !== f.city) return false;
     if (f.hood && l.hood !== f.hood) return false;
     if (f.region && regionOfCity(cityOf(l.hood)) !== f.region) return false;
@@ -1938,11 +2014,14 @@ function applyFilters(f) {
     return true;
   }).sort(SORTS[f.sort][1]);
 }
-const kwLabel = k => { let t = k; TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
+const OWN = {}; // normalised word → the way the person wrote it, so chips and alerts never show «ماكينه» for «ماكينة»
+const ownWord = k => String(k).split(' ').map(w => OWN[w] || w).join(' ');
+const ownPhrase = f => { const said = norm(f.said || f.q || ''), at = k => { const i = said.indexOf(k); return i < 0 ? 1e6 : i; }; return [...f.kws].sort((a, b) => at(a) - at(b)).map(kwLabel).join(' '); };
+const kwLabel = k => { let t = ownWord(k); TITLE_FIX.forEach(([re, rep]) => { t = t.replace(re, rep); }); return t; };
 
 /* ───────── لوحة الفلترة (من الرئيسية أو النتائج) ───────── */
 const emptyFilters = () => ({ q: '', cat: null, brand: null, model: null, yearMin: null, yearMax: null, hood: null, minPrice: null, maxPrice: null, kws: [], radius: 0, sort: 'auto', cond: null, ptype: null, confirmed: false, deals: false });
-const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.region, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
+const filterCount = f => [f.cat, f.brand, f.model, f.yearMin || f.yearMax, f.kmMax, f.region, f.city, f.hood, f.minPrice, f.maxPrice, f.radius, f.cond, f.ptype, f.confirmed, f.deals, f.age].filter(Boolean).length;
 // a price typed with thousands separators («3,900»): numOf reads the number back (Arabic digits included),
 // typeNum puts the commas in while typing and keeps the caret after the same digit
 const numOf = v => +String(v ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').slice(0, 9) || 0;
@@ -1971,7 +2050,7 @@ function openFilterSheet(base, opts = {}) {
         <span>—</span>
         <input class="input num" name="maxPrice" type="text" dir="ltr" inputmode="numeric" maxlength="11" autocomplete="off" aria-label="السعر إلى" placeholder="إلى" value="${f.maxPrice ? fmt(f.maxPrice) : ''}">
       </div></div>
-      ${grp('المسافة منك (من ' + hoodLabel(S.hood) + ')', 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
+      ${grp('المسافة منك (من ' + T(hoodLabel(S.hood)) + ')', 'radius', [[0, 'أي مسافة'], [2, '2 كم'], [5, '5 كم'], [10, '10 كم'], [15, '15 كم']])}
       <div class="f-grp" id="fLocGrp" ${f.radius ? 'hidden' : ''}><h4>المدينة والحي</h4>
         <input type="hidden" name="city" value="${esc(f.city || '')}"><input type="hidden" name="hood" value="${esc(f.hood || '')}">
         <div class="loc-pick" id="fLocSel"></div>
@@ -2009,7 +2088,7 @@ function openFilterSheet(base, opts = {}) {
           // الضغط على خيار مختار يلغيه ويرجع للافتراضي
           const raw = c.classList.contains('on') && c.dataset.fv !== defV ? defV : c.dataset.fv;
           f[k] = raw === '' ? (k === 'radius' ? 0 : null) : (k === 'radius' ? +raw : raw);
-          if (k === 'cat') { form.dataset.catTouched = 1; f.brand = f.model = f.yearMin = f.yearMax = null; }
+          if (k === 'cat') { form.dataset.catTouched = 1; f.brand = f.model = f.yearMin = f.yearMax = f.kmMax = null; }
           if (k === 'brand') f.model = null;
           if (k === 'cat' || k === 'brand') $('#fTaxo', sh).innerHTML = taxoFilterHTML(f);
           // a distance from you and a chosen city/district are two answers to one question: show one at a time
@@ -2063,6 +2142,7 @@ function openFilterSheet(base, opts = {}) {
 function applyFilterForm(form) {
   if (form.dataset.home && !filterCount(form._read()) && !form._read().q) return closeSheet(); // home: only sort/view changed
   const f = form._read();
+  if (form.dataset.home && ['auto', 'new'].includes(f.sort || 'auto') && SORTS[S.settings.homeSort]) f.sort = S.settings.homeSort; // the order picked in this same window
   closeSheet();
   if (f.q) addRecent(f.q);
   const o = curOv('results');
@@ -2103,7 +2183,7 @@ OVR.results = {
     const chips = [];
     if (f.cat) chips.push(['cat', `${icon(CAT_ICON[f.cat])} ${catById(f.cat).name}`]);
     chips.push(...taxoChips(f));
-    f.kws.forEach((k, i) => chips.push(['kw:' + i, esc(kwLabel(k))]));
+    if (f.kws.length) chips.push(['kws', esc(ownPhrase(f))]); // the words are one thing («ماكينة خياطة»), so they are one chip
     if (f.maxPrice) chips.push(['max', `<span class="num">≤ ${fmt(f.maxPrice)}</span>`]);
     if (f.hood && !h2Phone()) chips.push(['hood', `حي ${f.hood}`]); // the phone names it on the «المنطقة» button
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
@@ -2284,8 +2364,8 @@ function openLangSheet() {
 function setLang(k) {
   const L = LANGS.find(x => x[0] === k);
   if (!L[3]) return toast(`${L[2]} ${L[1]} قريباً — بنبلغك أول ما تتوفر`);
-  if ((S.settings.lang || 'ar') === k) return closeSheet();
-  S.settings.lang = k; save(); closeSheet(); toast(k === 'en' ? 'Switching to English…' : 'جاري التحويل للعربية…'); setTimeout(() => location.reload(), 450);
+  if ((S.settings.lang || 'ar') === k && LANG === k) return closeSheet();
+  S.settings.lang = k; save(); closeSheet(); toast(k === 'en' ? 'Switching to English…' : 'جاري التحويل للعربية…'); window.keepPlace?.(); setTimeout(() => location.reload(), 250);
 }
 
 /* ───────── تعديل الملف الشخصي ───────── */
@@ -2419,7 +2499,7 @@ function useGps(el) {
 }
 function openNotifs() {
   openSheet(`<h3>الإشعارات</h3><p class="sub">تنبيهات الطلبات والأسعار والرسائل</p>
-    ${S.notifications.map(n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}"><span class="e">${n.icon}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`).join('') || '<div class="empty">ما فيه إشعارات</div>'}`);
+    ${S.notifications.map(n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}" data-n="${n.id}"><span class="e">${n.icon}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`).join('') || '<div class="empty">ما فيه إشعارات</div>'}`);
   S.notifications.forEach(n => { n.read = true; });
   save();
   setTimeout(() => renderTab(), 400);
@@ -2458,9 +2538,14 @@ const ACTIONS = {
     }, 140);
   },
   'pick-hood': () => openHoodPicker(),
-  'set-hood': d => { S.hood = d.v; save(); closeSheet(); refreshVisible(); toast(`📍 موقعك الحين: ${hoodLabel(d.v)}`); },
+  'set-hood': d => { S.hood = d.v; S.hoodPicked = true; save(); closeSheet(); refreshVisible(); toast(`📍 موقعك الحين: ${hoodLabel(d.v)}`); },
   notifs: () => openNotifs(),
-  notif: d => { closeSheet(true); if (d.id) push('details', { id: +d.id }); },
+  notif: d => {
+    closeSheet(true); const l = d.id && findL(d.id); if (!l) return;
+    push('details', { id: l.id });
+    const n = d.n && S.notifications.find(x => x.id === d.n), W = n?.want && l.status === 'active' ? S.buyerRadars.filter(r => n.want.includes(r.id)) : [];
+    if (W.length) setTimeout(() => showRadarHit(l, W), 450); // «فيه من يدوّر»: straight to the people, with the button that writes to them
+  },
   voice: d => openVoice(d.mode),
   'open-search': () => push('search'),
   results: d => { const f = filtersFromQuery(d.q); addRecent(d.q); push('results', { f: ui.tab === 'assistant' ? f : homeArea(f) }); },
@@ -2497,9 +2582,10 @@ const ACTIONS = {
   },
   'r-rm': d => {
     const o = curOv('results'), f = o.data.f;
-    if (d.k === 'cat') { f.cat = null; f.brand = f.model = f.yearMin = f.yearMax = null; } else if (d.k === 'brand') { f.brand = f.model = null; } else if (d.k === 'model') f.model = null; else if (d.k === 'year') { f.yearMin = f.yearMax = null; } else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
+    if (d.k === 'km') f.kmMax = null; else if (d.k === 'cat') { f.cat = null; f.brand = f.model = f.yearMin = f.yearMax = f.kmMax = null; } else if (d.k === 'brand') { f.brand = f.model = null; } else if (d.k === 'model') f.model = null; else if (d.k === 'year') { f.yearMin = f.yearMax = null; } else if (d.k === 'max') f.maxPrice = null; else if (d.k === 'hood') f.hood = null;
     else if (d.k === 'min') f.minPrice = null; else if (['cond', 'ptype', 'city', 'hood', 'age'].includes(d.k)) f[d.k] = null; else if (['confirmed', 'deals'].includes(d.k)) f[d.k] = false;
-    else if (d.k.startsWith('kw:')) f.kws.splice(+d.k.slice(3), 1);
+    else if (d.k === 'kws') f.kws = [];
+    if (['cat', 'brand', 'model', 'kws', 'year'].includes(d.k)) f.q = f.said = f.asName = f.kws.length ? ownPhrase(f) : ''; // nothing of the old words keeps working out of sight
     o.data.saved = false; OVR.results.refresh(o, true); haptic(5);
   },
   // «القريب» and «المدينة» exclude each other (like the filter sheet): near = around you, closest first
@@ -2548,8 +2634,8 @@ const ACTIONS = {
   'save-search': () => {
     const o = curOv('results'); if (!o || o.data.saved) return;
     const f = o.data.f, res = applyFilters(f);
-    const item = itemLabel(f.kws, f.cat) || f.q || 'بحث محفوظ';
-    S.myRadars.unshift({ id: 'r' + uid(), item, cat: f.cat || '', keywords: f.kws.slice(), maxPrice: f.maxPrice || Math.max(...res.map(l => l.price), 1000), hood: f.hood || 'أي حي', createdAt: Date.now() });
+    const item = f.kws.length ? itemLabel([ownPhrase(f)], f.cat) : f.model ? modelName(f.cat, f.brand, f.model) : f.brand ? brandName(f.cat, f.brand) : f.cat ? catById(f.cat).name : f.said || f.q || 'بحث محفوظ';
+    S.myRadars.unshift({ id: 'r' + uid(), item, cat: f.cat || '', brand: f.brand || null, model: f.model || null, keywords: f.kws.slice(), maxPrice: f.maxPrice || 9e9, hood: f.hood || 'أي حي', createdAt: Date.now() });
     save(); o.data.saved = true; OVR.results.refresh(o); haptic(14);
     toast('🔔 تم حفظ البحث — بنبلغك أول ما ينزل إعلان مطابق', 'radar');
   },
@@ -2633,6 +2719,11 @@ const ACTIONS = {
   },
 };
 
+document.addEventListener('click', e => {
+  if (e.isTrusted && e.detail && Date.now() - (ui.sheetAt || 0) < 260 && e.target.closest?.('.sheet')) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+// the page frames never move by themselves: a browser that scrolls to a field or a section may not push the top bar away
+document.addEventListener('scroll', e => { const t = e.target; if (t.nodeType === 1 && t.scrollTop && t.matches('#app, #stack, #device, .overlay, #sheet-root') && /hidden|clip/.test(getComputedStyle(t).overflowY)) t.scrollTop = 0; }, true);
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-action]');
   if (!t || t.tagName === 'A') return;

@@ -266,12 +266,15 @@ async function cloudPublish(l, { quiet = false } = {}) {
     if (error) throw error;
     const nl = cloudFromRow(data, { ...l, photos });
     Object.assign(l, nl); delete l.cloudPending; delete l.cloudFail; delete l.cloudTries;
+    (S.movedIds ||= {})[oldId] = l.id; // the page that is open still holds the first number
+    (S.convos || []).forEach(c => { if (+c.listingId === oldId) c.listingId = l.id; });
     // نحدّث كل مكان يشير للرقم القديم
     S.favorites = (S.favorites || []).map(x => x === oldId ? l.id : x);
     (S.notifications || []).forEach(n => { if (+n.listingId === oldId) n.listingId = l.id; });
     stack.forEach(o => { if (o.type === 'details' && +o.data.id === oldId) o.data.id = l.id; });
     CLOUD.snap.listings.set(l.id, lHash(l));
     save(true);
+    $$(`.ref-no[data-id="${oldId}"] b, .d-ref[data-id="${oldId}"] b`).forEach(b => { b.textContent = refOf(l.id); });
   } catch (e) {
     delete l.cloudPending; l.cloudFail = true; l.cloudTries = (l.cloudTries || 0) + 1;
     const m = cloudErr(e);
@@ -389,6 +392,7 @@ async function cloudOnAuth(session) {
   if (fresh) {
     const after = ui.afterLink; ui.afterLink = null;
     if ($('#onboard')) {
+      closeSheet(true); // the code window never stays over the name step
       if (defaultName) { ob.step = 7; obRender(); } else obFinish(`حيّاك من جديد ${USER.name} 👋`);
     } else {
       closeSheet(true);
@@ -601,7 +605,7 @@ async function cloudSyncRequests() {
       if (r.photo && /^data:/.test(r.photo)) r.photo = (await cloudUploadPhotos([r.photo]))[0];
       const { data, error } = await CLOUD.sb.from('requests').insert(reqToRow(r)).select('*, profiles(name)').single();
       if (error) throw error;
-      Object.assign(r, reqFromRow(data, r)); delete r.pushing;
+      Object.assign(r, reqFromRow(data, r)); delete r.pushing; (S.movedIds ||= {})[oldId] = r.id;
       (S.myRadars || []).forEach(x => { if (x.reqId === oldId) x.reqId = r.id; });
       S.convos.forEach(c => { if (c.reqId === oldId) c.reqId = r.id; });
       stack.forEach(o => { if ((o.type === 'wanted' || o.type === 'reqnew') && o.data.id === oldId) o.data.id = r.id; if (o.data.edit === oldId) o.data.edit = r.id; });

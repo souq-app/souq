@@ -18,7 +18,7 @@
   apply(); // قبل أول رسم عشان ما يرمش
   window.addEventListener('resize', () => { const was = html.classList.contains('desk'); apply(); fitText(); if (was !== html.classList.contains('desk') && typeof renderTab === 'function') { deskSync(); renderTab(); } });
 
-  /* one comfortable text size here; for more, people zoom the page itself. The phone keeps its own choice */
+  /* two text sizes here: the comfortable one, and a larger one. The phone keeps its own three */
   const fitText = () => { if (typeof applyFontScale !== 'function') return; applyFontScale(); };
   const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); fitText(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
 
@@ -258,7 +258,7 @@
     if (looks) return shutLooks();
     const b = document.querySelector('.dk-aa'), r = b.getBoundingClientRect(), st = S.settings;
     looks = document.createElement('div'); looks.className = 'dk-looks'; looks.setAttribute('role', 'dialog'); looks.setAttribute('aria-label', 'المظهر');
-    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}`;
+    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}<b>حجم الخط</b>${segHTML('fs', [['1', 'عادي'], ['1.3', 'كبير']], +st.fontScale > 1 ? '1.3' : '1', 'font-size')}`;
     looks.style.top = r.bottom + 8 + 'px'; looks.style[r.left < innerWidth / 2 ? 'left' : 'right'] = (r.left < innerWidth / 2 ? r.left : innerWidth - r.right) + 'px';
     document.getElementById('app').append(looks); b.setAttribute('aria-expanded', 'true'); layoutSegs(looks);
     looks.addEventListener('click', e => { const x = e.target.closest('.seg button'); if (x) { x.parentElement.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); setTimeout(() => looks && layoutSegs(looks), 0); } });
@@ -289,7 +289,7 @@
   window.isDesk = () => html.classList.contains('desk');
 
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-    const _fs = applyFontScale; applyFontScale = function () { _fs(); if (html.classList.contains('desk')) html.dataset.fs = innerWidth >= 1240 ? 'lg' : ''; }; applyFontScale();
+    const _fs = applyFontScale; applyFontScale = function () { _fs(); if (html.classList.contains('desk')) html.dataset.fs = ['', 'lg', 'xl'][(innerWidth >= 1240 ? 1 : 0) + (+S.settings.fontScale > 1 ? 1 : 0)]; }; applyFontScale();
     // الأزرار في الشريط العلوي تمر على نفس نظام الأوامر حق التطبيق
     document.addEventListener('click', e => {
       const b = e.target.closest('#dkBar [data-action], #dkBack');

@@ -42,6 +42,8 @@ function homeSubHTML() {
 const homeSubFilter = l => (!ui.brand || l.brand === ui.brand) && (!ui.model || l.model === ui.model) && (!ui.year || l.year === ui.year);
 const homePathTitle = () => [T(catById(ui.cat).name), ui.brand && brandName(ui.cat, ui.brand), ui.model && modelName(ui.cat, ui.brand, ui.model), ui.year].filter(Boolean).join(' · ');
 
+const KM_STEPS = [0, 50, 100, 150, 200]; // thousand km
+const carKm = l => { if (l.cat !== 'cars') return null; const k = String(l.title + '|' + l.desc); if (l._kmK !== k) { Object.defineProperty(l, '_kmK', { value: k, writable: true, configurable: true }); const v = carSays(l.title + ' . ' + l.desc).km; Object.defineProperty(l, '_km', { value: v ? +String(v).replace(/[^\d]/g, '') || null : null, writable: true, configurable: true }); } return l._km; };
 function taxoFilterHTML(f) {
   const tx = taxoOf(f.cat); if (!tx) return '';
   const chip = (k, v, label, on) => `<button type="button" class="chip sm ${on ? 'on' : ''}" data-fk="${k}" data-fv="${v}" data-raw>${esc(label)}</button>`;
@@ -49,6 +51,7 @@ function taxoFilterHTML(f) {
   if (f.brand) h += `<div class="f-grp tx-grp"><h4>${T(tx.level2)} · ${esc(brandName(f.cat, f.brand))}</h4><div class="wrap-opts">${chip('model', '', T('الكل'), !f.model)}${taxoBrand(f.cat, f.brand).models.map(m => chip('model', m[0], IS_EN ? m[2] : m[1], f.model === m[0])).join('')}</div></div>`;
   if (tx.years) {
     const opt = (sel, ph) => `<option value="">${T(ph)}</option>${YEARS.map(y => `<option ${sel === y ? 'selected' : ''}>${y}</option>`).join('')}`;
+    if (f.cat === 'cars') h += `<div class="f-grp tx-grp"><h4>${T('الممشى')}</h4><div class="wrap-opts">${KM_STEPS.map(k => chip('kmMax', k || '', k ? (IS_EN ? `Under ${k}k km` : `أقل من ${k} ألف`) : T('الكل'), +f.kmMax === k || (!f.kmMax && !k))).join('')}</div></div>`;
     h += `<div class="f-grp tx-grp"><h4>${T('سنة الصنع')}</h4><div class="f-price"><select class="input num" name="yearMin">${opt(f.yearMin, 'من')}</select><span>—</span><select class="input num" name="yearMax">${opt(f.yearMax, 'إلى')}</select></div></div>`;
   }
   return h;
@@ -58,6 +61,7 @@ function taxoChips(f) {
   if (f.brand) c.push(['brand', esc(brandName(f.cat, f.brand))]);
   if (f.model) c.push(['model', esc(modelName(f.cat, f.brand, f.model))]);
   if (f.yearMin || f.yearMax) c.push(['year', `<span class="num">${f.yearMin === f.yearMax ? f.yearMin : `${f.yearMin || '…'}–${f.yearMax || '…'}`}</span>`]);
+  if (f.kmMax) c.push(['km', IS_EN ? `Under ${f.kmMax}k km` : `ممشى أقل من ${f.kmMax} ألف`]);
   return c;
 }
 /* يضيف الشركة/الموديل/السنة لفلتر مستخرج من جملة بحث */
@@ -124,8 +128,8 @@ function extraSpecs(l) {
 }
 function origPriceSpec(l) {
   if (!l.origPrice || l.origPrice <= l.price) return '';
-  const pct = Math.round((1 - l.price / l.origPrice) * 100);
-  return `<div class="spec"><span>سعر الشراء</span><b><s class="num">${fmt(l.origPrice)}</s> ر.س <em class="save">وفّر ${pct}%</em></b></div>`;
+
+  return `<div class="spec"><span>اشتراها البائع بـ</span><b><span class="num">${fmt(l.origPrice)}</span> ر.س</b></div>`;
 }
 
 /* ── البائع ── */
@@ -141,7 +145,7 @@ function sellerInfo(name) {
   const real = !all.length || all.some(x => x.cloud);
   // the seller's sold archive: hidden from visitors when they chose «أنا فقط»
   const listings = all.filter(x => x.status !== 'sold' || x.archive !== 'private');
-  const rating = listings[0]?.seller.rating ?? 4.8;
+  const rating = listings[0]?.seller.r0 ?? listings[0]?.seller.rating ?? 4.8;
   const seeded = real ? [] : sellerReviews(name, rating);
   const mine = userReviewsFor(name);
   const following = S.following.includes(name);
@@ -173,8 +177,8 @@ const OVR_SELLER = {
         <div class="sp-card">
           ${avaHTML(s.name, 'xl', true)}
           <h1>${esc(s.name)}${s.real ? '' : ` <span class="verified-i" title="بائع موثق">${icon('badge', 'xs')}</span>`}</h1>
-          ${s.ratingCount ? `<p class="sp-rate">${starsHTML(s.rating)} <b class="num">${s.rating}</b> <button class="link rv-jump num" data-action="rev-jump">(${s.ratingCount} تقييم)</button></p>` : '<p class="sp-rate">ما عنده تقييمات للحين</p>'}
-          ${s.since ? `<p class="sp-meta">عضو منذ ${s.since} · يرد عادة خلال ساعة</p>` : ''}
+          ${s.ratingCount ? `<p class="sp-rate">${starsHTML(s.rating)} <b class="num">${s.rating}</b> <button class="link rv-jump num" data-action="rev-jump">(${revN(s.ratingCount)})</button></p>` : '<p class="sp-rate">ما عنده تقييمات للحين</p>'}
+          ${s.since ? `<p class="sp-meta">عضو منذ ${s.since}</p>` : ''}
           <div class="stats">
             <div class="stat"><b>${s.listings.filter(x => x.status === 'active').length}</b><span>إعلانات نشطة</span></div>
             <div class="stat"><b>${s.sold}</b><span>تم البيع</span></div>
@@ -320,7 +324,7 @@ const EXTRA_FORMS = {
     const stars = +f.stars.value;
     if (!stars) return toast('اختر عدد النجوم');
     const name = f.dataset.name;
-    (S.reviews[name] = S.reviews[name] || []).unshift({ id: 'ru' + Date.now(), verified: S.convos.some(c => c.with === name), by: USER.name, stars, text: f.text.value.trim() || ['', 'سيء', 'مقبول', 'جيد', 'ممتاز', 'ممتاز جداً 👌'][stars], t: Date.now() });
+    (S.reviews[name] = S.reviews[name] || []).unshift({ id: 'ru' + Date.now(), verified: S.convos.some(c => c.with === name), by: USER.name, stars, text: f.text.value.trim(), t: Date.now() });
     save(); closeSheet(); haptic(12);
     toast('⭐ شكراً، تم نشر تقييمك');
     refreshVisible();
@@ -355,7 +359,9 @@ function threadCmts(a) {
   const out = [], put = c => { if (out.includes(c)) return; out.push(c); (kids.get(c.id) || []).forEach(put); };
   top.forEach(put); a.forEach(put); return out;
 }
-const cmtNum = (l, id) => l.comments.slice().sort((a, b) => a.t - b.t).findIndex(c => c.id === id) + 1;
+// a comment keeps the number it was given: a reply or a removed comment never renumbers the others
+const cmtNum = (l, id) => { let top = Math.max(0, ...l.comments.map(c => c.no || 0)); l.comments.slice().sort((a, b) => a.t - b.t).forEach(c => { c.no ??= ++top; }); return l.comments.find(c => c.id === id)?.no || 0; };
+const cmtForeign = t => /[\u0600-\u06FF]/.test(t) ? IS_EN : !IS_EN && /[a-z]{3}/i.test(t); // «ترجمة» only where the words are not in the page's language
 function cmtPeople(l) {
   const names = [l.seller?.name, ...l.comments.map(c => c.by)].filter(n => n && n !== USER.name);
   return [...new Set(names)];
@@ -381,14 +387,14 @@ function commentHTML(l, c, n) {
   return `<div class="cmt2 ${c.fresh ? 'fresh' : ''}" id="cm-${c.id}">
     ${avaHTML(c.by, 'xs')}
     <div class="cmt-b">
-      <div class="cmt-h"><b>${esc(c.by)}</b>${isSeller ? '<span class="s-tag">البائع</span>' : ''}${isMe && !isSeller ? '<span class="s-tag me">أنت</span>' : ''}<span class="cn num">#${n}</span><span class="ct">${timeAgo(c.t)}</span></div>
+      <div class="cmt-h"><b>${esc(c.by)}</b>${isSeller ? '<span class="s-tag">البائع</span>' : ''}${isMe && !isSeller ? '<span class="s-tag me">أنت</span>' : ''}<span class="cn num">#${cmtNum(l, c.id) || n}</span><span class="ct">${timeAgo(c.t)}</span></div>
       ${c.replyTo ? `<button class="reply-ref" data-action="cmt-jump" data-c="${c.replyTo.id}">↩ رد على <b>@${esc(c.replyTo.by)}</b> <span class="num">#${cmtNum(l, c.replyTo.id) || '–'}</span></button>` : ''}
       ${c.audio ? voiceHTML(c) : `<p dir="auto" ${IS_EN ? 'data-raw' : ''}>${mentionize(c.text, l)}</p>`}
       ${!c.audio && TR_STATE[c.id] ? `<div class="tr-box ${TR_STATE[c.id] === '…' ? 'loading' : ''}" data-raw dir="auto">${TR_STATE[c.id] === '…' ? `<span class="typing"><i></i><i></i><i></i></span>` : `<span class="tr-lbl">${icon('globe', 'xs')} ${T('مترجم')}</span><span class="tr-txt" dir="auto">${esc(TR_STATE[c.id])}</span>`}</div>` : ''}
       <div class="cmt-acts">
         <button class="cmt-like ${c.liked ? 'on' : ''}" data-action="cmt-like" data-l="${l.id}" data-c="${c.id}" aria-label="إعجاب">${icon('heart', 'xs')} <span class="num">${c.likes || ''}</span></button>
         <button class="cmt-rep" data-action="cmt-reply" data-c="${c.id}">${icon('reply', 'xs flip')} رد</button>
-        ${c.audio || !c.text ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
+        ${c.audio || !c.text || !cmtForeign(c.text) ? '' : `<button class="cmt-tr" data-action="cmt-tr" data-c="${c.id}">${icon('globe', 'xs')} ${TR_STATE[c.id] && TR_STATE[c.id] !== '…' ? 'عرض الأصل' : 'ترجمة'}</button>`}
       </div>
     </div>
   </div>`;
@@ -406,7 +412,7 @@ function commentsHTML(o, l) {
       <div class="reply-bar ${r ? 'on' : ''}">${r ? `↩ رد على <b>@${esc(r.by)}</b> <span class="num">#${cmtNum(l, r.id)}</span>` : ''}<button type="button" data-action="cmt-reply-x" aria-label="إلغاء">✕</button></div>
       <div class="mention-pop" id="mPop"></div>
       <form class="cmt-form" data-form="comment" data-id="${l.id}">
-        <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="cmt-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
+        <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><small class="rec-m num">/ 1:00</small><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="cmt-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
         <input name="c" placeholder="اكتب تعليق… استخدم @ للمنشن" autocomplete="off" value="${r ? esc('@' + r.by + ' ') : ''}">
         <button type="button" class="mic-c" data-action="cmt-rec" aria-label="تعليق صوتي">${icon('mic', 'sm')}</button>
         <button class="send" aria-label="نشر">${icon('send', 'sm flip')}</button>
@@ -431,7 +437,10 @@ function bindComments(o) {
 }
 function rerenderDetails(o, scrollToId) {
   OVR.details.render(o);
-  if (scrollToId) { const el = $('#cm-' + scrollToId, o.el), sc = $('#dScroll', o.el); if (el && sc) sc.scrollTo({ top: el.offsetTop - 140, behavior: 'smooth' }); }
+  if (scrollToId) setTimeout(() => { // the page stays; it moves only when the new comment is out of sight
+    const el = $('#cm-' + scrollToId, o.el), sc = $('#dScroll', o.el); if (!el || !sc) return;
+    const a = sc.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.top < a.top + 70 || b.bottom > a.bottom - 110) sc.scrollTo({ top: sc.scrollTop + b.top - a.top - a.height / 2, behavior: 'smooth' });
+  }, 460);
 }
 function addComment(lid, data) {
   const l = findL(lid), o = curOv('details');
@@ -457,7 +466,7 @@ async function startRec(form, onDone) {
   rec.mr.start(); rec.t0 = Date.now(); haptic(12);
   form.classList.add('recording');
   const t = $('.rec-t', form);
-  rec.timer = setInterval(() => { const s = (Date.now() - rec.t0) / 1000; t.textContent = fmtDur(s); if (s >= 60) stopRec(true); }, 200);
+  rec.timer = setInterval(() => { const s = (Date.now() - rec.t0) / 1000; t.textContent = fmtDur(s); if (s >= 60) { stopRec(true); toast('وصلت دقيقة، وهي أطول مدة. اسمعه وأرسله إذا ناسبك'); } }, 200);
 }
 function stopRec(send) {
   if (!rec.mr) return;
@@ -637,14 +646,23 @@ function msgHTML(c, m) {
   const q = m.replyTo ? `<button class="m-quote" data-action="msg-jump" data-m="${m.replyTo.id}"><b>${m.replyTo.from === 'me' ? 'أنت' : esc(c.with)}</b><span>${esc(String(m.replyTo.text).slice(0, 80))}</span></button>` : '';
   const body = (m.req && !m.deleted ? reqMsgCardHTML(m) : '') + (m.deleted ? `<i class="m-del">🚫 ${me ? 'حذفت هذه الرسالة' : 'تم حذف هذه الرسالة'}</i>` : m.audio ? voiceHTML(m) : m.img ? `<img class="m-img" src="${m.img}" alt="" data-action="m-img" data-m="${m.id}">` : `<span class="m-txt">${esc(m.text)}</span>`);
   const chips = m.chips && !m.deleted && c.messages.at(-1) === m ? `<div class="m-chips">${m.chips.map(x => `<button class="chip sm" data-action="sup-pick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '';
-  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}${offerBarHTML(c, m)}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ((m.seen || (!c.peer && c.messages.some(x => x.from === 'them' && x.t > m.t))) ? ' <i class="tk seen" aria-label="انقرت">✓✓</i>' : ' <i class="tk" aria-label="انرسلت">✓</i>') : ''}</span></div>${chips}`;
+  return `<div class="msg ${me ? 'me' : 'them'} ${m.audio ? 'voice' : ''}" id="msg-${m.id}" data-action="msg-act" data-m="${m.id}">${q}${body}${offerBarHTML(c, m)}${window.meetBar ? meetBar(c, m) : ''}<span class="t">${m.edited && !m.deleted ? 'معدّلة · ' : ''}${clock(m.t)}${me && S.settings.readReceipts !== false ? ((m.seen || (!c.peer && c.messages.some(x => x.from === 'them' && x.t > m.t))) ? ' <i class="tk seen" aria-label="انقرت">✓✓</i>' : ' <i class="tk" aria-label="انرسلت">✓</i>') : ''}</span></div>${chips}`;
 }
+// ready questions about what the ad itself does not say
+const quickAsk = l => {
+  const has = k => l && extraSpecs(l).some(x => x[0] === k), out = ['متوفر؟'];
+  if (l?.priceType === 'negotiable') out.push('آخر سعر؟');
+  if (l?.cat === 'cars') { if (!has('الحوادث')) out.push('فيها صدمة أو صبغ؟'); if (!has('الممشى')) out.push('كم ممشاها؟'); out.push('الفحص ساري؟'); }
+  else if (l?.cat === 'phones' && !has('البطارية')) out.push('كم صحة البطارية؟');
+  else if (['electronics', 'appliances'].includes(l?.cat)) out.push('فيه ضمان؟');
+  return [...out, 'وين الموقع؟', 'أبي صور زيادة'];
+};
 function chatFootHTML(c, l) {
   if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
-  return `${c.support || c.reqId ? '' : `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة']).map(q => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>`).join('')}</div>`}
+  return `${c.support || c.reqId ? '' : `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : quickAsk(l)).map((q, i) => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>${i ? '' : `<button class="chip sm" data-action="meet-open">${icon('clock', 'xs')} موعد معاينة</button>`}`).join('')}</div>`}
     <div class="reply-bar" id="chBar"></div>
     <form class="composer" data-form="chat" data-id="${c.id}">
-      <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="chat-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
+      <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><small class="rec-m num">/ 1:00</small><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="chat-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
       <input name="msg" placeholder="اكتب رسالة…" autocomplete="off" enterkeyhint="send">
       <button type="button" class="att-c" data-action="chat-attach" aria-label="إرفاق صورة">${icon('image', 'sm')}</button>
       <button type="button" class="mic-c" data-action="chat-rec" aria-label="رسالة صوتية">${icon('mic', 'sm')}</button>
@@ -671,7 +689,9 @@ function openCallSheet(name, l, convoId) {
   openSheet(`<div class="call-sh">
     ${avaHTML(name, 'xl', true)}
     <h3>${esc(name)}</h3>
-    ${hidden ? `<p class="sub">${icon('eyeOff', 'xs')} يفضّل التواصل بالمحادثة — رقمه مخفي</p>
+    ${phone === NO_PHONE && !hidden ? `<p class="sub">الاتصال بالرقم يشتغل قريباً. راسله بالمحادثة الحين، ويوصلك رده هنا.</p>
+      <button class="btn lime block" data-action="close-sheet">تمام</button>`
+    : hidden ? `<p class="sub">${icon('eyeOff', 'xs')} يفضّل التواصل بالمحادثة — رقمه مخفي</p>
       <button class="btn lime block" data-action="call-ask" data-id="${convoId || ''}" data-lid="${l?.id || ''}">${icon('chat', 'sm')} اطلب رقمه بالمحادثة</button>`
     : `<p class="call-num num" dir="ltr">${fmtMobile(phone)}</p>
       <a class="btn lime block" href="tel:${phone}" data-action="call-dial">${icon('phone', 'sm')} اتصال</a>
@@ -741,7 +761,7 @@ Object.assign(EXTRA_ACTIONS, {
   },
   'chat-rec': (d, el) => {
     const o = curOv('chat'); if (!o) return;
-    startRec(el.closest('form'), (url, dur) => { const o2 = curOv('chat'); if (o2) OVR.chat.send(o2, '', { audio: url, dur }); });
+    const f = el.closest('form'); startRec(f, (url, dur) => window.voicePrev(f, url, dur)); // listen first, then send
   },
   'chat-rec-x': () => { stopRec(false); toast('تم إلغاء التسجيل'); },
   'msg-act': (d, el, e) => {
@@ -802,11 +822,13 @@ function sellerReviews(name, rating) {
   return Array.from({ length: n }, (_, k) => {
     const pool = five.has(k) ? REV5 : REV4;
     const id = 'r' + h + '_' + k;
-    return { id, by: REVIEWERS_X[(h + k * 5) % REVIEWERS_X.length], stars: five.has(k) ? 5 : 4, text: pool[(h + k * 7) % pool.length], t: Date.now() - (k + 1) * (1 + ((h + k) % 5)) * 86400e3,
+    const who = REVIEWERS_X.filter(x => x !== name && !name.includes(x)); // nobody reviews themselves
+    return { id, by: who[(h + k * 5) % who.length], stars: five.has(k) ? 5 : 4, text: pool[(h + k * 7) % pool.length], t: Date.now() - (k + 1) * (1 + ((h + k) % 5)) * 86400e3,
       verified: hashStr(id + 'v') % 5 !== 0, helpful: hashStr(id + 'h') % 9 };
   }).sort((a, b) => b.t - a.t);
 }
 /* المعدّل من التقييمات الموثّقة فقط (إذا وُجدت) — عشان ما أحد ينظلم بتقييم من شخص ما تعامل معه */
+const revN = n => IS_EN ? `${n} review${n === 1 ? '' : 's'}` : n === 1 ? 'تقييم واحد' : n === 2 ? 'تقييمين' : `${n} ${n <= 10 ? 'تقييمات' : 'تقييم'}`;
 function ratingAvg(all) {
   const base = all.filter(r => r.verified && !revMeta(r).hidden);
   const use = base.length ? base : all;
@@ -848,10 +870,10 @@ function reviewsSecHTML(o, s, opts = {}) {
   return `<div class="d-sec" id="revSec">
     ${opts.noTitle ? '' : `<h3>التقييمات <span class="c num">${n}</span></h3>`}
     <div class="rv-sum">
-      <div class="rv-big"><b class="num">${avg.toFixed(1)}</b>${starsHTML(avg)}<span class="num">${n} تقييم</span></div>
+      <div class="rv-big"><b class="num">${avg.toFixed(1)}</b>${starsHTML(avg)}<span class="num">${revN(n)}</span></div>
       <div class="rv-bars">${[5, 4, 3, 2, 1].map(st => `<button class="rv-bar ${o.revF === st ? 'on' : ''}" data-action="rev-f" data-s="${st}" ${cnt(st) ? '' : 'disabled'}><span class="num">${st} ★</span><i><b style="width:${n ? cnt(st) / n * 100 : 0}%"></b></i><span class="num">${cnt(st)}</span></button>`).join('')}</div>
     </div>
-    <button class="rv-trust ${o.revF === 'v' ? 'on' : ''}" data-action="rev-f" data-s="v">${icon('shield', 'xs')} <span class="num">المعدّل محسوب من ${nv} تقييم موثّق فقط</span><em>${o.revF === 'v' ? '✕' : 'عرضها'}</em></button>
+    <button class="rv-trust ${o.revF === 'v' ? 'on' : ''}" data-action="rev-f" data-s="v">${icon('shield', 'xs')} <span class="num">${nv && nv < n ? (IS_EN ? `The average counts ${revN(nv)} after a verified deal. The other ${n - nv} show but don’t count.` : `المعدّل من ${revN(nv)} بعد صفقة موثّقة، و${n - nv === 1 ? 'واحد' : n - nv} بدون صفقة يظهر وما ينحسب`) : (IS_EN ? 'Verified deals only' : 'التقييمات بعد صفقة موثّقة')}</span><em>${o.revF === 'v' ? '✕' : 'عرضها'}</em></button>
     ${o.revF && o.revF !== 'v' ? `<div class="rv-fl"><span class="num">يعرض تقييمات ${o.revF} نجوم فقط (${list.length})</span><button class="link" data-action="rev-f" data-s="0">✕ عرض الكل</button></div>` : ''}
     <div class="reviews">${shown.map(r => reviewCardHTML(r, aboutMe)).join('')}</div>
     ${shown.length < list.length ? `<button class="btn block outline rv-more" data-action="rev-all"><span class="num">عرض كل التقييمات (${list.length})</span> ${icon('chev', 'xs')}</button>` : ''}
@@ -962,14 +984,14 @@ async function runImgSearch(o) {
   const scored = (await Promise.all(pool.map(async l => { const f = await listingFeat(l); return f ? { l, s: featSim(q, f) } : null; }))).filter(Boolean);
   if (run !== o.run || !stack.includes(o)) return;
   scored.sort((a, b) => b.s - a.s);
-  o.res = scored.slice(0, 12);
-  const votes = {}; o.res.slice(0, 3).forEach((r, i) => { votes[r.l.cat] = (votes[r.l.cat] || 0) + (3 - i) * r.s; });
-  o.guess = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  o.res = scored;
+  o.cats = CATS.filter(c => scored.some(r => r.l.cat === c.id)).map(c => c.id);
   OVR.imgsearch.render(o);
 }
 const OVR_IMGSEARCH = {
   render(o) {
-    const res = o.res, list = res ? (o.cat ? res.filter(r => r.l.cat === o.cat) : res) : null;
+    // colours and shape alone cannot tell a watch from a phone: the person says what is in the photo, then the closest looks come first
+    const res = o.res, list = res ? (o.cat ? res.filter(r => r.l.cat === o.cat).slice(0, 12) : []) : null, ask = res && !o.err && !o.cat && res.length;
     o.el.innerHTML = `
       <div class="ohead">
         <button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button>
@@ -981,13 +1003,14 @@ const OVR_IMGSEARCH = {
           <div class="is-info">
             ${!res ? `<b>نحلل الصورة…</b><span>نقارنها بصور الإعلانات المتوفرة</span>`
             : o.err ? `<b>ما قدرنا نقرأ الصورة</b><span>جرّب صورة ثانية بصيغة JPG أو PNG</span>`
-            : `<b class="num">لقينا ${list.length} إعلان مشابه</b><span>مرتبة حسب التشابه بالألوان والشكل</span>
-               ${o.guess ? `<button class="chip sm ${o.cat ? 'on' : ''}" data-action="is-cat" data-cat="${o.guess}">${icon(CAT_ICON[o.guess] || 'all', 'xs')} الأقرب: ${catById(o.guess).name}${o.cat ? ' ✕' : ''}</button>` : ''}`}
+            : ask ? `<b>وش اللي في الصورة؟</b><span>اختر القسم، ونطلع لك أقرب الإعلانات شكلاً ولوناً</span>`
+            : `<b class="num">${o.cat ? catById(o.cat).name : ''}</b><span>الأقرب لصورتك باللون والشكل أول</span>`}
             <button class="link is-again" data-action="img-search">${icon('camera', 'xs')} صورة ثانية</button>
           </div>
         </div>
-        ${!res ? `<div class="grid">${'<div class="card sk"><div class="media shimmer"></div></div>'.repeat(4)}</div>`
-        : list.length ? `<div class="${h2Phone() ? 'c-home' : 'grid is-grid'}">${adsHTML(list.map(r => r.l), { item: (x, i) => `<div class="is-card"><span class="is-pct num">${Math.round(list[i].s * 100)}%</span>${x}</div>` })}</div>`
+        ${res && !o.err && res.length ? `<div class="chips is-cats">${o.cats.map(c => `<button class="chip ${o.cat === c ? 'on' : ''}" data-action="is-cat" data-cat="${c}" aria-pressed="${o.cat === c}">${icon(CAT_ICON[c] || 'all', 'xs')} ${catById(c).name}</button>`).join('')}</div>` : ''}
+        ${ask ? '' : !res ? `<div class="grid">${'<div class="card sk"><div class="media shimmer"></div></div>'.repeat(4)}</div>`
+        : list.length ? `<div class="${h2Phone() ? 'c-home' : 'grid is-grid'}">${adsHTML(list.map(r => r.l), { item: x => `<div class="is-card">${x}</div>` })}</div>`
         : `<div class="empty"><div class="e">🖼️</div>ما لقينا إعلانات مشابهة.</div>`}
         <p class="hint is-note">${icon('info', 'xs')} الصورة تبقى على جهازك — المقارنة تتم داخل التطبيق.</p>
         <div style="height:40px"></div>
@@ -996,7 +1019,7 @@ const OVR_IMGSEARCH = {
 };
 Object.assign(EXTRA_ACTIONS, {
   'img-search': () => pickImage(startImgSearch),
-  'is-cat': d => { const o = curOv('imgsearch'); if (!o) return; o.cat = o.cat ? null : d.cat; haptic(5); rerenderKeep(o); },
+  'is-cat': d => { const o = curOv('imgsearch'); if (!o) return; o.cat = o.cat === d.cat ? null : d.cat; haptic(5); rerenderKeep(o); },
 });
 function startImgSearch(src) {
   let o = curOv('imgsearch');
@@ -1241,6 +1264,10 @@ const OVR_SETTINGS = {
 };
 
 const FAQ = [
+  ['كيف أعرف إن البائع مو نصّاب؟', 'عاين السلعة بنفسك في مكان عام قبل ما تدفع. انتبه إذا طلب عربون أو تحويل قبل المعاينة، أو رمز وصلك على جوالك، أو سعره أقل بكثير من المعتاد بدون سبب، أو رفض تشوف السلعة. شوف تقييماته ومتى سجّل، ولو شكيت اضغط علامة البلاغ في صفحة الإعلان.'],
+  ['وش يعني بائع موثق و«صفقة موثّقة»؟', 'البائع الموثق أكّد حسابه برمز وصله، وما يعني إننا فحصنا السلعة أو ضمنّا الصفقة. و«صفقة موثّقة» على التقييم يعني إن اللي كتبه تراسل مع البائع داخل سوق.'],
+  ['هل الدفع يتم داخل سوق؟', 'لا. سوق يوصلك بالبائع بس، والدفع والاستلام بينكم وجهاً لوجه بعد المعاينة. أي أحد يطلب منك تدفع باسم سوق بلّغ عنه.'],
+  ['من وين يجي «السعر المعتاد»؟', 'من إعلانات نفس السلعة عند بائعين ثانين في سوق. وإذا ما فيه إعلانات كافية ما نعرض أي رقم. و«لقطة» يعني أرخص من المعتاد بـ 15% أو أكثر.'],
   ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
   ['وش يعني «لسّا موجود؟ أكّد»؟', 'يطلع على إعلانك علامة «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».'],
   ['وش هو «نبّهني إذا نزل»؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
@@ -1272,7 +1299,7 @@ Object.assign(EXTRA_ACTIONS, {
     <li>بياناتك محفوظة بأمان، وما نبيعها أو نشاركها مع أحد</li><li>رقمك ما يظهر إلا إذا فعّلت إظهاره بالإعلان</li>
     <li>تقدر تحذف حسابك وبياناتك أي وقت من الإعدادات</li></ul>`),
   invite: () => openInviteSheet(),
-  logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برقمك برمز تحقق.</p>
+  logout: () => openSheet(`<h3>تسجيل الخروج؟</h3><p class="sub">بتطلع من حسابك على هذا الجهاز. إعلاناتك ومحادثاتك تبقى محفوظة، وترجع تدخل برمز يوصلك على إيميلك.</p>
     <div class="f-actions"><button class="btn" data-action="close-sheet">إلغاء</button><button class="btn danger grow" data-action="logout-yes">تسجيل الخروج</button></div>`),
   'logout-yes': () => { S.account.loggedOut = true; save(); closeSheet(true); clearStack(); ui.msgEdit = false; ui.tab = ''; setTab('profile'); toast('سجّلت خروجك 👋'); },
   'del-account': () => openSheet(`<h3>حذف الحساب نهائياً؟</h3><p class="sub">بينحذف حسابك وملفك وإعلاناتك وطلباتك وتعليقاتك ومحادثاتك من سيرفرات سوق نهائياً، وما تقدر ترجعها. نحتفظ بس بنسخة من الرسائل 90 يوم عشان نراجع البلاغات.</p>
@@ -1284,7 +1311,7 @@ Object.assign(EXTRA_ACTIONS, {
     closeSheet(true); clearStack();
     localStorage.removeItem(STORE_KEY); S = seedState(); migrateV4(S); migrateV5(S); migrateV6(S); migrateV7(S); migrateV8(S); migrateV9(S); migrateV10(S); fixV10Photos(S); migrateV11(S);
     S.account = { phone: null, email: null };
-    USER.name = 'عبدالرحمن'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
+    USER.name = 'مستخدم سوق'; ui.assistant = []; ui.draft = null; save(); ui.tab = ''; setTab('home'); toast('تم حذف حسابك');
   },
   'blocked-list': () => {
     const bl = S.convos.filter(c => c.blocked);
@@ -1423,7 +1450,7 @@ window.addEventListener('DOMContentLoaded', () => {
   };
   for (const [k, why] of Object.entries(GATED)) {
     const fn = ACTIONS[k]; if (!fn) continue;
-    ACTIONS[k] = (...a) => (requireLogin(why) ? undefined : fn(...a));
+    ACTIONS[k] = (...a) => { if (!requireLogin(why)) return fn(...a); ui.afterLink = whenFree(() => ACTIONS[k](...a)); };
   }
 });
 
@@ -1478,9 +1505,8 @@ Object.assign(EXTRA_ACTIONS, {
 
 /* ── شرح المصطلحات ── */
 const EXPLAIN = {
-  hot: ['🔥 سعر لقطة', 'سعر هذا الإعلان أقل من سعر السوق بشكل واضح (أرخص من المعتاد بـ 15٪ أو أكثر). نحسب سعر السوق من الإعلانات المشابهة.'],
-  fair: ['✓ سعر عادل', 'السعر قريب من سعر السوق للسلع المشابهة — لا هو غالي ولا رخيص بشكل غريب.'],
-  fairrange: ['📊 السعر العادل', 'نطاق السعر المتوقع لسلعة بنفس النوع والحالة، محسوب من الإعلانات المشابهة. يساعدك تعرف إذا السعر معقول قبل تسوم.'],
+  sure: ['وش تأكدنا منه؟', '✓ حساب البائع: دخله برمز وصله.<br>✕ هويته: ما نتحقق منها للحين.<br>✕ السلعة: ما نفحصها.<br><br>التقييم من ناس تعاملوا معه، وتشوفه في صفحته.<br><br><b>كيف تحمي نفسك</b><br>عاين بنفسك في مكان عام، وادفع بعد المعاينة. لا تحوّل عربون، ولا تعطي أحد رمز التحقق. وإذا شكّيت، بلّغ من صفحة الإعلان.'],
+
   nego: ['🤝 قابل للسوم', 'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.'],
   confirmed: ['● موجود للحين', 'البائع أكّد اليوم إن السلعة لسا موجودة وما انباعت — يعني احتمال كبير تلقاها إذا تواصلت معه الحين.'],
   loc: ['📍 الموقع', 'نعرض الحي والمسافة التقريبية من حيّك عشان خصوصية البائع، إلا إذا اختار البائع يعرض موقعه الدقيق.'],
@@ -1558,7 +1584,7 @@ function compareHTML() {
   const rows = [
     ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`],
     ['تقييم السعر', l => { const b = priceBadge(l); return `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>`; }],
-    ['السعر العادل', l => { if (!l.market) return '—'; const [a, b] = fairRange(l.market); return `<span class="num">${fmt(a)} – ${fmt(b)}</span>`; }],
+    ['السعر المعتاد', l => { const u = usualPrice(l); return u ? `<span class="num">${fmt(u.lo)} – ${fmt(u.hi)}</span>` : '—'; }],
     ['الحالة', l => esc(l.condition || '—')],
     ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
     ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
@@ -1701,7 +1727,7 @@ function obFinish(msg) {
 }
 Object.assign(EXTRA_ACTIONS, {
   'ob-go': d => { ob.step = +d.s; haptic(5); obRender(); },
-  'ob-hood': d => { S.hood = d.v; save(); haptic(5); obRender(); },
+  'ob-hood': d => { S.hood = d.v; S.hoodPicked = true; save(); haptic(5); obRender(); },
   'ob-city': d => { ui.obCity = d.c; const x = $('.ob-cities')?.scrollLeft || 0; haptic(4); obRender(); const c = $('.ob-cities'); if (c) c.scrollLeft = x; },
   'ob-gps': () => {
     if (!navigator.geolocation) return toast('جهازك ما يدعم تحديد الموقع — اختر الحي يدوياً');
@@ -1710,7 +1736,7 @@ Object.assign(EXTRA_ACTIONS, {
       const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       const [best, dk] = Object.keys(HOODS).map(h => [h, haversine(HOODS[h], p)]).sort((a, b) => a[1] - b[1])[0];
       if (dk > 40) return toast('ما لقينا حي مسجّل قريب منك — اختر حيّك يدوياً 🙏');
-      S.hood = best; save(); obRender(); toast(`📍 حي ${best}`);
+      S.hood = best; S.hoodPicked = true; save(); obRender(); toast(`📍 حي ${best}`);
     }, () => toast('ما قدرنا نحدد موقعك — اختر حيّك من القائمة'), { timeout: 8000 });
   },
   'ob-guest': () => { S.account.loggedOut = true; obFinish('تقدر تتصفح براحتك — سجّل وقت ما تبي 👋'); },

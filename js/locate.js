@@ -118,7 +118,7 @@ async function souqGps(apply, el) {
 
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['use-gps'] = (d, el) => souqGps(h => ACTIONS['set-hood']({ v: h }), el);
-  ACTIONS['ob-gps'] = () => souqGps(h => { S.hood = h; ui.obCity = cityOf(h); save(); obRender(); });
+  ACTIONS['ob-gps'] = (d, el) => souqGps(h => { S.hood = h; S.hoodPicked = true; ui.obCity = cityOf(h); save(); obRender(); }, el);
   ACTIONS['rn-gps'] = () => souqGps(h => { const o = curOv('reqnew'); if (o) { o.data.d.hood = h; rerenderKeep(o); } });
 }, 0));
 

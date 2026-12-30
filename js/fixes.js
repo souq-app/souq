@@ -302,19 +302,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const guestPick = (act, d, why) => {
       if (!isLoggedOut()) return false;
       requireLogin(why);
-      const go = (n = 0) => {
-        if (isLoggedOut()) return;
-        if ($('#sheet-root .sheet')) { if (n < 600) setTimeout(() => go(n + 1), 300); return; }
-        ACTIONS[act](d);
-      };
-      ui.afterLink = () => go(); ui.afterLink.pick = 1;
+      ui.afterLink = whenFree(() => ACTIONS[act](d)); ui.afterLink.pick = 1;
       return true;
     };
     // back from the sell page: the page you came from, with the three choices open on it
     ACTIONS['add-back'] = () => { const ed = ui.draft?.editId; setTab(ui.addFrom || 'home'); if (!ed) setTimeout(openAddPick, 60); };
     // «أبيع شي» with an unfinished listing: one box (the preview-card one), never two
     ACTIONS['add-sell'] = () => {
-      if (guestPick('add-sell', {}, 'عشان تنشر إعلانك')) return;
+      // no account needed to prepare the ad: signing in is asked when it is posted, and nothing written is lost
       closeSheet(true);
       const d = ui.draft;
       if (typeof draftHasContent === 'function' && draftHasContent(d) && !d.editId && typeof openResumeDraft === 'function') { ui.draftAway = false; return openResumeDraft(); }
@@ -1377,9 +1372,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   // the price tag: on the phone the same «لقطة» / «سعر عادل» tag as the home cards
   const priceTag = l => { const b = priceBadge(l); return calmOn() && CALM_TAGS[b.cls] ? CALM_TAGS[b.cls]() : b.text ? `<span class="pill ${b.cls}">${`${b.ico} ${b.text}`.trim()}</span>` : ''; };
-  const best = (L, vals, pick) => { const ok = vals.filter(x => x != null && !isNaN(x)); if (ok.length < 2) return vals.map(() => false); const v = pick(...ok); return vals.map(x => L.length > 1 && x != null && x === v); };
+  const best = (L, vals, pick) => { const ok = vals.filter(x => x != null && !isNaN(x)); if (ok.length < 2) return vals.map(() => false); if (new Set(ok).size < 2) return vals.map(() => false); const v = pick(...ok); return vals.map(x => L.length > 1 && x != null && x === v); }; // equal is not better
+  const fact = (l, k) => { const x = extraSpecs(l).find(s => s[0] === k); return x ? esc(x[1]) : '—'; };
   const tableHTML = L => {
     if (L.length < 2) return '';
+    const tx = taxoOf(L[0].cat);
     const wPrice = best(L, L.map(l => +l.price), Math.min);
     const wDist = best(L, L.map(l => +dist(l).toFixed(1)), Math.min);
     const wRate = best(L, L.map(l => +l.seller?.rating || 0), Math.max).map((w, i) => w && +L[i].seller?.rating > 0); // no rating is never «the best»
@@ -1388,16 +1385,28 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ['السعر', l => `<b class="num">${fmt(l.price)}</b> ر.س`, wPrice],
       ['تقييم السعر', l => priceTag(l) || '—'],
       ['الحالة', l => esc(l.condition || '—')],
-      ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
-      ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—'],
+      ...(tx && /الشركة|الماركة/.test(tx.level1) ? [ // furniture has kinds, not makers
+        ['الشركة', l => l.brand ? esc(brandName(l.cat, l.brand)) : '—'],
+        ['الموديل', l => l.model ? esc(modelName(l.cat, l.brand, l.model)) : '—']] : []),
       ['السنة', l => l.year ? `<span class="num">${l.year}</span>` : '—', wYear],
-      ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم<br><small>${esc(l.hood || '')}</small>`, wDist],
+      ['الممشى', l => fact(l, 'الممشى'), best(L, L.map(l => carKm(l)), Math.min)],
+      ['الحوادث', l => fact(l, 'الحوادث')],
+      ['السعة', l => fact(l, 'السعة')],
+      ['البطارية', l => fact(l, 'البطارية'), best(L, L.map(l => parseInt(fact(l, 'البطارية'))), Math.max)],
+      ['الضمان', l => /(?:مع|عليه|عليها|باقي|ساري|تحت)[^.،]{0,14}ضمان|ضمان[^.،]{0,14}(?:ساري|باقي|شامل|سنه|سنتين|شهر)/.test(norm(l.desc || '')) && !/(?:بدون|ما فيه|ما عليه|منتهي|انتهي)[^.،]{0,8}ضمان|ضمان[^.،]{0,8}منتهي/.test(norm(l.desc || '')) ? 'عليه ضمان' : '—'],
+      ['سعر الشراء', l => +l.origPrice > l.price ? `<span class="num">${fmt(l.origPrice)}</span> ر.س` : '—'],
+      ['المكان', l => `${esc(lCity(l))}<br><small>${esc(l.hood || '')}</small>`],
+      ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم`, wDist],
       ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${+l.seller?.rating || '—'}</small>`, wRate],
       ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
       ['موجود للحين', l => isConfirmed(l) ? (calmOn() ? `<span class="cp-ok" role="img" aria-label="${calmT('موجود للحين', 'Still available')}">${icon('sync', 'xs')}</span>` : '✓') : '—'],
       ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
     ].filter(([k, fn]) => L.some(l => { const v = fn(l); return v && v !== '—'; }));
-    return `<div class="cp-tw"><table class="cp-t">${rows.map(([k, fn, w]) => `<tr><th>${k}</th>${L.map((l, i) => `<td class="${w?.[i] ? 'win' : ''}">${fn(l)}</td>`).join('')}</tr>`).join('')}</table></div>
+    const say = (() => { // the difference in one line
+      const a = [...L].sort((x, y) => x.price - y.price), d = a.at(-1).price - a[0].price, km = L.every(carKm) && [...L].sort((x, y) => carKm(x) - carKm(y))[0], near = [...L].sort((x, y) => dist(x) - dist(y))[0], n = l => `<b data-raw>${esc(T(l.seller?.name || ''))}</b>`;
+      return [d > 0 ? calmT(`إعلان ${n(a[0])} أرخص بـ ${fmt(d)} ريال`, `${n(a[0])}’s ad is ${fmt(d)} SAR cheaper`) : calmT('السعر واحد', 'The price is the same'), km && new Set(L.map(carKm)).size > 1 && calmT(`وممشى سيارة ${n(km)} أقل`, `${n(km)}’s car has lower mileage`), new Set(L.map(l => +dist(l).toFixed(1))).size > 1 && calmT(`والأقرب لك إعلان ${n(near)}`, `${n(near)}’s ad is nearest to you`)].filter(Boolean).join(calmT('، ', ', ')) + '.';
+    })();
+    return `<p class="cp-say" data-raw>${say}</p><div class="cp-tw"><table class="cp-t">${rows.map(([k, fn, w]) => `<tr><th>${k}</th>${L.map((l, i) => `<td class="${w?.[i] ? 'win' : ''}">${fn(l)}</td>`).join('')}</tr>`).join('')}</table></div>
       <p class="cp-note">🟢 الأخضر = الأفضل في الصف</p>`;
   };
 
@@ -1407,7 +1416,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const L = list(), cat = cmpCat();
       const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="${calmT('شيل', 'Remove')}">✕</button>
         <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
-        <button class="cp-tb" data-action="open" data-id="${l.id}"><b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span><small class="cp-go">افتح الإعلان ‹</small></button></div>`;
+        <button class="cp-tb" data-action="open" data-id="${l.id}"><b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span><small class="cp-go">افتح الإعلان ‹</small></button>${l.mine ? '' : `<button class="btn sm lime cp-chat" data-action="chat-start" data-id="${l.id}">${icon('chat', 'xs')} تواصل</button>`}</div>`;
       const plus = `<button class="cp-col cp-plus" data-action="cp-pick-open"><span class="cp-pl">＋</span><b>أضف للمقارنة</b><small>${calmT(`${esc(kind(L[0]))} ثاني`, `another ${esc(T(kind(L[0])))}`)}</small></button>`;
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2 class="cp-h">${icon('compare', 'sm')}<span>مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</span></h2></div>
         <div class="scroll"><div class="cp-body">
@@ -1666,7 +1675,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
       step(o, (dx > 0 ? 1 : -1) * (IS_EN ? -1 : 1)); // RTL: the next one comes from the left
     }, { passive: true });
-    if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => { if (stack.at(-1)?.type === 'details') toast('💡 اسحب يمين أو يسار وتنتقل للي بعده'); }, 900); }
+    if (!localStorage.getItem('souq.swHint')) { localStorage.setItem('souq.swHint', '1'); setTimeout(() => { if (stack.at(-1)?.type === 'details') toast('💡 اسحب يمين أو يسار وتنتقل للي بعده', 'low'); }, 900); }
   }
   window.__souqSwipeStep = step;
 
@@ -1859,7 +1868,7 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     d.title = String(r.title || '');
     d.desc = String(r.desc || '');
     d.price = +r.price || '';
-    d.priceType = d.price ? 'fixed' : 'negotiable';
+    d.priceType = detectPriceType(d.title + ' ' + d.desc) || '';
     // the section comes from the site's own category path, not from reading the text
     const CAT_MAP = [[/قطع غيار|ملحقات|لوحة|لوحه/, 'parts'], [/شاحنات|معدات ثقيلة|معدات/, 'equipment'], [/مواشي|حيوانات|طيور/, 'animals'], [/مستلزمات شخصية|ازياء|أزياء|ملابس|عطور/, 'fashion'], [/السيارات|سيارات/, 'cars'], [/اثاث|أثاث|مفروشات|مجالس|أسرة|خزائن/, 'furniture'], [/ايفون|iPhone|جوال|موبايل|سامسونج|هواوي|شاومي/i, 'phones'], [/ايباد|iPad|تابلت/i, 'electronics'],
       [/ساعات|ساعة/, 'watches'], [/بلاي ?ستيشن|PS\d|اكس ?بوكس|نينتندو|العاب|ألعاب/i, 'games'], [/اجهزة منزليه|أجهزة منزلية|مكيف|ثلاج|غسال/, 'appliances'],
@@ -2044,7 +2053,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const inForm = el?.closest('form');
     if (h === S.hood) return toast(`📍 موقعك نفسه — ${hoodLabel(h)}`);
     if (!inForm) return ACTIONS['set-hood']({ v: h });
-    S.hood = h; save(); // inside «تعديل الملف»: update in place, keep the form open
+    S.hood = h; S.hoodPicked = true; save(); // inside «تعديل الملف»: update in place, keep the form open
     const n = el.querySelector('.p-hood-n'); if (n) n.textContent = hoodLabel(h);
     toast(`📍 موقعك الحين: ${hoodLabel(h)}`); refreshVisible();
   };
@@ -2118,7 +2127,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
    no «الأنسب» black box, one «الأحدث», «اللقطات أول» uses the same word and fire as the لقطة badge, price both ways.
    No «موجود للحين» filter: it made the other listings look fake. Legacy keys (auto/fresh) keep working as «الأحدث». */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const ratio = l => l.market ? l.price / l.market : 9;
+  const ratio = l => usualPrice(l) ? priceRatio(l) : 9;
   const newest = (a, b) => (b.postedAt || b.createdAt || 0) - (a.postedAt || a.createdAt || 0);
   SORTS.new = ['الأحدث', newest];
   SORTS.auto = ['الأحدث', newest];
@@ -2164,7 +2173,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 /* region sheet: «حدّث موقعي» refreshes your location and keeps you in the sheet (the note updates in place) */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['rg-gps'] = (d, el) => souqGps(h => {
-    S.hood = h; save(); refreshVisible();
+    S.hood = h; S.hoodPicked = true; save(); refreshVisible();
     // after souqGps restores its «جاري…» label
     setTimeout(() => { const b = document.querySelector('#sheet-root [data-action="rg-gps"] b'); if (b) b.textContent = hoodLabel(h); }, 0);
   }, el);
@@ -2258,7 +2267,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
           ? `<a class="opt" href="${esc(wa.href)}" target="_blank" rel="noopener" data-wa-pick><span class="e">${icon('wa')}</span><span><b>واتساب</b><span>يفتح واتساب برسالة جاهزة عن ${about}</span></span>${icon('chev', 'xs')}</a>`
           : row('wa', 'wa', 'واتساب', `يفتح واتساب برسالة جاهزة عن ${about}`)) : off('wa', 'واتساب', `${who} يفضّل المحادثة`)}
       </div>
-      ${call || wa || calmOn() ? '' : `<p class="f-note">${who} اختار التواصل بالمحادثة بس</p>`}`, {
+      ${call || wa || calmOn() ? '' : `<p class="f-note">${who} اختار التواصل بالمحادثة بس</p>`}
+      <p class="hint call-safe">${icon('shield', 'xs')} ${isReq ? 'لا تدفع ولا تستلم أي مبلغ قبل ما تتقابلون' : 'عاين السلعة أول، ولا تحوّل عربون قبل ما تشوفها'}</p>`, {
       onMount: sh => $('[data-wa-pick]', sh)?.addEventListener('click', () => setTimeout(() => closeSheet(true), 400)),
     });
   };
@@ -2450,6 +2460,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       <button type="button" class="rp-del" data-action="cmt-prev-x" aria-label="حذف التسجيل">${icon('trash', 'sm')}<span>حذف</span></button></div>`);
     f._voice = { url, dur }; $('.rp-t', f).textContent = fmtDur(dur);
     f.classList.add('previewing'); haptic(8);
+  };
+  window.voicePrev = showPrev;
+  // the chat: the same bar, and the send button sends what was recorded
+  const _csend = OVR.chat.send;
+  OVR.chat.send = function (o, text, extra) {
+    const f = !extra && $('.composer.previewing', o.el), v = f?._voice; if (!v) return _csend.apply(this, arguments);
+    clearPrev(f); return _csend.call(this, o, '', { audio: v.url, dur: v.dur });
   };
   ACTIONS['cmt-rec'] = (d, el) => { const f = el.closest('form'); if (f?.classList.contains('previewing')) return; startRec(f, (url, dur) => showPrev(f, url, dur)); };
   ACTIONS['cmt-prev-x'] = (d, el) => { clearPrev(el.closest('form')); toast('حذفنا التسجيل'); };
@@ -3004,7 +3021,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     try { if (CLOUD?.user) CLOUD.sb.from('notifications').update({ read_at: new Date().toISOString() }).is('read_at', null).then(() => { }, () => { }); } catch { }
     paintCnt();
   };
-  const notifRow = n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}"><span class="e">${n.icon || '🔔'}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`;
+  const notifRow = n => `<button class="notif ${n.read ? '' : 'unread'}" data-action="notif" data-id="${n.listingId || ''}" data-n="${n.id}"><span class="e">${n.icon || '🔔'}</span><span><p>${esc(n.text)}</p><span>${timeAgo(n.t)}</span></span></button>`;
   function renderAlerts() {
     const all = myNotes().sort((a, b) => (b.t || 0) - (a.t || 0));
     const fresh = all.filter(n => !n.read), old = all.filter(n => n.read), mine = (S.myRadars || []).length;
@@ -3066,6 +3083,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const text = norm(`${r.item} ${f.cat ? r.note || '' : ''} ${reqCatName(r)}`), words = f.kws || []; // with no known section the note does not count («الشاشة سليمة» is not a screen)
     // words the search understood as a section or a maker are already checked above; what is left must be in the request
     if (words.length ? !words.every(k => text.includes(norm(String(k)))) : !f.cat && !text.includes(said)) return false;
+    if (f.maxPrice && r.maxPrice > f.maxPrice) return false; // the price limit holds for requests too
+    if (f.minPrice && r.maxPrice && r.maxPrice < f.minPrice) return false;
     if (f.radius) return reqDist(r) <= f.radius;
     if (f.hood) return r.hoodName === f.hood;
     if (f.city) return reqCity(r) === f.city;
@@ -3649,6 +3668,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const on = [...g.querySelectorAll('.chip.on')].map(c => c.textContent.trim()).filter(t => !DEF.includes(t));
     if (on.length) return on.join('، ');
     const ins = [...g.querySelectorAll('input.num, input[type="number"]')].map(i => i.value.trim());
+    const ss = [...g.querySelectorAll('select')].map(i => i.value); if (ss.some(Boolean)) ins.splice(0, 9, ...ss);
     if (ins.some(Boolean)) return `${ins[0] || '…'} — ${ins[1] || '…'}`;
     return 'الكل';
   };
@@ -3865,7 +3885,9 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // a live clock (h:mm:ss) that ticks every second; under an hour it turns amber
   const p2 = n => String(n).padStart(2, '0');
   const left = b => { const ms = b.exp - Date.now(); if (ms <= 0) return 'انتهى'; const s = Math.floor(ms / 1000); return `${Math.floor(s / 3600)}:${p2(Math.floor(s % 3600 / 60))}:${p2(s % 60)}`; };
-  const status = b => (!live(b) ? ['ended', 'منتهية'] : b.renewed ? ['renew', 'مجددة'] : ['live', 'سارية']);
+  const said = l => { const a = l?.acceptedOffer, my = bids()[l?.id]; return !!my && (my.ok === my.v || (!!a && +a.v === my.v && (S.convos || []).some(c => c.listingId === l.id && offerIsMine(l, c)))); }; // the seller said yes to this very amount
+  window.bidSaid = said;
+  const status = (b, l) => (b.me && said(l) ? ['ok', 'البائع وافق'] : !live(b) ? ['ended', 'منتهية'] : b.renewed ? ['renew', 'مجددة'] : ['live', 'سارية']);
 
   // every bid on this ad that this phone knows: mine as a buyer, or the ones that reached my chats as the seller
   const listOf = l => {
@@ -3890,8 +3912,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const rankFor = (l, v) => listOf(l).filter(b => !b.me && b.v > v).length + 1;
 
   const rowHTML = (l, b, i) => {
-    const [cls, txt] = status(b);
-    const acts = b.me ? (live(b)
+    const [cls, txt] = status(b, l);
+    const acts = b.me && cls === 'ok' ? `<button class="btn sm lime" data-action="meet-ad" data-id="${l.id}">${icon('chat', 'xs')} رتّب الموعد</button><button class="btn sm" data-action="bid-x" data-id="${l.id}">سحب</button>` : b.me ? (live(b)
       ? `<button class="btn sm" data-action="offer" data-id="${l.id}">${icon('up', 'xs')} رفع / تعديل</button><button class="btn sm" data-action="bid-x" data-id="${l.id}">سحب</button>`
       : `<button class="btn sm lime" data-action="bid-renew" data-id="${l.id}">${icon('refresh', 'xs')} تجديد</button><button class="btn sm" data-action="offer" data-id="${l.id}">${icon('up', 'xs')} رفع السومة</button><button class="btn sm" data-action="bid-x" data-id="${l.id}">سحب</button>`)
       + `<a class="btn sm bid-wa" href="${waHref(l, b)}" target="_blank" rel="noopener">${icon('wa', 'xs')} أرسلها واتساب</a>`
@@ -3899,14 +3921,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const soon = live(b) && b.exp - Date.now() < 36e5;
     return `<div class="bid ${b.me ? 'me' : ''} ${cls} ${i >= 3 && !b.me ? 'more' : ''}">
       <div class="bid-r"><span class="bid-rk num">#${i + 1}</span>${avaHTML(b.by, 'sm')}
-        <div class="bid-b"><b>${b.me ? 'سومك' : esc(b.by)}${b.prev ? ' <i class="bid-ed">معدّلة</i>' : ''}</b><span><i class="bid-st ${cls}">${txt}</i>${live(b) ? ` · <span class="bid-cd num ${soon ? 'soon' : ''}" data-exp="${b.exp}">${left(b)}</span>` : ''}</span></div>
+        <div class="bid-b"><b>${b.me ? 'سومك' : esc(b.by)}${b.prev ? ' <i class="bid-ed">معدّلة</i>' : ''}</b><span><i class="bid-st ${cls}">${txt}</i>${live(b) && cls !== 'ok' ? ` · <span class="bid-cd num ${soon ? 'soon' : ''}" data-exp="${b.exp}">${left(b)}</span>` : ''}</span></div>
         <span class="bid-v num">${b.prev ? `<s>${fmt(b.prev)}</s>` : ''}<b>${fmt(b.v)} <small>ر.س</small></b></span></div>
       ${acts ? `<div class="bid-acts">${acts}</div>` : ''}</div>`;
   };
   // the top 3 show; the rest open with «عرض كل السوم» (like the comments). My own bid always shows.
   const secHTML = (l, all) => {
     const list = listOf(l), my = bids()[l.id], more = list.filter((b, i) => i >= 3 && !b.me).length;
-    return `<div class="d-sec bids ${all ? 'all' : ''}" id="dBids"><h3>السوم <span class="c num">${list.length}</span></h3>
+    return `<div class="d-sec bids ${all ? 'all' : ''}" id="dBids"><h3>${l.mine ? 'السوم على إعلانك' : 'السوم على هالإعلان'} <span class="c num">${list.length}</span></h3>
       ${list.length ? list.map((b, i) => rowHTML(l, b, i)).join('') : `<p class="bid-empty">${l.mine ? 'لسا ما وصلك سوم على هالإعلان.' : 'ما فيه سوم ظاهر لك على هالإعلان. كن أول من يسوم.'}</p>`}
       ${more ? `<button class="btn block bid-more" data-action="bids-more">${all ? 'أقل' : `عرض كل السوم (${list.length})`}</button>` : ''}
       ${!l.mine && !my && l.status !== 'sold' ? `<button class="btn block dark bid-new" data-action="offer" data-id="${l.id}"><span class="bem">🤝</span> قدّم سومك</button>` : ''}
@@ -3946,7 +3968,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const r = _oos.apply(this, arguments);
     const l = findL(id), sh = $('#sheet-root .sheet'), f = sh && $('form[data-form="offer"]', sh); if (!l || !f) return r;
     const my = bids()[l.id], inp = $('input[name=v]', f);
-    const sub = $('.sub', sh); if (sub) sub.innerHTML = `السعر المطلوب <span class="num">${fmt(l.price)}</span> ر.س. سومك يظهر لك وللبائع في قسم «السوم» ويوصله في المحادثة، ويبقى 24 ساعة.`;
+    const sub = $('.sub', sh); if (sub) sub.innerHTML = `السعر المطلوب <span class="num">${fmt(l.price)}</span> ر.س. سومك يوصل البائع في المحادثة ويبقى 24 ساعة، وتتابعه من «سوماتي» في حسابك.`;
     if (my) {
       $('h3', sh).textContent = live(my) ? '🤝 عدّل سومك' : '🤝 ارفع سومك';
       inp.value = my.v; $('.btn.lime.block', f).textContent = live(my) ? 'حفظ السوم' : 'إرسال السوم الجديد';
@@ -3961,6 +3983,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   submitOffer = function (id, v) {
     const l = findL(id); if (!l || !v || !(v >= 1) || v >= l.price) return _so.apply(this, arguments);
     if (S.offerTries) delete S.offerTries[id];
+    if (v < l.price * 0.5 && ui.lowOk !== id + '|' + v) return confirmSheet(`سومك ${fmt(v)} ر.س، متأكد؟`, `السعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س. يمكن نقص صفر.`, 'إيه، أرسله', () => { ui.lowOk = id + '|' + v; submitOffer(id, v); ui.lowOk = null; }, false, () => openOfferSheet(id));
     const prev = bids()[l.id], now = Date.now();
     bids()[l.id] = { v: +v, t: now, exp: now + DAY, renewed: !!prev && (!live(prev) || prev.renewed), prev: prev && prev.v !== +v ? prev.v : prev?.prev, title: l.title };
     save();
@@ -3988,9 +4011,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   /* 2) the price check while typing (the ad's price box) */
   const ref = dr => {
-    const m = typeof draftMarket === 'function' ? draftMarket(dr) : 0; if (m) return m;
-    const same = active().filter(l => l.cat === dr.cat && l.price > 0 && (!dr.brand || l.brand === dr.brand)).map(l => l.price).sort((a, b) => a - b);
-    return same.length >= 3 ? same[Math.floor(same.length / 2)] : 0;
+    return draftMarket(dr) || 0; // only against ads of the very same thing: a hair iron is not judged by fridges
   };
   const _ofe = openFieldEditor;
   openFieldEditor = function (f) {
@@ -4013,9 +4034,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return r;
   };
 
-  /* 3) a price far below the usual one: «بانتظار التحقق», never «لقطة» */
-  const _pb = priceBadge;
-  priceBadge = function (l) { const b = _pb.apply(this, arguments); return b.cls === 'odd' ? { ...b, text: 'بانتظار التحقق', ico: '⏳' } : b; };
+
 }, 720));
 
 /* =========================================================
@@ -4044,13 +4063,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     return `<h3>سوماتي</h3><p class="sub">كل سوم قدّمته من هالجهاز.</p>
       <div class="mb-list">${all.length ? all.map(b => {
         const l = findL(b.id), on = b.exp > Date.now();
-        const st = on ? (b.renewed ? ['renew', 'مجددة'] : ['live', 'سارية']) : ['ended', 'منتهية'];
+        const st = l && window.bidSaid?.(l) ? ['ok', 'البائع وافق'] : on ? (b.renewed ? ['renew', 'مجددة'] : ['live', 'سارية']) : ['ended', 'منتهية'];
         return `<div class="mb-row">
           <button class="mb-main" data-action="open" data-id="${b.id}">${l ? mediaHTML(l) : '<span class="mb-ph">🏷️</span>'}
             <span class="mb-b"><b>${esc(l?.title || b.title || 'إعلان محذوف')}</b>
               <span><i class="bid-st ${st[0]}">${st[1]}</i>${on ? ` · <span class="bid-cd num" data-exp="${b.exp}">${clock(b.exp)}</span>` : ''}${l && l.status !== 'active' ? ' · الإعلان مو متاح' : ''}</span></span>
             <span class="mb-v num">${b.prev ? `<s>${fmt(b.prev)}</s>` : ''}<b>${fmt(b.v)}</b><small>ر.س</small></span></button>
-          <div class="bid-acts">${on
+          <div class="bid-acts">${st[0] === 'ok' ? `<button class="btn sm lime" data-action="meet-ad" data-id="${b.id}">${icon('chat', 'xs')} رتّب الموعد</button>` : on
             ? `<button class="btn sm" data-action="offer" data-id="${b.id}">${icon('up', 'xs')} تعديل السومة</button>`
             : l?.status === 'active' ? `<button class="btn sm lime" data-action="bid-renew" data-id="${b.id}">${icon('refresh', 'xs')} تجديد</button><button class="btn sm" data-action="offer" data-id="${b.id}">${icon('up', 'xs')} رفع السومة</button>` : ''}${l
             ? `<button class="btn sm mb-x" data-action="bid-x" data-id="${b.id}">${icon('x', 'xs')} ${on ? 'سحب السومة' : 'سحب'}</button>`
@@ -4251,11 +4270,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     b.exp = Date.now() + 864e5; b.t = Date.now(); b.renewed = true; save(); haptic(8);
     repaintAds(); tellQuiet(l, `أسوم بـ ${fmt(b.v)} ريال`, 'جددنا سومك 24 ساعة ✓');
   };
-  ACTIONS['bid-x'] = d => {
+  ACTIONS['bid-x'] = (d, el) => {
     const l = findL(d.id); if (!l || !BIDS()[l.id]) return;
+    const list = el?.closest?.('.mb-list') ? () => ACTIONS['my-bids']() : null; // opened from «سوماتي»: both answers come back to it
     confirmSheet('تسحب سومك؟', 'ينشال سومك من هالإعلان ونبلّغ البائع في المحادثة.', 'سحب السوم', () => {
-      delete BIDS()[l.id]; save(); haptic(8); repaintAds(); tellQuiet(l, 'سحبت سومي على الإعلان', 'سحبت سومك');
-    });
+      delete BIDS()[l.id]; save(); haptic(8); repaintAds(); tellQuiet(l, 'سحبت سومي على الإعلان', 'سحبت سومك'); list?.();
+    }, true, list);
   };
 
   // the bids box: every action button the same width with its icon (2×2 when there are four)
@@ -4403,7 +4423,7 @@ const shortAgo = ts => {
   return en ? y + 'y' : n(y, 'سنة', 'سنتين', 'سنين', 'سنة');
 };
 const calmTag = (k, t) => `<span class="c-tag ${k}" data-raw>${t}</span>`;
-const CALM_TAGS = { hot: () => calmTag('hot', calmT('لقطة', 'Steal')), fair: () => calmTag('fair', calmT('سعر عادل', 'Fair price')), want: () => calmTag('want', calmT('مطلوب', 'Wanted')), today: () => calmTag('today', calmT('مطلوب اليوم', 'Needed today')) };
+const CALM_TAGS = { hot: () => calmTag('hot', calmT('لقطة', 'Great deal')), fair: () => calmTag('fair', calmT('سعر عادل', 'Fair price')), want: () => calmTag('want', calmT('مطلوب', 'Wanted')), today: () => calmTag('today', calmT('مطلوب اليوم', 'Needed today')) };
 
 // English: strings these screens were still showing in Arabic
 if (typeof EN_DICT !== 'undefined') {
@@ -4412,7 +4432,7 @@ if (typeof EN_DICT !== 'undefined') {
     'الدخول بـ Google': 'Continue with Google', 'الدخول بـ Apple': 'Continue with Apple', 'الدخول بالواتساب': 'Continue with WhatsApp',
     'سجّل في سوق — مجاناً': 'Join Souq — free', 'التصفح متاح للكل، لكن النشر والتعليق والمحادثة تحتاج تسجيل.': 'Anyone can browse. Posting, commenting and chatting need an account.',
     'بدون كلمة مرور. نتحقق إن الإيميل أو الحساب لك عشان نحمي الكل من الحسابات الوهمية.': 'No password. We check that the email or account is yours, to protect everyone from fake accounts.',
-    'حتى': 'up to', 'نوع الإعلانات': 'Listing type', 'البيع فقط': 'For sale only', 'مطلوب فقط': 'Wanted only', 'سعر لقطة فقط 🔥': 'Steal prices only 🔥', 'سعر لقطة فقط': 'Steal prices only',
+    'حتى': 'up to', 'نوع الإعلانات': 'Listing type', 'البيع فقط': 'For sale only', 'مطلوب فقط': 'Wanted only', 'سعر لقطة فقط 🔥': 'Great deals only 🔥', 'سعر لقطة فقط': 'Great deals only',
     'ابحث في القائمة…': 'Search the list…', 'ترتيب': 'Sort', 'الأقل سعراً': 'Lowest price', 'موقع تقريبي': 'Approximate location',
     'ما فيه سوم ظاهر لك على هالإعلان. كن أول من يسوم.': 'No offers visible to you on this listing. Be the first to make one.',
     'السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. يوصل للبائع في المحادثة.': 'An offer stays for 24 hours, then you can renew or raise it. It reaches the seller in chat.',
@@ -4449,7 +4469,7 @@ if (typeof obRender === 'function' && typeof ob === 'object') {
       + line('sofa', calmT('كنب مودرن 7 مقاعد', 'Modern 7-seat sofa'), calmT('العقيق · 2,000 ريال', 'Al Aqiq · SAR 2,000'), 1)
       + `<div class="ob-pill" style="position:relative;width:max-content;margin:0 auto">${icon('spark')} ${calmT('انكتب إعلانك', 'Your ad is written')}</div>`,
     () => line('shield', calmT('تقدر تخفي رقمك', 'You can hide your number'), calmT('وتتواصل بالمحادثة بس', 'and use in-app chat only'), 0)
-      + line('money', calmT('السعر العادل', 'Fair price'), calmT('نقارنه لك بأسعار السوق', 'compared with the market for you'), 1)
+      + line('money', calmT('السعر المعتاد', 'Usual price'), calmT('من إعلانات نفس السلعة في سوق', 'from ads for the same item on Souq'), 1)
       + line('star', calmT('بائعين مقيّمين', 'Rated sellers'), calmT('تقييمات من صفقات موثّقة', 'reviews from verified deals'), 2),
   ];
   // the sections of the app, floating around the logo: [icon, size, x, y, delay, speed]
@@ -4592,7 +4612,7 @@ const alertSaved = a => (S.myRadars || []).find(r => norm(r.item || '') === norm
 window.alertPill = f => {
   const a = alertOf(f); if (!a.item) return '';
   const on = !!alertSaved(a);
-  return `<button type="button" class="al-pill ${on ? 'on' : ''}" data-action="alert-quick" aria-pressed="${on}" aria-label="${calmT('نبّهني إذا نزل جديد في', 'Alert me about new listings in')} ${esc(a.item)}" data-item="${esc(a.item)}" data-cat="${a.cat}" data-brand="${a.brand}" data-model="${a.model}" data-year="${a.year || ''}" data-q="${f.q ? 1 : ''}" data-raw>${icon(on ? 'check' : 'bell', 'xs')}<b>${on ? calmT('بننبّهك', 'Alert on') : calmT('نبّهني', 'Alert me')}</b></button>`;
+  return `<button type="button" class="al-pill ${on ? 'on' : ''}" data-action="alert-quick" aria-pressed="${on}" aria-label="${calmT('نبّهني إذا نزل جديد في', 'Alert me about new listings in')} ${esc(T(a.item))}" data-item="${esc(a.item)}" data-cat="${a.cat}" data-brand="${a.brand}" data-model="${a.model}" data-year="${a.year || ''}" data-q="${f.q ? 1 : ''}" data-raw>${icon(on ? 'check' : 'bell', 'xs')}<b>${on ? calmT('بننبّهك', 'Alert on') : calmT('نبّهني', 'Alert me')}</b></button>`;
 };
 document.addEventListener('DOMContentLoaded', () => {
   const paint = (d, on) => $$('.al-pill').forEach(b => {
@@ -4656,7 +4676,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const o = stack.find(s => s.el === ov), l = o && findL(+o.data.id), b = l && l.status !== 'sold' && priceBadge(l), sub = $('.d-sub', head);
     if (b && (b.cls === 'hot' || b.cls === 'fair')) {
       $('.d-top', head)?.insertAdjacentHTML('beforeend', CALM_TAGS[b.cls]()); ov.classList.add('c-tagd');
-      Object.assign($('.d-top > .c-tag', head).dataset, { action: 'explain', k: b.cls });
+      Object.assign($('.d-top > .c-tag', head).dataset, { action: 'usual', id: l.id });
     }
     // one line under the price: city · time · views, and the two round arrows of «موجود للحين» at its end (district and distance are in «المعلومات»)
     if (l && sub) {
@@ -4667,7 +4687,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // the seller's preference is said where it matters: in the «تواصل» sheet
     $$('.d-note', head).forEach(n => { if (/يفضّل التواصل|prefers in-app/.test(n.textContent)) n.remove(); });
-    const rep = $('.seller-b > span', head); if (rep) rep.innerHTML = bigText() ? rep.innerHTML.replace(' · يرد عادة خلال ساعة', '') : rep.innerHTML.replace('يرد عادة خلال ساعة', 'يرد خلال ساعة').replace(/ · usually repl\w+[^<]*/i, bigText() ? '' : ' · replies in 1h');
+
     if (specs) {
       const row = (k, v) => { const e = document.createElement('div'); e.className = 'spec'; e.innerHTML = `<span>${k}</span><b></b>`; e.lastElementChild.append(v); specs.append(e); };
       const ref = $('.d-ref', ov), nego = $('.d-price .exp', head);
@@ -4914,7 +4934,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   let free = false, held = 0, now = null; // now: the hold still running, so a second redraw keeps the same place
   ['touchstart', 'wheel', 'pointerdown'].forEach(k => window.addEventListener(k, () => { held++; }, { capture: true, passive: true }));
   const mark = o => {
-    const sc = calmOn() && !free && o?.el && $('.scroll', o.el); if (!sc || sc.scrollTop < 40) return null;
+    const sc = !free && o?.el && $('.scroll', o.el); if (!sc || sc.scrollTop < 40) return null;
     if (now && now.o === o && now.me === held && performance.now() < now.end) return now.m;
     const v = sc.getBoundingClientRect(), el = [...sc.querySelectorAll('.cmt2[id], .rc[id], #cmtSec, #rqC')].filter(e => e.offsetHeight).find(e => { const r = e.getBoundingClientRect(); return e.matches('.cmt2, .rc') ? r.bottom > v.top + 90 && r.top < v.bottom - 90 : r.top > v.top && r.top < v.bottom - 120; });
     return el && { id: el.id, top: el.getBoundingClientRect().top };
@@ -4925,7 +4945,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const run = () => { if (me !== held || !o.el.isConnected) return; fix(); if (performance.now() < end) setTimeout(run, 16); };
     fix(); setTimeout(run, 0);
   };
-  const steady = fn => function (o) { const m = mark(o), r = fn.apply(this, arguments); place(o); hold(o, m); return r; };
+  const steady = fn => function (o) {
+    const m = mark(o), y = !free && $('.scroll', o.el)?.scrollTop || 0, r = fn.apply(this, arguments); place(o);
+    if (y) { const s = $('.scroll', o.el); if (s && (!m || !$('#' + CSS.escape(m.id), s))) s.scrollTop = y; } // the comment in view was the removed one: stay all the same
+    hold(o, m); return r;
+  };
   OVR.details.render = steady(_dr); OVR_WANTED.render = steady(_wr);
   const _jump = ACTIONS['cmt-jump']; ACTIONS['cmt-jump'] = function () { free = true; try { return _jump.apply(this, arguments); } finally { free = false; } };
 
@@ -5192,7 +5216,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   ACTIONS['map-all'] = (d, el) => {
     const o = curOv('map'); if (!o?.data.kind || ui.tab !== 'home') return _mall(d, el);
     const cat = o.data.cat !== undefined ? o.data.cat || 'all' : ui.cat;
-    if (calmOn()) S.settings.homeView = 'list'; save(); pop();
+    save(); pop(); // the way of viewing stays the one the person picked
     if (cat !== ui.cat) ACTIONS.cat({ cat }); else refreshHomeList();
   };
 
@@ -5200,7 +5224,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _r = ov.render, _s = ov.select, _f = ov.refresh;
     // back from an ad: the card that was opened is the one in the middle
     ov.refresh = function (o) {
-      const x = _f.apply(this, arguments), el = calmOn() && $(car, o.el), c = el && o.pick && $$(card, el).find(m => m.dataset.id === String(o.pick)); if (!c) return x;
+      const x = _f.apply(this, arguments), el = $(car, o.el), c = el && o.pick && $$(card, el).find(m => m.dataset.id === String(o.pick)); if (!c) return x;
       $$(card, el).forEach(m => m.classList.toggle('sel', m === c)); $$(pinSel, o.el).forEach(p => p.classList.toggle('sel', String(p.dataset[key]) === String(o.pick)));
       const a = el.getBoundingClientRect(), b = c.getBoundingClientRect(); el.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2;
       return x;
@@ -5288,7 +5312,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     // the account: the same box, rating and follow button
     const nm = mine ? USER.name : r.name, inf = sellerInfo(nm), stars = mine ? +myRating() || 0 : inf.ratingCount ? inf.rating : 0;
     const box = `<div class="seller slim ${mine ? '' : 'tap'}" ${mine ? '' : `data-action="seller" data-name="${esc(nm)}" role="button" tabindex="0"`}>${avaHTML(nm, '', true)}
-      <div class="seller-b"><b>${esc(nm)}${mine ? ' (أنت)' : ''}</b><span>${stars ? `⭐ ${stars}` : calmT('معلن جديد', 'New advertiser')}${mine || inf.real || bigText() ? '' : calmT(' · يرد خلال ساعة', ' · replies in 1h')}</span></div>${mine ? '' : followBtnHTML(nm)}</div>`;
+      <div class="seller-b"><b>${esc(nm)}${mine ? ' (أنت)' : ''}</b><span>${stars ? `⭐ ${stars}` : calmT('معلن جديد', 'New advertiser')}</span></div>${mine ? '' : followBtnHTML(nm)}</div>`;
     const old = $('.seller', head); if (old) old.outerHTML = box; else $('.d-sub', head).insertAdjacentHTML('afterend', box);
     const dh = $('.d-sec.first h3', body); if (dh) dh.textContent = 'الوصف';
     // the info list: the ad's name for it, and the rows it was missing

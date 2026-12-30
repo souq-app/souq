@@ -56,7 +56,7 @@ const reqSpot = r => { const c = HOODS[r.hoodName] || HOODS['العقيق'], h =
 const reqDist = r => haversine(here(), reqSpot(r));
 const reqBudget = r => r.maxPrice ? `حتى ${fmt(r.maxPrice)} ر.س` : 'على حسب العرض';
 const reqMine = r => !!r.mine;
-const reqById = id => (S.buyerRadars || []).find(x => x.id === id);
+const reqById = id => (S.buyerRadars || []).find(x => x.id === id) || (S.movedIds?.[id] ? S.buyerRadars.find(x => x.id === S.movedIds[id]) : undefined);
 const kmOf = d => '~' + Math.max(1, Math.round(d));
 const reqPhone = () => NO_PHONE;
 
@@ -219,7 +219,7 @@ const OVR_REQNEW = {
           <button type="button" class="${svc ? '' : 'on'}" data-action="rn-set" data-k="type" data-v="item"><span>🛍️</span><b>أبي أشتري غرض</b><small>جوال، سيارة، أثاث…</small></button>
           <button type="button" class="${svc ? 'on' : ''}" data-action="rn-set" data-k="type" data-v="service"><span>🛠️</span><b>أحتاج خدمة</b><small>سباك، نقل عفش، تدريس…</small></button>
         </div>`}
-        <div class="field"><label>${svc ? 'وش الخدمة اللي تحتاجها؟' : 'وش تدوّر عليه؟'}</label><input class="input big" name="item" maxlength="80" value="${esc(d.item)}" placeholder="${svc ? 'مثال: سبّاك لتسريب بالمطبخ' : 'مثال: آيفون 14 برو 256'}"></div>
+        <div class="field"><label>${svc ? 'وش الخدمة اللي تحتاجها؟' : 'وش تدوّر عليه؟'}</label><div class="rq-say"><input class="input big" name="item" maxlength="80" value="${esc(d.item)}" placeholder="${svc ? 'مثال: سبّاك لتسريب بالمطبخ' : 'مثال: آيفون 14 برو 256'}"><button type="button" class="ibtn" data-action="voice" data-mode="want" aria-label="قلها بصوتك">${icon('mic', 'sm')}</button></div></div>
         <div class="field"><label>القسم</label><div class="chips wrap">${svc ? SVC_CATS.map(s => chip('scat', s[0], d.scat, `${s[2]} ${s[1]}`)).join('') : CATS.map(c => chip('cat', c.id, d.cat, `${icon(CAT_ICON[c.id], 'xs')} ${c.name}`)).join('')}</div></div>
         ${reqFieldsFormHTML(d)}
         <div class="field"><label>التفاصيل <small>كل ما وضّحت، جتك عروض أدق</small></label><textarea class="input" name="note" rows="4" maxlength="2000" placeholder="${svc ? 'وش المشكلة بالضبط؟ وأي وقت يناسبك؟' : 'الموديل، اللون، السعة، أي شي مهم لك'}">${esc(d.note || '')}</textarea></div>
@@ -230,7 +230,7 @@ const OVR_REQNEW = {
         ${svc ? '' : `<div class="field"><label>الحالة</label><div class="chips wrap">${Object.entries(COND_REQ).map(([k, t]) => chip('cond', k, d.cond, t)).join('')}</div></div>`}
         <div class="field"><label>متى تحتاجه؟</label><div class="chips wrap">${URGENCY.map(([k, t]) => chip('urgency', k, d.urgency, t)).join('')}</div>
           <p class="f-note" style="margin:8px 0 0">${icon('clock', 'xs')} يبقى طلبك ظاهر ${({ today: '3 أيام', week: 'أسبوع', month: 'شهر', any: 'شهر' })[d.urgency] || 'أسبوع'}. بعدها ينشال من «مطلوب» ويبقى عندك في «طلباتي»، وتقدر ترجّعه بضغطة</p></div>
-        <div class="field"><label>الموقع</label>
+        <div class="field"><label>${svc && d.scat === 'move' ? 'النقل من حي' : 'الموقع'}</label>
           <div class="rq-loc"><select class="input" name="hood">${hoodSelectOpts(d.hood)}</select>
           <button type="button" class="btn sm outline" data-action="rn-gps">${icon('locate', 'xs')} موقعي</button></div>
           <p class="f-note" style="margin:6px 0 0">${icon('shield', 'xs')} يظهر للناس موقع تقريبي على مستوى الحي، مو عنوانك</p></div>
@@ -514,7 +514,7 @@ function reqSpecRows(r) {
     }
     else if (f.t === 'years') { if (s.yFrom || s.yTo) rows.push([f.label, [yearsText(s)]]); }
     else if (f.t === 'multi') { if (s[f.k]?.length) rows.push([f.label, s[f.k].map(v => optLabel(f, v))]); }
-    else if (f.t === 'chips') { if (s[f.k]) rows.push([f.label, [optLabel(f, s[f.k])]]); }
+    else if (f.t === 'chips') { if (s[f.k]) rows.push([f.label.replace(' (اختياري)', ''), [optLabel(f, s[f.k])]]); }
     else if (s[f.k]) rows.push([f.label, [s[f.k]]]);
   });
   return rows;
