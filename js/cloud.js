@@ -65,7 +65,7 @@ function cln(v, k) {
   return v;
 }
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o && o[k] != null).map(k => [k, o[k]]));
-const L_DATA_KEYS = ['priceType', 'minOffer', 'condition', 'emoji', 'origPrice', 'brand', 'model', 'year', 'market', 'confirmed', 'archive', 'acceptedOffer', 'exactLoc'];
+const L_DATA_KEYS = ['priceType', 'minOffer', 'condition', 'emoji', 'origPrice', 'brand', 'model', 'year', 'market', 'confirmed', 'archive', 'acceptedOffer', 'exactLoc', 'bumpedAt'];
 function cloudFromRow(r, old) {
   r = cln(r); const d = pick(r.data || {}, L_DATA_KEYS);
   return {
@@ -75,7 +75,7 @@ function cloudFromRow(r, old) {
     photos: r.photos || [], status: r.status, showPhone: !!r.contact_phone,
     seller: { name: r.profiles?.name || 'مستخدم سوق', phone: r.contact_phone ? '0' + r.contact_phone.slice(4) : null, rating: old?.seller?.rating || 0, uid: r.owner },
     mine: !!CLOUD.user && CLOUD.user.id === r.owner, confirmed: d.confirmed || null,
-    postedAt: Date.parse(r.created_at), createdAt: Date.parse(r.created_at), views: Number.isFinite(r.views) ? Math.max(r.views, old?.views || 0) : (old?.views || 0),
+    postedAt: Math.max(Date.parse(r.created_at), Math.min(Date.now(), +d.bumpedAt || 0)), createdAt: Date.parse(r.created_at), views: Number.isFinite(r.views) ? Math.max(r.views, old?.views || 0) : (old?.views || 0),
     emoji: d.emoji || catById(r.cat)?.emoji || '📦', comments: old?.comments || [], cloud: true, owner: r.owner,
   };
 }

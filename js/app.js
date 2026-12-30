@@ -199,7 +199,7 @@ function seedState() {
     ],
     notifications: [
       { id: 'n1', icon: '🎯', text: 'تنبيهك «آيفون جديد» لقى إعلان في العقيق بـ 3,900 ر.س', t: now - 2 * H, read: false, listingId: 1 },
-      { id: 'n2', icon: '✅', text: '«طاولة طعام رخام» لسّا موجودة؟ أكّدها عشان تطلع عليها شارة «موجود للحين»', t: now - 5 * H, read: false, listingId: 12 },
+      { id: 'n2', icon: '🔄', text: 'حدّث إعلان «طاولة طعام رخام» عشان يرجع لأول القائمة', t: now - 5 * H, read: false, listingId: 12 },
       { id: 'n3', icon: '🔥', text: 'سعر لقطة قريب منك: كنب مودرن 7 مقاعد بـ 1,800 ر.س في الياسمين', t: now - 9 * H, read: true, listingId: 11 },
     ],
     nextId: 100,
@@ -251,10 +251,6 @@ const findL = id => S.listings.find(l => l.id === +id) || (S.movedIds?.[id] ? S.
 // after signing in, go on with what was asked for: waits until the name step and every window are closed
 const whenFree = fn => { let n = 0; const go = () => { if (n++ > 900) return; if (isLoggedOut() || $('#onboard') || $('#sheet-root')?.children.length) return setTimeout(go, 250); fn(); }; return () => setTimeout(go, 200); };
 const isConfirmed = l => l.status === 'active' && l.confirmed === todayStr();
-// زر «موجود للحين»: يتأكد مرة باليوم — بعد النشر أو التأكيد يصير معطّل لين بكرة
-const confirmBtnHTML = l => isConfirmed(l)
-  ? `<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين — أكّدته اليوم</button>`
-  : `<button class="btn ok" data-action="confirm" data-id="${l.id}">لسّا موجود؟ أكّد ✓</button>`;
 
 /* ── The usual price: only from other sellers' ads of the very same thing on Souq. ──
    Fewer than USUAL_MIN of them = no usual price and no badge, never a guess or a fixed list. */
@@ -273,6 +269,21 @@ function sameThing(a, b) {
   let n = 0; A.forEach(w => { if (B.has(w)) n++; });
   return n >= 2 && n / Math.min(A.size, B.size) >= 0.6;
 }
+// two ads that can be compared: every sub-section is the same (maker or kind, model, and the year); with none chosen, the same words in the title
+const byMaker = c => /الشركة|الماركة/.test(taxoOf(c)?.level1 || '');
+function sameModel(a, b) {
+  if (!a || !b || a.cat !== b.cat || (a.brand || '') !== (b.brand || '') || (a.model || '') !== (b.model || '') || +(a.year || 0) !== +(b.year || 0)) return false;
+  if (a.model || (a.brand && !byMaker(a.cat))) return true;
+  const A = kindWords(a), B = kindWords(b); let n = 0; A.forEach(w => { if (B.has(w)) n++; });
+  return n >= 2 && n / Math.min(A.size, B.size) >= 0.6;
+}
+// its name on the compare page: «تويوتا كامري 2021», or the item's own title when it has no model
+const modelOf = l => {
+  if (!l) return '';
+  if (!l.model && (!l.brand || byMaker(l.cat))) return T(String(l.title || '')).split(' — ')[0];
+  const b = l.brand ? brandName(l.cat, l.brand) : '', m = l.model ? modelName(l.cat, l.brand, l.model) : '';
+  return (m && b && !m.includes(b) ? `${b} ${m}` : (m || b || l.title)) + (l.year ? ` ${l.year}` : '');
+};
 const likeAds = (l, all) => { // one ad per seller, and never two ads with the same photo
   const who = new Set([l.seller?.name].filter(Boolean)), pics = new Set((l.photos || []).slice(0, 1));
   return S.listings.filter(x => x.id !== l.id && x.status === 'active' && (all || !isSampleAd(x)) && sameThing(l, x)).sort((a, b) => a.price - b.price)
@@ -347,7 +358,7 @@ document.addEventListener('scroll', e => {
 }, true);
 function cardHTML(l, i = 0) {
   return `<article class="card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, `${isConfirmed(l) ? `<span class="check" title="موجود للحين — أكّده البائع اليوم">${icon('check')}</span>` : ''}${favBtn(l)}${tagHTML(l)}`)}
+    ${mediaMultiHTML(l, `${favBtn(l)}${tagHTML(l)}`)}
     <div class="card-b">
       ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}<h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
@@ -361,8 +372,8 @@ function rowHTML(l, i = 0) {
     <div class="row-b">
       <h3>${esc(l.title)}</h3>
       <div class="price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>
-      <div class="pills">${b.cls !== 'none' && b.cls !== 'high' ? `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>` : ''}${isConfirmed(l) ? '<span class="pill ok">موجود للحين ✓</span>' : ''}</div>
-      <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${timeAgo(l.createdAt || l.postedAt)}${wasBumped(l) ? ' <span class="bumped">· حُدّث</span>' : ''}</div>
+      <div class="pills">${b.cls !== 'none' && b.cls !== 'high' ? `<span class="pill ${b.cls}">${b.ico} ${b.text}</span>` : ''}</div>
+      <div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${l.hood} · ${wasBumped(l) ? `<span class="bumped">${icon('sync', 'xs')} ${timeAgo(l.postedAt)}</span>` : timeAgo(l.createdAt || l.postedAt)}</div>
     </div></button>`;
 }
 function miniHTML(l) {
@@ -802,7 +813,6 @@ function renderHome() {
     <div class="sec"><h2>${ui.cat === 'all' ? (sortKey === 'new' ? 'أحدث الإعلانات' : 'الإعلانات') : homePathTitle()}</h2><span class="c">${list.length} إعلان</span></div>
     <div class="view-bar">
       <button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
-      <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} موجود للحين</button>
       <div class="views">
         ${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة'], ['big', 'photo', 'صور كبيرة']].map(([v, ic, lb]) => `<button class="${(st.homeView || 'grid') === v ? 'on' : ''}" data-action="home-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'xs')}</button>`).join('')}
       </div>
@@ -1505,7 +1515,7 @@ function sellerReply(c, text) {
     return v && v >= l.minOffer ? `أبشر، موافق على ${fmt(v)} 🤝 متى تبي تمر؟` : 'السوم قليل شوي 😅 قرّب للسعر ونتفق إن شاء الله';
   }
   if (/اخر|كم تبي|ينقص|تنزل|خصم/.test(t)) return l?.priceType === 'negotiable' ? `آخر شي ${fmt(Math.round(l.price * 0.97 / 50) * 50)} ولا تكسر خاطري 😄` : 'السعر نهائي يا غالي والسلعة نظيفة 👌';
-  if (/متوفر|موجود|باقي|للحين/.test(t)) return l && isConfirmed(l) ? 'إي موجود للحين — أكّدته اليوم ✓' : 'إي متوفر للحين 👍';
+  if (/متوفر|موجود|باقي|للحين/.test(t)) return 'إي متوفر 👍';
   if (/وين|موقع|لوكيشن|مكان/.test(t)) return `في حي ${l?.hood || ''}، ${cityOf(l?.hood)}، أرسل لك اللوكيشن على الواتساب 📍`;
   if (/صور|صوره/.test(t)) return 'أبشر، أرسل لك صور زيادة الحين 📸';
   if (/السلام/.test(t)) return 'وعليكم السلام ورحمة الله، حياك الله 🌹';
@@ -1669,8 +1679,8 @@ function mineHTML(l) {
         <div class="meta">${icon('eye', 'xs')} <span class="num" data-views="${l.id}">${l.views || 0}</span> مشاهدة · ${timeAgo(l.postedAt)} ${l.status === 'sold' ? '<span class="sold-tag">تم البيع</span>' : ''}</div></div>
     </div>
     ${l.status === 'active' ? `<div class="mine-actions">
-      ${confirmBtnHTML(l)}
-      <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div><div class="mine-bump">${bumpHTML(l)}</div>`
+      ${bumpHTML(l)}
+      <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div>`
       : `<div class="mine-actions" style="grid-template-columns:1fr"><button class="btn" data-action="relist" data-id="${l.id}">↺ إعادة نشر</button></div>`}
   </div>`;
 }
@@ -1706,10 +1716,9 @@ OVR.details = {
     const ownerBox = l.mine ? `<div class="d-sec owner">
         <h3>إدارة إعلانك</h3>
         ${l.status === 'active' ? `<div class="mine-actions">
-          ${confirmBtnHTML(l)}
+          ${bumpHTML(l)}
           <button class="btn" data-action="sold" data-id="${l.id}">تم البيع — أرشفة</button></div>`
         : `<button class="btn block" data-action="relist" data-id="${l.id}">↺ إعادة نشر الإعلان</button>`}
-        ${bumpHTML(l)}
         <div class="set-row inline"><span class="si g">${icon(showPhone ? 'phone' : 'eyeOff', 'sm')}</span><span class="sb"><b>إظهار رقمي في هذا الإعلان</b><span>${showPhone ? 'المشتري يقدر يتصل ويراسلك واتساب' : 'التواصل بالمحادثة داخل التطبيق فقط'}</span></span>
           <button class="switch ${showPhone ? 'on' : ''}" role="switch" aria-checked="${showPhone}" aria-label="إظهار رقمي" data-action="l-phone" data-id="${l.id}"></button></div>
       </div>` : '';
@@ -1735,10 +1744,9 @@ OVR.details = {
           <div class="d-sub">
             <button class="exp-plain" data-action="explain" data-k="${l.exactLoc ? 'locx' : 'loc'}">${icon('pin', 'xs')} ${l.exactLoc ? '🏪 ' : ''}حي ${l.hood} · <b class="num">${kmTxt(l)} كم</b> ⓘ</button>
             <span>${icon('clock', 'xs')} نُشر ${timeAgo(l.createdAt || l.postedAt)}</span>
-            ${wasBumped(l) ? `<span>${icon('up', 'xs')} حُدّث ${timeAgo(l.postedAt)}</span>` : ''}
+            ${wasBumped(l) ? `<span class="c-upd">${icon('sync', 'xs')} آخر تحديث ${timeAgo(l.postedAt)}</span>` : ''}
             <span>${icon('eye', 'xs')} <b class="num" data-views="${l.id}">${l.views || 0}</b></span>
             <button class="exp-plain ref-no" data-action="copy-ref" data-id="${l.id}" title="رقم الإعلان">رقم الإعلان <b class="num">${l.cloudPending ? '…' : window.refOf ? refOf(l.id) : l.id}</b></button>
-            ${isConfirmed(l) ? '<button class="ok-dot exp-plain" data-action="explain" data-k="confirmed">● موجود للحين ⓘ</button>' : ''}
             ${l.status === 'sold' ? '<span class="pill">تم البيع</span>' : ''}
           </div>
           <div class="seller slim ${l.mine ? "" : "tap"}" ${l.mine ? "" : `data-action="seller" data-name="${esc(l.seller.name)}" role="button" tabindex="0"`}>${avaHTML(l.seller.name, "", true)}
@@ -2189,7 +2197,6 @@ OVR.results = {
     if (f.minPrice) chips.push(['min', `<span class="num">≥ ${fmt(f.minPrice)}</span>`]);
     if (f.cond) chips.push(['cond', esc(f.cond)]);
     if (f.ptype) chips.push(['ptype', f.ptype === 'negotiable' ? '🤝 قابل للسوم' : '🔒 سعر نهائي']);
-    if (f.confirmed) chips.push(['confirmed', 'موجود للحين']);
     if (f.deals) chips.push(['deals', '🔥 لقطة']);
     if (f.age) chips.push(['age', '🗓️ ' + AGE_LBL[f.age]]);
     $('#rChips', o.el).innerHTML =
@@ -2676,9 +2683,8 @@ const ACTIONS = {
   'link-email': () => openLinkSheet('email'),
   'unlink': d => { S.account[d.k] = null; save(); closeSheet(); refreshAll(); toast(d.k === 'phone' ? 'تم فك ربط الجوال' : 'تم فك ربط الإيميل'); },
   'go-settings': () => push('settings'),
-  confirm: d => { const l = findL(d.id); if (!l) return; if (isConfirmed(l)) return toast('أكّدته اليوم ✓ — تقدر تأكده مرة ثانية بكرة'); l.confirmed = todayStr(); save(); haptic(12); refreshVisible(); toast('✓ تمام — إعلانك عليه «موجود للحين» اليوم'); },
   sold: d => { const l = findL(d.id); l.status = 'sold'; l.archive = S.settings.archiveVis === 'private' ? 'private' : 'public'; save(); haptic(16); refreshVisible(); toast('🎉 مبروك البيع! تمت أرشفة الإعلان'); },
-  relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = l.createdAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
+  relist: d => { const l = findL(d.id); l.status = 'active'; l.postedAt = l.bumpedAt = Date.now(); l.confirmed = todayStr(); save(); refreshVisible(); toast('↺ تمت إعادة نشر الإعلان'); },
   ptab: d => {
     if (ui.profileTab === d.v) return;
     ui.profileTab = d.v; haptic(5);

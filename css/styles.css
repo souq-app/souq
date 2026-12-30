@@ -1117,10 +1117,7 @@ html[dir="ltr"] .fair-bar { transform: scaleX(-1); }
 .opt.radio:has(input:checked) .dot-r, .act.pick.on .dot-r { border: 6px solid var(--lime); }
 
 /* تحديث الإعلان */
-.btn.bump { width: 100%; margin-top: 8px; height: 42px; font-size: 13px; gap: 6px; background: var(--glass2); border: 1px dashed var(--line2); color: var(--text); }
-.btn.bump:disabled { opacity: .55; cursor: default; }
-.mine-bump { padding: 0 12px 12px; }
-.mine-bump .btn.bump { margin-top: 0; }
+.btn.ok.wait { opacity: .55; }
 
 /* مطلوب — طلبات المشترين */
 .sec .sec-sub { font-size: 12px; font-weight: 500; color: var(--muted); margin-inline-start: 6px; }
@@ -4531,7 +4528,6 @@ html:not(.desk) .wanted .w-by .c-e { display: inline; }
 html:not(.desk) .card .price { flex-wrap: wrap; row-gap: 4px; }
 html:not(.desk) .card .price > .c-tag { height: 22px; padding: 0 8px; font-size: 10.5px; }
 html:not(.desk) .mine .meta { white-space: normal; flex-wrap: wrap; overflow: visible; row-gap: 4px; }
-html:not(.desk) .btn.bump { height: auto; min-height: 42px; white-space: normal; line-height: 1.5; padding-block: 8px; }
 html:not(.desk) .rv-bars [data-action="rev-f"] { min-height: 28px; }
 html:not(.desk) .rv-bars { gap: 0; }
 html:not(.desk) #fForm .f-acc-h > b { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.5; }
@@ -4706,8 +4702,6 @@ html:not(.desk) #homeGrid :is(.fav, .c-tag) { -webkit-backdrop-filter: none !imp
 html:not(.desk) #homeGrid .fav:not(.on) { background: rgba(60, 66, 60, .5) !important; }
 html:not(.desk) .me-box .mine-actions { display: flex; flex-wrap: wrap; }
 html:not(.desk) .me-box .mine-actions > .btn { flex: 1 1 auto; width: auto; min-width: 0; font-size: 12.5px; padding: 0 10px; }
-html:not(.desk) .me-box .mine-bump { padding: 8px 0 0; }
-html:not(.desk) .me-box .mine-bump .btn { width: 100%; margin-inline: 0; }
 html:not(.desk) #screen[data-tab="profile"] .me-box .empty { display: block; text-align: center; padding: 22px 16px; }
 html:not(.desk) #screen[data-tab="profile"] .me-box .empty .e { margin: 0 auto 8px; }
 html:not(.desk)[data-fs="xl"] .me-box { margin-inline: 14px; padding: 9px; }

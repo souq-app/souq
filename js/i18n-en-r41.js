@@ -138,7 +138,7 @@
     'رقم الإعلان': 'Listing ID', 'انسخ رقم الإعلان': 'Copy listing ID', 'أضف رقم جوالي': 'Add my phone number',
     'محتوى مسيء أو غير لائق': 'Abusive or inappropriate content', 'ألفاظ أو صور مسيئة أو مخلّة': 'Offensive or indecent words or images',
     'باقي لك': 'You have', 'محاولات اليوم': 'tries left today', 'أضف للمقارنة': 'Add to compare', 'أعلى من المعتاد': 'Above usual', 'اضغط': 'Tap',
-    'واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم': 'and pick another listing in the same category to see the difference',
+    'واختر إعلان ثاني من نفس القسم الفرعي عشان تشوف الفرق بينهم': 'and pick another ad from the same sub-section to see the difference',
     // help / terms / language
     'هل فيه عمولة؟': 'Is there a commission?',
     'لا، سوق بدون عمولة في مرحلة الإطلاق. وممكن نضيف عمولة مستقبلاً، ونبلغك قبلها بوقت كافٍ.': 'No, Souq takes no commission during its launch phase. We may add one in the future, and we will tell you well in advance.',
@@ -149,7 +149,10 @@
     'ابحث عن لغتك… (عربي أو English)': 'Search your language… (Arabic or English)', 'ما لقينا هاللغة — اقترحها علينا من «تواصل مع الدعم» 💚': 'Language not found — suggest it via “Contact support” 💚',
   });
   // long help answers (prefix match keeps them maintainable)
-  R(/^يطلع على إعلانك علامة «موجود للحين»/, () => 'Your listing shows a “Still available” mark so buyers know the item is still there. The confirmation ends at the end of the day, so confirm it daily — confirmed listings rank higher.');
+  R(/^وش يسوي زر «حدّث إعلانك»؟$/, () => 'What does “Refresh ad” do?');
+  R(/^حدّث إعلان «(.+)» عشان يرجع لأول القائمة$/, m => `Refresh “${T(m[1])}” to bring it back to the top`);
+  R(/^آخر تحديث (منذ .+|الآن)$/, m => `Refreshed ${T(m[1]).replace(/^Just/, 'just')}`);
+  R(/^يرجّع إعلانك لأول القائمة، ويطلع/, () => 'It brings your ad back to the top and shows when you last refreshed it, so buyers know you are active. You can refresh once every 24 hours. The original posting date stays inside the ad.');
 
   /* ── dynamic strings ── */
   R(/^يوم ميلادك اليوم يا ([^🤍]+)$/u, m => `It’s your birthday today, ${noun(m[1].trim())}`);

@@ -100,7 +100,6 @@
     const cur = h2SortKey(), v = h2View();
     sh.querySelectorAll('[data-action="h2-sort"]').forEach(b => b.classList.toggle('on', b.dataset.v === cur));
     sh.querySelectorAll('[data-action="h2-view"]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-    sh.querySelectorAll('[data-action="h2-confirmed"]').forEach(b => b.classList.toggle('on', !!S.settings.homeConfirmed));
     const r = sh.querySelector('[data-action="h2-reset"]'); if (r) r.hidden = !fActive();
   };
   const after = () => { save(); haptic?.(5); refreshHomeList(); syncSheet(); markFilter(); };
@@ -117,7 +116,6 @@
     Object.assign(ACTIONS, {
       // tap the selected sort again → back to the default
       'h2-sort': d => { S.settings.homeSort = (h2SortKey() === d.v && d.v !== 'auto') ? 'auto' : d.v; after(); },
-      'h2-confirmed': () => { S.settings.homeConfirmed = !S.settings.homeConfirmed; after(); },
       'h2-view': d => { setH2View(d.v); after(); },
       'h2-reset': () => { S.settings.homeSort = 'auto'; S.settings.homeConfirmed = false; after(); toast('رجعت الرئيسية للوضع العام'); },
     });
@@ -670,17 +668,6 @@ window.idOfRef = q => {
     return l ? l.id : null;
   };
 })();
-/* listing page: «موجود للحين» sits beside the price (saves a whole line under it) */
-window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const D = OVR.details; if (!D) return;
-  const _r = D.render;
-  D.render = function (o) {
-    const x = _r.apply(this, arguments);
-    const ok = o.el.querySelector('.d-sub .ok-dot'), top = o.el.querySelector('.d-top');
-    if (ok && top) { ok.classList.add('top-ok'); top.append(ok); }
-    return x;
-  };
-}, 80));
 
 /* ── round 11 ── */
 /* official Saudi riyal sign (SAMA, ryal-symbol.svg) everywhere «ر.س» shows on screen */
@@ -745,7 +732,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const meta = document.createElement('div'); meta.className = 'd-sec-meta';
     [...foot.children].forEach(c => {
       const t = c.textContent || '';
-      if (/حُدّث/.test(t)) sub?.append(c);                   // «updated» sits with «posted» on top
+      if (/آخر تحديث/.test(t)) sub?.append(c);                   // «updated» sits with «posted» on top
       else if (c.classList.contains('ref-no')) {
         const id = c.dataset.id;
         c.innerHTML = `<span class="num">#${esc(String(refOf(+id)))}</span>`;
@@ -1356,13 +1343,13 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   new MutationObserver(boxify).observe(document.body, { childList: true, subtree: true });
 }, 210));
 
-/* ── round 25: compare as a page — same category only, «＋» opens that category in a compare-pick mode, up to 3 ── */
+/* ── round 25: compare as a page — two ads of the very same sub-sections only (model and year too), «＋» opens the other ads there ── */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const MAX = 2;
-  const kind = l => { if (!l) return ""; const b = l.brand ? brandName(l.cat, l.brand) : "", m = l.model ? modelName(l.cat, l.brand, l.model) : ""; return m && b && !m.includes(b) ? `${b} ${m}` : (m || b || catName(l.cat)); };
-  const sameKind = (a, b) => a.cat === b.cat && (!a.brand || a.brand === b.brand) && (!a.model || a.model === b.model);
+  const MAX = 2, kind = modelOf, sameKind = sameModel;
   const catName = c => { const x = catById(c); return x?.name || x?.label || x?.title || 'القسم'; };
-  const list = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted').slice(-MAX);
+  const others = l => active().filter(x => x.id !== l.id && sameKind(l, x));
+  const none = () => calmT('ما فيه إعلانات أخرى في نفس هذا القسم', 'There are no other ads in this same section');
+  const list = () => (S.compare || []).map(findL).filter((l, i, A) => l && l.status !== 'deleted' && (!i || sameKind(A[0], l))).slice(0, MAX);
   if ((S.compare || []).length > MAX) S.compare = S.compare.slice(-MAX); // kept from when three were allowed
   const cmpCat = () => list()[0]?.cat;
   // the old floating bar is replaced by the page
@@ -1399,7 +1386,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم`, wDist],
       ['البائع', l => `${esc(l.seller?.name || '')}<br><small>⭐ ${+l.seller?.rating || '—'}</small>`, wRate],
       ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
-      ['موجود للحين', l => isConfirmed(l) ? (calmOn() ? `<span class="cp-ok" role="img" aria-label="${calmT('موجود للحين', 'Still available')}">${icon('sync', 'xs')}</span>` : '✓') : '—'],
+      [calmT('آخر تحديث', 'Last refreshed'), l => wasBumped(l) ? timeAgo(l.postedAt) : '—'],
       ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
     ].filter(([k, fn]) => L.some(l => { const v = fn(l); return v && v !== '—'; }));
     const say = (() => { // the difference in one line
@@ -1413,7 +1400,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   OVR.cmp = {
     refresh(o) { this.render(o); },
     render(o) {
-      const L = list(), cat = cmpCat();
+      const L = list(), cat = cmpCat(); S.compare = L.map(l => l.id); // what was kept from an older, looser comparison leaves
       const slot = l => `<div class="cp-col"><button class="cp-x" data-action="cp-rm" data-id="${l.id}" aria-label="${calmT('شيل', 'Remove')}">✕</button>
         <button class="cp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button>
         <button class="cp-tb" data-action="open" data-id="${l.id}"><b class="cp-ti">${esc(l.title)}</b><span class="cp-pr num">${fmt(l.price)} ر.س</span><small class="cp-go">افتح الإعلان ‹</small></button>${l.mine ? '' : `<button class="btn sm lime cp-chat" data-action="chat-start" data-id="${l.id}">${icon('chat', 'xs')} تواصل</button>`}</div>`;
@@ -1421,7 +1408,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       o.el.innerHTML = `<div class="ohead"><button class="ibtn" data-action="back" aria-label="رجوع">${icon('back', 'sm')}</button><h2 class="cp-h">${icon('compare', 'sm')}<span>مقارنة${cat ? ` · ${esc(catName(cat))}` : ''}</span></h2></div>
         <div class="scroll"><div class="cp-body">
           <div class="cp-cols" style="--n:${Math.min(L.length + (L.length < MAX ? 1 : 0), MAX)}"><div class="cp-sp"></div>${L.map(slot).join('')}${L.length < MAX ? plus : ''}</div>
-          ${L.length < 2 ? `<p class="cp-hint">اضغط <b>＋</b> واختر إعلان ثاني من نفس القسم عشان تشوف الفرق بينهم</p>` : tableHTML(L)}
+          ${L.length === 1 && !others(L[0]).length ? `<p class="cp-hint" data-raw>${none()}</p>` : L.length < 2 ? `<p class="cp-hint">اضغط <b>＋</b> واختر إعلان ثاني من نفس القسم الفرعي عشان تشوف الفرق بينهم</p>` : tableHTML(L)}
           ${L.length ? `<button class="btn ghost block" data-action="cp-clear" style="margin-top:14px">ابدأ مقارنة جديدة</button>` : ''}
           <div style="height:40px"></div></div></div>`;
     },
@@ -1430,14 +1417,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     render(o) {
       const L = list(), cat = cmpCat(), q = (o.q || '').trim().toLowerCase();
       const have = new Set(L.map(l => l.id));
-      const base = L[0]; const R = active().filter(l => base && sameKind(base, l) && !have.has(l.id) && (!q || `${l.title} ${l.desc || ''}`.toLowerCase().includes(q)))
+      const base = L[0]; const R = (base ? others(base) : []).filter(l => !have.has(l.id) && (!q || `${l.title} ${l.desc || ''}`.toLowerCase().includes(q)))
         .sort((a, b) => dist(a) - dist(b)).slice(0, 80);
       const row = l => `<button class="row" data-action="cp-pick" data-id="${l.id}">${mediaHTML(l)}<div class="row-b"><h3>${esc(l.title)}</h3><div class="price num">${fmt(l.price)} ${SAR}</div><div class="pills">${priceTag(l)}</div><div class="meta">${icon('pin', 'xs')} <span class="km num">${kmTxt(l)} كم</span> · ${esc(l.hood || '')}</div></div><span class="cp-addb">＋ قارن</span></button>`;
       const first = !o.el.innerHTML;
       if (first) o.el.innerHTML = `<div class="cp-mode"><span data-raw>${icon('compare', 'xs')} ${calmT(`<b>وضع المقارنة</b> — اختر <b>${esc(kind(L[0]))}</b> ثاني`, `<b>Compare mode</b> — pick another <b>${esc(T(kind(L[0])))}</b>`)}</span><button data-action="back" aria-label="إلغاء">✕</button></div>
         <div class="cp-search"><input class="input" id="cpQ" type="search" placeholder="${calmT(`ابحث في ${esc(kind(L[0]))}…`, `Search ${esc(T(kind(L[0])))}…`)}" autocomplete="off"></div>
         <div class="scroll"><div class="cp-res"></div></div>`;
-      $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint">${q ? 'ما لقينا إعلان يطابق بحثك' : `ما فيه إعلان ${esc(kind(L[0]))} ثاني حالياً — المقارنة تكون بين نفس النوع والموديل عشان تكون عادلة`}</p>`;
+      $('.cp-res', o.el).innerHTML = R.length ? R.map(row).join('') : `<p class="cp-hint" data-raw>${q ? calmT('ما لقينا إعلان يطابق بحثك', 'No ad matches your search') : none()}</p>`;
       if (first) $('#cpQ', o.el).addEventListener('input', e => { o.q = e.target.value; this.render(o); });
     },
   };
@@ -1468,8 +1455,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => { window.drop
 
 /* round 27: the «in compare» tip shows only on listings of the same kind, and offers to compare with it */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const same = (a, b) => a && b && a.cat === b.cat && (!a.brand || a.brand === b.brand) && (!a.model || a.model === b.model);
-  const kind = l => { const b = l.brand ? brandName(l.cat, l.brand) : '', m = l.model ? modelName(l.cat, l.brand, l.model) : ''; return m && b && !m.includes(b) ? b + ' ' + m : (m || b || 'إعلانك'); };
+  const same = sameModel, kind = modelOf;
   const fix = o => {
     const tip = o.el.querySelector('.cmp-inline'); if (!tip) return;
     const l = findL(o.data.id), base = findL((S.compare || [])[0]);
@@ -1506,7 +1492,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
 /* round 29: the compare page never ends up empty — a lone listing has no ✕, and an empty comparison closes the page */
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-  const n = () => (S.compare || []).map(findL).filter(Boolean).length;
+  const n = () => cmpList().length;
   const _r = OVR.cmp.render;
   OVR.cmp.render = function (o) {
     if (!n()) { setTimeout(() => { if (stack.at(-1) === o) pop(); }, 0); return; }
@@ -2014,13 +2000,13 @@ document.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // ad info row: short labels so place · time · views fit in one even line (the place stays tappable for the map note)
   const tidy = () => $$('.ov-details .d-sub:not(.tidy)').forEach(sub => {
     sub.classList.add('tidy');
-    const kids = [...sub.children], bumped = kids.find(e => /حُدّث/.test(e.textContent));
-    const posted = kids.find(e => /نُشر/.test(e.textContent));
-    if (bumped && posted) posted.replaceWith(bumped);   // a bumped ad shows only «حُدّث منذ…», in the time slot (one time, not two)
+    const kids = [...sub.children], bumped = kids.find(e => /آخر تحديث|^\s*Refreshed/.test(e.textContent));
+    const posted = kids.find(e => /نُشر|^\s*Posted/.test(e.textContent));
+    if (bumped && posted) posted.replaceWith(bumped);   // a bumped ad shows only «آخر تحديث منذ…», in the time slot (one time, not two)
     sub.querySelectorAll(':scope > *').forEach(el => el.childNodes.forEach(n => {
       if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s*ⓘ/g, '').replace(/نُشر\s+/, '');
     }));
-    // the real first-posted time always stays findable: «تاريخ النشر» in the info list (the top row may show «حُدّث»)
+    // the real first-posted time always stays findable: «تاريخ النشر» in the info list (the top row may show the refresh)
     const ov = sub.closest('.ov-details'), id = ov?.querySelector('[data-action="copy-ref"][data-id]')?.dataset.id;
     const l = id && findL(+id), specs = ov?.querySelector('.specs');
     if (l && specs && !specs.querySelector('.spec-posted')) {
@@ -3200,7 +3186,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr h2-pr2">${price(r)}${tag(r)}</div>
-      ${h2OneLine(where(r), reqT(r), who(r))}
+      ${h2OneLine(where(r), reqT(r), who(r), reqBumped(r))}
     </div>
   </article>`;
   const uCard = (r, i = 0) => `<article class="h2-card rq-u" data-action="req-open" data-id="${r.id}" style="--i:${+i || 0}">
@@ -3208,7 +3194,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr">${price(r)}${tag(r)}</div>
-      <div class="h2-meta h2-gt"><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(reqT(r))}</span><span class="h2-where">${icon('pin', 'xs')} ${where(r)}</span></div>
+      <div class="h2-meta h2-gt">${h2When(reqT(r), reqBumped(r))}<span class="h2-where">${icon('pin', 'xs')} ${where(r)}</span></div>
       <div class="h2-meta">${who(r)}</div>
     </div>
   </article>`;
@@ -3845,7 +3831,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <div class="d-toprow"><nav class="d-tags" aria-label="التصنيف"><span class="rq-kind">${icon('wanted', 'xs')} مطلوب</span><span class="d-tag">${esc(r.type === 'service' ? 'خدمة · ' : '')}${esc(reqCatName(r))}</span>${urg}</nav></div>
         <h1 class="d-title">${esc(r.item)}</h1>
         <div class="d-top"><div class="d-price num">${reqBudget(r)}</div><span class="rq-bud">الميزانية</span></div>
-        <div class="d-sub tidy"><span>${icon('pin', 'xs')} ${place || 'قريب منك'}${Number.isFinite(d) ? ` · <b class="num">${kmOf(d)} كم</b>` : ''}</span><span>${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span></div>
+        <div class="d-sub tidy"><span>${icon('pin', 'xs')} ${place || 'قريب منك'}${Number.isFinite(d) ? ` · <b class="num">${kmOf(d)} كم</b>` : ''}</span><span class="${reqBumped(r) ? 'c-upd' : ''}">${reqBumped(r) ? `${icon('sync', 'xs')} آخر تحديث ${timeAgo(reqT(r))}` : `${icon('clock', 'xs')} ${timeAgo(r.createdAt)}`}</span></div>
         ${owner}
       </div>${r.note ? `<div class="d-ad-main"><div class="d-sec first boxed"><div class="d-sec-h"><h3>التفاصيل</h3></div><p class="desc">${esc(r.note)}</p></div></div>` : ''}</div>`;
     // the old head pieces and the sections now inside the card
@@ -4412,8 +4398,8 @@ if (calmOn()) {
   // messages: a soft round bubble with three quiet dots
   ICONS.chat = '<path d="M12 4.200c5 0 8.800 3.200 8.800 7.300s-3.800 7.300-8.800 7.300c-.9 0-1.800-.1-2.600-.3-1.200.9-2.700 1.400-4.300 1.500.6-.8 1-1.700 1.100-2.700-1.900-1.300-3-3.400-3-5.800 0-4.100 3.800-7.300 8.800-7.300z"/><path d="M8.600 11.600h.01M12 11.600h.01M15.400 11.600h.01" stroke-width="2.200"/>';
 }
-// «منذ 5 ساعات» → a clock and «5 ساعات»
-const whenIcon = (e, t = e.textContent.trim()) => { if (/^حُدّث/.test(t)) return; if (typeof LANG !== 'undefined' && LANG === 'en') t = T(t).replace(/ ago$/, ''); e.dataset.raw = ''; e.classList.add('c-when'); e.innerHTML = icon('clock', 'xs') + '<span>' + t.replace(/^منذ /, '') + '</span>'; };
+// «منذ 5 ساعات» → a clock and «5 ساعات»; a refreshed ad keeps its words, with the two round arrows
+const whenIcon = (e, t = e.textContent.trim()) => { const upd = /^آخر تحديث/.test(t); if (typeof LANG !== 'undefined' && LANG === 'en') t = upd ? T(t) : T(t).replace(/ ago$/, ''); e.dataset.raw = ''; e.classList.add('c-when'); e.innerHTML = icon(upd ? 'sync' : 'clock', 'xs') + '<span>' + t.replace(/^منذ /, '') + '</span>'; };
 
 // the short time for narrow cards, counted from the real date: 5 د · 5 س · 3 أيام · 21 يوم · 3 شهور · 4 سنين
 const shortAgo = ts => {
@@ -4681,12 +4667,11 @@ document.addEventListener('DOMContentLoaded', () => {
       $('.d-top', head)?.insertAdjacentHTML('beforeend', CALM_TAGS[b.cls]()); ov.classList.add('c-tagd');
       Object.assign($('.d-top > .c-tag', head).dataset, { action: 'usual', id: l.id });
     }
-    // one line under the price: city · time · views, and the two round arrows of «موجود للحين» at its end (district and distance are in «المعلومات»)
+    // one line under the price: city · time of the last refresh · views (district and distance are in «المعلومات»)
     if (l && sub) {
-      const loc = $('[data-k^="loc"]', sub), when = [...sub.children].filter(e => e.matches('span') && /نُشر|حُدّث|منذ|ago|Posted/.test(e.textContent)), ok = $('.top-ok, .ok-dot', head);
+      const loc = $('[data-k^="loc"]', sub), when = [...sub.children].filter(e => e.matches('span') && /نُشر|تحديث|منذ|ago|Posted|Refreshed/.test(e.textContent));
       if (loc) loc.textContent = lCity(l);
-      if (when.length) { when[0].textContent = wasBumped(l) ? `حُدّث ${timeAgo(l.postedAt)}` : timeAgo(l.createdAt || l.postedAt); when.slice(1).forEach(e => e.remove()); whenIcon(when[0]); }
-      if (ok) { sub.append(ok); ok.dataset.raw = ''; ok.innerHTML = icon('sync', 'xs'); ok.setAttribute('aria-label', calmT('موجود للحين', 'Still available')); }
+      if (when.length) { when[0].textContent = wasBumped(l) ? `آخر تحديث ${timeAgo(l.postedAt)}` : timeAgo(l.createdAt || l.postedAt); when.slice(1).forEach(e => e.remove()); whenIcon(when[0]); }
     }
     // the seller's preference is said where it matters: in the «تواصل» sheet
     $$('.d-note', head).forEach(n => { if (/يفضّل التواصل|prefers in-app/.test(n.textContent)) n.remove(); });
@@ -4708,7 +4693,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const tidyReq = b => { b.dataset.c = '1'; const sent = /أرسلت/.test(b.textContent); b.innerHTML = `${icon('tag', 'sm')} ${sent ? 'عرض ثاني' : 'قدّم عرضك'}`; };
   const dress = () => { if (calmOn()) { $$('.ov-details .d-head-body:not([data-c])', app).forEach(tidyAd); $$('.rq-bar2 > [data-action="req-offer"]:not([data-c])', app).forEach(tidyReq); $$('#dBids:not([data-c])', app).forEach(tidyBids); $$('.ov-wanted .d-sub.tidy:not([data-c])', app).forEach(tidyWhere); $$('input[name="c"][placeholder*="@"]', app).forEach(i => { i.placeholder = calmT('اكتب تعليق…', 'Write a comment…'); }); $$('.ov-wanted > .scroll:not([data-c])', app).forEach(barOf); $$('.wm-note:not([data-c])', app).forEach(noteOf); $$('button:not([data-pen])', app).forEach(penOf);
     $$('.ov-chat .ohead h2 > span:not([data-c]), .ohead [data-action="seller"] h2 > span:not([data-c])', app).forEach(s => { s.dataset.c = '1'; s.textContent = s.textContent.replace(/ · (?:اضغط لعرض الملف|tap to view profile)$/, ''); });
-    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m); if (late && $('.me-out', m)) admOf(late, m); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.btn.ok.done:not([data-c])', app).forEach(okOf); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
+    if (ui.tab === 'profile') { const m = $('#screen'); if ($('.set-row[data-action="logout"]', m)) meOf(m); const late = $('.set-row[data-action="mod-open"]:not([data-me])', m); if (late && $('.me-out', m)) admOf(late, m); $$('.me-g .set-row', m).forEach(meRow); } $$('.cmt-more:not([data-c])', app).forEach(dotsOf); $$('.convo-last:not([data-c]), .m-del:not([data-c])', app).forEach(goneOf); $$('.cv-acts button:not([data-c])', app).forEach(cvBar); $$('.edit-btn:not([data-c])', app).forEach(b => { b.dataset.c = '1'; b.insertAdjacentHTML('afterbegin', icon(b.matches('.on') ? 'check' : 'edit', 'xs')); }); $$('.tab[data-tab="messages"] .ti:not([data-c])', app).forEach(t => { t.dataset.c = '1'; t.innerHTML = icon('chats'); }); $$('.ov-details [data-action="offer"] .bem:not([data-c])', app).forEach(e => { e.dataset.c = '1'; e.innerHTML = icon('tag', 'sm'); }); $$('.ov-details .d-sec > h3.al-h:not([data-c])', app).forEach(simBox); } };
   // every «تعديل / تحرير» button carries the pen, wherever it is
   const PEN = /^(?:تحرير|تعديل|عدّل|أعدّل|رفع \/ تعديل|Edit|Raise \/ edit)(?=\s|$)/;
   function penOf(b) {
@@ -4768,8 +4753,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let e = $('.me-v', r); if (!e) { e = document.createElement('span'); e.className = 'me-v'; const ch = $('.chev', r); if (ch) ch.before(e); else { r.append(e); r.insertAdjacentHTML('beforeend', `<span class="chev">${icon('chevL', 'xs')}</span>`); } }
     if (e.textContent !== v) e.textContent = v; e.hidden = !v;
   }
-  // the owner's «موجود للحين»: short, with the same two arrows the ad shows
-  function okOf(b) { b.dataset.c = '1'; b.innerHTML = `${icon('sync', 'xs')} <span>${calmT('موجود للحين', b.closest('.ov-wanted') ? 'Still needed' : 'Still available')}</span>`; }
   // a comment's «…»: its own small button; «رد» is already beside it, so the menu does not repeat it
   function dotsOf(b) { b.dataset.c = '1'; b.innerHTML = icon('dots', 'sm'); }
   // the messages: line icons in place of the emoji, for a deleted message and in the edit bar
@@ -4790,8 +4773,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function tidyWhere(s) {
     const o = stack.find(x => x.el.contains(s)), r = o && reqById(o.data.id), [at, when] = s.children, b = o && $('.rq-loc b', o.el); if (!r || !when || !b) return;
     s.dataset.c = '1';
-    const km = $('.num', at)?.textContent; at.textContent = reqCity(r); when.textContent = reqBumped(r) ? `حُدّث ${timeAgo(reqT(r))}` : timeAgo(r.createdAt); whenIcon(when);
-    if (reqOk(r)) s.insertAdjacentHTML('beforeend', `<span class="top-ok" role="img" aria-label="${calmT('موجود للحين', 'Still needed')}" data-raw>${icon('sync', 'xs')}</span>`);
+    const km = $('.num', at)?.textContent; at.textContent = reqCity(r); when.textContent = reqBumped(r) ? `آخر تحديث ${timeAgo(reqT(r))}` : timeAgo(r.createdAt); whenIcon(when);
     if (r.hoodName) { b.classList.add('c-loc'); b.innerHTML = `${km ? `<small class="num">${esc(km)}</small>` : ''}<span>حي ${esc(r.hoodName)}</span>`; }
   }
   // the request page's top bar stands out once the page moves, like the ad's
@@ -5289,13 +5271,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 /* =========================================================
    A request is an ad: its page, its owner's tools and its advertiser's profile use the sale page's own pieces.
    What stays different is the meaning: «حتى» before the price, «قدّم عرضك», when it is needed, when it ends.
-   The refresh time (postedAt) and «موجود للحين» (confirmed) travel with the request like its other details.
+   The refresh time (postedAt) travels with the request like its other details.
    ========================================================= */
 window.reqT = r => Math.max(r.createdAt || 0, Math.min(Date.now(), +r.postedAt || 0));
 window.reqBumped = r => reqT(r) - (r.createdAt || 0) > 3600e3;
-window.reqOk = r => !r.done && r.confirmed === todayStr();
 window.reqRef = r => refOf(hashStr(r.id));
-window.addEventListener('DOMContentLoaded', () => { if (typeof RQ_DATA_KEYS !== 'undefined') ['postedAt', 'confirmed'].forEach(k => RQ_DATA_KEYS.includes(k) || RQ_DATA_KEYS.push(k)); });
+window.addEventListener('DOMContentLoaded', () => { if (typeof RQ_DATA_KEYS !== 'undefined') ['postedAt'].forEach(k => RQ_DATA_KEYS.includes(k) || RQ_DATA_KEYS.push(k)); });
 window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const W = OVR.wanted, P = OVR.seller; if (!W?.render) return;
   const _w = W.render;
@@ -5336,7 +5317,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       head.insertAdjacentHTML('beforeend', `<div class="own-bar"><div class="ob-stats">${stat('chat', (r.comments || []).length, 'تعليق')}${stat('tag', (r.responses || []).length, calmT('عرض', (r.responses || []).length === 1 ? 'offer' : 'offers'))}</div>
         ${r.done ? `<div class="ob-sold"><span class="sold-tag">${calmT('الطلب مغلق', 'Request closed')}</span><button class="btn lime" data-action="req-reopen" data-id="${r.id}">↺ إعادة نشر</button></div>` : `<div class="ob-acts">
         <button class="btn" data-action="req-edit" data-id="${r.id}">${icon('edit', 'sm')} تعديل</button>
-        ${reqOk(r) ? '<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين</button>' : `<button class="btn ok" data-action="req-ok" data-id="${r.id}">${icon('sync', 'xs')} <span>${calmT('موجود للحين', 'Still needed')}</span></button>`}
+        ${updBtn('req-ok', r.id, reqT(r) + BUMP_MS > Date.now(), 'حدّث طلبك', 'Refresh request')}
         <button class="btn" data-action="req-done" data-id="${r.id}">${calmT('حصّلته', 'Found it')}</button></div>`}</div>`);
       $('.rq-bar', o.el)?.remove();
       end.insertAdjacentHTML('beforebegin', `<div class="d-sec owner-settings"><button class="btn block del-l" data-action="req-del" data-id="${r.id}">${icon('trash', 'sm')} حذف الطلب</button></div>`);
@@ -5352,10 +5333,11 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       <div class="card-b"><h3>${esc(q.item)}</h3><div class="price num">${q.maxPrice ? `<small>${calmT('حتى', 'up to')}</small> ${fmt(q.maxPrice)} ${SAR}` : 'حسب العرض'}</div><div class="meta">${esc(q.hoodName || '')} · <span class="km num">${kmOf(reqDist(q))} كم</span></div></div></button>`).join('')}</div></div>`);
     return x;
   };
-  // once a day, like the ad: the request says «حُدّث» and goes back to the top of its list
+  // once every 24 hours, like the ad: the request shows its refresh time and goes back to the top of its list
   ACTIONS['req-ok'] = d => {
     const r = reqById(d.id); if (!r || !reqMine(r) || r.done) return;
-    if (!reqOk(r)) { r.confirmed = todayStr(); r.postedAt = Date.now(); save(); haptic(12); }
+    const left = reqT(r) + BUMP_MS - Date.now(); if (left > 0) return toast(calmT(`تقدر تحدّث طلبك بعد ${hoursTxt(left)}`, `You can refresh your request in ${hoursTxt(left)}`));
+    r.postedAt = Date.now(); save(); haptic(12);
     toast(calmT('حدّثنا طلبك، صار في أول القائمة', 'Request refreshed, now at the top')); refreshVisible();
   };
 

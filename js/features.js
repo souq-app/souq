@@ -264,12 +264,11 @@ const safetyHTML = l => `<div class="safety">
 
 /* ── تحديث الإعلان (رفع لأول القائمة) ── */
 const bumpFrom = l => Math.max(l.bumpedAt || 0, l.createdAt || 0, l.relistedAt || 0);
+// one button for the seller: refresh the ad, once every 24 hours (counted from the last refresh, or from the day it was posted)
+const hoursTxt = ms => { const h = Math.max(1, Math.ceil(ms / 3600e3)); return calmT(h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${h} ساعات` : `${h} ساعة`, h === 1 ? 'an hour' : `${h} hours`); };
+const updBtn = (act, id, wait, ar, en) => `<button class="btn ok${wait ? ' wait' : ''}" data-action="${act}" data-id="${id}" ${wait ? 'aria-disabled="true"' : ''}>${icon('sync', 'xs')} <span data-raw>${calmT(ar, en)}</span></button>`;
 function bumpHTML(l) {
-  if (l.status !== 'active') return '';
-  // المهلة تبدأ من آخر تحديث، أو من وقت النشر لو ما حدّثه — إعلان توه منشور ما يحتاج تحديث
-  const left = bumpFrom(l) + BUMP_MS - Date.now();
-  if (left > 0) { const h = Math.ceil(left / 3600e3); return `<button class="btn bump" disabled>${icon('clock', 'xs')} ${h === 1 ? 'تقدر تحدّثه بعد ساعة' : `تقدر تحدّثه بعد ${h} ساعة`} — إعلانك لسّا فوق</button>`; }
-  return `<button class="btn bump" data-action="bump" data-id="${l.id}">${icon('up', 'xs')} تحديث الإعلان — يرجع لأول القائمة</button>`;
+  return l.status === 'active' ? updBtn('bump', l.id, bumpFrom(l) + BUMP_MS > Date.now(), 'حدّث إعلانك', 'Refresh ad') : '';
 }
 
 /* ── الرئيسية: طلبات المشترين → شوف قسم «مطلوب» (v2.9.1) آخر الملف ── */
@@ -300,9 +299,10 @@ const EXTRA_ACTIONS = {
   },
   report: d => openReportSheet({ id: d.id, seller: d.seller }),
   bump: d => {
-    const l = findL(d.id); if (!l) return; if (bumpFrom(l) + BUMP_MS > Date.now()) { refreshVisible(); const h = Math.ceil((bumpFrom(l) + BUMP_MS - Date.now()) / 3600e3); return toast(`إعلانك لسّا جديد بأول القائمة — تقدر تحدّثه بعد ${h} ساعة`); }
+    const l = findL(d.id); if (!l) return; const left = bumpFrom(l) + BUMP_MS - Date.now();
+    if (left > 0) return toast(calmT(`تقدر تحدّث إعلانك بعد ${hoursTxt(left)}`, `You can refresh your ad in ${hoursTxt(left)}`));
     l.postedAt = Date.now(); l.bumpedAt = Date.now(); l.confirmed = todayStr(); save(); haptic(14);
-    refreshVisible(); toast('⬆️ إعلانك صار أول القائمة — وتأكّد توفره اليوم ✓');
+    refreshVisible(); toast(calmT('حدّثنا إعلانك، صار في أول القائمة', 'Ad refreshed, now at the top'));
   },
   'have-it': d => {
     const r = S.buyerRadars.find(x => x.id === d.id); if (!r) return;
@@ -1270,7 +1270,7 @@ const FAQ = [
   ['هل الدفع يتم داخل سوق؟', 'لا. سوق يوصلك بالبائع بس، والدفع والاستلام بينكم وجهاً لوجه بعد المعاينة. أي أحد يطلب منك تدفع باسم سوق بلّغ عنه.'],
   ['من وين يجي «السعر المعتاد»؟', 'من إعلانات نفس السلعة عند بائعين ثانين في سوق. وإذا ما فيه إعلانات كافية ما نعرض أي رقم. و«لقطة» يعني أرخص من المعتاد بـ 15% أو أكثر.'],
   ['كيف أنشر إعلان؟', 'من تبويب «أضف إعلان» اضغط المايك وقل وش تبيع، أو اكتب جملة وحدة، والمساعد يعبّي الإعلان لك. راجع الحقول واضغط «نشر».'],
-  ['وش يعني «لسّا موجود؟ أكّد»؟', 'يطلع على إعلانك علامة «موجود للحين» عشان المشتري يعرف إن السلعة لسا موجودة. التأكيد ينتهي آخر اليوم، فأكّده كل يوم — والإعلان المؤكد يطلع قبل غيره في ترتيب «الأنسب»، ويظهر للي يفلترون على «متوفر اليوم».'],
+  ['وش يسوي زر «حدّث إعلانك»؟', 'يرجّع إعلانك لأول القائمة، ويطلع عليه وقت آخر تحديث عشان المشتري يعرف إنك متابعه. تقدر تحدّثه مرة كل 24 ساعة، وتاريخ النشر الأصلي يبقى داخل الإعلان.'],
   ['وش هو «نبّهني إذا نزل»؟', 'تحفظ طلبك (مثلاً: آيفون 15 بأقل من 3500)، وأول ما ينزل إعلان يطابقه نبلغك.'],
   ['كيف أخفي رقمي؟', 'رقمك ما يظهر إلا إذا اخترت «محادثة + اتصال» في الإعلان، وتقدر تخفيه من صفحة إعلانك.'],
   ['كيف أبلّغ عن إعلان أو شخص؟', 'من صفحة الإعلان أو ملف المعلن اضغط علامة البلاغ 🏳️، أو من قائمة ⋮ داخل المحادثة.'],
@@ -1510,7 +1510,6 @@ const EXPLAIN = {
   sure: ['وش تأكدنا منه؟', '✓ حساب البائع: دخله برمز وصله.<br>✕ هويته: ما نتحقق منها للحين.<br>✕ السلعة: ما نفحصها.<br><br>التقييم من ناس تعاملوا معه، وتشوفه في صفحته.<br><br><b>كيف تحمي نفسك</b><br>عاين بنفسك في مكان عام، وادفع بعد المعاينة. لا تحوّل عربون، ولا تعطي أحد رمز التحقق. وإذا شكّيت، بلّغ من صفحة الإعلان.'],
 
   nego: ['🤝 قابل للسوم', 'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.'],
-  confirmed: ['● موجود للحين', 'البائع أكّد اليوم إن السلعة لسا موجودة وما انباعت — يعني احتمال كبير تلقاها إذا تواصلت معه الحين.'],
   loc: ['📍 الموقع', 'نعرض الحي والمسافة التقريبية من حيّك عشان خصوصية البائع، إلا إذا اختار البائع يعرض موقعه الدقيق.'],
   locx: ['🏪 موقع دقيق', 'البائع اختار يظهر موقعه الفعلي (معرض أو محل)، فالمسافة محسوبة من موقعه بالضبط.'],
 };
@@ -1572,7 +1571,7 @@ Object.assign(EXTRA_ACTIONS, {
 });
 
 /* ── مقارنة الإعلانات ── */
-const cmpList = () => (S.compare || []).map(findL).filter(l => l && l.status !== 'deleted');
+const cmpList = () => (S.compare || []).map(findL).filter((l, i, A) => l && l.status !== 'deleted' && (!i || sameModel(A[0], l))).slice(0, 2); // two ads of the same model, never more
 function cmpUpdate() {
   let bar = $('#cmpBar');
   const list = cmpList();
@@ -1594,7 +1593,6 @@ function compareHTML() {
     ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`],
     ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${+l.seller.rating || '—'}</small>`],
     ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
-    ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
     ['نُشر', l => timeAgo(l.postedAt)],
   ];
   const cheapest = Math.min(...L.map(l => l.price));
@@ -1610,7 +1608,7 @@ Object.assign(EXTRA_ACTIONS, {
     const i = S.compare.indexOf(id);
     if (i >= 0) { S.compare.splice(i, 1); toast('انشال من المقارنة'); }
     else {
-      if (S.compare.length >= 3) return toast('تقدر تقارن 3 إعلانات بالكثير');
+      if (S.compare.length >= 2) return toast('تقدر تقارن إعلانين بالكثير');
       S.compare.push(id); toast(S.compare.length < 2 ? 'أُضيف للمقارنة — افتح إعلان ثاني واضغط زر المقارنة' : 'أُضيف للمقارنة ✓');
     }
     el?.classList.toggle('on', i < 0); save(); haptic(8); cmpUpdate();
@@ -1829,7 +1827,6 @@ window.addEventListener('DOMContentLoaded', () => {
 function homeViewBarInner() {
   const st = S.settings, sortKey = SORTS[st.homeSort] ? st.homeSort : 'new';
   return `<button class="chip sm" data-action="home-sort">${icon('sliders', 'xs')} ${SORTS[sortKey][0]} ${icon('chev', 'xs')}</button>
-    <button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="home-confirmed">${icon('check', 'xs')} موجود للحين</button>
     <div class="views">${[['grid', 'grid', 'شبكة'], ['list', 'list', 'قائمة'], ['big', 'photo', 'صور كبيرة']].map(([v, ic, lb]) => `<button class="${(st.homeView || 'grid') === v ? 'on' : ''}" data-action="home-view" data-v="${v}" aria-label="${lb}">${icon(ic, 'sm')}</button>`).join('')}</div>`;
 }
 

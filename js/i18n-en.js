@@ -591,7 +591,7 @@ Object.entries({
   '🔥 سعر لقطة': '🔥 Great deal', '✓ سعر عادل': '✓ Fair price', '📊 السعر العادل': '📊 Fair price', '🤝 قابل للسوم': '🤝 Open to offers', '● متوفر اليوم': '● Available today', '📍 الموقع': '📍 Location',
   'قابل للسوم ⓘ': 'Open to offers ⓘ', '● متوفر اليوم ⓘ': '● Available today ⓘ', 'السعر العادل ⓘ': 'Fair price ⓘ',
   'مقارنة الإعلانات': 'Compare listings', 'إزالة': 'Remove', 'تقييم السعر': 'Price rating', 'المسافة': 'Distance', 'السوم': 'Offers', 'يقبل السوم': 'Accepts offers', 'نُشر': 'Posted', 'الأرخص': 'Cheapest',
-  'انشال من المقارنة': 'Removed from comparison', 'تقدر تقارن 3 إعلانات بالكثير': 'You can compare up to 3 listings', 'أُضيف للمقارنة — افتح إعلان ثاني واضغط زر المقارنة': 'Added to comparison — open another listing and tap the compare button',
+  'انشال من المقارنة': 'Removed from comparison', 'تقدر تقارن إعلانين بالكثير': 'You can compare two ads at most', 'أُضيف للمقارنة — افتح إعلان ثاني واضغط زر المقارنة': 'Added to comparison — open another listing and tap the compare button',
   'أُضيف للمقارنة ✓': 'Added to comparison ✓', 'اختر إعلان ثاني للمقارنة': 'Pick another listing to compare',
   '📷 إعلانك بدون صور': '📷 Your listing has no photos', 'الإعلانات اللي فيها صور تنشاف أكثر وتنباع أسرع بكثير. صوّر السلعة من أكثر من زاوية وبإضاءة واضحة.': 'Listings with photos get seen more and sell much faster. Shoot the item from several angles in good light.',
   'أضف صور': 'Add photos', 'صور أكثر': 'More photos', 'انشر بدون صور': 'Post without photos', 'وثّق جوالك أول عشان تنشر 🔒': 'Verify your phone first to post 🔒',
@@ -995,7 +995,7 @@ EN_DICT.set('مثلاً: آيفون 14 برو 256 بنفسجي نظيف جداً
     'الردود والتقييمات وتنبيهات الإعلانات اللي تدوّر عليها': "Replies, reviews and alerts for what you're looking for", 'تنبيهات البحث': 'Search alerts', 'سوّ تنبيه ونبلغك أول ما ينزل اللي تدوّر عليه': "Set an alert and we'll tell you as soon as it's listed", 'تنبيه نشط — نبلغك أول ما ينزل اللي تبيه': "active — we'll tell you as soon as it's listed", 'كل التنبيهات': 'All notifications', 'جديدة': 'New', 'سابقة': 'Earlier', 'ما عندك تنبيهات للحين.': 'No notifications yet.', 'بنبلغك هنا بالردود والتقييمات والأسعار.': "Replies, reviews and price alerts will show up here.", 'مطلوب يطابق بحثك': 'Wanted requests matching your search', 'ناس يدوّرون على نفس الشي — إذا عندك، رد عليهم.': 'People are looking for the same thing — if you have it, reply.', 'اعرض كل الطلبات': 'Show all requests', 'ما فيه إعلانات أو طلبات هنا حالياً': 'No listings or requests here right now',
     'مقارنة الإعلانات': 'Compare listings', 'ابحث: آيفون 14، كامري 2020، كنب…': 'Search: iPhone 14, Camry 2020, sofa…', 'مشابهة وقريبة منك': 'Similar & near you', 'اقتراحات': 'Suggestions',
     'ما لقينا إعلان يطابق بحثك': 'No listing matches your search', 'ابحث عن أي إعلان تبي تقارنه': 'Search any listing to compare', '🟢 الأخضر = الأفضل في الصف': '🟢 Green = best in the row',
-    'وصلت الحد: 3 إعلانات — شيل واحد عشان تضيف غيره': 'Limit reached: 3 listings — remove one to add another', 'مسح المقارنة': 'Clear comparison',
+    'وصلت الحد: إعلانين — شيل واحد عشان تضيف غيره': 'Limit reached: two ads — remove one to add another', 'مسح المقارنة': 'Clear comparison',
     'تمسح المقارنة؟': 'Clear the comparison?', 'بنشيل كل الإعلانات من المقارنة.': 'All listings will be removed from the comparison.', 'امسح': 'Clear', 'إزالة': 'Remove',
   }).forEach(([k, v]) => EN_DICT.set(k, v));
   EN_RULES.push(

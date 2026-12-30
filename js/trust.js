@@ -248,8 +248,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (item && ASK_CMP.test(n)) {
       const f = { ...f0, maxPrice: null, minPrice: null, city: null, hood: null }, nums = (norm(spokenToDigits(body)).match(/\d[\d,]*(?:\s*(?:الاف|الف))?/g) || []).map(s => +s.replace(/[^\d]/g, '') * (/الف|الاف/.test(s) ? 1000 : 1));
       f.kws = f.kws.filter(k => !/^\d+$/.test(k)); let L = pick(f, false); const by = L.filter(l => nums.some(v => Math.abs(v - l.price) < l.price * 0.02)); if (by.length > 1) L = by; L = here(L).slice(0, 6);
-      if (L.length > 1) return add({ from: 'bot', type: 'results', v2: 1, en, q: body, f, n: L.length, ids: L.map(l => l.id), name: nameOf(f, body, en), cmp: L.slice(0, 2).map(l => l.id),
-        text: en ? 'Here they are. Tap Compare to see them side by side: price, distance, condition and seller. If they are close, the nearer one is easier to inspect.' : 'هذي هي. اضغط «قارن بينهم» وتشوف السعر والمسافة والحالة والبائع جنب بعض. وإذا كانوا متقاربين، القريب أسهل تعاينه.', stats: null });
+      if (L.length > 1) { const a = L.find(x => L.some(y => y !== x && sameModel(x, y))), two = a && [a, L.find(y => y !== a && sameModel(a, y))]; return add({ from: 'bot', type: 'results', v2: 1, en, q: body, f, n: L.length, ids: L.map(l => l.id), name: nameOf(f, body, en), cmp: two && two.map(l => l.id),
+        text: !two ? (en ? 'Here they are. Comparing side by side works for two ads in the very same section (model and year too).' : 'هذي هي. المقارنة جنب بعض تكون بين إعلانين من نفس القسم الفرعي، يعني نفس الموديل والسنة.') : en ? 'Here they are. Tap Compare to see them side by side: price, distance, condition and seller. If they are close, the nearer one is easier to inspect.' : 'هذي هي. اضغط «قارن بينهم» وتشوف السعر والمسافة والحالة والبائع جنب بعض. وإذا كانوا متقاربين، القريب أسهل تعاينه.', stats: null }); }
     }
     if (it === 'greet') return say(en ? 'Hi! I’m Souq’s assistant.\nTell me what you’re looking for and your budget, or say “I want to sell…” and I’ll prepare the ad.' : 'هلا والله! 👋 أنا مساعد سوق.\nقل لي وش تدور عليه وكم ميزانيتك، أو قل «أبي أبيع…» وأجهز لك الإعلان.', en ? [['iPhone under 3000', 'as-chip']] : [['آيفون تحت 3000', 'as-chip'], ['وش يطلبون الناس؟', 'as-want-list']]);
     if (it === 'thanks') return say(en ? 'You’re welcome! Want me to look for something else?' : 'العفو، بالخدمة دايم 🌷 تبي أدور لك على شي ثاني؟');
@@ -431,7 +431,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (ref && dh) { const row = ref.closest('.spec'); dh.append(ref); row?.remove(); }
     const marks = [$('.d-top > .rq-tag', head), ...$$('.d-toprow .pill', head)].filter(Boolean);
     if (marks.length) { const line = document.createElement('div'); line.className = 'dk-says'; line.append(...marks); $('.d-toprow', head)?.remove(); head.append(line); }
-    if (reqOk(r)) $('.d-price', head).insertAdjacentHTML('beforeend', `<span class="top-ok dk-ok" role="img" title="${calmT('موجود للحين', 'Still needed')}" aria-label="${calmT('موجود للحين', 'Still needed')}" data-raw>${icon('sync')}</span>`);
     return x;
   };
   // the page that writes a request says it too: signing in comes with the post button

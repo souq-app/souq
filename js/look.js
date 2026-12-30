@@ -52,13 +52,10 @@ if (/^#[lr]\/[\w-]+$/.test(location.hash)) {
   const updated = () => document.querySelectorAll('#app :is(.h2-row, .h2-card) .c-when:not([data-lk])').forEach(w => {
     w.dataset.lk = '1';
     const c = w.closest('.h2-row, .h2-card'), req = c.dataset.action === 'req-open', it = req ? reqById(c.dataset.id) : findL(+c.dataset.id); if (!it) return;
-    const today = !req && isConfirmed(it); if (!today && !(req ? reqBumped(it) : wasBumped(it))) return;
+    if (!(req ? reqBumped(it) : wasBumped(it))) return;
     const ic = q('svg', w), t = q('span', w); if (!ic) return;
-    ic.outerHTML = `<span class="lk-upd" role="img" aria-label="${today ? calmT('موجود للحين', 'Still available') : calmT('محدّث', 'Updated')}">${icon('sync', 'xs')}</span>`;
-    // «still there» was pressed today on an older ad: the update is today's, not the day it was posted
-    if (today && t && new Date(it.postedAt).toDateString() !== new Date().toDateString()) t.textContent = calmT('اليوم', 'Today');
-    if (req && t && c.closest('.fav-reqs')) t.textContent = (IS_EN ? T(timeAgo(reqT(it))).replace(/ ago$/, '') : timeAgo(reqT(it)).replace(/^منذ /, '')); // saved requests show the update's time too
-    c.querySelectorAll('.media .check').forEach(x => x.remove());
+    ic.outerHTML = `<span class="lk-upd" role="img" aria-label="${calmT('آخر تحديث', 'Last refreshed')}">${icon('sync', 'xs')}</span>`;
+    const s = t?.textContent.trim(); if (s && !/^(منذ|الآن|now)/.test(s)) t.textContent = calmT(`منذ ${s}`, `${s} ago`);
   });
 
   /* ── a wanted card has the heart too: the same button its own page has, in the place the sale card has it ── */

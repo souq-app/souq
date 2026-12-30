@@ -146,9 +146,6 @@
       // what is said about the price (great deal, open to offers) sits in the card's lower corner, away from the price; a press still explains each
       const dt = head.querySelector('.d-top'), says = dt && ov.matches('.ov-details') ? [...dt.querySelectorAll('.pill.exp, .d-price .exp')].filter(e => !e.closest('.dk-says')) : [];
       if (says.length) { let line = head.querySelector('.dk-says'); if (!line) { line = document.createElement('div'); line.className = 'dk-says'; head.append(line); } line.append(...says); says.forEach(e => { const t = e.firstChild; if (t?.nodeType === 3) t.data = t.data.replace(/^\s*●\s*/, ''); }); }
-      // «still here» is the same round two-arrow mark as on the cards outside, at the end of the price's line; a press explains it
-      const ok = ov.matches('.ov-details') && head.querySelector('.top-ok:not(.dk-ok)'), pr = head.querySelector('.d-price');
-      if (ok && pr) { ok.classList.add('dk-ok'); ok.setAttribute('aria-label', calmT('موجود للحين', 'Still available')); ok.title = calmT('موجود للحين', 'Still available'); ok.innerHTML = icon('sync'); pr.append(ok); }
       const sl = head.querySelector('.dk-says'); if (sl && head.lastElementChild !== sl) head.append(sl);
       // the place reads from the large to the small: city, then district
       const pid = stack.find(o => o.el === ov)?.data?.id, l = ov.matches('.ov-details') && findL(pid), rq = ov.matches('.ov-wanted') && typeof reqById === 'function' && reqById(pid), city = l ? lCity(l) : rq && typeof reqCity === 'function' ? reqCity(rq) : '';

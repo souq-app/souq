@@ -177,17 +177,16 @@ compareHTML = function () {
     ['المسافة', l => `<span class="num">${kmTxt(l)}</span> كم · ${esc(l.hood)}`, wDist],
     ['البائع', l => `${esc(l.seller.name)}<br><small>⭐ ${+l.seller.rating || '—'}</small>`, wRate],
     ['السوم', l => l.priceType === 'negotiable' ? 'قابل للسوم' : 'سعر نهائي'],
-    ['موجود للحين', l => isConfirmed(l) ? '✓' : '—'],
     ['نُشر', l => timeAgo(l.createdAt || l.postedAt)],
   ];
   const table = L.length ? `<div class="cmp-wrap"><table class="cmp-t" style="--n:${L.length}">
       <tr><th></th>${L.map((l, i) => `<td><button class="cmp-ph" data-action="open" data-id="${l.id}">${l.photos?.[0] ? `<img src="${l.photos[0]}" alt="">` : `<span>${l.emoji || '📦'}</span>`}</button><b class="cmp-ti">${esc(l.title)}</b>${wPrice[i] ? '<span class="cmp-best">الأرخص</span>' : ''}<button class="link sm" data-action="cmp-rm" data-id="${l.id}">إزالة</button></td>`).join('')}</tr>
       ${rows.map(([k, fn, w]) => `<tr><th>${k}</th>${L.map((l, i) => `<td class="${w?.[i] ? 'win' : ''}">${fn(l)}</td>`).join('')}</tr>`).join('')}
     </table></div>${L.length > 1 ? '<p class="cmp-note">🟢 الأخضر = الأفضل في الصف</p>' : ''}` : '';
-  const add = L.length < 3 ? `<div class="cmp-add"><h4>＋ أضف إعلان للمقارنة <small class="num">(${L.length}/3)</small></h4>
+  const add = L.length < 2 ? `<div class="cmp-add"><h4>＋ أضف إعلان للمقارنة <small class="num">(${L.length}/2)</small></h4>
       <div class="f-search">${icon('search', 'xs')}<input class="input" id="cmpQ" placeholder="ابحث: آيفون 14، كامري 2020، كنب…" autocomplete="off"></div>
       <div class="cmp-res" id="cmpRes">${cmpResHTML('')}</div></div>`
-    : '<p class="hint cmp-full">وصلت الحد: 3 إعلانات — شيل واحد عشان تضيف غيره</p>';
+    : '<p class="hint cmp-full">وصلت الحد: إعلانين — شيل واحد عشان تضيف غيره</p>';
   return `<h3>${icon('compare', 'sm')} مقارنة الإعلانات</h3>${L.length < 2 ? add + table : table + add}
     ${L.length ? `<button class="btn block" data-action="cmp-clear-all" style="margin-top:12px">مسح المقارنة</button>` : ''}`;
 };
@@ -203,7 +202,7 @@ const cmpSync = () => { save(); cmpUpdate(); $$('[data-action="cmp-add"]').forEa
 window.addEventListener('DOMContentLoaded', () => {
   Object.assign(ACTIONS, {
     'cmp-open': (d, el, e) => { if (e?.target?.closest('.cmp-x')) return; openCompare(); },
-    'cmp-pick': d => { S.compare = S.compare || []; if (S.compare.length >= 3) return toast('تقدر تقارن 3 إعلانات بالكثير'); S.compare.push(+d.id); cmpSync(); haptic(8); openCompare(); },
+    'cmp-pick': d => { S.compare = S.compare || []; if (S.compare.length >= 2) return toast('تقدر تقارن إعلانين بالكثير'); S.compare.push(+d.id); cmpSync(); haptic(8); openCompare(); },
     'cmp-rm': d => { S.compare = (S.compare || []).filter(x => x !== +d.id); cmpSync(); haptic(6); openCompare(); },
     'cmp-clear-all': () => confirmSheet('تمسح المقارنة؟', 'بنشيل كل الإعلانات من المقارنة.', 'امسح', () => { S.compare = []; cmpSync(); }),
   });
@@ -243,7 +242,7 @@ window.addEventListener('DOMContentLoaded', () => {
 const GATED_ACTS = {
   'cmt-like': 'عشان تتفاعل مع التعليقات', 'cmt-reply': 'عشان ترد على التعليقات', 'cm-reply': 'عشان ترد على التعليقات', 'rc-reply': 'عشان ترد على التعليقات',
   'cm-edit': 'عشان تعدّل تعليقك', 'cm-del': 'عشان تحذف التعليق', 'cm-pin': 'عشان تثبّت التعليق', 'cm-phone': '', 'cm-report': 'عشان ترسل بلاغ',
-  call: 'عشان تشوف رقم البائع', 'l-edit': 'عشان تعدّل إعلانك', sold: '', bump: '', confirm: '', relist: '',
+  call: 'عشان تشوف رقم البائع', 'l-edit': 'عشان تعدّل إعلانك', sold: '', bump: '', relist: '',
   'rate-buyer': 'عشان تقيّم', 'sold-outside': '', 'paste-ad': 'عشان تنشر إعلانك', 'req-done': '', 'req-del': '', 'req-reopen': '', 'radar-del': '',
 };
 const GATED_FORMS = { comment: 'عشان تعلّق', rc: 'عشان تعلّق', offer: 'عشان تقدّم سومك', chat: 'عشان تراسل', 'req-new': 'عشان تنشر طلبك', 'req-offer': 'عشان ترد على الطلب', rate: 'عشان تقيّم', report: 'عشان ترسل بلاغ', 'cm-edit': '', 'rv-reply': '', 'paste-ad': 'عشان تنشر إعلانك' };
@@ -749,7 +748,7 @@ document.addEventListener('submit', e => {
   BUSY_KEYS.set(key, now); f._busy = true; setTimeout(() => { f._busy = false; }, BUSY_MS);
   const b = e.submitter || f.querySelector('button:not([type=button])'); if (b) markBusy(b);
 }, true);
-const BUSY_ACTS = new Set(['publish', 'pub-confirm', 'sold', 'sold-outside', 'cf-yes', 'bump', 'relist', 'confirm', 'req-done', 'req-reopen', 'rate-buyer', 'chat-start', 'req-chat', 'have-it']);
+const BUSY_ACTS = new Set(['publish', 'pub-confirm', 'sold', 'sold-outside', 'cf-yes', 'bump', 'relist', 'req-done', 'req-reopen', 'rate-buyer', 'chat-start', 'req-chat', 'have-it']);
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-action]'); if (!b || !BUSY_ACTS.has(b.dataset.action)) return;
   if (b._busy) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -1025,7 +1024,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ───────── v4.9 الفلاتر المؤقتة ما تنحفظ بين الزيارات ───────── */
-// «موجود للحين» في الرئيسية و«يبيه اليوم» في مطلوب: لو نسيتها مفعّلة تحسب إن الإعلانات قليلة — فتبدأ كل مرة من جديد
+// فلتر الرئيسية القديم و«يبيه اليوم» في مطلوب: لو نسيتها مفعّلة تحسب إن الإعلانات قليلة — فتبدأ كل مرة من جديد
 window.addEventListener('DOMContentLoaded', () => {
   if (S.settings.homeConfirmed || S.settings.wToday) { S.settings.homeConfirmed = false; delete S.settings.wToday; save(); if (ui.tab === 'home') renderTab?.(); }
 });
@@ -1083,7 +1082,7 @@ window.addEventListener('DOMContentLoaded', () => {
       <div class="ob-stats">${stat('💬', cmts, 'تعليق')}${stat('📨', chats, 'محادثة')}</div>
       ${active ? `<div class="ob-acts">
         <button class="btn" data-action="l-edit" data-id="${l.id}">${icon('edit', 'sm')} تعديل</button>
-        ${isConfirmed(l) ? `<button class="btn ok done" disabled aria-disabled="true">✓ موجود للحين</button>` : `<button class="btn ok" data-action="confirm" data-id="${l.id}">لسّا موجود؟ ✓</button>`}
+        ${bumpHTML(l)}
         <button class="btn" data-action="sold" data-id="${l.id}">تم البيع</button></div>`
       : `<div class="ob-sold"><span class="sold-tag">تم البيع — في أرشيفك</span><button class="btn lime" data-action="relist" data-id="${l.id}">↺ إعادة نشر</button></div>`}
     </div>`;
@@ -1202,7 +1201,8 @@ window.addEventListener('DOMContentLoaded', () => {
   // تنبيهات تشير لإعلانات ما عادت موجودة (انحذفت قبل هالتحديث)
   const before = (S.notifications || []).length;
   S.notifications = (S.notifications || []).filter(n => !n.listingId || findL(+n.listingId));
-  if (S.notifications.length !== before) save();
+  let old = 0; S.notifications.forEach(n => { if (/«موجود للحين»/.test(n.text)) { old++; n.icon = '🔄'; n.text = `حدّث إعلان «${(n.text.match(/^«(.+?)»/) || [])[1] || findL(+n.listingId)?.title || ''}» عشان يرجع لأول القائمة`; } });
+  if (old || S.notifications.length !== before) save();
   // أي محاولة تفتح إعلان مو موجود: رسالة واضحة بدل صفحة فاضية
   const _push = push;
   push = (type, data = {}) => {

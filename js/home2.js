@@ -3,7 +3,7 @@
    - كل شي هنا جديد ومحصور في الرئيسية: البطاقات القديمة (cardHTML / rowHTML) ما انلمست
      لأنها مستخدمة في النتائج والمفضلة وصفحة البائع.
    - ما انحذفت ميزة: المايك داخل شاشة البحث، الخريطة أيقونة في أزرار العرض،
-     الترتيب و«موجود للحين» و«صور كبيرة» في نافذة الفلتر، تغيير الحي في نافذة المنطقة وحسابي.
+     الترتيب و«صور كبيرة» في نافذة الفلتر، تغيير الحي في نافذة المنطقة وحسابي.
    ========================================================= */
 
 /* ── المناطق الإدارية الـ13 ومدنها (المدن غير المذكورة تنربط بأقرب مدينة معروفة) ── */
@@ -97,26 +97,26 @@ let h2Km = null; // true / false while another page draws these cards (kilometre
 const h2Loc$ = l => (h2Km ?? h2Loc().mode === 'near') ? `<span class="num">${kmTxt(l)} كم</span>` : esc(lCity(l));
 const h2Seller = l => { const n = (l.seller && l.seller.name) || ''; return n ? `<div class="h2-seller"><span class="h2-ava">${esc(n.trim().charAt(0))}</span><span>${esc(n)}</span></div>` : ''; };
 // one line under the price in fixed columns: account (flexible, … when long) · time · place — so every row lines up
-const h2OneLine = (where, t, who) => `<div class="h2-meta h2-one"><span class="h2-who">${who || ''}</span><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(t)}</span><span class="h2-where">${icon('pin', 'xs')} ${where}</span></div>`;
-// confirmed today: the two round arrows on the photo, no words (tapping them inside the ad explains)
-const h2Ok = l => (isConfirmed(l) ? `<span class="check" role="img" aria-label="موجود للحين">${icon('sync')}</span>` : '');
+// the time on a card: a refreshed ad or request shows the two round arrows and «منذ …» of the refresh; one never refreshed shows the clock and the day it was posted
+const h2When = (t, upd) => `<span class="h2-when" ${upd ? 'title="آخر تحديث"' : ''}>${icon(upd ? 'sync' : 'clock', 'xs')} ${timeAgo(t)}</span>`;
+const h2OneLine = (where, t, who, upd) => `<div class="h2-meta h2-one"><span class="h2-who">${who || ''}</span>${h2When(t, upd)}<span class="h2-where">${icon('pin', 'xs')} ${where}</span></div>`;
 function h2RowHTML(l, i = 0) {
   return `<article class="h2-row" data-action="open" data-id="${l.id}" style="--i:${i}">
-    <div class="h2-ph">${mediaHTML(l, h2Ok(l))}</div>${favBtn(l)}
+    <div class="h2-ph">${mediaHTML(l)}</div>${favBtn(l)}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr h2-pr2"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
-      ${h2OneLine(h2Loc$(l), l.postedAt || l.createdAt, h2Seller(l))}
+      ${h2OneLine(h2Loc$(l), l.postedAt || l.createdAt, h2Seller(l), wasBumped(l))}
     </div>
   </article>`;
 }
 function h2CardHTML(l, i = 0) {
   return `<article class="h2-card" data-action="open" data-id="${l.id}" style="--i:${i}">
-    ${mediaMultiHTML(l, h2Ok(l) + favBtn(l), i > 5)}
+    ${mediaMultiHTML(l, favBtn(l), i > 5)}
     <div class="h2-b">
       <h3>${esc(l.title)}</h3>
       <div class="h2-pr"><div class="h2-price num">${fmt(l.price)} ${SAR}${dropHTML(l)}</div>${h2Hot(l)}</div>
-      <div class="h2-meta h2-gt"><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(l.postedAt || l.createdAt)}</span><span class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</span></div>
+      <div class="h2-meta h2-gt">${h2When(l.postedAt || l.createdAt, wasBumped(l))}<span class="h2-where">${icon('pin', 'xs')} ${h2Loc$(l)}</span></div>
       <div class="h2-meta">${h2Seller(l)}</div>
     </div>
   </article>`;
@@ -274,13 +274,12 @@ function rgPaint() {
   $('.rg-it.on', $('#rgC', sh))?.scrollIntoView({ block: 'nearest' });
 }
 
-/* ── نافذة الفلتر في الرئيسية: الترتيب + موجود للحين + طريقة العرض + فلترة متقدمة ── */
+/* ── نافذة الفلتر في الرئيسية: الترتيب + طريقة العرض + فلترة متقدمة ── */
 function h2FilterSheet() {
   const st = S.settings, cur = h2SortKey(), v = h2View();
   const ico = { auto: '✨', deal: '🔥', near: '📍', cheap: '💰', new: '🆕', fresh: '✅' };
   openSheet(`<h3>الترتيب والفلترة</h3>
     <div class="f-grp"><h4>الترتيب</h4><div class="wrap-opts">${Object.entries(SORTS).map(([k, [n]]) => `<button class="chip sm ${cur === k ? 'on' : ''}" data-action="h2-sort" data-v="${k}">${ico[k] || ''} ${n}</button>`).join('')}</div></div>
-    <div class="f-grp"><h4>الإعلانات</h4><div class="wrap-opts"><button class="chip sm ${st.homeConfirmed ? 'on' : ''}" data-action="h2-confirmed">${icon('check', 'xs')} موجود للحين بس</button></div></div>
     <div class="f-grp"><h4>طريقة العرض</h4><div class="wrap-opts">${[['list', 'قائمة'], ['grid', 'شبكة'], ['big', 'صور كبيرة']].map(([k, n]) => `<button class="chip sm ${v === k ? 'on' : ''}" data-action="h2-view" data-v="${k}">${n}</button>`).join('')}</div></div>
     <button class="opt" data-action="h2-adv"><span class="e">${icon('sliders', 'sm')}</span><span><b>فلترة متقدمة</b><span>السعر، الحالة، الشركة والموديل…</span></span></button>
     <button class="btn block big h2-primary" data-action="close-sheet">تم</button>`);
@@ -293,7 +292,6 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     'open-favs': () => { ui.profileTab = 'favs'; setTab('profile'); },
     'home-filter': () => h2FilterSheet(),
     'h2-sort': d => { S.settings.homeSort = d.v; save(); haptic(5); refreshHomeList(); h2RepaintSheet(); },
-    'h2-confirmed': () => { S.settings.homeConfirmed = !S.settings.homeConfirmed; save(); haptic(5); refreshHomeList(); h2RepaintSheet(); },
     'h2-view': d => { S.settings.homeView = d.v; save(); haptic(5); refreshHomeList(); h2RepaintSheet(); },
     'h2-adv': () => { closeSheet(true); openFilterSheet(ui.cat !== 'all' ? { cat: ui.cat, brand: ui.brand, model: ui.model } : null); },
     'h2-region': () => h2RegionSheet(),
@@ -392,7 +390,7 @@ function w2RowHTML(r, i = 0) {
     <div class="h2-b">
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr h2-pr2"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b> <small>ميزانية</small>` : '<small>الميزانية حسب العرض</small>'}</div>${tag}</div>
-      ${h2OneLine(w2Where(r), r.createdAt, mine || (r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''))}
+      ${h2OneLine(w2Where(r), reqT(r), mine || (r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''), reqBumped(r))}
     </div>
   </article>`;
 }
@@ -406,7 +404,7 @@ function w2CardHTML(r, i = 0) {
       <h3>${esc(r.item)}</h3>
       <div class="h2-pr"><div class="h2-price w2-budget">${r.maxPrice ? `<b class="num">${fmt(r.maxPrice)} ${SAR}</b>` : 'حسب العرض'}</div>${tag}</div>
       ${mine}
-      <div class="h2-meta h2-gt"><span class="h2-when">${icon('clock', 'xs')} ${timeAgo(r.createdAt)}</span><span class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</span></div>
+      <div class="h2-meta h2-gt">${h2When(reqT(r), reqBumped(r))}<span class="h2-where">${icon('pin', 'xs')} ${w2Where(r)}</span></div>
       <div class="h2-meta">${r.name ? `<div class="h2-seller"><span class="h2-ava">${esc(String(r.name).trim().charAt(0))}</span><span>${esc(r.name)}</span></div>` : ''}</div>
     </div>
   </article>`;

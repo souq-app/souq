@@ -784,6 +784,8 @@ html.desk #stack :is(.ov-details, .ov-wanted) .spec > b, html.desk #stack :is(.o
 html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main > .d-sec.first .d-sec-h { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
 html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main > .d-sec.first .desc { min-height: 100px; overflow-wrap: anywhere; }
 html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy { gap: 6px 13px !important; }
+/* a refreshed ad: the place on its own line, then «آخر تحديث منذ …» and the views together */
+html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy:has(> .c-upd) > :first-child { flex-basis: 100%; }
 /* the magnifier's button on the photo */
 html.desk .dk-mag-at { position: relative; z-index: 4; height: 0; }
 html.desk .dk-mag { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #14180a; font-size: 14.5px; font-weight: 600; box-shadow: 0 4px 16px rgba(0, 0, 0, .2); cursor: pointer; }
@@ -818,8 +820,3 @@ html.dk-holding, html.dk-holding * { cursor: ns-resize !important; }
 html.desk :is(#rCount, .map-cats .n) { display: none !important; }
 /* fingers on a wide screen (iPad, touch laptops): up and down is the page's, sideways is Souq's own (next ad, or back from the edge); rows that slide sideways keep it for themselves */
 html.desk #stack > .overlay, html.desk #stack > .overlay > .scroll { touch-action: pan-y pinch-zoom; }
-/* «still here» on the ad: the cards' own mark, up beside the price */
-html.desk #stack .ov-details .d-price > .top-ok.dk-ok { display: grid !important; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; margin: 0; margin-inline-start: auto; padding: 0 !important; border: 0; border-radius: 50%; background: var(--lime) !important; color: var(--lime-ink) !important; cursor: pointer; }
-html.desk #stack .ov-wanted .d-price > .top-ok.dk-ok { display: grid !important; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; margin: 0; margin-inline-start: auto; padding: 0 !important; border: 0; border-radius: 50%; background: var(--lime) !important; color: var(--lime-ink) !important; }
-html.desk #stack .ov-wanted .d-price > .top-ok.dk-ok svg { width: 18px; height: 18px; stroke-width: 2.4; }
-html.desk #stack .ov-details .d-price > .top-ok.dk-ok svg { width: 18px; height: 18px; stroke-width: 2.4; }
