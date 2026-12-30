@@ -1,5 +1,21 @@
 /* The new look, page by page (phone only). Shape and place only: every button keeps its own action.
    To go back: remove the «look» line from index.html. To compare: open with ?old=1. */
+/* a refresh inside an ad or a request (or its shared link): the parts of the app get ready one after another, each after a short
+   wait. Here the waits shrink (same order), and the page shows once, complete: before, it opened early and lost its map and frames */
+if (/^#[lr]\/[\w-]+$/.test(location.hash)) {
+  const root = document.documentElement, own = window.setTimeout, wait = own.bind(window); root.classList.add('ad-boot'); window.__reqWait = location.hash[1] === 'r';
+  window.addEventListener('DOMContentLoaded', () => {
+    window.setTimeout = (f, ms, ...a) => wait(f, ms >= 100 && ms <= 1600 ? ms / 8 : ms, ...a);
+    wait(() => { // every part has asked for its turn by now
+      window.setTimeout = own;
+      wait(() => {
+        try { stack.forEach(o => { if (['details', 'wanted'].includes(o.type)) OVR[o.type].render(o); }); } catch { }
+        wait(() => root.classList.remove('ad-boot'), 60);
+      }, 230);
+    }, 0);
+  });
+  wait(() => root.classList.remove('ad-boot'), 4000); // whatever happens, the page is never left hidden
+}
 (() => {
   if (/[?&]old=1/.test(location.search)) return;
   document.documentElement.classList.add('look');

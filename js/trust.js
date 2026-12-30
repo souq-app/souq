@@ -58,7 +58,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
         <p class="explain-t">${c === 'hot' ? calmT('هذا الإعلان عليه علامة <b data-raw>لقطة</b>: أرخص من المعتاد بـ 15% أو أكثر.', 'This ad is marked <b data-raw>Great deal</b>: at least 15% below the usual price.') : c === 'fair' ? calmT('هذا الإعلان <b data-raw>سعره عادل</b>: قريب من المعتاد.', 'This ad has a <b data-raw>fair price</b>: close to the usual.') : 'سعر هذا الإعلان أعلى من المعتاد.'}</p>
         <p class="explain-t">${u.sample ? 'هذا إعلان تجريبي، فسعره المعتاد مثال. في الإعلانات الحقيقية نحسبه من إعلانات نفس السلعة في سوق.' : 'محسوب من هالإعلانات في سوق، نفس السلعة ومن بائعين غيره:'}</p>
         ${u.ids.length ? rowsOf(u.ids.map(findL).filter(Boolean)) : ''}
-        <p class="f-note">إذا كان فيه أقل من ${USUAL_MIN} إعلانات لنفس السلعة، ما نحط سعر معتاد ولا علامة لقطة.</p>${ok}`);
+        ${u.sample ? `<p class="f-note">إذا كان فيه أقل من ${USUAL_MIN} إعلانات لنفس السلعة، ما نحط سعر معتاد ولا علامة لقطة.</p>` : ''}${ok}`);
     },
     'like-ads': () => { const L = ui.draft ? likeAds(draftAd(ui.draft), true) : []; if (L.length) openSheet(`<h3>إعلانات مثل سلعتك</h3><p class="sub">أسعارها الحين في سوق</p>${rowsOf(L)}${ok}`); },
     'pt-set': d => { if (!ui.draft) return; const was = descPriceOf(ui.draft); ui.draft.priceType = d.v; descFollow(ui.draft, was); closeSheet(true); haptic(6); renderAdd(); setTimeout(publish, 60); },
@@ -376,6 +376,28 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   // the computer: the ad opened from the map is the one in the middle on the way back
   const _mr = M.render; M.render = function (o) { const x = _mr.apply(this, arguments); $('#mCar', o.el)?.addEventListener('click', e => { const c = e.target.closest('.mini'); if (c) o.pick = c.dataset.id; }, true); return x; };
 
+  /* the computer: the chosen ad stands in the middle of the part of the map you can see (above the cards), with its neighbours around it */
+  const deskMap = () => document.documentElement.classList.contains('desk');
+  const seen = o => { const box = o.map.getContainer().getBoundingClientRect(), hit = s => $(s, o.el)?.getBoundingClientRect(), t = hit('.map-float'), b = hit('#mSheet'); const top = t ? Math.max(0, t.bottom - box.top) : 0, low = b ? Math.max(0, box.bottom - b.top) : 0; return { top, low, w: box.width, h: Math.max(120, box.height - top - low) }; };
+  const middle = (o, p, z, anim) => { const v = seen(o); o.map.setView(o.map.unproject(o.map.project([p.lat, p.lng], z).add([0, (v.low - v.top) / 2]), z), z, anim ? { animate: true, duration: .6 } : { animate: false }); };
+  const pinAt = (o, id) => { let p = null; o.layer?.eachLayer?.(m => { if (m.getLatLng && m.getElement?.()?.querySelector(`.mpin[data-id="${id}"]`)) p = m.getLatLng(); }); return p; };
+  const _ms = M.select; M.select = function (o, id, scroll) {
+    const x = _ms.apply(this, arguments), p = deskMap() && o.map && $(`.mpin.sel[data-id="${id}"]`, o.el) && pinAt(o, id); if (!p) return x;
+    let z = o.map.getZoom();
+    if (+id === +o.data.adFocus && !o.near) { // first look: close enough for the place, wide enough for three neighbours
+      o.near = true; const v = seen(o), all = []; o.layer.eachLayer(m => m.getLatLng && all.push(m.getLatLng()));
+      const inside = k => { const c = o.map.project(p, k); return all.filter(q => { const d = o.map.project(q, k).subtract(c); return Math.abs(d.x) < v.w / 2 - 60 && Math.abs(d.y) < v.h / 2 - 30; }).length; };
+      for (z = 14; z > 11 && inside(z) < 4; z--);
+    }
+    middle(o, p, z, true); return x;
+  };
+  // back from an ad: its card and its pin are in the middle, once the page has its size again
+  const _mrf = M.refresh; M.refresh = function (o) {
+    const x = _mrf.apply(this, arguments);
+    if (deskMap() && o.pick) setTimeout(() => { if (stack.at(-1) === o) M.select(o, +o.pick, true); }, 380);
+    return x;
+  };
+
   /* another language: the same page opens again after the switch */
   const KEEP = 'souq.keep', SIMPLE = ['settings', 'favs', 'details', 'help'];
   window.keepPlace = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ tab: ui.tab, st: stack.filter(o => SIMPLE.includes(o.type)).map(o => [o.type, { id: o.data.id }]), draft: ui.draft || null })); } catch { } };
@@ -384,6 +406,42 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     if (k) { if (k.draft) ui.draft = k.draft; if (k.tab && k.tab !== ui.tab) setTab(k.tab); k.st.forEach(([t, d]) => { if (OVR[t] && (t !== 'details' || findL(d.id))) push(t, d); }); }
   } catch { }
 }, 1000));
+
+/* =========================================================
+   «مطلوب» gets what the sale ad already has (after every other part has dressed the page):
+   the path on top, the number beside the description, the marks in the card's lower corner, what we checked, and WhatsApp for your own
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  const W = OVR.wanted, _w = W.render, isDesk = () => document.documentElement.classList.contains('desk');
+  ACTIONS['req-cat'] = d => { closeSheet(true); clearStack(); if (ui.tab !== 'home') setTab('home'); ACTIONS['h2-kind']({ v: 'want' }); if (ui.cat !== (d.v || 'all')) ACTIONS.cat({ cat: d.v || 'all' }); baseEl().scrollTop = 0; };
+  ACTIONS['req-wa'] = d => { const r = reqById(d.id); if (r) window.open('https://wa.me/?text=' + encodeURIComponent(`${calmT('مطلوب', 'Wanted')}: ${r.item} — ${r.maxPrice ? calmT(`حتى ${fmt(r.maxPrice)} ر.س`, `up to ${fmt(r.maxPrice)} SAR`) : calmT('حسب العرض', 'open budget')}\n${location.origin}${location.pathname}#r/${r.id}`), '_blank', 'noopener'); };
+  W.render = function (o) {
+    const x = _w.apply(this, arguments), r = reqById(o.data.id), head = $('.rq-v2 .d-head-body', o.el); if (!r || !head) return x;
+    const mine = reqMine(r), seller = $(':scope > .seller', head);
+    if (!mine && seller && !$('.s-sure', head)) seller.insertAdjacentHTML('afterend', `<p class="d-note s-sure"><button type="button" class="link" data-action="explain" data-k="sureReq">${icon('shield', 'xs')} وش تأكدنا منه عن صاحب الطلب؟</button></p>`);
+    const own = mine && !r.done && $('.own-bar', head);
+    if (own && !$('[data-action="req-wa"]', own)) own.insertAdjacentHTML('beforeend', `<button class="btn block pub-wa" data-action="req-wa" data-id="${esc(r.id)}" data-raw>${icon('wa', 'sm')} ${calmT('أرسله واتساب', 'Send on WhatsApp')}</button>`);
+    if (!isDesk()) return x;
+    const sep = `<span class="sep">${icon('chevL', 'xs')}</span>`, h2 = $('.ohead h2', o.el);
+    if (h2) h2.outerHTML = `<nav class="d-tags" aria-label="${T('التصنيف')}" data-raw><button class="d-tag" data-action="req-cat">${calmT('مطلوب', 'Wanted')}</button>${r.type === 'service' ? `${sep}<button class="d-tag" data-action="req-cat">${esc(T(reqCatName(r)))}</button>` : r.cat ? `${sep}<button class="d-tag" data-action="req-cat" data-v="${esc(r.cat)}">${esc(T(catById(r.cat).name))}</button>` : ''}</nav>`;
+    // the words of the request always have their box, as the ad's do, and its number stands beside their title
+    let main = $('.d-ad-main', o.el);
+    if (!main) { head.insertAdjacentHTML('afterend', `<div class="d-ad-main"><div class="d-sec first boxed"><div class="d-sec-h"><h3>الوصف</h3></div><p class="desc rq-none">${mine ? 'ما كتبت وصف لطلبك. الوصف يجيب لك عروض أدق.' : 'ما كتب صاحب الطلب وصف. تقدر تسأله في المحادثة.'}</p></div></div>`); main = $('.d-ad-main', o.el); }
+    const ref = $('.specs .d-ref', o.el), dh = $('.d-sec.first .d-sec-h', main);
+    if (ref && dh) { const row = ref.closest('.spec'); dh.append(ref); row?.remove(); }
+    const marks = [$('.d-top > .rq-tag', head), ...$$('.d-toprow .pill', head)].filter(Boolean);
+    if (marks.length) { const line = document.createElement('div'); line.className = 'dk-says'; line.append(...marks); $('.d-toprow', head)?.remove(); head.append(line); }
+    if (reqOk(r)) $('.d-price', head).insertAdjacentHTML('beforeend', `<span class="top-ok dk-ok" role="img" title="${calmT('موجود للحين', 'Still needed')}" aria-label="${calmT('موجود للحين', 'Still needed')}" data-raw>${icon('sync')}</span>`);
+    return x;
+  };
+  // the page that writes a request says it too: signing in comes with the post button
+  const N = OVR_REQNEW, _n = N.render;
+  N.render = function (o) {
+    const x = _n.apply(this, arguments), f = $('form.rq-form', o.el);
+    if (f && isLoggedOut() && !$('.g-note', f)) $('.rq-type', f)?.insertAdjacentHTML('afterend', `<p class="f-note g-note" data-raw>${icon('info', 'xs')} ${calmT('جهّز طلبك الحين، والتسجيل بس وقت النشر.', 'Prepare your request now. You only sign in to post it.')}</p>`);
+    return x;
+  };
+}, 1590));
 
 /* =========================================================
    Sample ads: the words say what the photo shows, and the second copy of a model tells its own story
@@ -528,6 +586,13 @@ if (typeof EN_DICT !== 'undefined') {
     'نفس التنبيه شغّال عندك': 'You already have this alert', 'اختر وحدة منهم، عشان المشتري يعرف.': 'Choose one, so buyers know.', 'سعرك أقل من المعتاد شوي، فبيطلع على إعلانك شارة': 'Your price is a little below usual, so your ad gets the badge',
     'عبّينا الخانات من كلامك، راجعها': 'We filled in the fields from your words. Check them.', 'السعر نهائي أو قابل للسوم؟': 'Final price, or open to offers?', 'نهائي أو للسوم؟': 'Final or open to offers?', 'ما يطلع للمشتري زر السوم': 'Buyers don’t see an offer button', 'يرسلون لك سومهم، وأنت تقرر': 'They send you offers, and you decide',
     'باقي حالة السلعة': 'The condition is missing', 'باقي الحي: وين السلعة؟': 'The district is missing: where is the item?', 'فيه ناس يدورون على مثل سلعتك': 'People are looking for an item like yours', 'فيه من يدوّر على مثل سلعتك': 'Someone is looking for an item like yours',
+    'وش تأكدنا منه عن صاحب الطلب؟': 'What did we check about this person?', '✓ حساب صاحب الطلب: دخله برمز وصله.': '✓ The account: they signed in with a code we sent.',
+    'قابله في مكان عام، ولا تسلّم السلعة إلا بعد ما يوصلك المبلغ. ولا تعطي أحد رمز التحقق. وإذا شكّيت، بلّغ من صفحة الطلب.': 'Meet in a public place, and hand the item over only after the money reaches you. Never share a verification code. If something feels off, report it from the request page.',
+    'ما كتبت وصف لطلبك. الوصف يجيب لك عروض أدق.': 'You have not described your request. A description brings better offers.', 'ما كتب صاحب الطلب وصف. تقدر تسأله في المحادثة.': 'No description yet. You can ask in the chat.',
+    'محسوب من هالإعلانات في سوق، نفس السلعة ومن بائعين غيره:': 'Worked out from these ads on Souq, the same item from other sellers:',
+    'متوفر عندي': 'I have it', 'أرسل لك صور؟': 'Shall I send photos?', 'وين حيّك؟': 'Which district are you in?',
+    'أقل سوم تقبله': 'Lowest offer you take', '(اختياري)': '(optional)', 'اتركه فاضي وتوصلك كل السومات': 'Leave empty to get every offer', 'إذا أحد سام بأقل منه، نطلب منه يرفع سومه.': 'If someone offers less, we ask them to raise it.',
+    'سومك أقل من اللي يقبله البائع. ارفعه شوي وجرّب.': 'Your offer is below what the seller takes. Raise it a little and try again.',
     'وش تأكدنا منه عن البائع؟': 'What did we check about the seller?', 'وش تأكدنا منه؟': 'What did we check?', '✓ حساب البائع: دخله برمز وصله.': '✓ The account: they signed in with a code we sent.', '✕ هويته: ما نتحقق منها للحين.': '✕ Their identity: we don’t check it yet.', '✕ السلعة: ما نفحصها.': '✕ The item: we don’t inspect it.',
     'التقييم من ناس تعاملوا معه، وتشوفه في صفحته.': 'Ratings come from people who dealt with them. See them on the seller’s page.', 'كيف تحمي نفسك': 'How to stay safe', 'عاين بنفسك في مكان عام، وادفع بعد المعاينة. لا تحوّل عربون، ولا تعطي أحد رمز التحقق. وإذا شكّيت، بلّغ من صفحة الإعلان.': 'See the item yourself in a public place, and pay after you see it. Never send a deposit or share a verification code. If something feels wrong, report it from the ad page.',
     'السعر المعتاد ⓘ': 'Usual price ⓘ', 'السعر المعتاد': 'Usual price', 'اشتراها البائع بـ': 'The seller paid', 'وصلت دقيقة، وهي أطول مدة. اسمعه وأرسله إذا ناسبك': 'That’s one minute, the longest we record. Listen, then send it if you like it.',
@@ -554,6 +619,7 @@ if (typeof EN_DICT !== 'undefined') {
     [/^عبّينا اللي قلته، باقي: (.+)$/, m => `We filled in what you said. Still missing: ${m[1].split(' و').map(x => T(x).toLowerCase()).join(' and ')}`],
     [/^فيه (\d+) يدورون على مثل إعلانك «(.+)»$/, m => `${m[1]} people are looking for something like “${T(m[2])}”`], [/^فيه من يدوّر على مثل إعلانك «(.+)»$/, m => `Someone is looking for something like “${T(m[1])}”`],
     [/^سومك ([\d,]+) ر\.س، متأكد؟$/, m => `${m[1]} SAR, are you sure?`],
+    [/^أقل سوم ([\d,]+)$/, m => `lowest offer ${m[1]}`],
     [/^بي إم دبليو الفئة الثالثة (\d+) — رمادي$/, m => `BMW 3 Series ${m[1]} — grey`], [/^شفروليه كامارو (\d+) — أزرق$/, m => `Chevrolet Camaro ${m[1]} — blue`],
     [/^ممشى (\d+) ألف، صيانة دورية والفحص ساري\.$/, m => `${m[1]}k km, regularly serviced, valid inspection.`], [/^البطارية (\d+)%، بدون كرتون\.$/, m => `Battery ${m[1]}%, no box.`],
     [/^([\d,]+) (?:SAR|ر\.س) · نهائي أو للسوم؟$/, m => `${m[1]} SAR · final or open to offers?`],

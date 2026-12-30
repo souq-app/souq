@@ -1578,8 +1578,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   };
   // batch 1: an open listing keeps its link (#l/ID) in the address, so a refresh reopens it instead of going home
   const syncUrl = () => {
-    const top = stack.at(-1), h = top?.type === 'details' && top.data?.id != null ? '#l/' + top.data.id : '';
-    if (location.hash !== h && (h || /^#l\//.test(location.hash))) history.replaceState(history.state, '', location.pathname + location.search + h);
+    const top = stack.at(-1), k = { details: '#l/', wanted: '#r/' }[top?.type], h = k && top.data?.id != null ? k + top.data.id : ''; // a request keeps its link too
+    if (location.hash !== h && (h || (/^#[lr]\//.test(location.hash) && !window.__reqWait))) history.replaceState(history.state, '', location.pathname + location.search + h);
   };
   // batch 1: after a back step the closed pages stay as «forward» entries; a stray swipe from the other edge
   // replayed one (a chat flashed, then the app jumped back). We drop them: step back one entry and push the same depth.
@@ -2889,7 +2889,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const id = o?.data?.adFocus, l = id && findL(id), p = l && adLL(l);
       if (o.map && p) {
         try { o.map.setView([p.lat, p.lng], 14, { animate: false }); } catch { }
-        setTimeout(() => { if (stack.includes(o)) { OVR.map.select(o, id, true); try { o.map.setView([p.lat, p.lng], 14); } catch { } } }, 700);
+        setTimeout(() => { if (stack.includes(o)) { OVR.map.select(o, id, true); if (!document.documentElement.classList.contains('desk')) try { o.map.setView([p.lat, p.lng], 14); } catch { } } }, 700);
       }
       return r;
     };
@@ -3421,14 +3421,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 
   // a shared request link opens the request (once the requests are loaded; gone → say so)
   const openReqHash = () => {
-    const m = location.hash.match(/^#r\/([\w-]+)$/); if (!m) return;
-    const id = m[1], clear = () => history.replaceState(history.state, '', location.pathname + location.search);
+    const m = location.hash.match(/^#r\/([\w-]+)$/); if (!m || Date.now() - (window.__popAt || 0) < 400 || (stack.at(-1)?.type === 'wanted' && String(stack.at(-1).data.id) === m[1])) return;
+    const id = m[1]; window.__reqWait = true; // the link stays in the address, so a refresh stays on the request
     let n = 0;
     const tryOpen = () => {
       const r = reqById(id) || reqById(+id);
-      if (r && !r.done) { clear(); if (curOv('wanted')?.data.id !== r.id) ACTIONS['req-open']({ id: r.id }); return; }
+      if (r && (!r.done || reqMine(r))) { window.__reqWait = false; if (curOv('wanted')?.data.id !== r.id) ACTIONS['req-open']({ id: r.id }); return; }
       if (++n < 16) return setTimeout(tryOpen, 500);
-      clear(); toast('الطلب انتهى أو انحذف');
+      window.__reqWait = false; if (/^#r\//.test(location.hash)) history.replaceState(history.state, '', location.pathname + location.search); toast('الطلب انتهى أو انحذف');
     };
     tryOpen();
   };
@@ -3983,6 +3983,10 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   submitOffer = function (id, v) {
     const l = findL(id); if (!l || !v || !(v >= 1) || v >= l.price) return _so.apply(this, arguments);
     if (S.offerTries) delete S.offerTries[id];
+    if (v < minOf(l)) { // the number itself is not shown to the buyer
+      const t = 'سومك أقل من اللي يقبله البائع. ارفعه شوي وجرّب.', h = $('#bidHint'), i = h && $('input[name=v]', h.closest('form')); if (!h) return toast(t);
+      h.hidden = false; h.innerHTML = `${icon('info', 'xs')} ${t}`; i.focus(); i.select(); haptic(8); return;
+    }
     if (v < l.price * 0.5 && ui.lowOk !== id + '|' + v) return confirmSheet(`سومك ${fmt(v)} ر.س، متأكد؟`, `السعر المطلوب <b class="num">${fmt(l.price)}</b> ر.س. يمكن نقص صفر.`, 'إيه، أرسله', () => { ui.lowOk = id + '|' + v; submitOffer(id, v); ui.lowOk = null; }, false, () => openOfferSheet(id));
     const prev = bids()[l.id], now = Date.now();
     bids()[l.id] = { v: +v, t: now, exp: now + DAY, renewed: !!prev && (!live(prev) || prev.renewed), prev: prev && prev.v !== +v ? prev.v : prev?.prev, title: l.title };
@@ -3994,6 +3998,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   Object.assign(ACTIONS, {
     'bid-renew': d => {
       const l = findL(d.id), b = l && bids()[l.id]; if (!b) return;
+      if (b.v < minOf(l)) { openOfferSheet(l.id); return toast('سومك أقل من اللي يقبله البائع. ارفعه شوي وجرّب.'); }
       b.exp = Date.now() + DAY; b.t = Date.now(); b.renewed = true; save(); haptic(8);
       repaint(); toast('جددنا سومك 24 ساعة ✓');
       tell(l, `أسوم بـ ${fmt(b.v)} ريال`); // the exact offer wording, so the seller gets «اقبل السوم» on it
@@ -4140,13 +4145,14 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const l = approxFocus(o), at = l && window.__souqAdSpot?.(l);
       noRing(o);
       if (o.map && at) {
+        const desk = document.documentElement.classList.contains('desk');
         try { o.me && o.map.removeLayer(o.me); } catch { }
         try {
           const c = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#d4f53c';
           o.area = L.circle([at.lat, at.lng], { radius: 700, color: c, weight: 2, fillColor: c, fillOpacity: 0.22, interactive: false }).addTo(o.map);
         } catch { }
         o.el.classList.add('map-approx');
-        o.el.dataset.hidePin = l.id;
+        if (!desk) o.el.dataset.hidePin = l.id; // the computer shows the ad's own pin inside its area, so you see which one it is
       }
       return r;
     };
@@ -4157,6 +4163,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       const r = _up.apply(this, arguments);
       const id = o?.el?.dataset?.hidePin;
       if (id) o.layer?.eachLayer?.(m => { const e = m.getElement?.(); if (e?.querySelector(`.mpin[data-id="${id}"]`)) e.style.display = 'none'; });
+      const l = document.documentElement.classList.contains('desk') && approxFocus(o), at = l && window.__souqAdSpot?.(l); // its pin stands in the middle of its own area
+      if (at) o.layer?.eachLayer?.(m => { if (m.getElement?.()?.querySelector(`.mpin[data-id="${l.id}"]`)) m.setLatLng([at.lat, at.lng]); });
       noRing(o);
       return r;
     };
@@ -5391,7 +5399,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   openLightbox = function () {
     const x = _ol.apply(this, arguments), lb = $$('#app > .lightbox').at(-1), tr = lb && $('.lb-track', lb);
     if (!(calmOn() || document.documentElement.classList.contains('desk')) || !tr || lb.dataset.tap) return x; lb.dataset.tap = '1';
-    const hint = $('.lb-hint', lb); if (hint) { hint.dataset.raw = ''; hint.textContent = calmT('ضغطة تخفي الأزرار، وضغطتين للتكبير', 'Tap to hide the buttons, double-tap to zoom'); }
+    const hint = $('.lb-hint', lb); if (hint) { hint.dataset.raw = ''; hint.textContent = document.documentElement.classList.contains('desk') ? calmT('اضغط خارج الصورة للخروج، وضغطتين عليها للتكبير', 'Click outside the photo to leave, double-click it to zoom') : calmT('ضغطة تخفي الأزرار، وضغطتين للتكبير', 'Tap to hide the buttons, double-tap to zoom'); }
     // a finger's second tap already zoomed; the browser's own double-click right after it would undo that
     let touchAt = 0; tr.addEventListener('dblclick', e => { if (Date.now() - touchAt < 600) e.stopImmediatePropagation(); }, true);
     const flip = () => lb.classList.toggle('bare'), on = new Set();

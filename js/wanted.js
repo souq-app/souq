@@ -352,7 +352,7 @@ const OVR_WMAP = {
 
 /* ── الإجراءات والنماذج ── */
 Object.assign(EXTRA_ACTIONS, {
-  'req-new': () => { closeSheet(true); if (requireLogin('عشان ترفع طلب')) return; push('reqnew', {}); },
+  'req-new': () => { closeSheet(true); push('reqnew', {}); }, // like an ad: written first, signing in comes with the post button
   'req-open': d => { closeSheet(true); push('wanted', { id: d.id }); },
   'req-offer': d => { const r = reqById(d.id); if (!r) return; if (reqMine(r)) return push('wanted', { id: r.id }); openReqOffer(r); },
   'req-chat': d => {

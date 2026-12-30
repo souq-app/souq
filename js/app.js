@@ -1037,7 +1037,7 @@ function renderAdd() {
       ${row('desc', 'text', 'الوصف', esc(d.desc))}
       ${row('cat', 'tag', 'القسم', d.cat ? catById(d.cat).name : '')}
       ${taxoOf(d.cat) ? row('brand', 'tag', taxoOf(d.cat).level1, d.brand ? esc(brandName(d.cat, d.brand)) : '') + (d.brand ? row('model', 'tag', taxoOf(d.cat).level2, d.model ? esc(modelName(d.cat, d.brand, d.model)) : '') : '') + (taxoOf(d.cat).years ? row('year', 'clock', 'سنة الصنع', d.year ? String(d.year) : '', 'num') : '') : ''}
-      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? 'قابل للسوم' : d.priceType ? 'سعر نهائي' : 'نهائي أو للسوم؟'}` : '', 'price-v num')}
+      ${row('price', 'money', 'السعر', d.price ? `${fmt(d.price)} ر.س · ${d.priceType === 'negotiable' ? `قابل للسوم${+d.minOffer ? ` · أقل سوم ${fmt(d.minOffer)}` : ''}` : d.priceType ? 'سعر نهائي' : 'نهائي أو للسوم؟'}` : '', 'price-v num')}
       <div id="fairBox"></div>
       ${row('orig', 'tag', 'سعر الشراء الأصلي (اختياري)', d.origPrice ? `${fmt(d.origPrice)} ر.س` : '', 'num')}
       ${row('hood', 'pin', 'الحي', hoodLabel(d.hood))}
@@ -1109,6 +1109,9 @@ function openFieldEditor(f) {
       ${segHTML('ptype', [['fixed', 'سعر نهائي'], ['negotiable', 'قابل للسوم']], d.priceType, 'ptype')}
       <p class="hint ps-why" id="ptHint">${neg ? 'المشترين يقدرون يرسلون لك سومهم، وأنت تقرر.' : d.priceType ? 'المشتري يشوف السعر ثابت، وما يطلع له زر السوم.' : 'اختر وحدة منهم، عشان المشتري يعرف.'}</p>
       <input type="hidden" name="pt" value="${d.priceType}">
+      <div id="minBox" ${neg ? '' : 'hidden'}><p class="ps-lab">أقل سوم تقبله <small>(اختياري)</small></p>
+        <div class="money"><input class="input num" name="min" type="text" inputmode="numeric" autocomplete="off" data-money value="${+d.minOffer ? fmt(d.minOffer) : ''}" placeholder="اتركه فاضي وتوصلك كل السومات"><span>ر.س</span></div>
+        <p class="hint">إذا أحد سام بأقل منه، نطلب منه يرفع سومه.</p></div>
       <div id="fFair" style="margin-top:12px"></div>
       <button class="btn lime block" style="margin-top:14px">حفظ</button></form>`;
   }
@@ -1174,7 +1177,8 @@ function applyField(f, v, extra = {}) {
     d.price = moneyVal(v);
     const was = descPriceOf(d); if (extra.pt) d.priceType = extra.pt === 'negotiable' ? 'negotiable' : 'fixed';
     descFollow(d, was);
-    d.minOffer = ''; // pricing is only «سعر نهائي» or «قابل للسوم» — no minimum offer
+    const m = d.priceType === 'negotiable' ? moneyVal(extra.min) : 0; d.minOffer = m > 0 && m < d.price ? m : ''; // optional, and only with «قابل للسوم»
+    if (m && !d.minOffer) toast('أقل سوم لازم يكون أقل من السعر');
   }
   else if (f === 'orig') d.origPrice = moneyVal(v);
   else if (f === 'cat') { if (d.cat !== v) { d.brand = d.model = d.year = null; } d.cat = v; }
@@ -1273,7 +1277,7 @@ function publish() {
   if (d.showPhone && !myPhone()) d.showPhone = false; // only a number confirmed by a code
   if (!d.photos.length && !d.noPhotoOk) return askNoPhoto();
   if (!d.reviewed && typeof openPublishReview === 'function') return openPublishReview();
-  const minOffer = null; // no minimum offer: an ad is «سعر نهائي» or «قابل للسوم»
+  const minOffer = d.priceType === 'negotiable' && +d.minOffer > 0 && +d.minOffer < +d.price ? +d.minOffer : null; // the lowest offer the seller takes, if they wrote one
   const c = HOODS[d.hood];
   const market = draftMarket(d) || null; // no estimate = no badge (never pretend the asking price is the market)
   const emoji = d.cat === 'furniture' ? (/سرير|نوم/.test(d.title) ? '🛏️' : /طاول|كرسي|مكتب/.test(d.title) ? '🪑' : '🛋️') : catById(d.cat).emoji;
@@ -1828,7 +1832,7 @@ OVR.details = {
 
 /* ───────── عارض الصور بملء الشاشة (تكبير بالضغط المزدوج/القرص + سحب + أسهم) ───────── */
 function openLightbox(id, start = 0) {
-  const l = findL(id); if (!l?.photos?.length) return;
+  const l = id?.photos ? id : findL(id); if (!l?.photos?.length) return; // an ad's number, or anything with photos (a request)
   const photos = l.photos, n = photos.length;
   const lb = document.createElement('div');
   lb.className = 'lightbox';

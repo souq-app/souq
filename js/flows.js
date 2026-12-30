@@ -54,7 +54,7 @@ function startEditListing(id) {
 }
 function saveEdit(d) {
   const l = findL(d.editId); if (!l) { ui.draft = null; return renderAdd(); }
-  const minOffer = null; // no minimum offer: «سعر نهائي» or «قابل للسوم» only (an old floor is cleared on save)
+  const minOffer = d.priceType === 'negotiable' && +d.minOffer > 0 && +d.minOffer < +d.price ? +d.minOffer : null;
   const oldPrice = l.price;
   Object.assign(l, {
     title: d.title.trim(), cat: d.cat, price: +d.price, priceType: d.priceType, minOffer, condition: d.condition || l.condition,
@@ -243,7 +243,7 @@ window.addEventListener('DOMContentLoaded', () => {
 const GATED_ACTS = {
   'cmt-like': 'عشان تتفاعل مع التعليقات', 'cmt-reply': 'عشان ترد على التعليقات', 'cm-reply': 'عشان ترد على التعليقات', 'rc-reply': 'عشان ترد على التعليقات',
   'cm-edit': 'عشان تعدّل تعليقك', 'cm-del': 'عشان تحذف التعليق', 'cm-pin': 'عشان تثبّت التعليق', 'cm-phone': '', 'cm-report': 'عشان ترسل بلاغ',
-  call: 'عشان تشوف رقم البائع', 'req-new': 'عشان تنشر طلبك', 'l-edit': 'عشان تعدّل إعلانك', sold: '', bump: '', confirm: '', relist: '',
+  call: 'عشان تشوف رقم البائع', 'l-edit': 'عشان تعدّل إعلانك', sold: '', bump: '', confirm: '', relist: '',
   'rate-buyer': 'عشان تقيّم', 'sold-outside': '', 'paste-ad': 'عشان تنشر إعلانك', 'req-done': '', 'req-del': '', 'req-reopen': '', 'radar-del': '',
 };
 const GATED_FORMS = { comment: 'عشان تعلّق', rc: 'عشان تعلّق', offer: 'عشان تقدّم سومك', chat: 'عشان تراسل', 'req-new': 'عشان تنشر طلبك', 'req-offer': 'عشان ترد على الطلب', rate: 'عشان تقيّم', report: 'عشان ترسل بلاغ', 'cm-edit': '', 'rv-reply': '', 'paste-ad': 'عشان تنشر إعلانك' };
@@ -549,7 +549,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (out) TR_STATE[c.id] = out; else { delete TR_STATE[c.id]; toast('تعذّرت الترجمة — تأكد من اتصالك بالإنترنت'); }
       rqRerender(r.id);
     },
-    'rq-zoom': (d, el) => { const src = el?.getAttribute('src'); if (src) openSheet(`<img src="${src}" alt="" style="width:100%;border-radius:16px;display:block">`); },
+    'rq-zoom': (d, el) => { const src = el?.getAttribute('src'); if (src) openLightbox({ photos: [src] }); }, // the same viewer as the ad's photos
   });
 
   // قائمة ⋯ وأنت طالع من حسابك: نسخ متاح، والرد والبلاغ يطلبون دخول، وما نعرض تعديل/حذف
@@ -595,18 +595,19 @@ function offerTries(id) {
   if (!x || Date.now() - x.t > OFFER_WINDOW) return { n: 0, t: Date.now() };
   return x;
 }
+const minOf = l => (l?.priceType === 'negotiable' && !isSampleAd(l) && +l.minOffer < l.price && +l.minOffer) || 0; // the seller's own lowest offer (the sample ads have none)
 openOfferSheet = function (id) {
   const l = findL(id); if (!l) return;
   const tr = offerTries(id);
   if (tr.n >= OFFER_TRIES) return openSheet(`<div class="cf-sh"><div class="cf-ico">⏳</div><h3>وصلت حد السوم لهالإعلان اليوم</h3>
     <p class="sub">جرّبت ${OFFER_TRIES} مرات. تقدر تراسل البائع وتتفاهم معه مباشرة، أو ترجع تسوم بكرة.</p>
     <div class="f-actions"><button class="btn" data-action="sheet-close">تمام</button><button class="btn lime grow" data-action="chat-start" data-id="${l.id}">${icon('chat', 'sm')} راسل البائع</button></div></div>`);
-  const r50 = v => Math.ceil(v / 50) * 50, p = l.price;
+  const r50 = v => Math.ceil(v / 50) * 50, p = l.price, floor = minOf(l);
   // الاقتراحات تبدأ من حد معقول (90% أو حد البائع أيهما أعلى) — كذا ما ترفض الاقتراحات الجاهزة
   // an offer must be BELOW the asking price: round down with a step that fits the price, never equal to it
   const step = p <= 300 ? 5 : p <= 2000 ? 10 : p <= 20000 ? 50 : p <= 200000 ? 500 : 1000, rd = v => Math.floor(v / step) * step;
-  // no minimum offer any more: quick picks are simply 90% / 94% / 97% of the asking price
-  const opts = [...new Set([0.9, 0.94, 0.97].map(k => rd(p * k)))].filter(v => v > 0 && v < p);
+  // quick picks are 90% / 94% / 97% of the asking price; one the seller would not take is never offered
+  const opts = [...new Set([0.9, 0.94, 0.97].map(k => rd(p * k)))].filter(v => v > 0 && v < p && v >= floor);
   openSheet(`<h3>🤝 قدّم سومك</h3>
     <p class="sub">السعر المطلوب <span class="num">${fmt(p)}</span> ر.س — سومك يوصل للبائع وهو يقرر.</p>
     <form data-form="offer" data-id="${l.id}">

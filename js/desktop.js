@@ -18,7 +18,7 @@
   apply(); // قبل أول رسم عشان ما يرمش
   window.addEventListener('resize', () => { const was = html.classList.contains('desk'); apply(); fitText(); if (was !== html.classList.contains('desk') && typeof renderTab === 'function') { deskSync(); renderTab(); } });
 
-  /* two text sizes here: the comfortable one, and a larger one. The phone keeps its own three */
+  /* one comfortable text size here: the browser's own zoom does the rest (agreed with the owner). The phone keeps its own three */
   const fitText = () => { if (typeof applyFontScale !== 'function') return; applyFontScale(); };
   const setView = v => { try { localStorage.setItem(KEY, v); } catch { } apply(); fitText(); deskSync(); if (typeof renderTab === 'function') renderTab(); };
 
@@ -185,19 +185,39 @@
     const top = stack.at(-1)?.el; if (!top) return baseEl();
     return [top, ...top.querySelectorAll('*')].filter(canRoll).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
   };
-  let heldAt = 0;
-  // the middle button held over an ad: the farther the pointer, the faster the page moves (over empty places the browser does it itself)
-  function holdScroll(e) {
-    let box = e.target; while (box && !(canRoll(box) && box.clientHeight > 200)) box = box.parentElement; if (!box) return;
-    const y0 = e.clientY; let dy = 0, raf = 0, dot = null;
+  let heldAt = 0, sticky = null;
+  const boxOver = t => { let b = t?.nodeType === 1 ? t : null; while (b && !(canRoll(b) && b.clientHeight > 200)) b = b.parentElement; return b || roller(); };
+  // the middle button moves the page from any place, edges and the top bar too: held, it moves until it is let go;
+  // a quick press on a place that opens nothing keeps moving until the next press. The farther the pointer, the faster
+  function holdScroll(e, opens) {
+    sticky?.();
+    const box = boxOver(e.target); if (!box) return;
+    const y0 = e.clientY, t0 = Date.now(); let dy = 0, raf = 0, dot = null, stay = false;
     const run = () => { const d = Math.abs(dy) - 12; if (d > 0) box.scrollTop += Math.sign(dy) * Math.min(60, d * .14); raf = requestAnimationFrame(run); };
-    const move = m => {
-      dy = m.clientY - y0; if (dot || Math.abs(dy) < 12) return;
+    const show = () => {
       dot = document.createElement('span'); dot.className = 'dk-hold'; dot.setAttribute('aria-hidden', 'true'); dot.innerHTML = icon('chev', 'xs up') + icon('chev', 'xs'); dot.style.left = e.clientX + 'px'; dot.style.top = y0 + 'px'; document.body.append(dot); html.classList.add('dk-holding'); run();
     };
-    const end = () => { cancelAnimationFrame(raf); if (dot) { heldAt = Date.now(); dot.remove(); } html.classList.remove('dk-holding'); window.removeEventListener('mousemove', move, true); window.removeEventListener('mouseup', end, true); window.removeEventListener('blur', end); };
-    window.addEventListener('mousemove', move, true); window.addEventListener('mouseup', end, true); window.addEventListener('blur', end);
+    const move = m => { dy = m.clientY - y0; if (!dot && Math.abs(dy) >= 12) show(); };
+    const end = () => { sticky = null; cancelAnimationFrame(raf); if (dot) { heldAt = Date.now(); dot.remove(); } html.classList.remove('dk-holding'); window.removeEventListener('mousemove', move, true); window.removeEventListener('mouseup', up, true); ['blur', 'wheel', 'keydown'].forEach(t => window.removeEventListener(t, end, true)); };
+    const up = () => { if (stay) return; if (opens || dot || Date.now() - t0 > 400) return end(); stay = true; sticky = end; show(); };
+    window.addEventListener('mousemove', move, true); window.addEventListener('mouseup', up, true); ['blur', 'wheel', 'keydown'].forEach(t => window.addEventListener(t, end, { capture: true, passive: true }));
   }
+  // the press that ends the moving does nothing else
+  window.addEventListener('mousedown', e => {
+    if (!sticky) return; e.preventDefault(); e.stopImmediatePropagation(); sticky();
+    const eat = c => { c.preventDefault(); c.stopImmediatePropagation(); }; ['click', 'auxclick'].forEach(t => window.addEventListener(t, eat, { capture: true, once: true })); setTimeout(() => ['click', 'auxclick'].forEach(t => window.removeEventListener(t, eat, true)), 500);
+  }, true);
+  // the wheel over a place that does not move by itself (the top bar, the page's edges, around a narrow page) moves the page
+  let rollTo = 0, rollAt = 0;
+  window.addEventListener('wheel', e => {
+    if (e.ctrlKey || e.shiftKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY) || document.querySelector('.lightbox, .voice')) return;
+    const t = e.target.nodeType === 1 ? e.target : document.body; if (t.closest('.leaflet-container, .dk-drop, .dk-looks, .lk-menu, textarea, select')) return;
+    for (let b = t; b; b = b.parentElement) if (canRoll(b)) return;
+    const box = roller(); if (!box) return;
+    const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? box.clientHeight : 1), now = Date.now(), max = box.scrollHeight - box.clientHeight;
+    if (Math.abs(d) < 50) return void (box.scrollTop += d); // a touch pad already moves in small steps
+    rollTo = Math.max(0, Math.min(max, (now - rollAt < 200 ? rollTo : box.scrollTop) + d)); rollAt = now; box.scrollTo({ top: rollTo, behavior: still() ? 'auto' : 'smooth' });
+  }, { passive: true });
   function keysAndWheel() {
     const on = () => html.classList.contains('desk'), root = document.getElementById('sheet-root');
     // Esc closes what is open over the page (a window, a photo, a list); it never leaves the page itself
@@ -236,9 +256,13 @@
     const on = () => html.classList.contains('desk');
     window.addEventListener('mousedown', e => {
       ghost?.remove(); ghost = null;
-      if (!on() || !e.button) return;
-      const a = addressOf(e.target); if (!a) return;
-      if (e.button === 1) { e.preventDefault(); return holdScroll(e); } // a quick press opens a new tab; held and moved, it scrolls
+      if (!e.button) return;
+      const a = on() && addressOf(e.target);
+      if (e.button === 1) { // a quick press on an ad opens a new tab; held and moved, it scrolls
+        if (!a && e.target.closest?.('a[href], input, textarea, select, .leaflet-container, .lightbox, .voice')) return;
+        e.preventDefault(); return holdScroll(e, !!a);
+      }
+      if (!a) return;
       // the browser offers «open in new tab» only over a real link: one lies over the card while its menu opens
       const r = a.el.getBoundingClientRect(); ghost = document.createElement('a'); ghostAt = Date.now(); ghost.href = a.url; ghost.className = 'dk-ghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.tabIndex = -1;
       Object.assign(ghost.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(ghost);
@@ -258,7 +282,7 @@
     if (looks) return shutLooks();
     const b = document.querySelector('.dk-aa'), r = b.getBoundingClientRect(), st = S.settings;
     looks = document.createElement('div'); looks.className = 'dk-looks'; looks.setAttribute('role', 'dialog'); looks.setAttribute('aria-label', 'المظهر');
-    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}<b>حجم الخط</b>${segHTML('fs', [['1', 'عادي'], ['1.3', 'كبير']], +st.fontScale > 1 ? '1.3' : '1', 'font-size')}`;
+    looks.innerHTML = `<b>المظهر</b>${segHTML('theme', [['light', 'نهاري'], ['dark', 'ليلي'], ['auto', 'تلقائي']], st.theme || 'auto', 'theme')}`;
     looks.style.top = r.bottom + 8 + 'px'; looks.style[r.left < innerWidth / 2 ? 'left' : 'right'] = (r.left < innerWidth / 2 ? r.left : innerWidth - r.right) + 'px';
     document.getElementById('app').append(looks); b.setAttribute('aria-expanded', 'true'); layoutSegs(looks);
     looks.addEventListener('click', e => { const x = e.target.closest('.seg button'); if (x) { x.parentElement.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); setTimeout(() => looks && layoutSegs(looks), 0); } });
@@ -289,7 +313,7 @@
   window.isDesk = () => html.classList.contains('desk');
 
   window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
-    const _fs = applyFontScale; applyFontScale = function () { _fs(); if (html.classList.contains('desk')) html.dataset.fs = ['', 'lg', 'xl'][(innerWidth >= 1240 ? 1 : 0) + (+S.settings.fontScale > 1 ? 1 : 0)]; }; applyFontScale();
+    const _fs = applyFontScale; applyFontScale = function () { _fs(); if (html.classList.contains('desk')) html.dataset.fs = innerWidth >= 1240 ? 'lg' : ''; }; applyFontScale();
     // الأزرار في الشريط العلوي تمر على نفس نظام الأوامر حق التطبيق
     document.addEventListener('click', e => {
       const b = e.target.closest('#dkBar [data-action], #dkBack');
@@ -379,11 +403,12 @@
       if (i !== (m.want || 0)) pick(m, i);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { if (over) pick(over, 0); over = null; });
-    // a lens over the ad's photo: what is under the pointer shows larger, a click still opens the photo whole
+    // a lens over the ad's photo: what is under the pointer shows larger, a click still opens the photo whole.
+    // The pointer hides only while the lens stands in its place
     const lens = document.createElement('span'); lens.className = 'dk-lens'; lens.setAttribute('aria-hidden', 'true'); lens.innerHTML = '<span><img alt=""></span><i></i>';
     const lensOff = () => lens.remove();
     document.addEventListener('pointermove', e => {
-      const ph = e.pointerType === 'mouse' && !e.buttons && html.classList.contains('desk') && mag ? e.target.closest?.('.ov-details .d-photos .d-ph, .lightbox .lb-track:not(.zoomed) .lb-slide') : null, im = ph?.querySelector('img');
+      const ph = e.pointerType === 'mouse' && !e.buttons && html.classList.contains('desk') && mag ? e.target.closest?.('.ov-details .d-photos .d-ph, .lightbox .lb-track:not(.zoomed) .lb-slide') : null, im = ph?.closest('.lb-out') ? null : ph?.querySelector('img');
       if (!im?.naturalWidth) return lensOff();
       if (lens.parentElement !== ph) { const c = lens.querySelector('img'); c.src = im.currentSrc || im.src; c.style.objectFit = getComputedStyle(im).objectFit; ph.append(lens); }
       const r = ph.getBoundingClientRect();
@@ -445,7 +470,23 @@
     const _lbx = openLightbox;
     openLightbox = function () {
       const r = _lbx.apply(this, arguments), lb = [...document.querySelectorAll('#app > .lightbox')].at(-1), end = lb?.querySelector('.lb-top > span:last-child');
-      if (end && html.classList.contains('desk')) end.outerHTML = magBtn();
+      if (!end || !html.classList.contains('desk')) return r;
+      end.outerHTML = magBtn();
+      const tr = lb.querySelector('.lb-track'), big = () => tr.classList.contains('zoomed');
+      // one way of enlarging at a time: the magnifier puts a zoomed photo back whole, and zooming puts the magnifier away
+      lb.querySelector('.dk-mag').addEventListener('click', () => { if (big()) tr.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); }, true);
+      tr.addEventListener('dblclick', e => { if (e.isTrusted && mag) setMag(false); });
+      // a click on the dark place around the photo leaves it
+      const outside = e => {
+        if (big() || e.target.closest('button, .lb-thumbs, .lb-hint')) return false;
+        const im = e.target.closest('.lb-slide')?.querySelector('img'); if (!im?.naturalWidth) return true;
+        const b = im.getBoundingClientRect(), k = Math.min(b.width / im.naturalWidth, b.height / im.naturalHeight), w = im.naturalWidth * k / 2 + 6, h = im.naturalHeight * k / 2 + 6;
+        return Math.abs(e.clientX - b.left - b.width / 2) > w || Math.abs(e.clientY - b.top - b.height / 2) > h;
+      };
+      let from = null;
+      lb.addEventListener('pointerdown', e => { from = e.button ? null : outside(e); }, true);
+      lb.addEventListener('pointermove', e => lb.classList.toggle('lb-out', e.pointerType === 'mouse' && outside(e)), { passive: true });
+      lb.addEventListener('click', e => { if (from && e.detail < 2 && outside(e)) lb.querySelector('[data-lb="close"]').click(); from = null; });
       return r;
     };
     // far down the home page: one press back to its start

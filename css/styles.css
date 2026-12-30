@@ -4876,7 +4876,7 @@ html:not(.desk) :is(.ov-map, .ov-wmap) { isolation: isolate; }
 .cp-say { margin-top: 14px; }
 .rq-say { display: flex; align-items: center; gap: 8px; } .rq-say .input { flex: 1; min-width: 0; } .rq-say .ibtn { flex: none; width: 48px; height: 48px; }
 .s-sure .link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; min-height: 32px; }
-html:not(.desk) .ov-details .d-head-body > .d-note.s-sure { order: 5; margin: 0 0 4px; padding-inline: 4px; }
+html:not(.desk) :is(.ov-details, .ov-wanted) .d-head-body > .d-note.s-sure { order: 5; margin: 0 0 4px; padding-inline: 4px; }
 html:not(.desk) .ov-details .d-head-body > .d-note.offer-neg { order: 5; }
 .m-meet { display: flex; gap: 8px; margin-top: 8px; }
 .ch-safe { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; max-width: 92%; margin: 12px auto 4px; padding: 6px 12px; border-radius: 999px; background: var(--card2); color: var(--text2); font-size: 12.5px; }

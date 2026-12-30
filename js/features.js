@@ -659,7 +659,8 @@ const quickAsk = l => {
 };
 function chatFootHTML(c, l) {
   if (c.blocked) return `<div class="blocked-bar">${icon('shield', 'sm')}<span>حظرت ${esc(c.with)} — ما يقدر يراسلك</span><button class="link" data-action="chat-op" data-op="block">إلغاء الحظر</button></div>`;
-  return `${c.support || c.reqId ? '' : `<div class="chips">${(l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : quickAsk(l)).map((q, i) => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>${i ? '' : `<button class="chip sm" data-action="meet-open">${icon('clock', 'xs')} موعد معاينة</button>`}`).join('')}</div>`}
+  const rq = c.reqId && reqById(c.reqId); // a chat about a request has its own ready words
+  return `${c.support || (c.reqId && !rq) ? '' : `<div class="chips">${(rq ? (reqMine(rq) ? ['متوفر؟', 'آخر سعر؟', 'وين الموقع؟', 'أبي صور زيادة'] : ['متوفر عندي', 'أرسل لك صور؟', 'وين حيّك؟']) : l?.mine ? ['متوفر ✓', 'تقدر تمر اليوم', 'السعر نهائي'] : quickAsk(l)).map((q, i) => `<button class="chip sm" data-action="quick-msg" data-text="${q}">${q}</button>${i ? '' : `<button class="chip sm" data-action="meet-open">${icon('clock', 'xs')} موعد معاينة</button>`}`).join('')}</div>`}
     <div class="reply-bar" id="chBar"></div>
     <form class="composer" data-form="chat" data-id="${c.id}">
       <div class="rec-ui"><span class="rec-dot"></span><span class="rec-t num">0:00</span><small class="rec-m num">/ 1:00</small><span class="rec-wave">${'<i></i>'.repeat(16)}</span><button type="button" class="rec-x" data-action="chat-rec-x" aria-label="إلغاء">${icon('trash', 'sm')}</button></div>
@@ -1505,6 +1506,7 @@ Object.assign(EXTRA_ACTIONS, {
 
 /* ── شرح المصطلحات ── */
 const EXPLAIN = {
+  sureReq: ['وش تأكدنا منه؟', '✓ حساب صاحب الطلب: دخله برمز وصله.<br>✕ هويته: ما نتحقق منها للحين.<br><br><b>كيف تحمي نفسك</b><br>قابله في مكان عام، ولا تسلّم السلعة إلا بعد ما يوصلك المبلغ. ولا تعطي أحد رمز التحقق. وإذا شكّيت، بلّغ من صفحة الطلب.'],
   sure: ['وش تأكدنا منه؟', '✓ حساب البائع: دخله برمز وصله.<br>✕ هويته: ما نتحقق منها للحين.<br>✕ السلعة: ما نفحصها.<br><br>التقييم من ناس تعاملوا معه، وتشوفه في صفحته.<br><br><b>كيف تحمي نفسك</b><br>عاين بنفسك في مكان عام، وادفع بعد المعاينة. لا تحوّل عربون، ولا تعطي أحد رمز التحقق. وإذا شكّيت، بلّغ من صفحة الإعلان.'],
 
   nego: ['🤝 قابل للسوم', 'البائع يقبل تعرض عليه سعر أقل. اضغط «قدّم سومك» واكتب المبلغ اللي يناسبك، والبائع يقبل أو يرفض أو يرد بسعر ثاني.'],

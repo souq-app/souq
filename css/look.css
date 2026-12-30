@@ -32,6 +32,7 @@ html.look:not(.desk) #app .lk-menu button > :last-child:not(span) { margin-inlin
 @media (prefers-reduced-motion: reduce) {
 html.look:not(.desk) #app .lk-menu { animation: none; }
 }/* the row stays on one line on small phones and with large text: the map shows its icon only */
+html.ad-boot #stack { visibility: hidden; } html.ad-boot #stack > .overlay { animation: none !important; transition: none !important; }
 html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow { flex-wrap: nowrap; gap: 6px; }
 html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > .lk-map { width: 40px; padding: 0; justify-content: center; }
 html.look:not(.desk):is([data-fs="lg"], [data-fs="xl"]) #app :is(#screen, #rLoc) .h2-locrow > .lk-map b { display: none; }

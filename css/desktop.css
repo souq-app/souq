@@ -411,7 +411,7 @@ html.desk .d-bar .btn .bem { display: inline-flex !important; align-items: cente
 /* text: 16px for reading, 15px for the small words beside it (what the big marketplaces use); --t2 / --t3 are before the page's own 1.12 */
 html.desk { --t1: 16px; --t2: 15px; --t3: 14px; }
 html.desk[data-fs="lg"], html.desk[data-fs="xl"] { --t1: 15px; --t2: 14.3px; --t3: 13.5px; }
-html.desk #stack .seg[data-seg="fs"] button[data-v="1.15"] { display: none; }
+html.desk #stack .set-row:has(.seg[data-seg="fs"]) { display: none; }
 html.desk :is(#screen, #stack, #sheet-root) :is(.chip, .d-tag, .follow, .meta, .km, .h2-seller, .h2-seller span, .h2-when, .h2-where, .d-sub > *, .d-sub .num, .seller-b > span, .spec, .spec small, .d-map-n, .d-map-n span, .f-note, .bid-empty, .hint, .safety li, .report-l, .sf-h, .cmt-form input, .reply-ref, .reply-ref b, .cmt-acts button, .rc-acts button, .au-lb, .lg-or, .lg-or span, .au-legal, .login-card p, .sub, .sb span, .set-group h4, .more, .more span, .link, .rv-meta span, .rv-trust em, .rv-ver, .rv-unver, .sp-meta, .stat span, .f-inline label, .cm-opt span, .cp-t th, .cp-t td, .cp-ti, .cp-pr, .cp-pr .num, .cp-go, .cp-note, .as-back, .notif span, .f-acc-v, .rg-me span, .rg-me b, .rg-me u, .mc-s, .mc-m, .mc-m .num, .set-foot, .r-want-sub, .save-s, .ph-add span, .radar-line, .d-ref .num, .d-ref button, .dk-kind button) { font-size: var(--t2); }
 html.desk :is(#screen, #stack, #sheet-root) :is(.h2-hot, .kind-b, .rq-kind, .rq-bud, .tag, .pill, .exp, .d-top .exp-plain, .save, .d-map-b, .d-ph-n, .c.num, .cn, .ct, .rc-top span, .s-tag, .off-tag, .vt, .cmt-like .num, .c-tag, .rq-upto, .w2-budget small, .au-tag, .look-seg small, .cp-t small, .cp-x, .mc-p small, .map-cats .n, .stars .num, .win small, .ph-add .num) { font-size: var(--t3); }
 html.desk :is(.cmt2, .rc) :is(p, .cmt-b p, .rc-b p) { font-size: 16px; line-height: 1.75; color: var(--text); }
@@ -510,7 +510,7 @@ html.desk[dir="ltr"] .ohead .bar-ic:is([data-action="share"], [data-action="req-
 @media (min-width: 1024px) and (max-width: 1240px) { html.desk .ov-wanted .rq-v2 { grid-template-columns: minmax(0, 1fr) 360px; } }
 /* price first, then its marks on one line */
 html.desk #stack :is(.ov-details, .ov-wanted) .d-top { justify-content: flex-start; gap: 8px; }
-html.desk #stack .ov-details .d-top .d-price { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-top .d-price { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; }
 html.desk #stack .ov-details .d-top .d-price .exp { margin-inline-start: 8px; }
 html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy :is(.exp-plain, .num, span) { font-size: var(--t2); }
 html.desk #stack .d-sub .c-info { display: none; }
@@ -637,19 +637,24 @@ html.desk #stack .ohead > .d-tags { flex: 1 1 auto; min-width: 0; display: flex;
 html.desk #stack .ohead > .d-tags .d-tag { flex: none; padding: 6px 2px; border: 0; background: none; color: var(--text2); font-size: 15.5px; font-weight: 500; }
 html.desk #stack .ohead > .d-tags .d-tag:hover { color: var(--text); text-decoration: underline; text-underline-offset: 5px; }
 html.desk #stack .ohead > .d-tags .sep { flex: none; color: var(--muted); }
-html.desk #stack .ov-details .d-head-body { padding: 24px 24px 12px !important; }
-html.desk #stack .ov-details .d-head-body .d-title { margin: 0 0 10px; }
-html.desk #stack .ov-details .d-head-body .d-top { margin: 0; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-head-body { padding: 24px 24px 12px !important; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-head-body .d-title { margin: 0 0 10px; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-head-body .d-top { margin: 0; }
 /* what is said about the price: clear marks in the card's lower corner, under a line of their own */
 html.desk .dk-says { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-html.desk #stack .ov-details .d-head-body:has(> .dk-says) > .d-top { margin-bottom: 0; padding-bottom: 16px; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-head-body:has(> .dk-says) > .d-top { margin-bottom: 0; padding-bottom: 16px; }
+html.desk #stack .dk-says > .rq-tag { background: var(--lime) !important; color: #14180a !important; font-weight: 700; }
+html.desk #stack .ov-wanted .rq-none { color: var(--muted); }
+/* the request's photo: whole, in the ad's frame, joined to the description under it */
+html.desk #stack .ov-wanted .rq-ad > .rq-photo { grid-column: 1; width: 100%; height: clamp(320px, 56vh, 560px); max-height: none; margin: 0; object-fit: contain; background: var(--card2); border: 1px solid var(--line2); border-bottom: 0; border-radius: 24px 24px 0 0; cursor: zoom-in; }
+html.desk #stack .ov-wanted .rq-ad:has(> .rq-photo) > .d-ad-main { border-radius: 0 0 24px 24px; }
 html.desk #stack .dk-says > * { display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 0; margin: 0; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card2) !important; color: var(--text) !important; font: inherit; font-size: 14px !important; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
 html.desk #stack .dk-says > .pill.hot { background: color-mix(in srgb, #e8590c 12%, transparent) !important; color: #c2410c !important; font-weight: 700; } html[data-theme="dark"].desk #stack .dk-says > .pill.hot { color: #ff9a5c !important; }
 html.desk #stack .dk-says > .pill.fair { background: color-mix(in srgb, var(--lime) 38%, var(--card)) !important; font-weight: 700; } html[data-theme="dark"].desk #stack .dk-says > .pill.fair { background: color-mix(in srgb, var(--lime) 18%, var(--card)) !important; color: var(--lime) !important; }
 html.desk #stack .dk-says > *:hover { filter: brightness(.96); }
 html.desk .dk-says .c-info { display: none; }
-html.desk #stack .ov-details .d-sub.tidy { display: flex !important; justify-content: flex-start; gap: 6px 20px !important; margin: 0 0 16px !important; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
-html.desk #stack .ov-details .d-sub.tidy > * { flex: none; margin: 0; padding: 0 !important; border: 0 !important; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy { display: flex !important; justify-content: flex-start; gap: 6px 20px !important; margin: 0 0 16px !important; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy > * { flex: none; margin: 0; padding: 0 !important; border: 0 !important; }
 /* information: one column read from top to bottom, with the place on the map beside it */
 @media (min-width: 1024px) {
   html.desk #stack :is(.ov-details, .ov-wanted) .d-sec:has(> .specs) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 32px; }
@@ -777,15 +782,16 @@ html.desk #app .h2-row:not(.c-want) { position: relative; } html.desk #app .h2-r
 html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child, html.desk #stack :is(.ov-details, .ov-wanted) .spec > span:first-child * { color: var(--text); font-weight: 700; }
 html.desk #stack :is(.ov-details, .ov-wanted) .spec > b, html.desk #stack :is(.ov-details, .ov-wanted) .spec > b * { font-weight: 400; color: var(--text2); }
 html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main > .d-sec.first .d-sec-h { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
-html.desk #stack .ov-details .d-ad-main > .d-sec.first .desc { min-height: 100px; overflow-wrap: anywhere; }
-html.desk #stack .ov-details .d-sub.tidy { gap: 6px 13px !important; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-ad-main > .d-sec.first .desc { min-height: 100px; overflow-wrap: anywhere; }
+html.desk #stack :is(.ov-details, .ov-wanted) .d-sub.tidy { gap: 6px 13px !important; }
 /* the magnifier's button on the photo */
 html.desk .dk-mag-at { position: relative; z-index: 4; height: 0; }
 html.desk .dk-mag { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #14180a; font-size: 14.5px; font-weight: 600; box-shadow: 0 4px 16px rgba(0, 0, 0, .2); cursor: pointer; }
 html.desk .dk-mag b { font-weight: 600; }
 html.desk .dk-mag.on { background: var(--lime); }
 html.desk .dk-mag-at .dk-mag { position: absolute; top: 16px; inset-inline-end: 16px; }
-html.desk.dk-mag-on :is(.ov-details .d-photos .d-ph, .lb-slide) { cursor: none; }
+html.desk.dk-mag-on :is(.ov-details .d-photos .d-ph, .lb-slide):has(> .dk-lens) { cursor: none; }
+html.desk .lightbox.lb-out .lb-track { cursor: pointer; }
 html.desk .lb-slide { position: relative; }
 html.desk .lb-slide .dk-lens { --r: 150px; }
 html.desk .lb-slide .dk-lens > span { background: #0b0b0c; }
@@ -814,4 +820,6 @@ html.desk :is(#rCount, .map-cats .n) { display: none !important; }
 html.desk #stack > .overlay, html.desk #stack > .overlay > .scroll { touch-action: pan-y pinch-zoom; }
 /* «still here» on the ad: the cards' own mark, up beside the price */
 html.desk #stack .ov-details .d-price > .top-ok.dk-ok { display: grid !important; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; margin: 0; margin-inline-start: auto; padding: 0 !important; border: 0; border-radius: 50%; background: var(--lime) !important; color: var(--lime-ink) !important; cursor: pointer; }
+html.desk #stack .ov-wanted .d-price > .top-ok.dk-ok { display: grid !important; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; margin: 0; margin-inline-start: auto; padding: 0 !important; border: 0; border-radius: 50%; background: var(--lime) !important; color: var(--lime-ink) !important; }
+html.desk #stack .ov-wanted .d-price > .top-ok.dk-ok svg { width: 18px; height: 18px; stroke-width: 2.4; }
 html.desk #stack .ov-details .d-price > .top-ok.dk-ok svg { width: 18px; height: 18px; stroke-width: 2.4; }
