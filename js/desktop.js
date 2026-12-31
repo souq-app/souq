@@ -182,26 +182,33 @@
     const top = stack.at(-1)?.el; if (!top) return baseEl();
     return [top, ...top.querySelectorAll('*')].filter(canRoll).sort((a, b) => b.clientHeight * b.clientWidth - a.clientHeight * a.clientWidth)[0];
   };
-  // the middle button: the browser moves only a part that scrolls by itself, and the top bar, a page's own header and the empty sides do not.
-  // For that press the whole window becomes a scrolling page as tall as the real one, and the real one follows it: the browser's own mark and speed everywhere
+  // the middle button: the browser moves only a part that scrolls by itself: not the top bar or a page's own header, and with the page zoomed out not even the sides.
+  // For every press the whole window becomes a scrolling page as tall as the real one, and the real one follows it: the browser's own mark and speed everywhere
   let endRoll = null;
   window.addEventListener('pointerdown', e => {
     endRoll?.(); if (e.button !== 1 || e.pointerType !== 'mouse' || !(e.target instanceof Element)) return;
     if (e.target.closest('.dk-search')) { const no = f => { f.stopImmediatePropagation(); f.target.blur?.(); }; ['focus', 'focusin'].forEach(t => window.addEventListener(t, no, true)); setTimeout(() => ['focus', 'focusin'].forEach(t => window.removeEventListener(t, no, true)), 60); } // it moves the page, it does not open the search
-    const over = '.leaflet-container, .lightbox, .voice, textarea, a[href]'; if (e.target.closest(over)) return;
-    const rows = []; // a row that only slides sideways would keep the press for itself
-    for (let b = e.target; b && b !== document.body; b = b.parentElement) {
-      if (canRoll(b)) { if (b.clientHeight > 200 || !roller()) { rows.forEach(r => { r.style.overflowX = 'hidden'; }); if (rows.length) endRoll = () => { endRoll = null; rows.forEach(r => { r.style.overflowX = ''; }); }; return; } rows.push(b); continue; }
-      if (b.scrollWidth > b.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(b).overflowX)) rows.push(b);
-    }
-    const box = roller(); if (!canRoll(box)) return;
-    rows.forEach(r => { r.style.overflow = 'hidden'; });
-    html.style.setProperty('--roll', innerHeight + box.scrollHeight - box.clientHeight + 'px'); html.classList.add('dk-roll'); window.scrollTo(0, box.scrollTop);
-    const go = () => { box.scrollTop = window.scrollY; };
+    if (e.target.closest('.lightbox, .voice, a[href]')) return;
+    let box = null;
+    for (let b = e.target; b && b !== document.body && !box; b = b.parentElement) if (canRoll(b) && (b.clientHeight > 200 || !roller())) box = b;
+    box ??= roller(); if (!canRoll(box)) return;
+    // every part that scrolls by itself would keep the press, so they all wait until it ends
+    const held = [...document.body.querySelectorAll('*')].filter(b => (b.scrollHeight > b.clientHeight + 4 || b.scrollWidth > b.clientWidth + 4) && /auto|scroll/.test(getComputedStyle(b).overflow)).map(b => [b, b.style.overflow, b.offsetWidth - b.clientWidth > 4 && getComputedStyle(b).scrollbarGutter === 'auto']);
+    held.forEach(([b, , bar]) => { if (bar) b.style.scrollbarGutter = 'stable'; b.style.overflow = 'hidden'; }); // the scroll bar's place stays, so nothing shifts
+    const tall = () => html.style.setProperty('--roll', innerHeight + box.scrollHeight - box.clientHeight + 'px'); tall(); html.classList.add('dk-roll'); window.scrollTo(0, box.scrollTop);
+    const go = () => { box.scrollTop = window.scrollY; tall(); }; // a list that grows on the way keeps going
     document.addEventListener('scroll', go);
-    endRoll = () => { endRoll = null; document.removeEventListener('scroll', go); html.classList.remove('dk-roll'); html.style.removeProperty('--roll'); rows.forEach(r => { r.style.overflow = ''; }); window.scrollTo(0, 0); };
+    endRoll = () => { endRoll = null; document.removeEventListener('scroll', go); html.classList.remove('dk-roll'); html.style.removeProperty('--roll'); held.forEach(([b, was]) => { b.style.overflow = was; b.style.scrollbarGutter = ''; }); window.scrollTo(0, 0); return box; };
   }, true);
-  ['wheel', 'keydown', 'popstate', 'resize'].forEach(t => window.addEventListener(t, () => endRoll?.(), { capture: true, passive: true })); window.addEventListener('blur', e => { if (e.target === window) endRoll?.(); });
+  ['keydown', 'popstate', 'resize'].forEach(t => window.addEventListener(t, () => endRoll?.(), { capture: true, passive: true })); window.addEventListener('blur', e => { if (e.target === window) endRoll?.(); });
+  // a button that is off swallows the press, so with a mouse it lets it through (desktop.css); an ordinary click on it still does nothing
+  window.addEventListener('click', e => {
+    if (e.detail && matchMedia('(hover: hover) and (pointer: fine)').matches && [...e.target.querySelectorAll?.(':disabled') || []].some(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; })) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('wheel', e => { // the first turn of the wheel after it still moves the page
+    const box = endRoll?.(); if (!box || e.ctrlKey || e.shiftKey || !e.deltaY) return;
+    e.stopImmediatePropagation(); box.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? box.clientHeight : 1), behavior: still() ? 'auto' : 'smooth' });
+  }, { capture: true, passive: true });
   // the wheel over a place that does not move by itself (the top bar, the page's edges, around a narrow page) moves the page
   let rollTo = 0, rollAt = 0;
   window.addEventListener('wheel', e => {
