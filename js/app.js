@@ -306,8 +306,23 @@ const judge = (price, u) => { // «لقطة» = at least 15% under the usual and
   if (price <= u.mid * 0.85 && price <= u.lo) return 'hot';
   return price <= u.hi ? (price < u.lo ? 'low' : 'fair') : 'high';
 };
+/* A low price is «لقطة» only when nothing the seller wrote explains it. True = the ad names a fault, a car has gone far for its age or its mileage is not said,
+   or a used thing has no word about its state. The fault is read with the words before it, so «بدون خدوش» is not one. */
+const FLAW = /^[ولبف]*(ال)?(عطل\S*|عطلان\S*|خربان\S*|خراب|مكسور\S*|كسر|كسور|مشروخ\S*|شرخ|شروخ|مشقوق\S*|خدش|خدوش|مخدوش\S*|صدم(ه|ات|تين)|مصدوم\S*|حادث|حوادث|تشليح|غرقان\S*|غارق\S*|مقلوب\S*|عيب|عيوب|تسريب|تهريب|مهترئ\S*|ممزق\S*|تالف\S*|سمكره|صدا|broken|cracked|crack|scratch(es|ed)?|dents?|dented|faulty|damaged?|accidents?)$/;
+function priceHasReason(l) {
+  if (!l || l.condition === 'جديد') return false;
+  const own = String(l.desc || '').trim(); if (own.length < 12 && !l.year) return true;
+  const t = (l.title + ' . ' + own).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[\u064B-\u0652ـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  if (/(ما|لا|مو|غير) ?(ت|ي)?(شتغل|عمل|شحن|فتح)(?![ء-ي])|(?<![ء-ي])(ت|ي)?حتاج(ه)?\s+(الي |ل)?\S*(صيانه|تصليح|اصلاح|تغيير|توضيب|شاشه|بطاري|رش|سمكر|مكين|قير|شغل)|لل?قطع|for parts|not working|needs? (repair|fix)/.test(t)) return true;
+  const NO = /^و?(بدون|بلا|بغير|غير|لا|ولا|ما|مو|مب|خالي|خاليه|سليم|سليمه|نظيف|نظيفه|مافي\S*|ماعلي\S*|ضد|no|without|zero)$/;
+  if (t.split(/[.،,؛;!؟?\n()—]|(?<![ء-ي])(?:بس|لكن|ولكن)(?![ء-ي])|(?<![a-z])but(?![a-z])/).some(p => { const w = p.trim().split(/\s+/); return w.some((x, i) => FLAW.test(x) && !w.slice(Math.max(0, i - 5), i).some(y => NO.test(y))); })) return true;
+  if (l.cat !== 'cars') return false;
+  const km = +String(carSays(l.title + ' ' + own).km || '').replace(/,/g, '').replace(/^([\d.]+) ألف.*/, (m, n) => n * 1000).replace(/[^\d.]/g, '');
+  return !km || (l.year > 0 && km > 30000 * Math.max(1, new Date().getFullYear() - l.year));
+}
 function priceBadge(l) {
-  const c = judge(l.price, l.usual || usualPrice(l));
+  let c = judge(l.price, l.usual || usualPrice(l));
+  if (c === 'hot' && priceHasReason(l)) c = 'none';
   if (c === 'hot') return { cls: 'hot', text: 'سعر لقطة', ico: '🔥' };
   if (c === 'fair' || c === 'low') return { cls: 'fair', text: 'سعر عادل', ico: '✓' };
   if (c === 'high') return { cls: 'high', text: 'أعلى من المعتاد', ico: '' };
@@ -469,7 +484,7 @@ function enableSheetDrag(sheet) {
     const v = dy / (performance.now() - t0);
     sheet.classList.remove('dragging');
     $('.sheet-bd') && ($('.sheet-bd').style.opacity = '');
-    if (dy > 120 || (v > 0.6 && dy > 30)) { closeSheet(); }
+    if (dy > 120 || (v > 0.6 && dy > 30)) { ACTIONS['close-sheet']({}); }
     else sheet.style.setProperty('--drag', '0px');
     y0 = null;
   };
@@ -1081,6 +1096,7 @@ function fairHTML(u, price) {
     cls = judge(+price, u);
     msg = cls === 'odd' ? `سعرك أقل بكثير من المعتاد لهالسلعة. تأكد إنك كتبته كامل. إعلانك بينزل عادي، بس بدون شارة.`
       : cls === 'low' ? `سعرك أقل من المعتاد شوي، فبيطلع على إعلانك شارة <b>✓ سعر عادل</b>.`
+      : cls === 'hot' && ui.draft && priceHasReason(draftAd(ui.draft)) ? 'سعرك أقل من المعتاد. إعلانك بينزل عادي، وشارة «لقطة» تطلع بس إذا الوصف يوضح إن الحالة سليمة، والسيارة يكون ممشاها مكتوب ومناسب لسنتها.'
       : cls === 'hot' ? `سعرك أقل من المعتاد، فبيطلع على إعلانك شارة <b>🔥 لقطة</b>.`
       : cls === 'fair' ? `سعرك ضمن المعتاد، فبيطلع على إعلانك شارة <b>✓ سعر عادل</b>.`
       : `سعرك أعلى من المعتاد شوي، وهذا حقك. إعلانك بينزل عادي بدون أي تنبيه للمشترين، بس بدون شارة. لو تبي شارة «سعر عادل» خله <b class="num">${fmt(b)}</b> أو أقل.`;
@@ -2737,7 +2753,7 @@ document.addEventListener('click', e => {
   if (fn) { e.preventDefault(); e.stopPropagation(); fn(t.dataset, t, e); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if ($('#sheet-root').classList.contains('open')) closeSheet(); else if (stack.length) pop(); }
+  if (e.key === 'Escape') { if ($('#sheet-root').classList.contains('open')) ACTIONS['close-sheet']({}); else if (stack.length) pop(); }
   if (e.key === 'Enter' && e.target.matches?.('[role=button][data-action]')) e.target.click();
 });
 document.addEventListener('submit', e => {

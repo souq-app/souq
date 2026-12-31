@@ -47,7 +47,7 @@
 
   /* ── الواجهة ── */
   D({
-    'Souq — سوق ذكي للمستعمل والجديد': 'Souq — smart marketplace for new & used',
+    'سوق Souq — سوق ذكي للمستعمل والجديد في السعودية': 'Souq — smart marketplace for new & used in Saudi Arabia',
     // تبويبات وعناوين
     'الرئيسية': 'Home', 'المساعد': 'Assistant', 'أضف إعلان': 'Post ad', 'الرسائل': 'Messages', 'حسابي': 'Profile', 'إعلان': 'Post',
     'التنقل الرئيسي': 'Main navigation', 'المساعد الذكي': 'Smart assistant', 'الخريطة': 'Map', 'الخريطة الحية': 'Live map', 'خريطة': 'Map',

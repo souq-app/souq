@@ -813,6 +813,9 @@ html.desk .lightbox.bare :is(.lb-top, .lb-nav, .lb-thumbs, .lb-hint) { opacity: 
 html.desk .lightbox .lb-thumbs { bottom: 64px; }
 html.desk .lightbox :is(.lb-nav, .lb-top .ibtn) { background: rgba(62, 64, 58, .82); color: #fff; } html.desk .lightbox .lb-count { padding: 6px 14px; border-radius: 999px; background: rgba(12, 13, 10, .78); color: #fff; }
 html.desk .lightbox .lb-hint { left: 50%; right: auto; z-index: 3; width: max-content; padding: 8px 16px; border-radius: 999px; background: rgba(12, 13, 10, .78); color: #fff; font-size: 14px; transform: translateX(-50%); }
+/* the middle button pressed where nothing scrolls: the window itself scrolls for that press and the page follows it (desktop.js) */
+html.dk-roll { height: auto; overflow: auto; scrollbar-width: none; } html.dk-roll::-webkit-scrollbar { display: none; }
+html.dk-roll .overlay { overscroll-behavior: auto; } html.dk-roll body { height: var(--roll); overflow: visible; } html.dk-roll #device { position: fixed; inset: 0; }
 /* no counts while the site is young */
 html.desk :is(#rCount, .map-cats .n) { display: none !important; }
 /* fingers on a wide screen (iPad, touch laptops): up and down is the page's, sideways is Souq's own (next ad, or back from the edge); rows that slide sideways keep it for themselves */

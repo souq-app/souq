@@ -666,6 +666,7 @@
     ['أقل', 'less'],
     ['عرض كل السوم (§)', 'Show all offers (§)'],
     ['يوصل للبائع في المحادثة.', 'It reaches the seller in the chat.'],
+    ['سعرك أقل من المعتاد. إعلانك بينزل عادي، وشارة «لقطة» تطلع بس إذا الوصف يوضح إن الحالة سليمة، والسيارة يكون ممشاها مكتوب ومناسب لسنتها.', 'Your price is below usual. Your ad is posted normally; the “Great deal” mark shows only when the description makes clear the item is sound, and a car’s mileage is written and fits its year.'],
     ['§ السوم يبقى 24 ساعة، وبعدها تقدر تجدده أو ترفعه. §', '§ An offer stays for 24 hours, then you can renew or raise it. §'],
     ['السلام عليكم، سومي على إعلانك «§» في سوق: § ريال 🤝 §', 'Hello, my offer on your ad “§” on Souq: § SAR 🤝 §'],
     ['ارفع سومك', 'Raise your offer'],

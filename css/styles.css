@@ -4883,3 +4883,6 @@ html[dir="ltr"] .bub.wide { align-self: stretch; border-radius: 0; }
 .cmt p[dir="auto"] { unicode-bidi: plaintext; }
 .cp-say b, .cp-t b { unicode-bidi: isolate; }
 html:not(.desk)[data-fs="xl"] .p-stats small, html:not(.desk)[data-fs="xl"] .p-stats span { font-size: 10.5px; }
+/* both maps: open the chosen ad's place in a maps app, at the other end of the «my place» button's line */
+.near-sheet .m-apps { position: absolute; z-index: 500; top: -62px; right: 14px; display: inline-flex; align-items: center; gap: 7px; height: 48px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line2); background: var(--glass2); color: var(--text); font-size: 14px; font-weight: 700; box-shadow: 0 8px 22px rgba(0, 0, 0, .15); }
+.near-sheet.collapsed .m-apps, .near-sheet:has(.hs .empty) .m-apps { display: none; }

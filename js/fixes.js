@@ -1542,11 +1542,12 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
   const alone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, droid = /Android/i.test(navigator.userAgent);
   const stay = () => (calmOn() && !(alone && (!droid || (ui.tab === 'home' && !stack.length && !sheetOn))) ? 1 : 0);
   const obOpen = () => { const el = document.getElementById('onboard'); return el && !el.classList.contains('out') && calmOn() ? Math.max(0, ob.step + 1) : 0; }; // start screens: one step each
-  const want = () => stack.length + (sheetOn ? 1 : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0) + obOpen() + stay();
+  const sheetDepth = () => { let n = 0, s = $('#sheet-root .sheet'); while ((s = s?._from)) n++; return n; }; // a window opened from another one is its own step
+  const want = () => stack.length + (sheetOn ? 1 + sheetDepth() : 0) + (lbOpen() ? 1 : 0) + (asOpen() ? 1 : 0) + obOpen() + stay();
   const closeTop = () => {
     const lb = document.querySelector('#app > .lightbox.in');
     if (lb) { lb.querySelector('[data-lb="close"]')?.click(); lb.remove(); return; }
-    if (sheetOn) return closeSheet(true);
+    if (sheetOn) { const s = $('#sheet-root .sheet'); return s?._from ? s._back() : closeSheet(true); }
     if (obOpen()) { if (ob.step > 0) { ob.step -= 1; obRender(); } else ACTIONS['ob-lang-back'](); return; }
     if (stack.length) return pop();
     if (asOpen()) { if (ui.tab === 'assistant' && ACTIONS['as-back']) ACTIONS['as-back'](); else if (ui.tab === 'add' && ACTIONS['add-back']) ACTIONS['add-back'](); else setTab('home'); }
@@ -5117,7 +5118,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
       raf = 0; if (o.byTap) return;
       const r = car.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9;
       $$(cardSel, car).forEach(c => { const b = c.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - mid); if (d < bd) { bd = d; best = c; } });
-      if (!best || best.classList.contains('sel')) return;
+      if (!best || best.classList.contains('sel')) return; o.pick = best.dataset.id;
       $$(cardSel, car).forEach(c => c.classList.toggle('sel', c === best)); pin(best.dataset.id);
     };
     car.addEventListener('scroll', () => { clearTimeout(end); end = setTimeout(() => { o.byTap = false; }, 160); if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
@@ -5209,7 +5210,8 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     const _r = ov.render, _s = ov.select, _f = ov.refresh;
     // back from an ad: the card that was opened is the one in the middle
     ov.refresh = function (o) {
-      const x = _f.apply(this, arguments), el = $(car, o.el), c = el && o.pick && $$(card, el).find(m => m.dataset.id === String(o.pick)); if (!c) return x;
+      const now = o.pick ?? $(card + '.sel', $(car, o.el) || o.el)?.dataset.id; // fresh ads arrive when the app is opened again: the map stays on the ad it was on
+      const x = _f.apply(this, arguments), el = $(car, o.el), c = el && now != null && $$(card, el).find(m => m.dataset.id === String(now)); o.pick = now; if (!c) return x;
       $$(card, el).forEach(m => m.classList.toggle('sel', m === c)); $$(pinSel, o.el).forEach(p => p.classList.toggle('sel', String(p.dataset[key]) === String(o.pick)));
       const a = el.getBoundingClientRect(), b = c.getBoundingClientRect(); el.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2;
       return x;
@@ -5223,7 +5225,7 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
     ov.select = function (o, id, scroll) {
       if (!scroll && $(sh, o.el)?.classList.contains('collapsed')) return; // hidden stays hidden, and the map stays where the finger left it
       if (scroll) { o.byTap = true; $(sh, o.el)?.classList.remove('collapsed'); clearTimeout(o.byT); o.byT = setTimeout(() => { o.byTap = false; }, 900); }
-      return _s.apply(this, arguments);
+      if (scroll) o.pick = String(id); return _s.apply(this, arguments);
     };
   };
   // some sellers show their exact place, so the ads map does not say every place is approximate (each ad says which it is); requests always are, so their map keeps the line
@@ -5410,3 +5412,47 @@ window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
 /* the internet drops or comes back: say so, so a page that stops updating is not a mystery */
 window.addEventListener('offline', () => toast('انقطع النت — ما فيه تحديث لين يرجع'));
 window.addEventListener('online', () => toast('رجع النت'));
+
+/* =========================================================
+   1) a window opened from another window: a press outside it, a drag down, Esc or the phone's back goes back to the one before it, as it was
+   2) both maps: the ad in the middle opens in a maps app, or its place is shared
+   ========================================================= */
+window.addEventListener('DOMContentLoaded', () => setTimeout(() => {
+  let from = null;
+  window.addEventListener('click', e => {
+    const b = e.target.closest?.('#sheet-root .sheet [data-action]'), s = b?.closest('.sheet');
+    from = s && !(b.form && b.type === 'submit') && !sheetCleanup && b.dataset.action !== 'close-sheet' ? { s, y: $('.sheet-body', s)?.scrollTop || 0, at: stack.length + ui.tab } : null;
+    if (from) { const f = from; setTimeout(() => { if (from === f) from = null; }, 0); }
+  }, true);
+  const nameOf = s => $('h3', s)?.textContent.trim() || '', _open = window.openSheet;
+  const again = (s, y) => { closeSheet(true); _open(''); const n = $('#sheet-root .sheet'); s.classList.remove('dragging'); s.style.setProperty('--drag', '0px'); n.replaceWith(s); const b = $('.sheet-body', s); if (b) b.scrollTop = y; navLater(); };
+  window.openSheet = openSheet = function () {
+    const f = from; from = null; const r = _open.apply(this, arguments), n = $('#sheet-root .sheet'); if (!f || !n || n === f.s || f.at !== stack.length + ui.tab) return r;
+    let same = f.s; const k = nameOf(n); while (same && !(k && nameOf(same) === k)) same = same._from; // the same window drawn again, not a new step
+    if (same) { n._from = same._from; n._back = same._back; return r; }
+    n._from = f.s; n._back = () => again(f.s, f.y); return r;
+  };
+
+  const spotOf = o => {
+    const w = o.type === 'wmap', id = $((w ? '#wmCar .wanted' : '#mCar .mini') + '.sel', o.el)?.dataset.id; if (id == null) return null;
+    const r = w ? reqById(id) : +id < 0 ? window.__souqReqOf?.(id) : null; if (r) return { t: r.item, p: reqSpot(r), hood: r.hoodName, near: true };
+    const l = findL(id), p = l && window.__souqAdSpot?.(l); return p ? { t: l.title, p, hood: l.hood, near: !l.exactLoc } : null;
+  };
+  ACTIONS['map-apps'] = () => {
+    const o = stack.at(-1), s = o && spotOf(o); if (!s) return;
+    const ll = `${s.p.lat.toFixed(5)},${s.p.lng.toFixed(5)}`, g = `https://www.google.com/maps/search/?api=1&query=${ll}`, hood = T(window.__souqHoodName?.(s.hood) || s.hood || '');
+    ui.mapSpot = { t: s.t, url: g };
+    const apps = [[calmT('خرائط قوقل', 'Google Maps'), '#1a73e8', icon('pin'), g], [calmT('خرائط أبل', 'Apple Maps'), '#34a853', icon('map'), `https://maps.apple.com/?ll=${ll}&q=${ll}`], [calmT('ويز', 'Waze'), '#0a9fd8', icon('car'), `https://waze.com/ul?ll=${ll}`],
+      [calmT('واتساب', 'WhatsApp'), '#25d366', icon('wa'), `https://wa.me/?text=${encodeURIComponent(s.t + '\n' + g)}`]];
+    openSheet(`<h3 data-raw>${calmT('افتح الموقع أو شاركه', 'Open or share the location')}</h3><p class="sub" data-raw>${s.near ? calmT(`الموقع تقريبي: حي ${esc(hood)}، مو العنوان بالضبط.`, `Approximate: ${esc(hood)} district, not the exact address.`) : calmT('موقع البائع كما حدده.', 'The place the seller set.')}</p>
+      <div class="share-grid" data-raw>${apps.map(([n, bg, ic, href]) => `<a href="${href}" target="_blank" rel="noopener"><span class="si" style="background:${bg}">${ic}</span>${n}</a>`).join('')}
+      ${navigator.share ? `<button data-action="map-share"><span class="si" style="background:var(--card2);color:var(--text)">${icon('share')}</span>${calmT('المزيد', 'More')}</button>` : ''}
+      <button data-action="map-copy"><span class="si" style="background:var(--lime);color:var(--lime-ink)">${icon('link')}</span>${calmT('نسخ الرابط', 'Copy link')}</button></div>`);
+  };
+  ACTIONS['map-share'] = () => { const s = ui.mapSpot; if (s) navigator.share?.({ title: s.t, text: s.t, url: s.url }).catch(() => { }); };
+  ACTIONS['map-copy'] = async () => { const s = ui.mapSpot; if (!s) return; try { await navigator.clipboard.writeText(s.url); toast(calmT('انتسخ رابط الموقع', 'Location link copied')); } catch { toast(s.url); } };
+  [[OVR.map, '#mSheet'], [OVR.wmap, '#wmSheet']].forEach(([M, sh]) => {
+    if (!M) return; const _r = M.render;
+    M.render = function (o) { const x = _r.apply(this, arguments); $(sh, o.el)?.insertAdjacentHTML('beforeend', `<button type="button" class="m-apps" data-action="map-apps" data-raw>${icon('map', 'xs')}<span>${calmT('افتح في الخرائط', 'Open in Maps')}</span></button>`); return x; };
+  });
+}, 1700));
